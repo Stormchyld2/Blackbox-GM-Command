@@ -37,6 +37,14 @@ describe("GM Screen", () => {
     expect(screen.queryByTestId("dice-modal")).toBeNull();
   });
 
+  it("prints the muted main logo into the tray mat", async () => {
+    render(App);
+    await fireEvent.click(screen.getByTestId("open-dice"));
+    const logo = document.querySelector(".dice-tray__mat-logo") as HTMLImageElement;
+    expect(logo.getAttribute("src")).toContain("blackbox-protocol-logo-muted");
+    expect(logo.getAttribute("alt")).toBe("");
+  });
+
   it("rolls a D100 in the tray modal", async () => {
     render(App);
     await fireEvent.click(screen.getByTestId("open-dice"));

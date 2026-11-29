@@ -12,7 +12,9 @@ D100 theme), into `packages/dice-tray`.
 
 **Changes:** two tests (`diceAssets`, `d100Ray`) also look for the hoisted
 `node_modules` at the monorepo root. `build/vite.ts` is new: one call adds the
-D100 ray patch and serves/copies the Dice Box assets. GM Command shows the tray
+D100 ray patch and serves/copies the Dice Box assets. `DiceTray` takes an optional `matLogo` prop
+(default: the original mat logo); GM Command passes a muted version of the main
+Blackbox Protocol logo. GM Command shows the tray
 as a modal (`apps/gm-command/src/components/DiceTrayModal.svelte`) without
 changing the tray component.
 
