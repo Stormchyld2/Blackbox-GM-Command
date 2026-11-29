@@ -1,12 +1,15 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/svelte";
+import { tick } from "svelte";
 import App from "../App.svelte";
+import { campaign } from "../lib/campaign.svelte";
 import { characters, normalizeCharacter } from "../lib/characters.svelte";
 import { nav } from "../lib/nav.svelte";
 import { ui } from "../lib/ui.svelte";
 
 beforeEach(() => {
   characters.list = [];
+  campaign.replace(null);
   characters.selectedId = "";
   ui.closeAll();
   nav.go("campaign");
@@ -51,5 +54,129 @@ describe("character sheet", () => {
     expect(c.attributes.STR).toBe(30);
     expect(c.attributes.CON).toBe(42);
     expect(c.skills).toEqual({});
+  });
+});
+
+describe("occupation, current state and party link", () => {
+  const open = async () => {
+    render(App);
+    await fireEvent.click(screen.getByTestId("nav-characters"));
+    await fireEvent.click(screen.getByTestId("character-add"));
+  };
+
+  it("picking an occupation fills its primary allocation as occupational points", async () => {
+    await open();
+    await fireEvent.change(screen.getByTestId("occupation-select"), { target: { value: "O-001" } });
+    expect((screen.getByTestId("char-occupation") as HTMLInputElement).value).toBe("Private Investigator");
+    expect((screen.getByLabelText("Persuasion occupational") as HTMLInputElement).value).toBe("30");
+    expect((screen.getByLabelText("Forensics occupational") as HTMLInputElement).value).toBe("10");
+    expect(screen.getByTestId("occupation-note").textContent).toContain("= 100 of 100");
+  });
+
+  it("a Signal Lost occupation leaves 20 occupational points for secondary backgrounds", async () => {
+    await open();
+    await fireEvent.change(screen.getByTestId("occupation-select"), { target: { value: "O-008" } });
+    expect(screen.getByTestId("occupation-note").textContent).toContain("20 occupational points remain");
+  });
+
+  it("current Health is clamped when the maximum drops, never restored", async () => {
+    await open();
+    for (const [k, v] of Object.entries({ STR: 20, CON: 25, DEX: 50, INT: 80, PER: 70, WIL: 60, PRE: 45 })) await set(`attr-${k}`, String(v));
+    expect(screen.getByTestId("cur-health")).toHaveProperty("value", "4");
+    await set("cur-health", "3");
+    await set("attr-STR", "10"); // max health floor((10+25)/10) = 3
+    expect(screen.getByTestId("cur-health")).toHaveProperty("value", "3");
+    await set("attr-STR", "60");
+    expect(screen.getByTestId("cur-health")).toHaveProperty("value", "3"); // not restored to the new maximum
+  });
+
+  it("stress shows its band from resilience (GM-04)", async () => {
+    await open();
+    await set("cur-stress", "0");
+    expect(screen.getByTestId("stress-band").textContent).toBe("Composed");
+    await set("cur-stress", "100");
+    expect(screen.getByTestId("stress-band").textContent).toBe("Overwhelmed");
+  });
+
+  it("adds the sheet to the Party and the encounter tracker uses its DEX and PER", async () => {
+    await open();
+    await set("char-name", "Ana");
+    await set("attr-DEX", "50");
+    await set("attr-PER", "70");
+    await fireEvent.click(screen.getByTestId("to-party"));
+    const ana = campaign.value.pcs.find((p) => p.name === "Ana")!;
+    expect(ana.maxHp).toBeGreaterThan(0);
+    expect(characters.list[0].partyId).toBe(ana.id);
+    await fireEvent.click(screen.getByTestId("to-party")); // updates, does not duplicate
+    expect(campaign.value.pcs.filter((p) => p.name === "Ana")).toHaveLength(1);
+  });
+
+  it("Add party in the encounter tracker brings the linked sheet's DEX, PER and Initiative", async () => {
+    await open();
+    await set("char-name", "Ana");
+    await set("attr-DEX", "50");
+    await set("attr-PER", "70");
+    await fireEvent.click(screen.getByTestId("to-party"));
+    nav.go("gm-screen");
+    await tick();
+    await fireEvent.keyDown(window, { key: "B", ctrlKey: true, shiftKey: true });
+    await fireEvent.click(screen.getByTestId("add-encounter"));
+    await fireEvent.click(screen.getByTestId("add-party"));
+    const c = campaign.value.encounters[0].combatants[0];
+    expect([c.name, c.dex, c.per, c.initiative]).toEqual(["Ana", 50, 70, 60]);
+  });
+});
+
+describe("competencies on the sheet", () => {
+  const open = async () => {
+    render(App);
+    await fireEvent.click(screen.getByTestId("nav-characters"));
+    await fireEvent.click(screen.getByTestId("character-add"));
+  };
+
+  it("an occupation brings its baseline grants at no cost, and CDR is counted", async () => {
+    await open();
+    await fireEvent.change(screen.getByTestId("occupation-select"), { target: { value: "O-001" } });
+    expect(screen.getByTestId("comp-G-122")).toBeTruthy();
+    expect(screen.getByTestId("cost-G-122").textContent).toBe("0");
+    // G-122 (c2) III = 100*2*7 = 1400; G-161 II and G-090 II add more, so CDR is positive.
+    expect(screen.getByTestId("comp-totals").textContent).toMatch(/0\/10 points · CDR \d+/);
+    expect(screen.getByTestId("comp-totals").textContent).not.toContain("CDR 0");
+  });
+
+  it("omitting a grant (no documented history) removes it and lowers CDR; it can be restored", async () => {
+    await open();
+    await fireEvent.change(screen.getByTestId("occupation-select"), { target: { value: "O-001" } });
+    const before = screen.getByTestId("comp-totals").textContent;
+    await fireEvent.click(screen.getByTestId("grant-omit-G-122"));
+    expect(screen.queryByTestId("comp-G-122")).toBeNull();
+    expect(screen.getByTestId("comp-totals").textContent).not.toBe(before);
+    await fireEvent.click(screen.getByTestId("grant-include-G-122"));
+    expect(screen.getByTestId("comp-totals").textContent).toBe(before);
+  });
+
+  it("buying a personal competency spends points by c × [M(L) − M(O)] and an overspend is flagged", async () => {
+    await open();
+    await fireEvent.input(screen.getByLabelText("Find competency"), { target: { value: "general interviewing" } });
+    await fireEvent.change(screen.getByTestId("competency-select"), { target: { value: "G-122" } });
+    await fireEvent.click(screen.getByTestId("competency-add"));
+    expect(screen.getByTestId("cost-G-122").textContent).toBe("2"); // c2, level I: 2 x 1
+    await fireEvent.change(screen.getByLabelText("General interviewing level"), { target: { value: "5" } });
+    expect(screen.getByTestId("cost-G-122").textContent).toBe("32"); // 2 x 16
+    expect(screen.getByTestId("findings").textContent).toContain("exceed the Blackbox Protocol budget of 10");
+    expect(characters.list[0].competencies["G-122"]).toBe(5);
+  });
+
+  it("the setting changes the budget", async () => {
+    await open();
+    await fireEvent.change(screen.getByTestId("setting-select"), { target: { value: "DZ" } });
+    expect(screen.getByTestId("comp-totals").textContent).toContain("/20 points");
+  });
+
+  it("ignores junk competencies when loading", () => {
+    const c = normalizeCharacter({ competencies: { "G-122": 3, nope: 2, "G-161": 9 }, setting: "XX", excluded: ["G-122", 5] });
+    expect(c.competencies).toEqual({ "G-122": 3 });
+    expect(c.setting).toBe("BP");
+    expect(c.excluded).toEqual(["G-122"]);
   });
 });

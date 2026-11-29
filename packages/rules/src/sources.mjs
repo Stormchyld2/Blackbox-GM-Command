@@ -535,3 +535,8 @@ export const DATA = [
     ],
   },
 ];
+
+/** The 352 occupation entries (setting, family, suggested primary general allocation). */
+export const OCCUPATIONS_SOURCE = "notes/OCCUPATION-PACKAGES.md";
+/** The 550 named competencies (ID, governing skill, complexity). */
+export const COMPETENCIES_SOURCE = "notes/SKILL-NOTES.md";

@@ -3,7 +3,8 @@
  * The numbers come from @blackbox/engines; the sheet stores only what the
  * player chose (attributes and skill points), never a derived value.
  */
-import { ATTRIBUTES, SKILLS, blankAttributes, type Attributes, type SkillAllocation } from "@blackbox/engines";
+import { ATTRIBUTES, MAX_LEVEL, SKILLS, blankAttributes, competencyById, type Attributes, type SettingId, type SkillAllocation } from "@blackbox/engines";
+import { INJURIES } from "./collections";
 import { readJson, writeJson } from "./storage";
 
 export const CHARACTERS_KEY = "blackbox-gm-command:characters";
@@ -13,11 +14,27 @@ export interface Character {
   name: string;
   player: string;
   occupation: string;
+  /** Occupation roster entry (O-nnn) the occupational points came from, or "". */
+  occupationId: string;
+  /** Setting whose budgets apply (set by the occupation, editable). */
+  setting: SettingId;
+  /** Occupation grants left out for lack of documented history (competency IDs). */
+  excluded: string[];
+  /** Personally acquired competency level per ID (1–5). */
+  competencies: Record<string, number>;
   concept: string;
   background: string;
   attributes: Attributes;
   skills: Record<string, SkillAllocation>;
   notes: string;
+  /** Current Health and Stamina; -1 = full (never restored by recalculation, only clamped, F07.7). */
+  health: number;
+  stamina: number;
+  /** Stress 0–100 (starts at zero, F07.7), worst current injury (F13). */
+  stress: number;
+  injury: string;
+  /** The Party at a glance entry this sheet was added to, or "". */
+  partyId: string;
 }
 
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -25,7 +42,7 @@ const str = (v: unknown) => (typeof v === "string" ? v : "");
 const num = (v: unknown, fallback = 0) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : fallback);
 
 export function blankCharacter(seed: Partial<Character> = {}): Character {
-  return { id: uid(), name: "", player: "", occupation: "", concept: "", background: "", attributes: blankAttributes(), skills: {}, notes: "", ...seed };
+  return { id: uid(), name: "", player: "", occupation: "", occupationId: "", setting: "BP", excluded: [], competencies: {}, concept: "", background: "", attributes: blankAttributes(), skills: {}, notes: "", health: -1, stamina: -1, stress: 0, injury: "none", partyId: "", ...seed };
 }
 
 /** Accept anything saved, keeping only known fields. */
@@ -40,8 +57,17 @@ export function normalizeCharacter(raw: unknown): Character {
   }
   return {
     id: str(r.id) || uid(),
-    name: str(r.name), player: str(r.player), occupation: str(r.occupation), concept: str(r.concept),
+    name: str(r.name), player: str(r.player), occupation: str(r.occupation), occupationId: str(r.occupationId), concept: str(r.concept),
     background: str(r.background), attributes, skills, notes: str(r.notes),
+    setting: r.setting === "SL" || r.setting === "DZ" ? r.setting : "BP",
+    excluded: Array.isArray(r.excluded) ? r.excluded.filter((x: unknown) => typeof x === "string") : [],
+    competencies: Object.fromEntries(
+      Object.entries((r.competencies && typeof r.competencies === "object" ? r.competencies : {}) as Record<string, unknown>)
+        .filter(([id, lv]) => competencyById(id) && typeof lv === "number" && lv >= 1 && lv <= MAX_LEVEL)
+        .map(([id, lv]) => [id, Math.round(lv as number)]),
+    ),
+    health: num(r.health, -1), stamina: num(r.stamina, -1), stress: Math.min(100, Math.max(0, num(r.stress))),
+    injury: INJURIES.includes(r.injury) ? r.injury : "none", partyId: str(r.partyId),
   };
 }
 
@@ -75,6 +101,22 @@ class CharacterStore {
     if (!c) return;
     const cur = c.skills[skill] ?? { occupational: 0, personal: 0 };
     this.edit(id, { skills: { ...c.skills, [skill]: { ...cur, [pool]: Math.max(0, Math.round(value) || 0) } } });
+  }
+  /** Apply an occupation: its primary allocation replaces the occupational points. */
+  setOccupation(id: string, occupationId: string, name: string, skills: Record<string, SkillAllocation>, setting: SettingId) {
+    this.edit(id, { occupationId, occupation: name, skills, setting, excluded: [] });
+  }
+  setCompetency(id: string, competencyId: string, level: number) {
+    const c = this.list.find((x) => x.id === id);
+    if (!c) return;
+    const next = { ...c.competencies };
+    if (level >= 1) next[competencyId] = Math.min(MAX_LEVEL, Math.round(level));
+    else delete next[competencyId];
+    this.edit(id, { competencies: next });
+  }
+  toggleGrant(id: string, competencyId: string) {
+    const c = this.list.find((x) => x.id === id);
+    if (c) this.edit(id, { excluded: c.excluded.includes(competencyId) ? c.excluded.filter((x) => x !== competencyId) : [...c.excluded, competencyId] });
   }
   remove(id: string) {
     this.list = this.list.filter((c) => c.id !== id);

@@ -63,3 +63,96 @@ describe("skills (F07.4, fixture A)", () => {
     expect(validateSkills(skillLines(a, { Athletics: { occupational: 31, personal: 0 } })).some((f) => f.message.includes("cap"))).toBe(true);
   });
 });
+
+import { OCCUPATIONS, PRIMARY_BUDGET, applyOccupation, occupationById, primaryAllocation, secondaryRemaining } from "./character";
+
+describe("occupations (notes/OCCUPATION-PACKAGES.md)", () => {
+  it("352 entries across the three settings", () => {
+    expect(OCCUPATIONS).toHaveLength(352);
+    expect(OCCUPATIONS.filter((o) => o.setting === "BP")).toHaveLength(145);
+    expect(OCCUPATIONS.filter((o) => o.setting === "SL")).toHaveLength(86);
+    expect(OCCUPATIONS.filter((o) => o.setting === "DZ")).toHaveLength(121);
+  });
+  it("primary budgets come from F07: BP 100, SL 80, DZ 60", () => expect(PRIMARY_BUDGET).toEqual({ BP: 100, SL: 80, DZ: 60 }));
+  it("every suggested allocation sums to its setting's budget; only the six custom entries are empty", () => {
+    const empty = OCCUPATIONS.filter((o) => o.primary.length === 0);
+    expect(empty.map((o) => o.name).sort()).toEqual(["Apprentice", "Displaced Civilian", "Refugee", "Retired Specialist", "Retiree", "Unemployed"]);
+    for (const o of OCCUPATIONS.filter((x) => x.primary.length)) {
+      expect(o.primary.reduce((n, [, p]) => n + p, 0), o.id).toBe(PRIMARY_BUDGET[o.setting]);
+      expect(new Set(o.primary.map(([s]) => s)).size, o.id).toBe(5);
+    }
+  });
+  it("the BP pattern is 30/25/20/15/10", () => {
+    for (const o of OCCUPATIONS.filter((x) => x.setting === "BP" && x.primary.length)) expect(o.primary.map(([, p]) => p), o.id).toEqual([30, 25, 20, 15, 10]);
+  });
+  it("O-001 Private Investigator", () => {
+    const o = occupationById("O-001")!;
+    expect(o.name).toBe("Private Investigator");
+    expect(primaryAllocation(o)).toEqual({ Persuasion: 30, Search: 25, Computing: 20, Research: 15, Forensics: 10 });
+  });
+  it("applying an occupation replaces occupational points, keeps personal ones, and respects the caps", () => {
+    const o = occupationById("O-001")!;
+    const a = applyOccupation({ Athletics: { occupational: 20, personal: 5 }, Search: { occupational: 0, personal: 10 } }, o);
+    expect(a.Athletics).toEqual({ occupational: 0, personal: 5 });
+    expect(a.Search).toEqual({ occupational: 25, personal: 10 });
+    expect(secondaryRemaining(a)).toBe(0);
+    expect(secondaryRemaining(applyOccupation({}, occupationById("O-008")!))).toBe(20); // Signal Lost: 80 of 100
+  });
+});
+
+import { COMPETENCIES, COMPETENCY_BUDGET, competencyBonus, competencyById, competencyCdr, competencyLines, competencyTotals, personalCost, validateCompetencies } from "./character";
+
+describe("competencies (notes/SKILL-NOTES.md, F07 fixture B)", () => {
+  it("550 competencies: 355 general and 195 occupational, as the roster table says", () => {
+    expect(COMPETENCIES).toHaveLength(550);
+    expect(COMPETENCIES.filter((c) => c.tier === "general")).toHaveLength(355);
+    expect(COMPETENCIES.filter((c) => c.tier === "occupational")).toHaveLength(195);
+    expect(COMPETENCIES.filter((c) => c.pub === "BP")).toHaveLength(350);
+  });
+  it("complexity distribution matches the F09 audit {1:6, 2:94, 3:200, 4:78, 5:82, 6:63, 7:27}", () => {
+    const d: Record<number, number> = {};
+    for (const c of COMPETENCIES) d[c.complexity] = (d[c.complexity] ?? 0) + 1;
+    expect(d).toEqual({ 1: 6, 2: 94, 3: 200, 4: 78, 5: 82, 6: 63, 7: 27 });
+  });
+  it("budgets BP 10, SL 15, DZ 20", () => expect(COMPETENCY_BUDGET).toEqual({ BP: 10, SL: 15, DZ: 20 }));
+  it("fixture B: c1 II costs 2, c2 I costs 2, c3 II costs 6; total 10; CDR 300+200+900 = 1400", () => {
+    expect(personalCost(1, 2)).toBe(2);
+    expect(personalCost(2, 1)).toBe(2);
+    expect(personalCost(3, 2)).toBe(6);
+    expect(competencyCdr(1, 2) + competencyCdr(2, 1) + competencyCdr(3, 2)).toBe(1400);
+  });
+  it("an occupational II to personal III upgrade of complexity 3 costs 6 and adds 1200 CDR", () => {
+    expect(personalCost(3, 3, 2)).toBe(6);
+    expect(competencyCdr(3, 3) - competencyCdr(3, 2)).toBe(1200);
+  });
+  it("bonus B(L): 0/5/10/15/20", () => expect([1, 2, 3, 4, 5].map(competencyBonus)).toEqual([0, 5, 10, 15, 20]));
+  it("duplicate justified grants II and IV merge to IV, not added", () => {
+    const lines = competencyLines({ grants: [["G-122", 2], ["G-122", 4]], excluded: [], personal: {} });
+    expect(lines).toHaveLength(1);
+    expect(lines[0].level).toBe(4);
+    expect(lines[0].cost).toBe(0);
+  });
+  it("every occupation grant exists in the catalogue at levels I–V", () => {
+    for (const o of OCCUPATIONS) for (const [id, level] of o.grants) {
+      expect(competencyById(id), `${o.id} ${id}`).toBeTruthy();
+      expect(level >= 1 && level <= 5).toBe(true);
+    }
+    expect(OCCUPATIONS.filter((o) => o.grants.length === 0)).toHaveLength(6);
+  });
+  it("O-001 Private Investigator baseline: G-122 III, G-161 II, G-090 II", () => {
+    expect(occupationById("O-001")!.grants).toEqual([["G-122", 3], ["G-161", 2], ["G-090", 2]]);
+  });
+  it("excluded grants drop out; budget is checked", () => {
+    const g = occupationById("O-001")!.grants;
+    expect(competencyLines({ grants: g, excluded: ["G-122"], personal: {} }).map((l) => l.id)).toEqual(["G-161", "G-090"]);
+    const lines = competencyLines({ grants: [], excluded: [], personal: { "G-122": 5 } }); // complexity 2: 2 × 16 = 32
+    expect(competencyTotals(lines).spent).toBe(32);
+    expect(validateCompetencies(lines, "BP").some((f) => f.severity === "error" && f.message.includes("exceed"))).toBe(true);
+    expect(validateCompetencies(competencyLines({ grants: [], excluded: [], personal: { "G-122": 2 } }), "BP").some((f) => f.severity === "error")).toBe(false);
+  });
+  it("personal IV/V need approval; unknown IDs are errors", () => {
+    const f = validateCompetencies(competencyLines({ grants: [], excluded: [], personal: { "G-122": 4, "X-1": 1 } }), "DZ");
+    expect(f.some((x) => x.message.includes("GM approval"))).toBe(true);
+    expect(f.some((x) => x.severity === "error" && x.message.includes("not a competency"))).toBe(true);
+  });
+});

@@ -8,7 +8,7 @@
  * (they are formulas, not data) and are cross-checked against the GM-05 table
  * and the F07 fixtures in the tests.
  */
-import { dataSet, modal } from "@blackbox/rules";
+import { dataSet, modal, reference, type OccupationEntry, type SettingId } from "@blackbox/rules";
 
 export const ATTRIBUTES = ["STR", "CON", "DEX", "INT", "PER", "WIL", "PRE"] as const;
 export type Attribute = (typeof ATTRIBUTES)[number];
@@ -163,5 +163,125 @@ export function validateSkills(lines: SkillLine[]): Finding[] {
   else if (occ < SKILL_RULES.occupationalTotal) out.push({ severity: "warning", message: `${SKILL_RULES.occupationalTotal - occ} occupational points unspent (pick the occupation's distribution from section 6.5).` });
   if (per > SKILL_RULES.personalPool) out.push({ severity: "error", message: `Personal points ${per} exceed the ${SKILL_RULES.personalPool} pool.` });
   else if (per < SKILL_RULES.personalPool) out.push({ severity: "warning", message: `${SKILL_RULES.personalPool - per} personal points unspent.` });
+  return out;
+}
+
+// ---- occupations (F07.4, F08; notes/OCCUPATION-PACKAGES.md) ----------------
+
+export type { SettingId };
+export const OCCUPATIONS: OccupationEntry[] = reference.occupations;
+export const SETTING_NAMES: Record<SettingId, string> = { BP: "Blackbox Protocol", SL: "Signal Lost", DZ: "Dead Zone" };
+
+/** Primary budgets per setting, read from the F07 reconciliation bullet ("BP primary 100 (…); SL primary 80 …; DZ primary 60 …"). */
+export const PRIMARY_BUDGET: Record<SettingId, number> = (() => {
+  const text = need(items.find((i) => i.startsWith("General skills:")), "general skills bullet");
+  const m = need(/BP primary (\d+) \(([\d/]+)\); SL primary (\d+) \(([\d/]+)\).*?DZ primary (\d+) \(([\d/]+)\)/.exec(text), "primary budgets");
+  return { BP: Number(m[1]), SL: Number(m[3]), DZ: Number(m[5]) };
+})();
+
+export const occupationById = (id: string) => OCCUPATIONS.find((o) => o.id === id);
+
+/** Occupational points of an occupation's suggested primary allocation, by skill. */
+export function primaryAllocation(o: OccupationEntry): Record<string, number> {
+  return Object.fromEntries(o.primary);
+}
+
+/** Replace occupational points with the occupation's primary allocation; personal points are kept. */
+export function applyOccupation(alloc: Record<string, SkillAllocation>, o: OccupationEntry): Record<string, SkillAllocation> {
+  const out: Record<string, SkillAllocation> = {};
+  for (const s of SKILLS) {
+    const personal = alloc[s.name]?.personal ?? 0;
+    const occupational = primaryAllocation(o)[s.name] ?? 0;
+    if (personal || occupational) out[s.name] = { occupational, personal };
+  }
+  return out;
+}
+
+/** Occupational points still to place by hand (secondary backgrounds for Signal Lost and Dead Zone, or a custom background). */
+export const secondaryRemaining = (alloc: Record<string, SkillAllocation>) =>
+  SKILL_RULES.occupationalTotal - Object.values(alloc).reduce((n, x) => n + (x?.occupational ?? 0), 0);
+
+// ---- competencies (F07.5, F09; notes/SKILL-NOTES.md) -----------------------
+
+import type { CompetencyEntry } from "@blackbox/rules";
+
+export const COMPETENCIES: CompetencyEntry[] = reference.competencies;
+export const competencyById = (id: string) => COMPETENCIES.find((c) => c.id === id);
+
+const compText = need(items.find((i) => i.startsWith("Competencies:")), "competencies bullet");
+// The formulas below are code; these phrases must still be in the rules text or the module refuses to load.
+for (const phrase of ["c×[M(L)-M(O)]", "M(0)=0", "M(L)=2^(L-1)", "B(L)=5×max(0,L−1)", "CDR=sum(100×c×(2^L−1))", "unspent competency points expire"]) {
+  if (!compText.includes(phrase)) throw new Error(`Character rules changed shape: competency rule "${phrase}" not found`);
+}
+const budgets = need(/Budget BP(\d+)\/SL(\d+)\/DZ(\d+)/.exec(compText), "competency budgets");
+/** Personal competency points per setting. */
+export const COMPETENCY_BUDGET: Record<SettingId, number> = { BP: Number(budgets[1]), SL: Number(budgets[2]), DZ: Number(budgets[3]) };
+export const MAX_LEVEL = 5;
+export const ROMAN_LEVELS = ["—", "I", "II", "III", "IV", "V"];
+
+/** M(0) = 0, M(L) = 2^(L−1). */
+export const levelCost = (level: number) => (level <= 0 ? 0 : 2 ** (level - 1));
+/** Personal cost of raising a competency of complexity c from occupational level O to level L: c × [M(L) − M(O)]. */
+export const personalCost = (c: number, level: number, occupational = 0) => c * (levelCost(level) - levelCost(occupational));
+/** Contextual task bonus B(L) = 5 × max(0, L − 1). Highest applicable only, never summed. */
+export const competencyBonus = (level: number) => 5 * Math.max(0, level - 1);
+/** CDR of one acquired competency: 100 × c × (2^L − 1). Non-spendable. */
+export const competencyCdr = (c: number, level: number) => (level <= 0 ? 0 : 100 * c * (2 ** level - 1));
+
+export interface CompetencyChoices {
+  /** Occupational grants [id, level] from the chosen occupation. */
+  grants: [string, number][];
+  /** Grants left out for lack of documented history. */
+  excluded: string[];
+  /** Personal acquired level per competency ID. */
+  personal: Record<string, number>;
+}
+
+export interface CompetencyLine {
+  id: string;
+  competency?: CompetencyEntry;
+  /** Occupational level O after merging duplicates (highest, never added). */
+  occupational: number;
+  /** Acquired level L = max(O, personal). */
+  level: number;
+  cost: number;
+  cdr: number;
+  bonus: number;
+}
+
+export function competencyLines(choices: CompetencyChoices): CompetencyLine[] {
+  const occ = new Map<string, number>();
+  for (const [id, level] of choices.grants) if (!choices.excluded.includes(id)) occ.set(id, Math.max(occ.get(id) ?? 0, level));
+  const ids = [...new Set([...occ.keys(), ...Object.keys(choices.personal)])];
+  return ids.map((id) => {
+    const competency = competencyById(id);
+    const O = occ.get(id) ?? 0;
+    const L = Math.max(O, choices.personal[id] ?? 0);
+    const c = competency?.complexity ?? 0;
+    return { id, competency, occupational: O, level: L, cost: personalCost(c, L, O), cdr: competencyCdr(c, L), bonus: competencyBonus(L) };
+  });
+}
+
+export const competencyTotals = (lines: CompetencyLine[]) => ({
+  spent: lines.reduce((n, l) => n + l.cost, 0),
+  cdr: lines.reduce((n, l) => n + l.cdr, 0),
+});
+
+/** F07.5: budget, levels, approvals and the access and prerequisite text to check at the table. */
+export function validateCompetencies(lines: CompetencyLine[], setting: SettingId): Finding[] {
+  const out: Finding[] = [];
+  for (const l of lines) {
+    const name = l.competency?.name ?? l.id;
+    if (!l.competency) out.push({ severity: "error", message: `${l.id} is not a competency in the catalogue.` });
+    if (!Number.isInteger(l.level) || l.level < 0 || l.level > MAX_LEVEL) out.push({ severity: "error", message: `${name}: level must be 1–${MAX_LEVEL}.` });
+    const personal = l.level > l.occupational;
+    if (personal && l.level >= 4) out.push({ severity: "warning", message: `${name} ${ROMAN_LEVELS[l.level]}: personal level IV or V needs documented history and GM approval.` });
+    if (personal && l.competency && !/^none/i.test(l.competency.prerequisites)) out.push({ severity: "warning", message: `${name}: check supporting prerequisites (${l.competency.prerequisites}).` });
+    if (personal && l.competency?.access.startsWith("occupational")) out.push({ severity: "warning", message: `${name}: occupational/qualification access needs a credible qualification or equivalent route.` });
+  }
+  const { spent } = competencyTotals(lines);
+  const budget = COMPETENCY_BUDGET[setting];
+  if (spent > budget) out.push({ severity: "error", message: `Competency points ${spent} exceed the ${SETTING_NAMES[setting]} budget of ${budget}.` });
+  else if (spent < budget) out.push({ severity: "warning", message: `${budget - spent} competency points unspent (unspent points expire).` });
   return out;
 }
