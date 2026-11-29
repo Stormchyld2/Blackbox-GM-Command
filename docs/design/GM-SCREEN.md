@@ -8,19 +8,31 @@ drops what tires the eyes: glow, heavy texture and saturated red everywhere.
 
 ## Layout
 - **Toolbar** (always visible, including fullscreen): BP emblem, GM Command,
-  index and side-panel toggles, **Dice Tray** (primary button, <kbd>D</kbd>),
-  Settings, **Fullscreen / Exit fullscreen** (<kbd>F</kbd>, <kbd>Esc</kbd>).
+  labelled **Reference** and **Check** buttons (show or hide those panels),
+  **Search** (<kbd>Ctrl+K</kbd>), **Notes** (<kbd>Ctrl+M</kbd>), **Dice Tray**
+  (<kbd>Ctrl+D</kbd>, primary button), Settings, **Fullscreen / Exit fullscreen**
+  (<kbd>Ctrl+Shift+F</kbd>, <kbd>Esc</kbd>). Shortcut hints show on the buttons.
+  All shortcuts need Ctrl so typing in a field never triggers one.
+- **Status bar** (not in fullscreen): session timer and clock. Replaces the old
+  rules-source footer; the source revision is in Settings and in each column's link.
 - **Left: reference index.** Jumps to any section.
 - **Middle: reference columns** in screen order Checks, Combat, Injury & dying,
   Stress. Each column scrolls on its own and links to its source document.
-- **Right: GM tools** with tabs: Check (D100 calculator with outcome ranges) and
-  Notes (session scratch notes, saved on the device).
-- **Modals** for the dice tray and settings, so the screen keeps its space.
+- **Right: Check panel**, the D100 calculator with outcome ranges.
+- **Modals** for search, notes, the dice tray and settings, so the screen keeps its space.
 
 Fixed layout, with light customisation: the layout is a list of panels, and
 Settings can show, hide and reorder columns. Saved layouts and drag and drop
 can build on the same list later; free-form dragging is deliberately not the
 default because it tends to get rearranged mid-session.
+
+## Panels and modals
+Rule of thumb: information a GM needs **all the time** is a panel on the
+screen; **everything else** is a modal that is always one click or one key
+away (dice tray, settings, and from Block 02 the reference modals: Combat
+extras, NPCs, Investigation, Social, Travel, Survival, Economy). A search modal
+(Ctrl+K) reaches every table, and a GM can pin any modal to the screen as a column.
+See ROADMAP.md, Block 02.
 
 ## Palette
 | Token | Value | Use |

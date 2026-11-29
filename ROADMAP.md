@@ -12,15 +12,104 @@ Later blocks are a plan, not a promise; reorder them as priorities change.
   injury severity and recovery (F13), stress and resilience (F14).
 - `packages/shared-ui`: calm palette, accents, Inter, Modal.
 - GM Command GM Screen: reference index, four reference columns, check
-  calculator, session notes, dice tray modal (button and D), fullscreen and
-  back, settings for accent, text size, shortcuts and column layout.
+  calculator, search modal (Ctrl+K), notes modal with a rich text editor and
+  Save notes to file (Ctrl+M), dice tray modal (Ctrl+D), fullscreen and back,
+  status bar with a session timer, settings for accent, text size, shortcuts
+  and column layout. All shortcuts need Ctrl.
+- Rules coverage report (`docs/RULES-COVERAGE.md`, generated).
 
-## Block 02 — More reference and desktop shell
-- Add GM-05 to GM-10 panels (NPCs, investigation, social, travel, survival,
-  economy) through `sources.mjs`, and let the GM pick which panels are on the screen.
-- Saved layouts (named sets of columns), quick search across all tables.
+## Block 02 — Full GM reference: panels plus ready modals
+Design rule (Jason, 2026-11-29): easy to use, but holding what a GM needs for
+nearly any situation. What a GM needs **all the time** stays on screen as
+panels. **Everything else** sits in modals that are always one click or one key
+away, like the dice tray. Every value is still extracted from Blackbox-Protocol
+and verified; sections the rules mark provisional carry a "Provisional" tag, and
+sections marked not approved are left out.
+
+**App structure (Jason, 2026-11-29)**
+- GM Command opens on a normal app view with a **left navigation bar**:
+  Campaign, GM Screen, Settings (later: NPCs, Encounters, Library).
+- **GM Screen** on the nav opens the GM Screen as its own full-window mode:
+  the app nav disappears so the reference columns get the whole width (the
+  reference index becomes optional and starts hidden). A clear **Exit GM
+  Screen** button in its toolbar returns to the app view. Monitor fullscreen
+  (F / Esc) and the dice tray work as before.
+- The GM Screen shows the active campaign's name in its toolbar.
+- **Era dropdown at the top** (Core, Signal Lost, Dead Zone), in the app view
+  and in the GM Screen toolbar. The era drives what every panel, modal and
+  search result shows. A campaign sets its default era, and the dropdown can
+  change it at any time.
+- Each reference section in `packages/rules/src/sources.mjs` is tagged with
+  the eras it applies to (shared by default). Where an era has no content of
+  its own yet, the screen says so plainly ("Not written for Dead Zone yet,
+  showing the shared rules") instead of guessing.
+
+**Era status in the rules today (Blackbox-Protocol @ df580f0)**
+- Shared across all eras: D100 checks, combat, damage, injury and recovery
+  rates, stress (GM-03 says "same rates across all eras").
+- Era-sensitive but not yet split by era in the rules: starting funds (GM-10 is
+  a contemporary 2026 US baseline, so Core only), care availability (GM-03),
+  travel access and infrastructure (GM-08), SL/DZ unfamiliar methods for NPCs
+  (GM-05), market scarcity and accepted tender (GM-10), equipment availability (F17).
+- Signal Lost and Dead Zone are approved publication outlines, not rulebooks
+  yet, so they have no era-specific GM tables to show. They will appear as the
+  rules are written.
+
+**Look of the app view vs the GM Screen**
+- The grunge background image (`images/backgrounds`) is used on the main app
+  views only (Campaign, home). The GM Screen keeps a plain flat background,
+  including behind the top bar, for readability.
+
+**Short campaign builder** (first nav entry; keep it to one screen)
+- Campaign name, default era (sets the top-bar dropdown), in-world start date,
+  home location, and a one-paragraph premise.
+- Optional rules switched on for this campaign, from the F28 optional rules
+  list in Blackbox-Protocol (for example F25 anomalies and horror), shown as
+  checkboxes with their source.
+- Player characters: name, player, occupation and a notes line (full
+  character sheets come later with the character builder).
+- Sessions: a list with number, real date, title and a short recap; the
+  current session's notes are the GM Screen's Notes tab.
+- Several campaigns, one active. Saved on the device, with export and import
+  of a campaign file for backup.
+
+**On-screen panels (always visible, as in Block 01)**
+| Panel | Source | Why it stays on screen |
+|---|---|---|
+| Checks | GM-01 (R01–R06) | Every scene has D100 checks |
+| Combat | GM-02, F12 | Rounds, cover and damage are needed mid-fight |
+| Injury & dying | GM-03, F13 | Zero HP and deterioration are time-critical |
+| Stress | GM-04, F14 | Pressure events happen in any scene |
+| Side panel: Check calculator, Session notes | engines | Used constantly |
+
+**Reference modals (toolbar "References" menu, each with its own key)**
+| Modal | Key | Source | Contents |
+|---|---|---|---|
+| Combat extras | Ctrl+1 | F12 | Grappling and restraint, chases, reloading and ammunition, rapid fire |
+| NPCs | Ctrl+2 | GM-05 | Fast NPC preparation, tier reference, archetype index, derived stats, NPC card |
+| Investigation | Ctrl+3 | GM-06, F15 | Running an investigation, clue routing, evidence card |
+| Social | Ctrl+4 | GM-07, F16 | Adjudicating social scenes, qualitative attitude, what to keep distinct |
+| Travel & exertion | Ctrl+5 | GM-08, F19 | Travel resolution, route worksheet |
+| Survival & resources | Ctrl+6 | GM-09, F20 | Approved daily baseline and resource ledger (provisional deprivation worksheet left out) |
+| Economy | Ctrl+7 | GM-10, F18 | Starting funds, monthly accounting, scarcity and access, Means alternative |
+| Dice tray | Ctrl+D | dice-tray | Unchanged |
+| Search | Ctrl+K | all references | Search everything, jump to the result |
+
+**Finding things fast**
+- **Search modal** (Ctrl+K, plus a toolbar button; built in Block 01, it will
+  also reach the new modals and the full rules text): opens over the screen
+  like the dice tray, searches every panel and modal table and note as you type,
+  and Enter jumps to the matching section (opening its modal if needed). No
+  permanent search box on the screen.
+- **Pin to screen**: any reference modal can be pinned as an extra column, and
+  any column can be unpinned back to a modal. This uses the same panel list as
+  Block 01's layout settings, so each GM chooses what is "always needed".
+- **Saved layouts**: named sets of columns (for example "Combat night",
+  "Investigation").
+
+**Also in Block 02**
 - Light "paper" theme matching the printed handbook, for bright rooms.
-- Tauri desktop shell for GM Command (Windows first), with native fullscreen.
+- Windows desktop app (Tauri) built by GitHub Actions; native fullscreen.
 
 ## Block 03 — Campaign data
 - Campaign manifest pinned to a rules version (F31); local storage with
@@ -45,3 +134,9 @@ Later blocks are a plan, not a promise; reorder them as priorities change.
 - Dashboard with the industrial Blackbox look (the GM Screen stays plain).
 - Era support (Core, Signal Lost, Dead Zone) once the rules define era tables.
 - Printable equivalents for every screen (F32 acceptance).
+
+
+## Settings, status bar (Block 01 follow-up)
+- Settings is one global dialog in tabs (Appearance, GM Screen, Keyboard, About) using one stored set of values; the main program will mount the same dialog.
+- Jump highlight lasts 3 s by default, with 5, 8 and 10 s options.
+- Status bar (session timer, clock) shows below the GM Screen when not fullscreen.

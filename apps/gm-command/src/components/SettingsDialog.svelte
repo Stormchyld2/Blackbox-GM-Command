@@ -1,122 +1,229 @@
 <script lang="ts">
+  /**
+   * Settings, in tabs. One component and one stored set of values
+   * (settings.svelte.ts), so the same dialog opens from the GM Screen now and
+   * from the main program's views when they arrive.
+   */
+  import { untrack } from "svelte";
   import { ArrowLeft, ArrowRight } from "lucide-svelte";
   import { ACCENTS, Modal } from "@blackbox/shared-ui";
-  import { panel } from "@blackbox/rules";
-  import { settings } from "../lib/settings.svelte";
+  import { panel, reference } from "@blackbox/rules";
+  import { HIGHLIGHT_CHOICES, settings } from "../lib/settings.svelte";
+  import { SHORTCUTS, shortcutLabel } from "../lib/shortcuts";
 
-  let { onClose }: { onClose: () => void } = $props();
+  let { onClose, initialTab = "appearance" }: { onClose: () => void; initialTab?: string } = $props();
   const s = $derived(settings.value);
+
+  const TABS = [
+    { id: "appearance", label: "Appearance" },
+    { id: "gm-screen", label: "GM Screen" },
+    { id: "keyboard", label: "Keyboard" },
+    { id: "about", label: "About" },
+  ] as const;
+  let tab = $state<string>(untrack(() => (TABS.some((t) => t.id === initialTab) ? initialTab : "appearance")));
+
+  function onTabKeydown(event: KeyboardEvent) {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    const i = TABS.findIndex((t) => t.id === tab);
+    const next = TABS[(i + (event.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length];
+    tab = next.id;
+    document.getElementById(`settings-tab-${next.id}`)?.focus();
+  }
 </script>
 
-<Modal title="Settings" {onClose} width="560px">
+<Modal title="Settings" {onClose} width="600px">
   <div class="settings" data-testid="settings-dialog">
-    <fieldset>
-      <legend>Interface accent</legend>
-      <p class="help">Colours selected tabs and active controls. The Blackbox logo stays red.</p>
-      <div class="swatches">
-        {#each ACCENTS as accent (accent.id)}
-          <label class="swatch" class:selected={s.accent === accent.id}>
-            <input
-              type="radio"
-              name="accent"
-              value={accent.id}
-              checked={s.accent === accent.id}
-              onchange={() => settings.update({ accent: accent.id })}
-              data-testid="accent-{accent.id}"
-            />
-            <span class="swatch__chip" style:background={accent.swatch}></span>
-            <span>{accent.label}</span>
+    <div class="tabs" role="tablist" aria-label="Settings sections" tabindex="-1" onkeydown={onTabKeydown}>
+      {#each TABS as t (t.id)}
+        <button
+          type="button"
+          role="tab"
+          id="settings-tab-{t.id}"
+          aria-selected={tab === t.id}
+          aria-controls="settings-panel-{t.id}"
+          tabindex={tab === t.id ? 0 : -1}
+          data-testid="settings-tab-{t.id}"
+          onclick={() => (tab = t.id)}>{t.label}</button
+        >
+      {/each}
+    </div>
+
+    <div class="pane no-scrollbar" role="tabpanel" id="settings-panel-{tab}" aria-labelledby="settings-tab-{tab}">
+      {#if tab === "appearance"}
+        <fieldset>
+          <legend>Interface accent</legend>
+          <p class="help">Colours selected tabs and active controls. The Blackbox logo stays red.</p>
+          <div class="swatches">
+            {#each ACCENTS as accent (accent.id)}
+              <label class="swatch" class:selected={s.accent === accent.id}>
+                <input
+                  type="radio"
+                  name="accent"
+                  value={accent.id}
+                  checked={s.accent === accent.id}
+                  onchange={() => settings.update({ accent: accent.id })}
+                  data-testid="accent-{accent.id}"
+                />
+                <span class="swatch__chip" style:background={accent.swatch}></span>
+                <span>{accent.label}</span>
+              </label>
+            {/each}
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Reference text</legend>
+          <div class="segmented">
+            {#each [["normal", "Normal"], ["large", "Large"]] as [value, label] (value)}
+              <label class:selected={s.textSize === value}>
+                <input
+                  type="radio"
+                  name="text-size"
+                  {value}
+                  checked={s.textSize === value}
+                  onchange={() => settings.update({ textSize: value as "normal" | "large" })}
+                />
+                {label}
+              </label>
+            {/each}
+          </div>
+        </fieldset>
+      {:else if tab === "gm-screen"}
+        <fieldset>
+          <legend>Jump highlight</legend>
+          <p class="help">How long the highlight stays on a section after you jump to it from the Reference index or search, before it fades out.</p>
+          <div class="segmented">
+            {#each HIGHLIGHT_CHOICES as seconds (seconds)}
+              <label class:selected={s.highlightSeconds === seconds}>
+                <input
+                  type="radio"
+                  name="highlight-seconds"
+                  value={seconds}
+                  checked={s.highlightSeconds === seconds}
+                  onchange={() => settings.update({ highlightSeconds: seconds })}
+                  data-testid="highlight-{seconds}"
+                />
+                {seconds} seconds
+              </label>
+            {/each}
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Columns</legend>
+          <p class="help">Show, hide and reorder the reference columns. Saved on this device.</p>
+          <ol class="layout">
+            {#each s.panels as slot, i (slot.id)}
+              <li>
+                <label class="check">
+                  <input
+                    type="checkbox"
+                    checked={slot.visible}
+                    onchange={(e) => settings.setPanelVisible(slot.id, e.currentTarget.checked)}
+                    data-testid="panel-visible-{slot.id}"
+                  />
+                  {panel(slot.id)?.title ?? slot.id}
+                </label>
+                <span class="layout__move">
+                  <button
+                    type="button"
+                    aria-label="Move {panel(slot.id)?.title} left"
+                    disabled={i === 0}
+                    onclick={() => settings.movePanel(slot.id, -1)}
+                    data-testid="panel-left-{slot.id}"><ArrowLeft size={16} aria-hidden="true" /></button
+                  >
+                  <button
+                    type="button"
+                    aria-label="Move {panel(slot.id)?.title} right"
+                    disabled={i === s.panels.length - 1}
+                    onclick={() => settings.movePanel(slot.id, 1)}
+                    data-testid="panel-right-{slot.id}"><ArrowRight size={16} aria-hidden="true" /></button
+                  >
+                </span>
+              </li>
+            {/each}
+          </ol>
+          <label class="check">
+            <input type="checkbox" checked={s.showIndex} onchange={(e) => settings.update({ showIndex: e.currentTarget.checked })} />
+            Show the Reference index
           </label>
-        {/each}
-      </div>
-    </fieldset>
-
-    <fieldset>
-      <legend>Reference text</legend>
-      <div class="segmented">
-        {#each [["normal", "Normal"], ["large", "Large"]] as [value, label] (value)}
-          <label class:selected={s.textSize === value}>
-            <input
-              type="radio"
-              name="text-size"
-              {value}
-              checked={s.textSize === value}
-              onchange={() => settings.update({ textSize: value as "normal" | "large" })}
-            />
-            {label}
+          <label class="check">
+            <input type="checkbox" checked={s.showSide} onchange={(e) => settings.update({ showSide: e.currentTarget.checked })} />
+            Show the Check panel
           </label>
-        {/each}
-      </div>
-    </fieldset>
-
-    <fieldset>
-      <legend>GM Screen layout</legend>
-      <p class="help">Show, hide and reorder the reference columns. Saved on this device.</p>
-      <ol class="layout">
-        {#each s.panels as slot, i (slot.id)}
-          <li>
-            <label class="check">
-              <input
-                type="checkbox"
-                checked={slot.visible}
-                onchange={(e) => settings.setPanelVisible(slot.id, e.currentTarget.checked)}
-                data-testid="panel-visible-{slot.id}"
-              />
-              {panel(slot.id)?.title ?? slot.id}
-            </label>
-            <span class="layout__move">
-              <button
-                type="button"
-                aria-label="Move {panel(slot.id)?.title} left"
-                disabled={i === 0}
-                onclick={() => settings.movePanel(slot.id, -1)}
-                data-testid="panel-left-{slot.id}"><ArrowLeft size={16} aria-hidden="true" /></button
-              >
-              <button
-                type="button"
-                aria-label="Move {panel(slot.id)?.title} right"
-                disabled={i === s.panels.length - 1}
-                onclick={() => settings.movePanel(slot.id, 1)}
-                data-testid="panel-right-{slot.id}"><ArrowRight size={16} aria-hidden="true" /></button
-              >
-            </span>
-          </li>
-        {/each}
-      </ol>
-      <label class="check">
-        <input type="checkbox" checked={s.showIndex} onchange={(e) => settings.update({ showIndex: e.currentTarget.checked })} />
-        Show the reference index
-      </label>
-      <label class="check">
-        <input type="checkbox" checked={s.showSide} onchange={(e) => settings.update({ showSide: e.currentTarget.checked })} />
-        Show the check and notes panel
-      </label>
-      <div><button type="button" class="link" onclick={() => settings.resetLayout()}>Reset columns to the default order</button></div>
-    </fieldset>
-
-    <fieldset>
-      <legend>Keyboard</legend>
-      <label class="check">
-        <input
-          type="checkbox"
-          checked={s.shortcuts}
-          onchange={(e) => settings.update({ shortcuts: e.currentTarget.checked })}
-          data-testid="shortcuts-toggle"
-        />
-        Single-key shortcuts
-      </label>
-      <p class="help">
-        <kbd>D</kbd> dice tray · <kbd>F</kbd> fullscreen · <kbd>[</kbd> index · <kbd>]</kbd> check and notes panel · <kbd>Esc</kbd> closes
-        the dice tray or leaves fullscreen. Shortcuts pause while you type in a field.
-      </p>
-    </fieldset>
+          <div><button type="button" class="link" onclick={() => settings.resetLayout()}>Reset columns to the default order</button></div>
+        </fieldset>
+      {:else if tab === "keyboard"}
+        <fieldset>
+          <legend>Keyboard</legend>
+          <label class="check">
+            <input
+              type="checkbox"
+              checked={s.shortcuts}
+              onchange={(e) => settings.update({ shortcuts: e.currentTarget.checked })}
+              data-testid="shortcuts-toggle"
+            />
+            Keyboard shortcuts
+          </label>
+          <table class="keys" data-testid="shortcut-list">
+            <tbody>
+              {#each SHORTCUTS as shortcut (shortcut.action)}
+                <tr><th scope="row">{shortcut.label}</th><td><kbd>{shortcutLabel(shortcut.keys)}</kbd></td></tr>
+              {/each}
+              <tr><th scope="row">Close a window, or leave fullscreen</th><td><kbd>Esc</kbd></td></tr>
+            </tbody>
+          </table>
+          <p class="help">Every shortcut needs Ctrl first, so typing in your notes never triggers one.</p>
+        </fieldset>
+      {:else}
+        <fieldset>
+          <legend>Rules data</legend>
+          <p class="help">
+            GM Screen tables come from {reference.source.repo} at revision {reference.source.commit.slice(0, 7)}. Each column
+            links to its source document. Numbers the rules mark provisional stay provisional until playtested.
+          </p>
+        </fieldset>
+      {/if}
+    </div>
   </div>
 </Modal>
 
 <style>
   .settings {
     display: grid;
+    gap: var(--space-3);
+  }
+  .tabs {
+    display: flex;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .tabs:focus {
+    outline: none;
+  }
+  [role="tab"] {
+    padding: 8px var(--space-4) 7px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  [role="tab"]:hover {
+    color: var(--color-text);
+  }
+  [role="tab"][aria-selected="true"] {
+    border-bottom-color: var(--accent);
+    color: var(--color-text);
+  }
+  .pane {
+    display: grid;
+    align-content: start;
     gap: var(--space-5);
+    min-height: 340px;
+    max-height: min(60vh, 520px);
+    overflow-y: auto;
   }
   fieldset {
     display: grid;
@@ -223,6 +330,23 @@
     width: 16px;
     height: 16px;
     accent-color: var(--accent);
+  }
+  .keys {
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+  }
+  .keys th,
+  .keys td {
+    padding: 4px 8px;
+    border-bottom: 1px solid var(--color-line-soft);
+    text-align: left;
+  }
+  .keys th {
+    font-weight: 500;
+  }
+  .keys td {
+    text-align: right;
+    white-space: nowrap;
   }
   .link {
     padding: 0;

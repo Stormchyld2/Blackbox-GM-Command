@@ -1,0 +1,64 @@
+name: GM Command Windows build
+
+on:
+  push:
+    paths:
+      - "apps/gm-command/**"
+      - "packages/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/gm-command-windows.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: gm-command-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Blackbox GM Command (Windows x64)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/gm-command/src-tauri
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Svelte and TypeScript check
+        run: npm run check
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build exe and installers
+        working-directory: apps/gm-command
+        run: npx tauri build
+        shell: bash
+
+      - name: Upload portable exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: BlackboxGMCommand-windows-x64-portable
+          path: apps/gm-command/src-tauri/target/release/blackbox-gm-command.exe
+          if-no-files-found: error
+
+      - name: Upload installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: BlackboxGMCommand-windows-x64-installers
+          path: |
+            apps/gm-command/src-tauri/target/release/bundle/nsis/*.exe
+            apps/gm-command/src-tauri/target/release/bundle/msi/*.msi
+          if-no-files-found: error

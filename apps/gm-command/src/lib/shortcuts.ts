@@ -1,29 +1,36 @@
-/** True when a key press should go to a text field, not to app shortcuts. */
-export function isTyping(target: EventTarget | null): boolean {
-  const el = target as HTMLElement | null;
-  if (!el || !el.tagName) return false;
-  if (el.isContentEditable) return true;
-  const tag = el.tagName.toLowerCase();
-  if (tag === "textarea" || tag === "select") return true;
-  if (tag === "input") {
-    const type = (el as HTMLInputElement).type;
-    return !["checkbox", "radio", "button", "range", "submit", "reset"].includes(type);
-  }
-  return false;
+/**
+ * Keyboard shortcuts. Every one needs Ctrl (Cmd on a Mac) first, so typing in
+ * a field or the notes editor never triggers one by accident.
+ */
+export type ShortcutAction = "dice" | "search" | "notes" | "fullscreen" | "index" | "side";
+
+export interface ShortcutInfo {
+  action: ShortcutAction;
+  keys: string;
+  label: string;
 }
 
-export type ShortcutAction = "dice" | "fullscreen" | "index" | "side";
+export const SHORTCUTS: ShortcutInfo[] = [
+  { action: "search", keys: "Ctrl+K", label: "Search all rules" },
+  { action: "dice", keys: "Ctrl+D", label: "Dice tray" },
+  { action: "notes", keys: "Ctrl+M", label: "Session notes" },
+  { action: "fullscreen", keys: "Ctrl+Shift+F", label: "Fullscreen on or off" },
+  { action: "index", keys: "Ctrl+[", label: "Show or hide the Reference index" },
+  { action: "side", keys: "Ctrl+]", label: "Show or hide the Check panel" },
+];
 
-/** Map a plain key press (no Ctrl/Alt/Meta) to an action. */
+/** Map a key press to an action, or null. Requires Ctrl or Cmd. */
 export function shortcutFor(event: KeyboardEvent): ShortcutAction | null {
-  if (event.ctrlKey || event.altKey || event.metaKey) return null;
-  switch (event.key) {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey) return null;
+  const key = event.key.toLowerCase();
+  if (event.shiftKey) return key === "f" ? "fullscreen" : null;
+  switch (key) {
+    case "k":
+      return "search";
     case "d":
-    case "D":
       return "dice";
-    case "f":
-    case "F":
-      return "fullscreen";
+    case "m":
+      return "notes";
     case "[":
       return "index";
     case "]":
@@ -31,4 +38,10 @@ export function shortcutFor(event: KeyboardEvent): ShortcutAction | null {
     default:
       return null;
   }
+}
+
+/** Show "Ctrl+K" as "⌘K" on a Mac. */
+export function shortcutLabel(keys: string): string {
+  const mac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform ?? "");
+  return mac ? keys.replace("Ctrl+", "⌘").replace("Shift+", "⇧") : keys;
 }

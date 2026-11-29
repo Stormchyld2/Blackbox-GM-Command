@@ -9,18 +9,25 @@
    */
   import { onMount } from "svelte";
   import { diceTray } from "@blackbox/dice-tray";
-  import { panel, reference } from "@blackbox/rules";
+  import { panel } from "@blackbox/rules";
   import Toolbar from "./components/Toolbar.svelte";
   import ReferenceIndex from "./components/ReferenceIndex.svelte";
   import ReferenceColumn from "./components/ReferenceColumn.svelte";
   import SidePanel from "./components/SidePanel.svelte";
+  import SearchModal from "./components/SearchModal.svelte";
+  import NotesModal from "./components/NotesModal.svelte";
+  import StatusBar from "./components/StatusBar.svelte";
+  import { jumpTo } from "./lib/jump";
   import SettingsDialog from "./components/SettingsDialog.svelte";
   import DiceTrayModal from "./components/DiceTrayModal.svelte";
   import { settings } from "./lib/settings.svelte";
   import { fullscreen } from "./lib/fullscreen.svelte";
-  import { isTyping, shortcutFor } from "./lib/shortcuts";
+  import { shortcutFor } from "./lib/shortcuts";
 
   let settingsOpen = $state(false);
+  let searchOpen = $state(false);
+  let notesOpen = $state(false);
+  const modalOpen = $derived(settingsOpen || searchOpen || notesOpen);
 
   const s = $derived(settings.value);
   const visiblePanels = $derived(
@@ -30,7 +37,7 @@
     }),
   );
   const columns = $derived(
-    [s.showIndex ? "minmax(160px, 190px)" : null, "minmax(0, 1fr)", s.showSide ? "minmax(250px, 290px)" : null]
+    [s.showIndex ? "minmax(150px, 180px)" : null, "minmax(0, 1fr)", s.showSide ? "minmax(240px, 280px)" : null]
       .filter(Boolean)
       .join(" "),
   );
@@ -43,8 +50,20 @@
 
   function openDice() {
     if (diceTray.isOpen) return;
-    settingsOpen = false;
+    settingsOpen = searchOpen = notesOpen = false;
     diceTray.open("expanded");
+  }
+
+  function openSearch() {
+    diceTray.close();
+    settingsOpen = notesOpen = false;
+    searchOpen = true;
+  }
+
+  function openNotes() {
+    diceTray.close();
+    settingsOpen = searchOpen = false;
+    notesOpen = true;
   }
 
   function onKeydown(event: KeyboardEvent) {
@@ -52,14 +71,19 @@
       // Dialogs and the tray handle Escape from inside first; this catches
       // the rest (focus on the page behind the tray, or the fallback fullscreen).
       if (diceTray.isOpen) diceTray.close();
-      else if (!settingsOpen && fullscreen.active && fullscreen.fallback) fullscreen.exit();
+      else if (!modalOpen && fullscreen.active && fullscreen.fallback) fullscreen.exit();
       return;
     }
-    if (!s.shortcuts || event.repeat || isTyping(event.target) || settingsOpen || diceTray.isOpen) return;
+    if (!s.shortcuts || event.repeat) return;
     const action = shortcutFor(event);
     if (!action) return;
     event.preventDefault();
-    if (action === "dice") openDice();
+    if (action === "search") openSearch();
+    else if (action === "notes") openNotes();
+    else if (action === "dice") {
+      if (diceTray.isOpen) diceTray.close();
+      else openDice();
+    }
     else if (action === "fullscreen") fullscreen.toggle();
     else if (action === "index") settings.update({ showIndex: !s.showIndex });
     else if (action === "side") settings.update({ showSide: !s.showSide });
@@ -77,6 +101,8 @@
     showSide={s.showSide}
     shortcuts={s.shortcuts}
     onDice={openDice}
+    onSearch={openSearch}
+    onNotes={openNotes}
     onSettings={() => (settingsOpen = true)}
     onFullscreen={() => fullscreen.toggle()}
     onToggleIndex={() => settings.update({ showIndex: !s.showIndex })}
@@ -105,12 +131,17 @@
   </div>
 
   {#if !fullscreen.active}
-    <footer class="gm__footer">
-      Reference tables from {reference.source.repo} @ {reference.source.commit.slice(0, 7)} (GM-01 to GM-04). Numbers marked
-      provisional in the rules stay provisional until playtested.
-    </footer>
+    <StatusBar />
   {/if}
 </div>
+
+{#if searchOpen}
+  <SearchModal onClose={() => (searchOpen = false)} onPick={(panelId, sectionId) => jumpTo(panelId, sectionId)} />
+{/if}
+
+{#if notesOpen}
+  <NotesModal onClose={() => (notesOpen = false)} />
+{/if}
 
 {#if settingsOpen}
   <SettingsDialog onClose={() => (settingsOpen = false)} />
@@ -135,11 +166,12 @@
   }
   .gm__screen {
     display: grid;
-    grid-template-columns: repeat(var(--columns), minmax(250px, 1fr));
+    grid-template-columns: repeat(var(--columns), minmax(215px, 1fr));
     gap: var(--space-2);
     min-width: 0;
     min-height: 0;
     overflow-x: auto;
+    overflow-y: hidden;
   }
   .gm__empty {
     display: grid;
@@ -155,16 +187,14 @@
     background: transparent;
     cursor: pointer;
   }
-  .gm__footer {
-    flex: none;
-    padding: 4px var(--space-3) 6px;
-    color: var(--color-text-muted);
-    font-size: var(--text-xs);
-  }
   @media (max-width: 900px) {
     .gm__body {
       grid-template-columns: minmax(0, 1fr) !important;
       overflow-y: auto;
+      scrollbar-width: none;
+    }
+    .gm__body::-webkit-scrollbar {
+      display: none;
     }
     .gm__screen {
       grid-template-columns: minmax(0, 1fr);

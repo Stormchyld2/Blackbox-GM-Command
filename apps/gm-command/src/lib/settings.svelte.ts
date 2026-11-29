@@ -14,6 +14,10 @@ export const SETTINGS_KEY = "blackbox-gm-command:settings";
 
 export type TextSize = "normal" | "large";
 
+/** How long the landing highlight stays before it fades (seconds). */
+export const HIGHLIGHT_CHOICES = [3, 5, 8, 10] as const;
+export type HighlightSeconds = (typeof HIGHLIGHT_CHOICES)[number];
+
 export interface PanelSlot {
   id: string;
   visible: boolean;
@@ -22,6 +26,7 @@ export interface PanelSlot {
 export interface Settings {
   accent: AccentId;
   textSize: TextSize;
+  highlightSeconds: HighlightSeconds;
   /** Single-key shortcuts: D dice tray, F fullscreen, [ index, ] side panel. */
   shortcuts: boolean;
   showIndex: boolean;
@@ -33,6 +38,7 @@ export function defaultSettings(): Settings {
   return {
     accent: "crimson",
     textSize: "normal",
+    highlightSeconds: 3,
     shortcuts: true,
     showIndex: true,
     showSide: true,
@@ -46,6 +52,9 @@ export function normalize(saved: Partial<Settings> | null): Settings {
   if (!saved || typeof saved !== "object") return base;
   const accent = ACCENTS.some((a) => a.id === saved.accent) ? (saved.accent as AccentId) : base.accent;
   const textSize = saved.textSize === "large" ? "large" : "normal";
+  const highlightSeconds = (HIGHLIGHT_CHOICES as readonly number[]).includes(saved.highlightSeconds as number)
+    ? (saved.highlightSeconds as HighlightSeconds)
+    : base.highlightSeconds;
   const known = new Set(PANEL_IDS);
   const seen = new Set<string>();
   const panels: PanelSlot[] = [];
@@ -59,6 +68,7 @@ export function normalize(saved: Partial<Settings> | null): Settings {
   return {
     accent,
     textSize,
+    highlightSeconds,
     shortcuts: typeof saved.shortcuts === "boolean" ? saved.shortcuts : base.shortcuts,
     showIndex: typeof saved.showIndex === "boolean" ? saved.showIndex : base.showIndex,
     showSide: typeof saved.showSide === "boolean" ? saved.showSide : base.showSide,

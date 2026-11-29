@@ -1,5 +1,5 @@
 import { PANELS, SOURCE_REPO } from "./sources.mjs";
-import { plain, section, tables } from "./markdown.mjs";
+import { lists, plain, section, tables } from "./markdown.mjs";
 
 /**
  * Build the reference data from source documents.
@@ -19,6 +19,7 @@ export function buildReference(read, commit) {
         sections: panel.sections.map((spec) => {
           const lines = section(markdown, spec.heading);
           const found = tables(lines);
+          const foundLists = lists(lines);
           const text = plain(lines.join(" "));
           for (const note of spec.notes) {
             if (!text.includes(plain(note))) {
@@ -33,6 +34,10 @@ export function buildReference(read, commit) {
             tables: spec.tables.map((index) => {
               if (!found[index]) throw new Error(`${panel.source} › ${spec.heading}: no table #${index}`);
               return found[index];
+            }),
+            lists: (spec.lists ?? []).map((index) => {
+              if (!foundLists[index]) throw new Error(`${panel.source} › ${spec.heading}: no list #${index}`);
+              return foundLists[index];
             }),
             notes: spec.notes.map(plain),
           };

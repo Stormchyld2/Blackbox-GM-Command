@@ -35,9 +35,12 @@
 
   let {
     createRenderer,
+    matLogo = appLogo,
   }: {
     /** Test seam: replaces the Dice Box renderer. */
     createRenderer?: (options: Record<string, unknown>) => DiceRenderer;
+    /** Image printed faintly into the mat (GM Command: muted main logo). */
+    matLogo?: string;
   } = $props();
 
   type Popover = "history" | "settings" | "expression";
@@ -278,7 +281,7 @@
         </div>
 
         <div class="dice-tray__table">
-          <img class="dice-tray__mat-logo" src={appLogo} alt="" aria-hidden="true" draggable="false" />
+          <img class="dice-tray__mat-logo" src={matLogo} alt="" aria-hidden="true" draggable="false" />
           {#if showStage}
             {#key rendererKey}
               <DiceStage options={diceTray.rendererOptions} {createRenderer} />

@@ -29,6 +29,12 @@ describe("settings", () => {
     ]);
   });
 
+  it("defaults the highlight to 3 seconds and only accepts 3, 5, 8 or 10", () => {
+    expect(defaultSettings().highlightSeconds).toBe(3);
+    expect(normalize({ highlightSeconds: 8 }).highlightSeconds).toBe(8);
+    expect(normalize({ highlightSeconds: 4 as never }).highlightSeconds).toBe(3);
+  });
+
   it("ignores values it does not know", () => {
     const s = normalize({ accent: "neon" as never, textSize: "huge" as never, shortcuts: "yes" as never });
     expect(s.accent).toBe("crimson");

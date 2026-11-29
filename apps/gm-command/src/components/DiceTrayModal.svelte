@@ -9,13 +9,14 @@
    */
   import { diceTray } from "@blackbox/dice-tray";
   import DiceTray from "@blackbox/dice-tray/DiceTray.svelte";
+  import mutedLogo from "../assets/blackbox-protocol-logo-muted.png";
 </script>
 
 {#if diceTray.isOpen}
   <div class="dice-modal" data-testid="dice-modal">
     <div class="dice-modal__scrim" role="presentation" onclick={() => diceTray.close()}></div>
     <div class="dice-modal__frame" role="dialog" aria-modal="true" aria-label="Dice tray">
-      <DiceTray />
+      <DiceTray matLogo={mutedLogo} />
     </div>
   </div>
 {/if}
@@ -42,6 +43,13 @@
     height: min(760px, calc(100dvh - 48px)) !important;
     transform: translate(-50%, -50%);
     border-radius: var(--radius-m) !important;
+  }
+  /* The muted main logo is already toned down, so show it as it is, faintly. */
+  .dice-modal__frame :global(.dice-tray__mat-logo) {
+    width: min(64%, 520px);
+    filter: none;
+    opacity: 0.22;
+    mix-blend-mode: normal;
   }
   .dice-modal__frame :global(.dice-tray__grip) {
     cursor: default;
