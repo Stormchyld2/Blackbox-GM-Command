@@ -1,15 +1,26 @@
 # Blackbox Character Creator: design plan
 
-Status: proposal, updated 2026-11-29 after Jason's answers. Nothing is built.
+Status: proposal, updated 2026-11-29 with Jason's answers to all open questions. Nothing is built.
 
 Decisions from Jason (2026-11-29):
 - It is **Blackbox branded**, not Catalyst. (Catalyst code, such as the dice tray, may still be reused as before.)
 - **Players and the GM** both use it.
 - **Starting equipment rules are written**, so equipment is a real wizard step.
 
-## Name
+## Decisions so far
 
-Working name: **Blackbox Character Creator** (folder `apps/blackbox-character-creator`). Alternative: **Blackbox Protocol Character Builder**, which matches the "Blackbox Protocol Dice Tray" naming. The era is chosen inside the app, so the name stays the same for Blackbox Protocol, Signal Lost and Dead Zone. Uses the red Blackbox logos.
+| Topic | Decision (Jason, 2026-11-29) |
+|---|---|
+| Brand | Blackbox, not Catalyst. Name: **Blackbox Character Creator** (`apps/blackbox-character-creator`). Red Blackbox logos. |
+| Users | Players and the GM. |
+| Equipment | Starting inventories approved (rules PR #17); equipment is a real wizard step. |
+| Resource tier | The GM sets it per campaign and shares it in a file. The player's own pick is the fallback when no file is imported. |
+| Look | Like the **printed character sheet**, not GM Command's palette. |
+| Scope | **Create and edit** existing characters in v1. |
+| Dice | **Include a dice tray.** |
+| NPCs | Quick NPCs stay in GM Command. |
+
+The era is chosen inside the app, so one name covers Blackbox Protocol, Signal Lost and Dead Zone.
 
 ## Goal
 
@@ -27,7 +38,7 @@ Equipment data is not extracted yet; see the Equipment step.
 
 ## Recommendation: new app inside the existing monorepo
 
-Add `apps/blackbox-character-creator` to Blackbox-GM-Command. It imports `packages/rules`, `packages/engines`, `packages/shared-ui` and, if wanted, `packages/dice-tray`.
+Add `apps/blackbox-character-creator` to Blackbox-GM-Command. It imports `packages/rules`, `packages/engines`, `packages/dice-tray` and, for logos and the modal, `packages/shared-ui`. It does not use GM Command's palette tokens for its look (see Look).
 
 Why not a copy: rules values are extracted, never hand-typed (GUARDRAILS). A copy would drift the first time the rules change. Why not a separate repo: the shared packages would need publishing or vendoring, and the monorepo already builds Windows installers from CI.
 
@@ -40,8 +51,8 @@ GM Command keeps its Characters tab. The creator exports a character file that G
 Both use the same wizard and the same rules. Differences are small and should stay small:
 
 - **Player:** builds their own character, saves and exports it. Phone use is likely (at the table or away from a PC).
-- **GM:** builds NPCs and party members, so needs quick duplicate, batch-friendly saves, and the GM-only options below. Per the earlier GM Command decision, campaign data lives in GM Command, so the GM's NPC roster stays there and the creator only produces character files.
-- **Resource tier** (Equipment step) is a GM setting for the campaign. A player is asked for it, or imports it from a file the GM shares. A GM can mark a character "GM build" to allow items the GM approves (restricted or rare gear, weapons by authority).
+- **GM:** builds and edits party characters and important NPCs, with duplicate and the GM-only options below. Campaign data and quick NPCs stay in GM Command, and the creator only produces character files.
+- **Resource tier** (Equipment step) is set by the GM per campaign and shared as a small campaign file that the player imports. If no file is imported, the player picks the tier themselves, and the character is marked "tier chosen by player" so the GM can see it. A GM can mark a character "GM build" to allow items the GM approves (restricted or rare gear, weapons by authority).
 - No accounts, no network. Sharing is file based (export/import), same as GM Command.
 
 ## Wizard steps
@@ -55,7 +66,7 @@ Each step validates before Next unlocks, shows remaining budget, and can be revi
 5. **Competencies**: the 550, levels I to V, cost against the setting budget, CDR, prerequisites shown. Occupation baseline grants arrive free and can be omitted when there is no documented history.
 6. **Equipment**: see below.
 7. **Background**: name, age, appearance, history, connections, notes, plus faction standing only where the rules define the starting value.
-8. **Review**: full sheet, a checklist of anything incomplete or over budget, then Save, Export (character file for GM Command) and Print/PDF.
+8. **Review**: full sheet in the printed-sheet layout, a checklist of anything incomplete or over budget, then Save, Export (character file for GM Command) and Print/PDF. The same sheet has a dice tray button (see Dice tray).
 
 ### Equipment step (from the written rules)
 
@@ -75,6 +86,43 @@ Two things to confirm before building this step:
 - Prices and masses are approved representative estimates, provisional until playtested, so the app should label them provisional.
 
 Not in v1: secondary background pickers, specializations, era-transition deficits, prerequisite enforcement (PR #5 shows prerequisite text but does not enforce it), shopping with funds (there is no starting cash).
+
+## Look: like the printed character sheet
+
+The wizard's live summary and the Review page are laid out like the printed sheet (`sheets/character-sheet.pdf` in the project files): same sections, same order, same field names, so a player can check the screen against paper. Consequences for scope:
+
+- A new sheet-faithful layout in `packages/sheet-ui`, instead of reusing GM Command's calm dark palette and cards. GM Command's Characters tab can keep its own look or adopt the sheet layout later; they share the data and engine, not the styling.
+- The creator needs its own light, paper-like theme and print stylesheet. The printed sheet becomes the print output, so Print/PDF is a direct rendering of the on-screen sheet, not a separate template.
+- The pdf is a reference only. Field positions, fonts and any artwork must be rebuilt as HTML/CSS; dense sheet layouts are harder on a phone, so Android gets a stacked, section-by-section version of the same sheet (same content, not a scaled-down page).
+- Logos stay red. Offline rule: fonts bundled, no web fonts.
+- The earlier ChatGPT mockups are look-only and the 5-attribute mockup sheets are superseded: the sheet uses the 7 canonical attributes.
+
+Open design input needed: the final printed sheet design (the current pdf may change), so the layout block should wait on a sheet Jason confirms.
+
+## Create and edit
+
+v1 supports both creating a character and editing an existing one (a file made in the creator, or exported from GM Command). Consequences for scope:
+
+- **Edit mode:** open a character and jump to any step from a left-hand step list, instead of walking Next from step 1. Creation and editing share the same step screens.
+- **Data model:** a character file stores its choices plus a history, not just final numbers: creation choices, later changes, and the current state (Health, Stamina, Stress, injury, per F07.7 in PR #5). Each save stamps a version so GM Command can tell which copy is newer.
+- **Locked versus free:** after play starts, some choices are no longer free. The rules for what can change and how (training and progression, point spending, correcting a mistake) must be defined and extracted. The progression notes exist in Blackbox-Protocol (`TRAINING-PROGRESSION-REVISION-2026-11-26.md` and related), but the engine in PR #5 only handles creation budgets and current state. Edit mode therefore needs new engine work in `packages/engines` for advancement, with tests, before the UI.
+- **Two modes in the UI:** "Build" (budgets free, as now) and "Play edits" (advancement rules enforced, changes logged). A GM override can bypass enforcement with a logged note.
+- **Merge with GM Command:** both apps can edit the same character, so import should compare versions and ask which to keep, never overwrite silently.
+- Re-validation: every edit re-runs all budget and prerequisite checks and shows what no longer fits, as steps do now.
+
+Open design input needed: which advancement rules apply (see Open questions).
+
+## Dice tray
+
+Reuse `packages/dice-tray` as is (single real D100 and D20, per the project's dice rules). It is available as a modal on the sheet and on the Review page for rolling checks against the character's own skill and competency values, with the existing Ctrl+D shortcut. Creation itself is point-based and has no required roll. Consequences for scope:
+
+- Larger bundle (3D dice engine and assets). This is fine offline but adds to the installer and APK size, and the Android build must include the dice assets the dice tray APK already ships.
+- Rolling from the sheet needs a small bridge from character values to the dice tray's check calculator in `packages/engines` (target and outcome bands, R01 to R06). Pure functions exist; the creator wires them in.
+- Rolls are not saved into the character file in v1.
+
+## Quick NPCs
+
+Quick NPCs stay in GM Command. The creator makes full characters only, so there is no "quick" mode and no extra wizard path. A GM can still use the creator for an important NPC and import the file.
 
 ## Packaging and platforms
 
@@ -96,19 +144,21 @@ Unsigned builds will be flagged by browsers (Windows) and need sideloading (Andr
 
 ## Proposed build blocks
 
-1. Merge PR #5. Extract `packages/sheet-ui`. No behaviour change, tests stay green.
-2. App shell (mobile-ready layout), wizard framework, steps 1 to 3, local save.
+1. Merge-ready base: PR #5 is merged. Extract `packages/sheet-ui`. No behaviour change, tests stay green.
+2. App shell, wizard framework with a step list that also works for editing, sheet-style theme, steps 1 to 3, local save with version stamps.
 3. Steps 4 and 5 (skills, competencies).
-4. Equipment data extraction and step 6, then background, review, export/import with GM Command, print.
-5. Windows workflow and release; polish.
-6. Android build (v1.1) and phone polish.
+4. Equipment data extraction and step 6, background, Review in the printed-sheet layout, print.
+5. Dice tray modal on the sheet, with the check bridge.
+6. Edit mode and advancement engine (needs the rules decision below), import and version comparison with GM Command.
+7. Windows workflow and release; polish.
+8. Android build (v1.1) and phone polish.
+
+Compared with the earlier plan, scope grows by: the sheet-faithful layout and print theme (block 2 and 4), the edit/advancement engine and version handling (block 6), and the dice tray (block 5). Edit mode is the largest and carries the most rules risk.
 
 ## Open questions for Jason
 
-1. **Starting inventories approval:** are STARTING-INVENTORIES.md and its JSON now approved (the file still says Proposed)? The step builds on them either way.
-2. **Name:** Blackbox Character Creator, or Blackbox Protocol Character Builder?
-3. **Resource tier:** does the GM set it per campaign and share it by file, or should the player simply pick it in the app?
-4. **Look:** the GM Command calm palette with red logos, or something closer to the printed character sheet?
-5. **Leveling and advancement:** creator only, or also edit existing characters later?
-6. **Dice:** creation is point-based under the current rules, so the dice tray need not ship in the creator. Correct, or is there a rolled step?
-7. **NPCs:** should the GM be able to build quick NPCs (fewer steps) in the same app, or does that stay in GM Command?
+1. **Printed sheet:** is `sheets/character-sheet.pdf` the final layout, or will it change? The on-screen sheet and print output follow it.
+2. **Advancement rules for edit mode:** which rules apply to editing a character in play (training progression, spending, corrections), and are they final? The engine only has creation rules so far.
+3. **Mistakes after play starts:** may a player freely correct a creation mistake, or only the GM (logged override)?
+4. **Shared campaign file:** what does the GM share (resource tier only, or also setting, era and house rules)? Recommend a small campaign file with era, resource tier and optional rules.
+5. **Dice from the sheet:** should rolls from the sheet apply the character's values automatically, or just open the free dice tray? Recommend automatic target values with a manual override.
