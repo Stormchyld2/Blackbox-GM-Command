@@ -55,12 +55,14 @@
   }
   h2 {
     display: flex;
+    min-width: 0;
+    white-space: nowrap;
     align-items: center;
     gap: 8px;
     margin: 0;
     font-size: var(--text-base);
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
   }
   .leaf__mark {
@@ -70,6 +72,7 @@
     background: var(--color-brand);
   }
   .leaf__source {
+    flex: none;
     color: var(--color-text-muted);
     font-size: var(--text-xs);
     text-decoration: none;
@@ -115,7 +118,7 @@
     font-size: var(--text-xs);
     font-weight: 500;
   }
-  .ref :global(.ref-table + .ref-table) {
+  .ref :global(.ref-table-wrap + .ref-table-wrap) {
     margin-top: var(--space-2);
   }
   .ref__note {

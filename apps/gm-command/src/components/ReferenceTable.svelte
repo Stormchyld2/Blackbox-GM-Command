@@ -3,6 +3,7 @@
   let { table, caption }: { table: ReferenceTable; caption?: string } = $props();
 </script>
 
+<div class="ref-table-wrap">
 <table class="ref-table">
   {#if caption}<caption class="sr-only">{caption}</caption>{/if}
   <thead>
@@ -26,8 +27,12 @@
     {/each}
   </tbody>
 </table>
+</div>
 
 <style>
+  .ref-table-wrap {
+    overflow-x: auto;
+  }
   .ref-table {
     width: 100%;
     border-collapse: collapse;
@@ -40,9 +45,7 @@
     color: var(--color-text-muted);
     font-size: var(--text-xs);
     font-weight: 600;
-    letter-spacing: 0.04em;
     text-align: left;
-    text-transform: uppercase;
     vertical-align: bottom;
   }
   tbody th,

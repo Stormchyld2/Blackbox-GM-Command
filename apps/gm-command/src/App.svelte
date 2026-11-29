@@ -30,7 +30,7 @@
     }),
   );
   const columns = $derived(
-    [s.showIndex ? "minmax(170px, 210px)" : null, "minmax(0, 1fr)", s.showSide ? "minmax(260px, 320px)" : null]
+    [s.showIndex ? "minmax(160px, 190px)" : null, "minmax(0, 1fr)", s.showSide ? "minmax(250px, 290px)" : null]
       .filter(Boolean)
       .join(" "),
   );
@@ -49,8 +49,10 @@
 
   function onKeydown(event: KeyboardEvent) {
     if (event.key === "Escape") {
-      // The tray and dialogs handle their own Escape first.
-      if (!diceTray.isOpen && !settingsOpen && fullscreen.active && fullscreen.fallback) fullscreen.exit();
+      // Dialogs and the tray handle Escape from inside first; this catches
+      // the rest (focus on the page behind the tray, or the fallback fullscreen).
+      if (diceTray.isOpen) diceTray.close();
+      else if (!settingsOpen && fullscreen.active && fullscreen.fallback) fullscreen.exit();
       return;
     }
     if (!s.shortcuts || event.repeat || isTyping(event.target) || settingsOpen || diceTray.isOpen) return;
@@ -133,7 +135,7 @@
   }
   .gm__screen {
     display: grid;
-    grid-template-columns: repeat(var(--columns), minmax(260px, 1fr));
+    grid-template-columns: repeat(var(--columns), minmax(250px, 1fr));
     gap: var(--space-2);
     min-width: 0;
     min-height: 0;
