@@ -2,7 +2,7 @@
   /** Digital character sheet: seven attributes, derived stats, 30 skills. Rules come from the verified data. */
   import { Plus, Printer, Trash2 } from "lucide-svelte";
   import {
-    ATTRIBUTES, CREATION, DERIVED_FORMULAS, OCCUPATIONS, PRIMARY_BUDGET, SETTING_NAMES, COMPETENCIES, COMPETENCY_BUDGET, ROMAN_LEVELS, SKILL_RULES, applyOccupation, competencyById, competencyLines, competencyTotals, validateCompetencies, attributeTotal, derive,
+    ATTRIBUTES, CREATION, DERIVED_FORMULAS, OCCUPATIONS, PRIMARY_BUDGET, SETTING_NAMES, COMPETENCIES, COMPETENCY_BUDGET, ROMAN_LEVELS, SKILL_RULES, applyOccupation, competencyById, competencyLines, competencyTotals, capacityFor, validateCompetencies, attributeTotal, derive,
     occupationById, resilience, secondaryRemaining, skillLines, stressBand, thresholds, validateAttributes, validateSkills, type Derived, type SettingId,
   } from "@blackbox/engines";
   import {
@@ -20,6 +20,7 @@
   const grants = $derived(occupationById(c?.occupationId ?? "")?.grants ?? []);
   const compLines = $derived(c ? competencyLines({ grants, excluded: c.excluded, personal: c.competencies }) : []);
   const compTotals = $derived(competencyTotals(compLines));
+  const slots = $derived(c ? capacityFor(compTotals.cdr, c.setting) : null);
   const kit = $derived(kitFor(c?.occupationId ?? ""));
   const equipmentState = $derived(c ? { occupationId: c.occupationId, setting: c.setting, tier: c.tier, omitted: c.omitted, extraItems: c.extraItems, approved: c.approved, cash: c.cash, armorWorn: c.armorWorn, armor: c.armor } : undefined);
   const kitIds = $derived(c ? kitItems(c.occupationId, { tier: c.tier, omitted: c.omitted }) : []);
@@ -179,6 +180,7 @@
       </table>
 
       <h2>Competencies <small data-testid="comp-totals">{compTotals.spent}/{COMPETENCY_BUDGET[c.setting]} points · CDR {compTotals.cdr}</small></h2>
+      {#if slots}<p data-testid="slots">Slots: {slots.capacity} ({slots.extra} extra). {#if slots.next !== null}Next slot at CDR {slots.next}, {slots.remaining} to go ({Math.round(slots.progress)}%).{:else}Maximum slots reached.{/if} Retraining limit {slots.retrainingLimit}.</p>{/if}
       <div class="occ no-print">
         <select aria-label="Setting for budgets" data-testid="setting-select" value={c.setting} onchange={(e) => characters.edit(c.id, { setting: e.currentTarget.value === "SL" ? "SL" : e.currentTarget.value === "DZ" ? "DZ" : "BP" })}>
           {#each Object.entries(SETTING_NAMES) as [id, label] (id)}<option value={id}>{label} budget {COMPETENCY_BUDGET[id as SettingId]}</option>{/each}

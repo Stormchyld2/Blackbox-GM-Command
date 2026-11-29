@@ -142,6 +142,7 @@ describe("competencies on the sheet", () => {
     // G-122 (c2) III = 100*2*7 = 1400; G-161 II and G-090 II add more, so CDR is positive.
     expect(screen.getByTestId("comp-totals").textContent).toMatch(/0\/10 points · CDR \d+/);
     expect(screen.getByTestId("comp-totals").textContent).not.toContain("CDR 0");
+    expect(screen.getByTestId("slots").textContent).toMatch(/Slots: \d+ \(\d+ extra\)\. Next slot at CDR \d+/);
   });
 
   it("omitting a grant (no documented history) removes it and lowers CDR; it can be restored", async () => {

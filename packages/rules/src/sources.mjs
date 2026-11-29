@@ -522,6 +522,24 @@ export const DATA = [
     ],
   },
   {
+    id: "ccdd",
+    title: "Competency capacity data",
+    source: NOTES,
+    sections: [
+      {
+        id: "slots", title: "Competency CDR, slots and thresholds", rule: "CCDD-12",
+        heading: "CCDD — Career and Competency Development System (2026-11-24)", tables: [0, 1], lists: [],
+        notes: [
+          "S(E): base active slots 2,3,4.",
+          "R(E): career retraining project limit 1,1,2 (provisional).",
+          "K(CDR)=largest extra-slot value whose threshold<=CDR.",
+          "Capacity=S(E)+K.",
+          "Career retraining projects are a subset of active projects, not extra slots (implementation clarification); active total<=capacity and active career retraining<=R(E).",
+        ],
+      },
+    ],
+  },
+  {
     id: "equipment",
     title: "Starting equipment and resources data",
     source: KITS_MD,

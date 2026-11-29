@@ -285,3 +285,50 @@ export function validateCompetencies(lines: CompetencyLine[], setting: SettingId
   else if (spent < budget) out.push({ severity: "warning", message: `${budget - spent} competency points unspent (unspent points expire).` });
   return out;
 }
+
+// ---- competency capacity (CCDD-12) -----------------------------------------
+
+const ccdd = need(dataSet("ccdd").sections.find((x) => x.id === "slots"), "CCDD section");
+const ccddText = ccdd.notes.join(" ");
+const baseSlots = need(/S\(E\): base active slots (\d+),(\d+),(\d+)/.exec(ccddText), "base slots");
+const retraining = need(/career retraining project limit (\d+),(\d+),(\d+)/.exec(ccddText), "retraining limit");
+/** Base active learning slots S(E) and career retraining limit R(E) per setting. */
+export const BASE_SLOTS: Record<SettingId, number> = { BP: Number(baseSlots[1]), SL: Number(baseSlots[2]), DZ: Number(baseSlots[3]) };
+export const RETRAINING_LIMIT: Record<SettingId, number> = { BP: Number(retraining[1]), SL: Number(retraining[2]), DZ: Number(retraining[3]) };
+
+const thresholdTable = need(ccdd.tables[1], "threshold table");
+if (thresholdTable.columns[0] !== "Threshold inclusive" || thresholdTable.columns[1] !== "Extra slots") throw new Error("Character rules changed shape: CDR threshold table columns");
+/** [CDR threshold, extra slots], ascending. */
+export const SLOT_THRESHOLDS: [number, number][] = thresholdTable.rows.map(([t, k]) => [Number(t.replace(/,/g, "")), Number(k)]);
+
+/** The CDR base per complexity (100 × c) in the CCDD table, checked against the formula used by competencyCdr. */
+for (const [c, , , base] of ccdd.tables[0].rows.filter((r) => r.length === 4 && /^[1-7]$/.test(r[0]))) {
+  if (Number(base) !== 100 * Number(c)) throw new Error(`Character rules changed shape: CDR base for complexity ${c} is ${base}, not ${100 * Number(c)}`);
+}
+
+export interface Capacity {
+  /** Extra slots K(CDR). */
+  extra: number;
+  /** Active learning slots S(E) + K. */
+  capacity: number;
+  /** Next CDR threshold, or null at the maximum. */
+  next: number | null;
+  remaining: number;
+  /** Progress inside the current band, 0–100 (100 at the maximum). */
+  progress: number;
+  retrainingLimit: number;
+}
+
+export function capacityFor(cdr: number, setting: SettingId): Capacity {
+  let current = SLOT_THRESHOLDS[0];
+  for (const t of SLOT_THRESHOLDS) if (t[0] <= cdr) current = t;
+  const next = SLOT_THRESHOLDS.find(([t]) => t > cdr) ?? null;
+  return {
+    extra: current[1],
+    capacity: BASE_SLOTS[setting] + current[1],
+    next: next ? next[0] : null,
+    remaining: next ? Math.max(0, next[0] - cdr) : 0,
+    progress: next ? ((cdr - current[0]) / (next[0] - current[0])) * 100 : 100,
+    retrainingLimit: RETRAINING_LIMIT[setting],
+  };
+}

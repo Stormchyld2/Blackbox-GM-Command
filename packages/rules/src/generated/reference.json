@@ -2390,6 +2390,194 @@
       ]
     },
     {
+      "id": "ccdd",
+      "title": "Competency capacity data",
+      "source": {
+        "path": "notes/DESIGN-NOTES.md",
+        "title": "Blackbox Protocol — Design Notes and Decision Register"
+      },
+      "sections": [
+        {
+          "id": "slots",
+          "title": "Competency CDR, slots and thresholds",
+          "rule": "CCDD-12",
+          "heading": "CCDD — Career and Competency Development System (2026-11-24)",
+          "tables": [
+            {
+              "columns": [
+                "c",
+                "Classification",
+                "H(c) hours",
+                "CDR base"
+              ],
+              "align": [
+                "right",
+                "left",
+                "right",
+                "right"
+              ],
+              "rows": [
+                [
+                  "1",
+                  "Basic",
+                  "4",
+                  "100"
+                ],
+                [
+                  "2",
+                  "Elementary",
+                  "8",
+                  "200"
+                ],
+                [
+                  "3",
+                  "Intermediate",
+                  "16",
+                  "300"
+                ],
+                [
+                  "4",
+                  "Technical",
+                  "40",
+                  "400"
+                ],
+                [
+                  "5",
+                  "Advanced",
+                  "80",
+                  "500"
+                ],
+                [
+                  "6",
+                  "Professional",
+                  "160",
+                  "600"
+                ],
+                [
+                  "7",
+                  "Specialist",
+                  "320",
+                  "700"
+                ],
+                [
+                  "L",
+                  "Meaning",
+                  "Bonus B(L)",
+                  "Creation multiplier M(L)",
+                  "CDR multiplier Q(L)",
+                  "Incremental hour multiplier"
+                ],
+                [
+                  "---:",
+                  "---",
+                  "---:",
+                  "---:",
+                  "---:",
+                  "---:"
+                ],
+                [
+                  "0",
+                  "Unlearned",
+                  "0",
+                  "0",
+                  "0",
+                  "—"
+                ],
+                [
+                  "1",
+                  "Fundamentals",
+                  "0",
+                  "1",
+                  "1",
+                  "1"
+                ],
+                [
+                  "2",
+                  "Basic practical",
+                  "5",
+                  "2",
+                  "3",
+                  "2"
+                ],
+                [
+                  "3",
+                  "Independent",
+                  "10",
+                  "4",
+                  "7",
+                  "4"
+                ],
+                [
+                  "4",
+                  "Advanced",
+                  "15",
+                  "8",
+                  "15",
+                  "8"
+                ],
+                [
+                  "5",
+                  "Mastery",
+                  "20",
+                  "16",
+                  "31",
+                  "16"
+                ]
+              ]
+            },
+            {
+              "columns": [
+                "Threshold inclusive",
+                "Extra slots"
+              ],
+              "align": [
+                "right",
+                "right"
+              ],
+              "rows": [
+                [
+                  "0",
+                  "0"
+                ],
+                [
+                  "10000",
+                  "1"
+                ],
+                [
+                  "25000",
+                  "2"
+                ],
+                [
+                  "50000",
+                  "3"
+                ],
+                [
+                  "100000",
+                  "4"
+                ],
+                [
+                  "200000",
+                  "5"
+                ],
+                [
+                  "400000",
+                  "6"
+                ]
+              ]
+            }
+          ],
+          "lists": [],
+          "notes": [
+            "S(E): base active slots 2,3,4.",
+            "R(E): career retraining project limit 1,1,2 (provisional).",
+            "K(CDR)=largest extra-slot value whose threshold<=CDR.",
+            "Capacity=S(E)+K.",
+            "Career retraining projects are a subset of active projects, not extra slots (implementation clarification); active total<=capacity and active career retraining<=R(E)."
+          ]
+        }
+      ]
+    },
+    {
       "id": "equipment",
       "title": "Starting equipment and resources data",
       "source": {
