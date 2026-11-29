@@ -1,0 +1,84 @@
+/**
+ * Character sheets, saved on this device (separate from the campaign file).
+ * The numbers come from @blackbox/engines; the sheet stores only what the
+ * player chose (attributes and skill points), never a derived value.
+ */
+import { ATTRIBUTES, SKILLS, blankAttributes, type Attributes, type SkillAllocation } from "@blackbox/engines";
+import { readJson, writeJson } from "./storage";
+
+export const CHARACTERS_KEY = "blackbox-gm-command:characters";
+
+export interface Character {
+  id: string;
+  name: string;
+  player: string;
+  occupation: string;
+  concept: string;
+  background: string;
+  attributes: Attributes;
+  skills: Record<string, SkillAllocation>;
+  notes: string;
+}
+
+const uid = () => Math.random().toString(36).slice(2, 10);
+const str = (v: unknown) => (typeof v === "string" ? v : "");
+const num = (v: unknown, fallback = 0) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : fallback);
+
+export function blankCharacter(seed: Partial<Character> = {}): Character {
+  return { id: uid(), name: "", player: "", occupation: "", concept: "", background: "", attributes: blankAttributes(), skills: {}, notes: "", ...seed };
+}
+
+/** Accept anything saved, keeping only known fields. */
+export function normalizeCharacter(raw: unknown): Character {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, any>;
+  const attributes = blankAttributes();
+  for (const a of ATTRIBUTES) attributes[a] = num(r.attributes?.[a], attributes[a]);
+  const skills: Record<string, SkillAllocation> = {};
+  for (const s of SKILLS) {
+    const x = r.skills?.[s.name];
+    if (x) skills[s.name] = { occupational: num(x.occupational), personal: num(x.personal) };
+  }
+  return {
+    id: str(r.id) || uid(),
+    name: str(r.name), player: str(r.player), occupation: str(r.occupation), concept: str(r.concept),
+    background: str(r.background), attributes, skills, notes: str(r.notes),
+  };
+}
+
+class CharacterStore {
+  list = $state<Character[]>(((readJson<unknown[]>(CHARACTERS_KEY) ?? []) as unknown[]).map(normalizeCharacter));
+  selectedId = $state("");
+
+  get selected(): Character | undefined {
+    return this.list.find((c) => c.id === this.selectedId) ?? this.list[0];
+  }
+  private save() {
+    writeJson(CHARACTERS_KEY, this.list);
+  }
+  add(): string {
+    const c = blankCharacter({ name: `Character ${this.list.length + 1}` });
+    this.list = [...this.list, c];
+    this.selectedId = c.id;
+    this.save();
+    return c.id;
+  }
+  edit(id: string, patch: Partial<Character>) {
+    this.list = this.list.map((c) => (c.id === id ? { ...c, ...patch } : c));
+    this.save();
+  }
+  setAttribute(id: string, key: keyof Attributes, value: number) {
+    const c = this.list.find((x) => x.id === id);
+    if (c) this.edit(id, { attributes: { ...c.attributes, [key]: Math.round(value) } });
+  }
+  setSkill(id: string, skill: string, pool: keyof SkillAllocation, value: number) {
+    const c = this.list.find((x) => x.id === id);
+    if (!c) return;
+    const cur = c.skills[skill] ?? { occupational: 0, personal: 0 };
+    this.edit(id, { skills: { ...c.skills, [skill]: { ...cur, [pool]: Math.max(0, Math.round(value) || 0) } } });
+  }
+  remove(id: string) {
+    this.list = this.list.filter((c) => c.id !== id);
+    this.save();
+  }
+}
+export const characters = new CharacterStore();

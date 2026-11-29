@@ -1,9 +1,11 @@
 <script lang="ts">
   /** The main program: left nav, top bar and the current view. The background texture lives here only. */
   import { campaign } from "../lib/campaign.svelte";
+  import { nav } from "../lib/nav.svelte";
   import { eraInfo } from "../lib/era";
   import { settings } from "../lib/settings.svelte";
   import background from "../assets/main-background.jpg";
+  import CharactersView from "./CharactersView.svelte";
   import CampaignView from "./CampaignView.svelte";
   import MainTopBar from "./MainTopBar.svelte";
   import NavBar from "./NavBar.svelte";
@@ -12,9 +14,9 @@
 <div class="main" data-testid="main-app" style:--main-bg="url({background})">
   <NavBar />
   <div class="main__col">
-    <MainTopBar title={campaign.value.name || "Campaign"} />
+    <MainTopBar title={nav.view === "characters" ? "Characters" : campaign.value.name || "Campaign"} />
     <main class="main__view no-scrollbar">
-      <CampaignView />
+      {#if nav.view === "characters"}<CharactersView />{:else}<CampaignView />{/if}
     </main>
     <footer class="main__status" data-testid="main-status">
       <span>{eraInfo(settings.value.era).full}</span>

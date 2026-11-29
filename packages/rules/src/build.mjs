@@ -1,4 +1,4 @@
-import { MODALS, PANELS, SOURCE_REPO } from "./sources.mjs";
+import { DATA, MODALS, PANELS, SOURCE_REPO } from "./sources.mjs";
 import { lists, plain, section, tables } from "./markdown.mjs";
 
 /**
@@ -57,5 +57,6 @@ export function buildReference(read, commit) {
     source: { repo: SOURCE_REPO, commit },
     panels: PANELS.map(buildPanel),
     modals: MODALS.map(buildPanel),
+    data: DATA.map(buildPanel),
   };
 }

@@ -429,3 +429,35 @@ export const MODALS = [
     ],
   },
 ];
+
+const F07B = "docs/rules/characters/F07.2-F07.12-Character-Creation-Requirements.md";
+const NOTES = "notes/DESIGN-NOTES.md";
+
+/**
+ * Engine inputs for the character sheet. Same shape as MODALS, but never shown
+ * on the GM Screen: the engines read these tables and notes, so no creation
+ * rule or skill mapping is typed into the code.
+ */
+export const DATA = [
+  {
+    id: "character",
+    title: "Character creation data",
+    source: F07B,
+    sections: [
+      {
+        id: "creation", title: "Creation rules", rule: "F07.2", heading: "Canonical reconciliation — controlling implementation references", tables: [], lists: [0],
+        notes: [
+          "Attributes: STR, CON, DEX, INT, PER, WIL, PRE. Start each at 30, distribute 140 additional points, reclaim up to 15 per attribute at 1:1. Final total exactly 350, each 15–80.",
+          "Natural ceiling 100 after creation.",
+          "General skills: 30 canonical skills; base floor(underlying governing attribute/2).",
+          "Personal general pool 100, maximum 20 per skill; underlying creation cap 85.",
+        ],
+      },
+      {
+        id: "skills", title: "Skills and governing attributes", rule: "F09", source: NOTES,
+        heading: "Transitional Skill Deficit System — delegated extension to 1.7", tables: [0], lists: [],
+        notes: ["Governing attribute mapping is a delegated working recommendation."],
+      },
+    ],
+  },
+];

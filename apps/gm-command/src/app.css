@@ -69,3 +69,11 @@ body,
     display: none;
   }
 }
+
+@media print {
+  .nav, .top, .main__status, .ch__list, .no-print { display: none !important; }
+  .main, .main__view { background: #fff !important; overflow: visible !important; }
+  .ch { display: block; padding: 0; }
+  .sheet { border: none; background: #fff; color: #000; }
+  .sheet input, .sheet textarea { border: none; background: transparent; color: #000; }
+}

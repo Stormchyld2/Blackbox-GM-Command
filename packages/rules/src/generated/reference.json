@@ -2029,5 +2029,253 @@
         }
       ]
     }
+  ],
+  "data": [
+    {
+      "id": "character",
+      "title": "Character creation data",
+      "source": {
+        "path": "docs/rules/characters/F07.2-F07.12-Character-Creation-Requirements.md",
+        "title": "F07 — Character Creation: Remaining Requirements"
+      },
+      "sections": [
+        {
+          "id": "creation",
+          "title": "Creation rules",
+          "rule": "F07.2",
+          "heading": "Canonical reconciliation — controlling implementation references",
+          "tables": [],
+          "lists": [
+            {
+              "ordered": false,
+              "items": [
+                "Attributes: STR, CON, DEX, INT, PER, WIL, PRE. Start each at 30, distribute 140 additional points, reclaim up to 15 per attribute at 1:1. Final total exactly 350, each 15–80. Injuries do not grant points. No occupational attribute minimum. Natural ceiling 100 after creation.",
+                "General skills: 30 canonical skills; base floor(underlying governing attribute/2). Occupational total 100: BP primary 100 (30/25/20/15/10); SL primary 80 (25/20/15/10/10) and secondary 20; DZ primary 60 (20/15/10/10/5) and two secondary 20 each. Secondary distribution 10/5/5. Combined occupational cap 30 per skill; redistribute excess in relevant skills in increments of five. Personal general pool 100, maximum 20 per skill; underlying creation cap 85. Reallocate excess, do not convert pools. Custom occupations and unemployed characters use documented campaign-approved background allocation, not an automatic full professional package.",
+                "Occupations are backgrounds, not classes. Support documented prior careers and campaign-approved experience tiers (trainee through executive leadership where applicable). Secondary general-skill backgrounds do not automatically grant full credentials, advantages or equipment. Grant actual documented occupational competencies without an artificial competency count ceiling. Merge duplicate canonical competency IDs by highest justified level, not addition; validate prerequisite closure or documented equivalent prior learning. Record credentials and actual appointment separately.",
+                "Competencies: complexity c=1–7; acquired level L=0–5; occupational level O<=L. Personal cost c×[M(L)-M(O)], M(0)=0, M(L)=2^(L-1) otherwise. Budget BP10/SL15/DZ20; unspent competency points expire. Validate access, prerequisites and applicable CDR entry thresholds using validated grants and earlier eligible purchases, never the target's own award. Personal IV/V require documented history and GM approval. Occupational history grants are not retroactively CDR-gated. No independent legacy specialization track; contextual bonus B(L)=5×max(0,L−1), highest applicable only. CDR=sum(100×c×(2^L−1)) over unique acquired IDs; non-spendable. Slots use current era base 2/3/4 plus highest threshold bonus from CCDD-12; career retraining subset 1/1/2. No CDR conversion to skill points.",
+                "Derived statistics use effective attributes: health max=max(1,floor((STR+CON)/10)) for living characters; stamina=floor((CON+WIL)/2); resilience=floor((WIL+CON)/2); initiative=floor((DEX+PER)/2); movement index=floor((STR+DEX+CON)/3); carrying reference=STR×0.5 kg; recovery index=floor((2×CON+WIL)/3). Stamina and resilience are distinct; resilience is not spendable. Recalculation never restores current pools; clamp to reduced maxima. Stress starts at zero unless agreed history.",
+                "Native creation uses origin-era budgets. Transitional characters retain history, attributes, skills, competencies, CDR and actual surviving possessions; never receive a second creation budget. Document chronological training, adaptation and advancement with actual in-world time and evidence. Current era determines active slot capacity. No automatic skill loss or free later-era knowledge.",
+                "No mandatory alignment, party composition or future occupation skill locks. Player controls identity and goals. Pregens follow the same rules. Manual tabletop and digital creation must agree."
+              ]
+            }
+          ],
+          "notes": [
+            "Attributes: STR, CON, DEX, INT, PER, WIL, PRE. Start each at 30, distribute 140 additional points, reclaim up to 15 per attribute at 1:1. Final total exactly 350, each 15–80.",
+            "Natural ceiling 100 after creation.",
+            "General skills: 30 canonical skills; base floor(underlying governing attribute/2).",
+            "Personal general pool 100, maximum 20 per skill; underlying creation cap 85."
+          ]
+        },
+        {
+          "id": "skills",
+          "title": "Skills and governing attributes",
+          "rule": "F09",
+          "heading": "Transitional Skill Deficit System — delegated extension to 1.7",
+          "source": "notes/DESIGN-NOTES.md",
+          "tables": [
+            {
+              "columns": [
+                "Skill",
+                "Default governing attribute",
+                "BP-trained unfamiliar SL",
+                "BP-trained unfamiliar DZ"
+              ],
+              "align": [
+                "left",
+                "left",
+                "right",
+                "right"
+              ],
+              "rows": [
+                [
+                  "Athletics",
+                  "STR",
+                  "0",
+                  "0"
+                ],
+                [
+                  "Endurance",
+                  "CON",
+                  "-5",
+                  "-10"
+                ],
+                [
+                  "Close Combat",
+                  "DEX",
+                  "0",
+                  "0"
+                ],
+                [
+                  "Firearms",
+                  "DEX",
+                  "0",
+                  "0"
+                ],
+                [
+                  "Archery",
+                  "DEX",
+                  "0",
+                  "0"
+                ],
+                [
+                  "Stealth",
+                  "DEX",
+                  "0",
+                  "0"
+                ],
+                [
+                  "Vehicle Operation",
+                  "DEX",
+                  "-5",
+                  "-10"
+                ],
+                [
+                  "Search",
+                  "PER",
+                  "0",
+                  "0"
+                ],
+                [
+                  "Surveillance",
+                  "PER",
+                  "-10",
+                  "-15"
+                ],
+                [
+                  "Forensics",
+                  "INT",
+                  "-15",
+                  "-20"
+                ],
+                [
+                  "Research",
+                  "INT",
+                  "-15",
+                  "-20"
+                ],
+                [
+                  "Streetwise",
+                  "PER",
+                  "-10",
+                  "-15"
+                ],
+                [
+                  "Electronics",
+                  "INT",
+                  "-10",
+                  "-15"
+                ],
+                [
+                  "Mechanics",
+                  "INT",
+                  "-5",
+                  "-10"
+                ],
+                [
+                  "Computing",
+                  "INT",
+                  "-15",
+                  "-25"
+                ],
+                [
+                  "Science",
+                  "INT",
+                  "-10",
+                  "-15"
+                ],
+                [
+                  "Communications",
+                  "INT",
+                  "-15",
+                  "-20"
+                ],
+                [
+                  "Medicine",
+                  "INT",
+                  "-10",
+                  "-20"
+                ],
+                [
+                  "Crafting",
+                  "DEX",
+                  "-5",
+                  "-10"
+                ],
+                [
+                  "Construction",
+                  "INT",
+                  "-5",
+                  "-10"
+                ],
+                [
+                  "Agriculture",
+                  "INT",
+                  "-10",
+                  "-15"
+                ],
+                [
+                  "Animal Husbandry",
+                  "INT",
+                  "-5",
+                  "-10"
+                ],
+                [
+                  "Survival",
+                  "CON",
+                  "-10",
+                  "-15"
+                ],
+                [
+                  "Navigation",
+                  "PER",
+                  "-10",
+                  "-15"
+                ],
+                [
+                  "Scavenging",
+                  "PER",
+                  "-5",
+                  "-10"
+                ],
+                [
+                  "Resource Management",
+                  "INT",
+                  "-10",
+                  "-15"
+                ],
+                [
+                  "Persuasion",
+                  "PRE",
+                  "0",
+                  "0"
+                ],
+                [
+                  "Intimidation",
+                  "PRE",
+                  "0",
+                  "0"
+                ],
+                [
+                  "Leadership",
+                  "PRE",
+                  "-5",
+                  "-10"
+                ],
+                [
+                  "Deception",
+                  "PRE",
+                  "0",
+                  "0"
+                ]
+              ]
+            }
+          ],
+          "lists": [],
+          "notes": [
+            "Governing attribute mapping is a delegated working recommendation."
+          ]
+        }
+      ]
+    }
   ]
 }

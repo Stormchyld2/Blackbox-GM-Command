@@ -45,6 +45,8 @@ export interface Reference {
   panels: ReferencePanel[];
   /** GM-05 to GM-10: reference modals, which can also be pinned as columns. */
   modals: ReferencePanel[];
+  /** Engine inputs (character creation, skills). Never shown as a panel. */
+  data: ReferencePanel[];
 }
 
 export const reference = data as Reference;
@@ -67,4 +69,10 @@ export function panel(id: string): ReferencePanel | undefined {
 
 export function sourceUrl(path: string, commit = reference.source.commit): string {
   return `https://github.com/${reference.source.repo}/blob/${commit}/${path}`;
+}
+
+export function dataSet(id: string): ReferencePanel {
+  const found = reference.data.find((d) => d.id === id);
+  if (!found) throw new Error(`Rules data set missing: ${id}`);
+  return found;
 }

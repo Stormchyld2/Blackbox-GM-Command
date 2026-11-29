@@ -1,12 +1,13 @@
 <script lang="ts">
   /** Left navigation of the main program. */
-  import { ClipboardList, LayoutDashboard, Settings } from "lucide-svelte";
+  import { ClipboardList, LayoutDashboard, Settings, Users } from "lucide-svelte";
   import emblem from "../assets/bp-emblem-128.png";
   import { nav, type View } from "../lib/nav.svelte";
   import { ui } from "../lib/ui.svelte";
 
   const items: { view: View; label: string; Icon: typeof ClipboardList }[] = [
     { view: "campaign", label: "Campaign", Icon: ClipboardList },
+    { view: "characters", label: "Characters", Icon: Users },
     { view: "gm-screen", label: "GM Screen", Icon: LayoutDashboard },
   ];
 </script>
