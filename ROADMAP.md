@@ -43,10 +43,13 @@ sections marked not approved are left out.
 | Survival & resources | R | GM-09, F20 | Approved daily baseline and resource ledger (provisional deprivation worksheet left out) |
 | Economy | E | GM-10, F18 | Starting funds, monthly accounting, scarcity and access, Means alternative |
 | Dice tray | D | dice-tray | Unchanged |
+| Search | Ctrl+K or / | all references | Search everything, jump to the result |
 
 **Finding things fast**
-- **Search** (Ctrl+K or /): one box that searches every panel and modal table
-  and note, and jumps straight to the matching section.
+- **Search modal** (Ctrl+K or /, plus a toolbar button): opens over the screen
+  like the dice tray, searches every panel and modal table and note as you type,
+  and Enter jumps to the matching section (opening its modal if needed). No
+  permanent search box on the screen.
 - **Pin to screen**: any reference modal can be pinned as an extra column, and
   any column can be unpinned back to a modal. This uses the same panel list as
   Block 01's layout settings, so each GM chooses what is "always needed".
