@@ -107,6 +107,21 @@ describe("GM Screen", () => {
   });
 });
 
+describe("reference index", () => {
+  it("marks where a jump lands and which index entry is current", async () => {
+    render(App);
+    const nav = screen.getByRole("navigation", { name: "Reference index" });
+    const entry = within(nav).getByRole("button", { name: "Stress recovery" });
+    await fireEvent.click(entry);
+    const target = document.getElementById("ref-stress-stress-recovery")!;
+    expect(target.classList.contains("ref--landed")).toBe(true);
+    expect(entry.getAttribute("aria-current")).toBe("location");
+    await fireEvent.click(within(nav).getByRole("button", { name: "Difficulty ladder" }));
+    expect(target.classList.contains("ref--landed")).toBe(false);
+    expect(document.getElementById("ref-checks-difficulty")!.classList.contains("ref--landed")).toBe(true);
+  });
+});
+
 describe("check calculator", () => {
   it("works the GM-01 example: skill 60, severe → target 30, roll 26 is a standard success", async () => {
     render(App);

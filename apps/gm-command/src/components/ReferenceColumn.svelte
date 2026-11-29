@@ -97,9 +97,28 @@
   .ref:focus {
     outline: none;
   }
-  .ref:focus-visible,
-  .ref:global(.ref--flash) h3 {
-    color: var(--accent-text);
+  /* Landing cue after a jump from the reference index: a tint of the
+     interface accent (about 28%) with a thin accent outline, held for 3 s
+     and then faded out. Follows the accent chosen in Settings. */
+  .ref {
+    margin-inline: calc(-1 * var(--space-2));
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-s);
+    outline: 1px solid transparent;
+    outline-offset: 0;
+    transition:
+      background-color 1s ease-out,
+      outline-color 1s ease-out;
+  }
+  .ref:global(.ref--landed) {
+    background-color: color-mix(in srgb, var(--accent) 28%, transparent);
+    outline-color: var(--accent);
+    transition: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ref {
+      transition: none;
+    }
   }
   .ref + .ref {
     margin-top: var(--space-2);
@@ -114,7 +133,6 @@
     border-bottom: 1px solid var(--color-line);
     font-size: var(--text-sm);
     font-weight: 700;
-    transition: color 0.4s;
   }
   .ref__rule {
     color: var(--color-text-muted);
