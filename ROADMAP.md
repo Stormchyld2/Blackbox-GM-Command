@@ -32,9 +32,28 @@ sections marked not approved are left out.
   Screen** button in its toolbar returns to the app view. Monitor fullscreen
   (F / Esc) and the dice tray work as before.
 - The GM Screen shows the active campaign's name in its toolbar.
+- **Era dropdown at the top** (Core, Signal Lost, Dead Zone), in the app view
+  and in the GM Screen toolbar. The era drives what every panel, modal and
+  search result shows. A campaign sets its default era, and the dropdown can
+  change it at any time.
+- Each reference section in `packages/rules/src/sources.mjs` is tagged with
+  the eras it applies to (shared by default). Where an era has no content of
+  its own yet, the screen says so plainly ("Not written for Dead Zone yet,
+  showing the shared rules") instead of guessing.
+
+**Era status in the rules today (Blackbox-Protocol @ df580f0)**
+- Shared across all eras: D100 checks, combat, damage, injury and recovery
+  rates, stress (GM-03 says "same rates across all eras").
+- Era-sensitive but not yet split by era in the rules: starting funds (GM-10 is
+  a contemporary 2026 US baseline, so Core only), care availability (GM-03),
+  travel access and infrastructure (GM-08), SL/DZ unfamiliar methods for NPCs
+  (GM-05), market scarcity and accepted tender (GM-10), equipment availability (F17).
+- Signal Lost and Dead Zone are approved publication outlines, not rulebooks
+  yet, so they have no era-specific GM tables to show. They will appear as the
+  rules are written.
 
 **Short campaign builder** (first nav entry; keep it to one screen)
-- Campaign name, era label (Core, Signal Lost, Dead Zone), in-world start date,
+- Campaign name, default era (sets the top-bar dropdown), in-world start date,
   home location, and a one-paragraph premise.
 - Optional rules switched on for this campaign, from the F28 optional rules
   list in Blackbox-Protocol (for example F25 anomalies and horror), shown as
