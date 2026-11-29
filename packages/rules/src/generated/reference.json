@@ -1,0 +1,911 @@
+{
+  "source": {
+    "repo": "Stormchyld2/Blackbox-Protocol",
+    "commit": "df580f089e88816c18012efbf2bcd35fb4fc1f0f"
+  },
+  "panels": [
+    {
+      "id": "checks",
+      "title": "Checks",
+      "source": {
+        "path": "docs/gm-support/GM-01-DIFFICULTY-AND-CHECKS-REFERENCE.md",
+        "title": "GM-01 — Difficulty and Checks Quick Reference"
+      },
+      "sections": [
+        {
+          "id": "difficulty",
+          "title": "Difficulty ladder",
+          "rule": "R03",
+          "heading": "Difficulty ladder (R03)",
+          "tables": [
+            {
+              "columns": [
+                "Task difficulty",
+                "Target modifier"
+              ],
+              "align": [
+                "left",
+                "right"
+              ],
+              "rows": [
+                [
+                  "Very easy",
+                  "+30"
+                ],
+                [
+                  "Easy",
+                  "+20"
+                ],
+                [
+                  "Favorable",
+                  "+10"
+                ],
+                [
+                  "Standard",
+                  "0"
+                ],
+                [
+                  "Challenging",
+                  "−10"
+                ],
+                [
+                  "Difficult",
+                  "−20"
+                ],
+                [
+                  "Severe",
+                  "−30"
+                ],
+                [
+                  "Extreme",
+                  "−40"
+                ]
+              ]
+            }
+          ],
+          "notes": []
+        },
+        {
+          "id": "outcome-bands",
+          "title": "D100 outcome bands",
+          "rule": "R06",
+          "heading": "D100 outcome bands (R06)",
+          "tables": [
+            {
+              "columns": [
+                "Final target",
+                "Critical",
+                "Exceptional",
+                "Strong",
+                "Standard",
+                "Failure",
+                "Critical failure"
+              ],
+              "align": [
+                "right",
+                "right",
+                "right",
+                "right",
+                "right",
+                "right",
+                "right"
+              ],
+              "rows": [
+                [
+                  "10",
+                  "1%",
+                  "1%",
+                  "3%",
+                  "5%",
+                  "89%",
+                  "1%"
+                ],
+                [
+                  "30",
+                  "1%",
+                  "5%",
+                  "9%",
+                  "15%",
+                  "69%",
+                  "1%"
+                ],
+                [
+                  "50",
+                  "1%",
+                  "9%",
+                  "15%",
+                  "25%",
+                  "49%",
+                  "1%"
+                ],
+                [
+                  "70",
+                  "1%",
+                  "13%",
+                  "21%",
+                  "35%",
+                  "29%",
+                  "1%"
+                ],
+                [
+                  "90",
+                  "1%",
+                  "17%",
+                  "27%",
+                  "45%",
+                  "9%",
+                  "1%"
+                ]
+              ]
+            }
+          ],
+          "notes": [
+            "For final target T, after clamp: 01 critical success; rolls 02 through floor(T/5) exceptional; rolls floor(T/5)+1 through floor(T/2) strong; remaining rolls through T standard; rolls above T through 99 failure; 100 critical failure."
+          ]
+        },
+        {
+          "id": "assistance",
+          "title": "Assistance and retry",
+          "rule": "R02",
+          "heading": "Assistance and retry (R02)",
+          "tables": [
+            {
+              "columns": [
+                "Situation",
+                "Canonical handling"
+              ],
+              "align": [
+                "left",
+                "left"
+              ],
+              "rows": [
+                [
+                  "One eligible helper",
+                  "+5 to lead's target"
+                ],
+                [
+                  "Two eligible helpers",
+                  "+10 total; maximum two"
+                ],
+                [
+                  "Helper cannot contribute",
+                  "No bonus"
+                ],
+                [
+                  "Repeating unchanged failed attempt",
+                  "Not allowed"
+                ],
+                [
+                  "Retry with changed circumstances or meaningful cost",
+                  "May be attempted"
+                ],
+                [
+                  "Optional push after noncritical failure",
+                  "Once if plausible; announce additional risk; second failure incurs declared consequence"
+                ],
+                [
+                  "Critical failure, irreversible action, unchanged opposed contest",
+                  "No ordinary push"
+                ]
+              ]
+            }
+          ],
+          "notes": []
+        },
+        {
+          "id": "extended",
+          "title": "Extended tasks",
+          "rule": "R02",
+          "heading": "Extended tasks (R02)",
+          "tables": [
+            {
+              "columns": [
+                "Complexity",
+                "Default progress target"
+              ],
+              "align": [
+                "left",
+                "right"
+              ],
+              "rows": [
+                [
+                  "Simple",
+                  "3"
+                ],
+                [
+                  "Substantial",
+                  "6"
+                ],
+                [
+                  "Complex",
+                  "10"
+                ]
+              ]
+            },
+            {
+              "columns": [
+                "Result",
+                "Progress this interval"
+              ],
+              "align": [
+                "left",
+                "right"
+              ],
+              "rows": [
+                [
+                  "Critical success",
+                  "+4"
+                ],
+                [
+                  "Exceptional",
+                  "+3"
+                ],
+                [
+                  "Strong",
+                  "+2"
+                ],
+                [
+                  "Standard",
+                  "+1"
+                ],
+                [
+                  "Failure",
+                  "0"
+                ],
+                [
+                  "Critical failure",
+                  "0, plus declared setback (normally −1 accumulated progress, minimum 0, or equivalent cost)"
+                ]
+              ]
+            }
+          ],
+          "notes": [
+            "GM declares interval, deadline, prerequisites and costs before work."
+          ]
+        },
+        {
+          "id": "circumstance-d20",
+          "title": "Circumstance D20 (optional)",
+          "rule": "R04",
+          "heading": "Optional independent circumstance D20 (R04)",
+          "tables": [
+            {
+              "columns": [
+                "D20",
+                "Independent outcome"
+              ],
+              "align": [
+                "left",
+                "left"
+              ],
+              "rows": [
+                [
+                  "1–3",
+                  "Major complication"
+                ],
+                [
+                  "4–7",
+                  "Minor complication"
+                ],
+                [
+                  "8–17",
+                  "Neutral"
+                ],
+                [
+                  "18–20",
+                  "Opportunity"
+                ]
+              ]
+            }
+          ],
+          "notes": [
+            "Use only when a separate uncertain consequence matters and its categories are declared before rolling; it never overrides the D100 result."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "combat",
+      "title": "Combat",
+      "source": {
+        "path": "docs/gm-support/GM-02-COMBAT-AND-ENCOUNTER-REFERENCE.md",
+        "title": "GM-02 — Combat and Encounter Quick Reference"
+      },
+      "sections": [
+        {
+          "id": "encounter-flow",
+          "title": "Encounter flow",
+          "rule": "F12",
+          "heading": "Encounter flow",
+          "tables": [
+            {
+              "columns": [
+                "Step",
+                "GM reference"
+              ],
+              "align": [
+                "left",
+                "left"
+              ],
+              "rows": [
+                [
+                  "Establish stakes",
+                  "Participants, awareness, intent, position, feasible actions, consequences"
+                ],
+                [
+                  "Round",
+                  "6 seconds (F11/F12)"
+                ],
+                [
+                  "Turn resources",
+                  "One main action, movement and reaction; main may convert to movement"
+                ],
+                [
+                  "Surprise",
+                  "No free surprise round"
+                ],
+                [
+                  "Position",
+                  "Engaged / near / far / out of reach (abstract bands)"
+                ],
+                [
+                  "Reaction defense",
+                  "Aware, eligible defender declares before dice; DEX evasion or applicable Close Combat defense"
+                ],
+                [
+                  "Attack vs defense",
+                  "D100 category then signed margin; attacker must succeed and strictly win; ties and both-fail cause no hit"
+                ],
+                [
+                  "No reaction available",
+                  "Resolve ordinary attack check"
+                ],
+                [
+                  "End",
+                  "Stakes resolved, withdrawal/disengagement, or meaningful opposition ends"
+                ]
+              ]
+            }
+          ],
+          "notes": []
+        },
+        {
+          "id": "cover",
+          "title": "Cover and attack modifiers",
+          "rule": "F12",
+          "heading": "Cover and attack modifiers",
+          "tables": [
+            {
+              "columns": [
+                "Situation",
+                "Modifier / outcome"
+              ],
+              "align": [
+                "left",
+                "left"
+              ],
+              "rows": [
+                [
+                  "Partial cover",
+                  "−10 to attack if not already in difficulty"
+                ],
+                [
+                  "Substantial cover",
+                  "−20 to attack if not already in difficulty"
+                ],
+                [
+                  "Complete obstruction",
+                  "Direct attack infeasible"
+                ],
+                [
+                  "Equipment out of reach",
+                  "Attack infeasible"
+                ],
+                [
+                  "Retreat",
+                  "No automatic extra attacks"
+                ],
+                [
+                  "Multiple opponents",
+                  "No universal numerical bonus"
+                ],
+                [
+                  "Advanced fictional functional objective",
+                  "Existing −20 option and temporary condition instead of additional harm, where feasible"
+                ]
+              ]
+            }
+          ],
+          "notes": []
+        },
+        {
+          "id": "damage",
+          "title": "Damage (one D20)",
+          "rule": "F12",
+          "heading": "Damage: D20 only",
+          "tables": [
+            {
+              "columns": [
+                "D20",
+                "Base harm"
+              ],
+              "align": [
+                "left",
+                "right"
+              ],
+              "rows": [
+                [
+                  "1–5",
+                  "1"
+                ],
+                [
+                  "6–10",
+                  "2"
+                ],
+                [
+                  "11–15",
+                  "3"
+                ],
+                [
+                  "16–20",
+                  "4"
+                ]
+              ]
+            },
+            {
+              "columns": [
+                "Harm profile",
+                "Add",
+                "Success degree",
+                "Add"
+              ],
+              "align": [
+                "left",
+                "right",
+                "left",
+                "right"
+              ],
+              "rows": [
+                [
+                  "Low",
+                  "+0",
+                  "Standard",
+                  "+0"
+                ],
+                [
+                  "Moderate",
+                  "+1",
+                  "Strong",
+                  "+1"
+                ],
+                [
+                  "High",
+                  "+2",
+                  "Exceptional",
+                  "+2"
+                ],
+                [
+                  "Extreme",
+                  "+3",
+                  "Critical",
+                  "+3"
+                ]
+              ]
+            }
+          ],
+          "notes": [
+            "HP loss = max(0, D20 base + profile + degree − armor).",
+            "Armor 0–3 applies once.",
+            "Environmental harm normally has no success-degree bonus."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "injury",
+      "title": "Injury & dying",
+      "source": {
+        "path": "docs/gm-support/GM-03-INJURY-AND-RECOVERY-REFERENCE.md",
+        "title": "GM-03 — Injury, Dying and Recovery Reference"
+      },
+      "sections": [
+        {
+          "id": "injury-severity",
+          "title": "Injury from actual HP loss",
+          "rule": "F13",
+          "heading": "Injury from actual HP loss",
+          "tables": [
+            {
+              "columns": [
+                "Post-armor HP loss in one event",
+                "Injury severity",
+                "Directly affected task penalty"
+              ],
+              "align": [
+                "left",
+                "left",
+                "left"
+              ],
+              "rows": [
+                [
+                  "0",
+                  "No automatic wound",
+                  "None"
+                ],
+                [
+                  "1",
+                  "Minor",
+                  "No automatic penalty"
+                ],
+                [
+                  "2–3",
+                  "Moderate",
+                  "−10"
+                ],
+                [
+                  "4–6",
+                  "Severe",
+                  "−20"
+                ],
+                [
+                  "7+",
+                  "Critical",
+                  "−30 or infeasible where justified"
+                ]
+              ]
+            }
+          ],
+          "notes": [
+            "Use only the highest applicable injury penalty once on a task; do not duplicate it through attribute impairment."
+          ]
+        },
+        {
+          "id": "zero-hp",
+          "title": "At zero HP",
+          "rule": "F13",
+          "heading": "At zero HP",
+          "tables": [
+            {
+              "columns": [
+                "Condition",
+                "Procedure"
+              ],
+              "align": [
+                "left",
+                "left"
+              ],
+              "rows": [
+                [
+                  "Zero HP, no severe/critical harm or ongoing life-threatening cause",
+                  "Stable incapacitated; no ordinary actions"
+                ],
+                [
+                  "Zero HP following severe/critical harm or established life-threatening cause",
+                  "Unstable; start with three empty deterioration boxes"
+                ],
+                [
+                  "End of each subsequent round while unstable",
+                  "Mark one box; do not tick in the initial depletion round"
+                ],
+                [
+                  "Three marked boxes",
+                  "Death"
+                ],
+                [
+                  "Eligible stabilization attempt",
+                  "Helper spends main action, appropriate care resources and Medicine check"
+                ],
+                [
+                  "Stabilization success",
+                  "Stop deterioration"
+                ],
+                [
+                  "Stabilization failure",
+                  "Action and declared resources consumed"
+                ],
+                [
+                  "Stabilization critical failure",
+                  "Mark one deterioration box (death at three)"
+                ],
+                [
+                  "Stable at zero",
+                  "Still incapacitated until eligible HP recovery; consciousness is separate"
+                ],
+                [
+                  "New harm",
+                  "May reopen instability; no reset of old boxes until definitive care resolves episode"
+                ]
+              ]
+            }
+          ],
+          "notes": []
+        },
+        {
+          "id": "recovery",
+          "title": "Recovery",
+          "rule": "F13",
+          "heading": "Recovery",
+          "tables": [
+            {
+              "columns": [
+                "Recovery circumstance",
+                "Canonical rate / limit"
+              ],
+              "align": [
+                "left",
+                "left"
+              ],
+              "rows": [
+                [
+                  "Stable, eligible rest, recovery index below 60",
+                  "+1 HP per 24 hours"
+                ],
+                [
+                  "Stable, eligible rest, recovery index 60 or above",
+                  "+2 HP per 24 hours"
+                ],
+                [
+                  "Qualified Medicine care, strong or better, adequate resources",
+                  "+1 additional HP for that 24-hour interval"
+                ],
+                [
+                  "Medicine standard success",
+                  "Normal rest recovery only"
+                ],
+                [
+                  "Medicine failure",
+                  "No care bonus"
+                ],
+                [
+                  "Medicine critical failure",
+                  "Declared fictional setback; no automatic additional injury"
+                ],
+                [
+                  "Total HP recovery",
+                  "Maximum 3 HP per day"
+                ],
+                [
+                  "Unstable or deteriorating",
+                  "No HP recovery"
+                ],
+                [
+                  "Eligible quiet rest",
+                  "Restore floor(max stamina / 4), minimum 1, per hour"
+                ],
+                [
+                  "Adequate 8-hour sleep",
+                  "Restore remaining stamina if no ongoing condition prevents it; do not double count rest hours"
+                ]
+              ]
+            }
+          ],
+          "notes": [
+            "Recovery index = floor((2×CON + WIL)/3)."
+          ]
+        },
+        {
+          "id": "reassessment",
+          "title": "Injury reassessment",
+          "rule": "F13",
+          "heading": "Injury reassessment",
+          "tables": [
+            {
+              "columns": [
+                "Injury",
+                "Provisional minimum eligible rest before reassessment"
+              ],
+              "align": [
+                "left",
+                "right"
+              ],
+              "rows": [
+                [
+                  "Minor",
+                  "1 day"
+                ],
+                [
+                  "Moderate",
+                  "3 days"
+                ],
+                [
+                  "Severe",
+                  "7 days"
+                ],
+                [
+                  "Critical",
+                  "14 days"
+                ]
+              ]
+            }
+          ],
+          "notes": [
+            "These are not automatic cures."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stress",
+      "title": "Stress",
+      "source": {
+        "path": "docs/gm-support/GM-04-STRESS-AND-PSYCHOLOGICAL-PRESSURE-REFERENCE.md",
+        "title": "GM-04 — Psychology: Stress, Resilience and Major Events"
+      },
+      "sections": [
+        {
+          "id": "thresholds",
+          "title": "Thresholds (set up once)",
+          "rule": "F14",
+          "heading": "1. Set up once per character",
+          "tables": [
+            {
+              "columns": [
+                "Strained begins",
+                "Pressured begins",
+                "Overwhelmed begins"
+              ],
+              "align": [
+                "left",
+                "left",
+                "left"
+              ],
+              "rows": [
+                [
+                  "ceil(P/2)",
+                  "P",
+                  "min(100, P+25)"
+                ]
+              ]
+            }
+          ],
+          "notes": [
+            "Resilience P = floor((WIL + CON)/2)."
+          ]
+        },
+        {
+          "id": "pressure-event",
+          "title": "Pressure event: one WIL check",
+          "rule": "F14",
+          "heading": "2. Meaningful pressure event: one WIL check",
+          "tables": [
+            {
+              "columns": [
+                "Event intensity",
+                "Low",
+                "Moderate",
+                "High"
+              ],
+              "align": [
+                "left",
+                "right",
+                "right",
+                "right"
+              ],
+              "rows": [
+                [
+                  "Stress value",
+                  "5",
+                  "10",
+                  "20"
+                ]
+              ]
+            },
+            {
+              "columns": [
+                "WIL outcome",
+                "Stress gained"
+              ],
+              "align": [
+                "left",
+                "left"
+              ],
+              "rows": [
+                [
+                  "Strong / exceptional / critical success",
+                  "0"
+                ],
+                [
+                  "Standard success",
+                  "floor(intensity/2)"
+                ],
+                [
+                  "Failure",
+                  "Full intensity"
+                ],
+                [
+                  "Critical failure",
+                  "Intensity +5"
+                ]
+              ]
+            }
+          ],
+          "notes": [
+            "Clamp current Stress to 0–100."
+          ]
+        },
+        {
+          "id": "bands",
+          "title": "Stress bands",
+          "rule": "F14",
+          "heading": "3. Apply the current band",
+          "tables": [
+            {
+              "columns": [
+                "Band",
+                "When Stress is…",
+                "Relevant-task penalty"
+              ],
+              "align": [
+                "left",
+                "left",
+                "right"
+              ],
+              "rows": [
+                [
+                  "Composed",
+                  "Below strained threshold",
+                  "0"
+                ],
+                [
+                  "Strained",
+                  "At least strained threshold",
+                  "−5"
+                ],
+                [
+                  "Pressured",
+                  "At least pressured threshold",
+                  "−10"
+                ],
+                [
+                  "Overwhelmed",
+                  "At least overwhelmed threshold",
+                  "−20"
+                ]
+              ]
+            }
+          ],
+          "notes": [
+            "Use the highest applicable band only."
+          ]
+        },
+        {
+          "id": "stress-recovery",
+          "title": "Stress recovery",
+          "rule": "F14",
+          "heading": "5. Recovery table",
+          "tables": [
+            {
+              "columns": [
+                "Safe situation",
+                "Stress reduction"
+              ],
+              "align": [
+                "left",
+                "right"
+              ],
+              "rows": [
+                [
+                  "One quiet hour",
+                  "−5"
+                ],
+                [
+                  "Adequate eight-hour sleep",
+                  "−20 instead of hourly recovery for those same hours"
+                ],
+                [
+                  "Consensual supportive interaction, appropriate skill succeeds",
+                  "Additional −5, once daily"
+                ],
+                [
+                  "Ongoing acute threat",
+                  "No recovery"
+                ]
+              ]
+            }
+          ],
+          "notes": []
+        }
+      ]
+    }
+  ]
+}

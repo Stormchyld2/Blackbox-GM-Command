@@ -1,0 +1,32 @@
+{
+  "name": "blackbox-gm-command",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Blackbox GM Command and Blackbox OS: the Blackbox Protocol GM workstation and player companion apps",
+  "type": "module",
+  "workspaces": [
+    "apps/gm-command",
+    "packages/dice-tray",
+    "packages/engines",
+    "packages/rules",
+    "packages/shared-ui"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @blackbox/gm-command",
+    "build": "npm run build -w @blackbox/gm-command",
+    "test": "npm run test --workspaces --if-present",
+    "check": "npm run check --workspaces --if-present",
+    "verify:rules": "npm run verify -w @blackbox/rules"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "6.2.4",
+    "@testing-library/svelte": "5.3.1",
+    "@types/node": "22.15.30",
+    "jsdom": "28.1.0",
+    "svelte": "5.56.4",
+    "svelte-check": "4.4.5",
+    "typescript": "5.9.3",
+    "vite": "7.3.5",
+    "vitest": "4.1.11"
+  }
+}

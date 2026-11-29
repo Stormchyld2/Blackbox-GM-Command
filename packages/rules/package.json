@@ -1,0 +1,16 @@
+{
+  "name": "@blackbox/rules",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Verified Blackbox Protocol reference data for GM Command and Blackbox OS, extracted from the canonical rules repository",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "extract": "node scripts/extract.mjs",
+    "verify": "vitest run src/verify.test.ts",
+    "test": "vitest run",
+    "check": "tsc -p tsconfig.json"
+  }
+}

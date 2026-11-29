@@ -1,0 +1,15 @@
+{
+  "name": "@blackbox/shared-ui",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Blackbox design tokens (calm working palette, accents), fonts and shared Svelte UI pieces",
+  "type": "module",
+  "exports": {
+    "./tokens.css": "./src/tokens.css",
+    "./base.css": "./src/base.css",
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run"
+  }
+}

@@ -1,0 +1,129 @@
+<script lang="ts">
+  import { sourceUrl, type ReferencePanel } from "@blackbox/rules";
+  import ReferenceTable from "./ReferenceTable.svelte";
+
+  let { panel }: { panel: ReferencePanel } = $props();
+  const docId = $derived(panel.source.title.split(" ")[0]);
+</script>
+
+<section class="leaf" aria-labelledby="leaf-{panel.id}" data-testid="panel-{panel.id}">
+  <header class="leaf__head">
+    <h2 id="leaf-{panel.id}"><span class="leaf__mark" aria-hidden="true"></span>{panel.title}</h2>
+    <a
+      class="leaf__source"
+      href={sourceUrl(panel.source.path)}
+      target="_blank"
+      rel="noreferrer"
+      title="Source: {panel.source.title}">{docId}</a
+    >
+  </header>
+  <div class="leaf__scroll">
+    {#each panel.sections as section (section.id)}
+      <article class="ref" id="ref-{panel.id}-{section.id}" tabindex="-1">
+        <h3>
+          <span>{section.title}</span>
+          <span class="ref__rule">{section.rule}</span>
+        </h3>
+        {#each section.tables as table, i (i)}
+          <ReferenceTable {table} caption={section.title} />
+        {/each}
+        {#each section.notes as note, i (i)}
+          <p class="ref__note">{note}</p>
+        {/each}
+      </article>
+    {/each}
+  </div>
+</section>
+
+<style>
+  .leaf {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-m);
+    background: var(--color-panel);
+  }
+  .leaf__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: 9px var(--space-3);
+    border-bottom: 1px solid var(--color-line);
+  }
+  h2 {
+    display: flex;
+    min-width: 0;
+    white-space: nowrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: var(--text-base);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .leaf__mark {
+    width: 3px;
+    height: 14px;
+    border-radius: 1px;
+    background: var(--color-brand);
+  }
+  .leaf__source {
+    flex: none;
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    text-decoration: none;
+  }
+  .leaf__source:hover {
+    color: var(--color-text);
+    text-decoration: underline;
+  }
+  .leaf__scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--space-1) var(--space-3) var(--space-4);
+  }
+  .ref {
+    padding-top: var(--space-3);
+    scroll-margin-top: var(--space-2);
+  }
+  .ref:focus {
+    outline: none;
+  }
+  .ref:focus-visible,
+  .ref:global(.ref--flash) h3 {
+    color: var(--accent-text);
+  }
+  .ref + .ref {
+    margin-top: var(--space-2);
+  }
+  h3 {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-1);
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--color-line);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    transition: color 0.4s;
+  }
+  .ref__rule {
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    font-weight: 500;
+  }
+  .ref :global(.ref-table-wrap + .ref-table-wrap) {
+    margin-top: var(--space-2);
+  }
+  .ref__note {
+    margin: var(--space-2) 0 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+</style>

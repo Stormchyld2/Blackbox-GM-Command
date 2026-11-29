@@ -1,0 +1,22 @@
+{
+  "name": "@blackbox/dice-tray",
+  "private": true,
+  "version": "0.1.0",
+  "description": "The Blackbox Protocol dice tray (from dice-tray-standalone), shared by GM Command and Blackbox OS",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/lib/dice/index.ts",
+    "./DiceTray.svelte": "./src/lib/dice/components/DiceTray.svelte",
+    "./vite": "./build/vite.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "check": "svelte-check --tsconfig ./tsconfig.json"
+  },
+  "dependencies": {
+    "@3d-dice/dice-box": "1.1.4",
+    "@tauri-apps/api": "2.12.5",
+    "lucide-svelte": "0.577.0"
+  }
+}
