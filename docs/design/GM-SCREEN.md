@@ -22,6 +22,14 @@ Settings can show, hide and reorder columns. Saved layouts and drag and drop
 can build on the same list later; free-form dragging is deliberately not the
 default because it tends to get rearranged mid-session.
 
+## Panels and modals
+Rule of thumb: information a GM needs **all the time** is a panel on the
+screen; **everything else** is a modal that is always one click or one key
+away (dice tray, settings, and from Block 02 the reference modals: Combat
+extras, NPCs, Investigation, Social, Travel, Survival, Economy). A search box
+reaches every table, and a GM can pin any modal to the screen as a column.
+See ROADMAP.md, Block 02.
+
 ## Palette
 | Token | Value | Use |
 |---|---|---|

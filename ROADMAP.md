@@ -15,12 +15,47 @@ Later blocks are a plan, not a promise; reorder them as priorities change.
   calculator, session notes, dice tray modal (button and D), fullscreen and
   back, settings for accent, text size, shortcuts and column layout.
 
-## Block 02 — More reference and desktop shell
-- Add GM-05 to GM-10 panels (NPCs, investigation, social, travel, survival,
-  economy) through `sources.mjs`, and let the GM pick which panels are on the screen.
-- Saved layouts (named sets of columns), quick search across all tables.
+## Block 02 — Full GM reference: panels plus ready modals
+Design rule (Jason, 2026-11-29): easy to use, but holding what a GM needs for
+nearly any situation. What a GM needs **all the time** stays on screen as
+panels. **Everything else** sits in modals that are always one click or one key
+away, like the dice tray. Every value is still extracted from Blackbox-Protocol
+and verified; sections the rules mark provisional carry a "Provisional" tag, and
+sections marked not approved are left out.
+
+**On-screen panels (always visible, as in Block 01)**
+| Panel | Source | Why it stays on screen |
+|---|---|---|
+| Checks | GM-01 (R01–R06) | Every scene has D100 checks |
+| Combat | GM-02, F12 | Rounds, cover and damage are needed mid-fight |
+| Injury & dying | GM-03, F13 | Zero HP and deterioration are time-critical |
+| Stress | GM-04, F14 | Pressure events happen in any scene |
+| Side panel: Check calculator, Session notes | engines | Used constantly |
+
+**Reference modals (toolbar "References" menu, each with its own key)**
+| Modal | Key | Source | Contents |
+|---|---|---|---|
+| Combat extras | C | F12 | Grappling and restraint, chases, reloading and ammunition, rapid fire |
+| NPCs | N | GM-05 | Fast NPC preparation, tier reference, archetype index, derived stats, NPC card |
+| Investigation | I | GM-06, F15 | Running an investigation, clue routing, evidence card |
+| Social | S | GM-07, F16 | Adjudicating social scenes, qualitative attitude, what to keep distinct |
+| Travel & exertion | T | GM-08, F19 | Travel resolution, route worksheet |
+| Survival & resources | R | GM-09, F20 | Approved daily baseline and resource ledger (provisional deprivation worksheet left out) |
+| Economy | E | GM-10, F18 | Starting funds, monthly accounting, scarcity and access, Means alternative |
+| Dice tray | D | dice-tray | Unchanged |
+
+**Finding things fast**
+- **Search** (Ctrl+K or /): one box that searches every panel and modal table
+  and note, and jumps straight to the matching section.
+- **Pin to screen**: any reference modal can be pinned as an extra column, and
+  any column can be unpinned back to a modal. This uses the same panel list as
+  Block 01's layout settings, so each GM chooses what is "always needed".
+- **Saved layouts**: named sets of columns (for example "Combat night",
+  "Investigation").
+
+**Also in Block 02**
 - Light "paper" theme matching the printed handbook, for bright rooms.
-- Tauri desktop shell for GM Command (Windows first), with native fullscreen.
+- Windows desktop app (Tauri) built by GitHub Actions; native fullscreen.
 
 ## Block 03 — Campaign data
 - Campaign manifest pinned to a rules version (F31); local storage with
