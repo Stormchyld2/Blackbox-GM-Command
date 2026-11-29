@@ -1,6 +1,7 @@
 <script lang="ts">
   import CheckCalculator from "./CheckCalculator.svelte";
   import SessionNotes from "./SessionNotes.svelte";
+  import { scrollCue } from "../lib/scrollCue";
 
   const TABS = [
     { id: "check", label: "Check" },
@@ -17,7 +18,7 @@
   }
 </script>
 
-<aside class="side" aria-label="GM tools">
+<aside class="side scroll-host" aria-label="GM tools">
   <div class="side__tabs" role="tablist" aria-label="GM tools" tabindex="-1" onkeydown={onKeydown}>
     {#each TABS as t (t.id)}
       <button
@@ -31,7 +32,7 @@
       >
     {/each}
   </div>
-  <div class="side__body" role="tabpanel" id="side-panel-{tab}" aria-labelledby="side-tab-{tab}">
+  <div class="side__body no-scrollbar" use:scrollCue role="tabpanel" id="side-panel-{tab}" aria-labelledby="side-tab-{tab}">
     {#if tab === "check"}
       <CheckCalculator />
     {:else}
@@ -42,6 +43,7 @@
 
 <style>
   .side {
+    --scroll-cue-top: 42px;
     display: flex;
     flex-direction: column;
     min-height: 0;

@@ -1,12 +1,13 @@
 <script lang="ts">
   import { sourceUrl, type ReferencePanel } from "@blackbox/rules";
   import ReferenceTable from "./ReferenceTable.svelte";
+  import { scrollCue } from "../lib/scrollCue";
 
   let { panel }: { panel: ReferencePanel } = $props();
   const docId = $derived(panel.source.title.split(" ")[0]);
 </script>
 
-<section class="leaf" aria-labelledby="leaf-{panel.id}" data-testid="panel-{panel.id}">
+<section class="leaf scroll-host" aria-labelledby="leaf-{panel.id}" data-testid="panel-{panel.id}">
   <header class="leaf__head">
     <h2 id="leaf-{panel.id}"><span class="leaf__mark" aria-hidden="true"></span>{panel.title}</h2>
     <a
@@ -17,7 +18,7 @@
       title="Source: {panel.source.title}">{docId}</a
     >
   </header>
-  <div class="leaf__scroll">
+  <div class="leaf__scroll no-scrollbar" use:scrollCue>
     {#each panel.sections as section (section.id)}
       <article class="ref" id="ref-{panel.id}-{section.id}" tabindex="-1">
         <h3>
@@ -37,6 +38,7 @@
 
 <style>
   .leaf {
+    --scroll-cue-top: 42px;
     display: flex;
     flex-direction: column;
     min-width: 0;
@@ -66,6 +68,7 @@
     text-transform: uppercase;
   }
   .leaf__mark {
+    flex: none;
     width: 3px;
     height: 14px;
     border-radius: 1px;

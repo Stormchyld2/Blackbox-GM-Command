@@ -9,3 +9,45 @@ body,
   flex-direction: column;
   overflow: hidden;
 }
+
+/*
+ * GM Screen scrolling: the page never scrolls, and blocks scroll inside with
+ * no visible vertical scroll bar (wheel, touch, keyboard and the reference
+ * index still work). Wide tables keep their horizontal scroll bar.
+ */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Soft fade at the edge of a block while more content is out of view. */
+.scroll-host {
+  position: relative;
+}
+.scroll-host::before,
+.scroll-host::after {
+  content: "";
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  height: 28px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+  z-index: 1;
+}
+.scroll-host::before {
+  top: var(--scroll-cue-top, 0);
+  background: linear-gradient(to bottom, var(--color-panel), transparent);
+}
+.scroll-host::after {
+  bottom: 1px;
+  border-radius: 0 0 var(--radius-m) var(--radius-m);
+  background: linear-gradient(to top, var(--color-panel), transparent);
+}
+.scroll-host[data-more-above]::before,
+.scroll-host[data-more-below]::after {
+  opacity: 1;
+}

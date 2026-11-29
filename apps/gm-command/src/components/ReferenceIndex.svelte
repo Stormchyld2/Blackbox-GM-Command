@@ -1,19 +1,36 @@
 <script lang="ts">
   import type { ReferencePanel } from "@blackbox/rules";
+  import { scrollCue } from "../lib/scrollCue";
 
   let { panels }: { panels: ReferencePanel[] } = $props();
 
   function jump(panelId: string, sectionId: string) {
     const el = document.getElementById(`ref-${panelId}-${sectionId}`);
     if (!el) return;
-    el.scrollIntoView?.({ block: "start", behavior: "smooth" });
+    // Scroll only inside the block (and sideways to it if the screen is
+    // wider than the window); the GM Screen itself never moves.
+    const scroller = el.closest<HTMLElement>(".leaf__scroll");
+    const column = el.closest<HTMLElement>(".leaf");
+    const screen = column?.parentElement;
+    if (screen && column) {
+      const s = screen.getBoundingClientRect();
+      const c = column.getBoundingClientRect();
+      if (c.left < s.left || c.right > s.right) {
+        screen.scrollTo?.({ left: screen.scrollLeft + c.left - s.left, behavior: "smooth" });
+      }
+    }
+    if (scroller) {
+      const top = scroller.scrollTop + el.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 4;
+      scroller.scrollTo?.({ top, behavior: "smooth" });
+    }
     el.focus({ preventScroll: true });
     el.classList.add("ref--flash");
     setTimeout(() => el.classList.remove("ref--flash"), 1200);
   }
 </script>
 
-<nav class="index" aria-label="Reference index">
+<div class="index-host scroll-host">
+<nav class="index no-scrollbar" aria-label="Reference index" use:scrollCue>
   <h2 class="index__title">Reference</h2>
   {#each panels as panel (panel.id)}
     <div class="index__group">
@@ -30,9 +47,15 @@
     <p class="index__empty">All panels are hidden. Show them in Settings.</p>
   {/each}
 </nav>
+</div>
 
 <style>
+  .index-host {
+    display: flex;
+    min-height: 0;
+  }
   .index {
+    flex: 1;
     min-height: 0;
     overflow-y: auto;
     padding: var(--space-3) var(--space-2) var(--space-4);
