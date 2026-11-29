@@ -3,12 +3,8 @@
 Jason approved the scope as Tiers 1 and 2. Character sheets are separate (see
 ROADMAP.md, "Digital character sheet").
 
-## One record, two views
-The campaign is one record. It is shown two ways:
-- **Main program (prep):** full-page screens in the left nav, with room to write and cross-link.
-- **GM Screen (play):** compact modals, one key away, that edit the *same* data. Any of them can be pinned as a column like the reference modals, and all are in Ctrl+K search.
-
-A change in either view shows in the other at once. No copies.
+## One record, one home, modals as windows into it
+Everything lives in full in the main program's **Campaign** tab, which gets sections (Overview, Sessions, Party, NPCs, Locations, Clues, and for Tier 2 Threads, Factions, Calendar, Handouts, Encounters). The GM Screen has no copy of any of it. Its modals are compact windows onto the *same* record, so a GM can look something up or tick something off mid-session without leaving the screen. They can be pinned as columns like the reference modals and are found by Ctrl+K. An edit in either place shows in the other at once. Full editing, bulk entry and cross-linking happen in the Campaign tab; the modals favour quick view, quick add and quick toggles.
 
 ## Tiers
 **Tier 1:** Overview and next-session prep (a checklist), Session log, Player characters at a glance (condition, stress, injury), NPC roster, Locations, Clues and evidence.
