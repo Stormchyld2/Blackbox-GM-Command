@@ -27,6 +27,9 @@ export interface Character {
   omitted: string[];
   extraItems: string[];
   approved: string[];
+  /** Armor pieces worn, and the single armor value 0–3 applied once per hit (F12). */
+  armorWorn: string[];
+  armor: number;
   /** Starting cash in dollars (Blackbox Protocol); bank deposits are the rest of the funds. */
   cash: number;
   /** One plausible contact, and the access record for an employer or community facility (F07.8). */
@@ -55,7 +58,7 @@ const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is str
 const num = (v: unknown, fallback = 0) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : fallback);
 
 export function blankCharacter(seed: Partial<Character> = {}): Character {
-  return { id: uid(), name: "", player: "", occupation: "", occupationId: "", tier: "ordinary", omitted: [], extraItems: [], approved: [], cash: 0, contact: "", access: "", effects: "", setting: "BP", excluded: [], competencies: {}, concept: "", background: "", attributes: blankAttributes(), skills: {}, notes: "", health: -1, stamina: -1, stress: 0, injury: "none", partyId: "", ...seed };
+  return { id: uid(), name: "", player: "", occupation: "", occupationId: "", tier: "ordinary", omitted: [], extraItems: [], approved: [], armorWorn: [], armor: 0, cash: 0, contact: "", access: "", effects: "", setting: "BP", excluded: [], competencies: {}, concept: "", background: "", attributes: blankAttributes(), skills: {}, notes: "", health: -1, stamina: -1, stress: 0, injury: "none", partyId: "", ...seed };
 }
 
 /** Accept anything saved, keeping only known fields. */
@@ -81,6 +84,7 @@ export function normalizeCharacter(raw: unknown): Character {
     ),
     tier: TIERS.includes(r.tier) ? r.tier : "ordinary",
     omitted: ids(r.omitted), extraItems: ids(r.extraItems), approved: ids(r.approved),
+    armorWorn: ids(r.armorWorn), armor: Math.min(3, Math.max(0, num(r.armor))),
     cash: Math.max(0, num(r.cash)), contact: str(r.contact), access: str(r.access), effects: str(r.effects),
     health: num(r.health, -1), stamina: num(r.stamina, -1), stress: Math.min(100, Math.max(0, num(r.stress))),
     injury: INJURIES.includes(r.injury) ? r.injury : "none", partyId: str(r.partyId),
@@ -131,7 +135,7 @@ class CharacterStore {
     this.edit(id, { competencies: next });
   }
   /** Toggle an ID in one of the character's ID lists (omitted kit items, extra items, approvals). */
-  toggle(id: string, key: "omitted" | "extraItems" | "approved", itemId: string) {
+  toggle(id: string, key: "omitted" | "extraItems" | "approved" | "armorWorn", itemId: string) {
     const c = this.list.find((x) => x.id === id);
     if (c) this.edit(id, { [key]: c[key].includes(itemId) ? c[key].filter((x) => x !== itemId) : [...c[key], itemId] } as Partial<Character>);
   }

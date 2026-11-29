@@ -7,7 +7,7 @@
   } from "@blackbox/engines";
   import {
     CONSTRAINED_OMIT, EQUIPMENT, KITS_STATUS, LOAD_BANDS, NO_STARTING_CASH, NO_VEHICLE, NO_WEAPONS, STARTING_FUNDS_BP, TIERS, accessIn, carryReferenceLb, equipmentById, formatMass, formatMoney,
-    kitFor, kitItems, loadBand, totals, validateEquipment, type Tier,
+    kitFor, kitItems, loadBand, totals, validateEquipment, ARMOR_MAX, PROFILE_BONUS, armorText, hitRange, isArmor, isWeapon, type HarmProfile, type Tier,
   } from "@blackbox/engines";
   import { campaign } from "../lib/campaign.svelte";
   import { characters, type Character } from "../lib/characters.svelte";
@@ -21,10 +21,14 @@
   const compLines = $derived(c ? competencyLines({ grants, excluded: c.excluded, personal: c.competencies }) : []);
   const compTotals = $derived(competencyTotals(compLines));
   const kit = $derived(kitFor(c?.occupationId ?? ""));
-  const equipmentState = $derived(c ? { occupationId: c.occupationId, setting: c.setting, tier: c.tier, omitted: c.omitted, extraItems: c.extraItems, approved: c.approved, cash: c.cash } : undefined);
+  const equipmentState = $derived(c ? { occupationId: c.occupationId, setting: c.setting, tier: c.tier, omitted: c.omitted, extraItems: c.extraItems, approved: c.approved, cash: c.cash, armorWorn: c.armorWorn, armor: c.armor } : undefined);
   const kitIds = $derived(c ? kitItems(c.occupationId, { tier: c.tier, omitted: c.omitted }) : []);
   const ownedIds = $derived([...kitIds, ...(c?.extraItems ?? [])]);
   const gear = $derived(totals(ownedIds));
+  const ownedItems = $derived([...new Set(ownedIds)].map((id) => equipmentById(id)).filter((e): e is NonNullable<ReturnType<typeof equipmentById>> => !!e));
+  const harmful = $derived(ownedItems.filter((e) => e.harm));
+  const armorPieces = $derived(ownedItems.filter(isArmor));
+  const profileText = (p: string[]) => p.map((x) => `${x} (+${PROFILE_BONUS[x as HarmProfile]})`).join(" to ");
   const load = $derived(c ? loadBand(gear.weightOz, c.attributes.STR) : undefined);
   const findings = $derived(c && equipmentState ? [...validateAttributes(c.attributes), ...validateSkills(lines), ...validateCompetencies(compLines, c.setting), ...validateEquipment(equipmentState, c.attributes.STR)] : []);
   const occSpent = $derived(lines.reduce((n, l) => n + l.occupational, 0));
@@ -247,7 +251,7 @@
                     {#if c.extraItems.includes(id)}<button type="button" aria-label="Remove {item.name}" onclick={() => characters.toggle(c.id, "extraItems", id)}>Remove</button>
                     {:else if c.tier === "constrained" && kit.items.includes(id)}<input type="checkbox" aria-label="Leave out {item.name}" checked={c.omitted.includes(id)} onchange={() => characters.toggle(c.id, "omitted", id)} />{/if}
                   </td>
-                  <td class="no-print">{#if a === "restricted" || a === "rare"}<input type="checkbox" aria-label="GM approved {item.name}" checked={c.approved.includes(id)} onchange={() => characters.toggle(c.id, "approved", id)} />{/if}</td>
+                  <td class="no-print">{#if a === "restricted" || a === "rare" || isWeapon(item)}<input type="checkbox" aria-label="GM approved {item.name}" checked={c.approved.includes(id)} onchange={() => characters.toggle(c.id, "approved", id)} />{/if}</td>
                 </tr>
               {/if}
             {/each}
@@ -284,6 +288,38 @@
       </div>
       <label class="block">Personal effects (not catalogued, no stats)<textarea rows="2" value={c.effects} oninput={(e) => characters.edit(c.id, { effects: e.currentTarget.value })}></textarea></label>
       <p class="hint">{NO_STARTING_CASH} {NO_WEAPONS} {NO_VEHICLE}</p>
+
+      <h2>Weapons and armor</h2>
+      <p class="hint">No weapons are issued by occupation; add one from the catalogue above and tick GM approval. Harm is one D20 plus the profile adjustment, with armor 0–{ARMOR_MAX} applied once per hit (F12).</p>
+      {#if harmful.length}
+        <table class="skills" data-testid="weapons-table">
+          <thead><tr><th>Weapon or tool</th><th>Harm profile</th><th class="r">HP lost per standard hit</th><th>Handling</th></tr></thead>
+          <tbody>
+            {#each harmful as w (w.id)}
+              {@const r = hitRange(w.harm ?? [], c.armor)}
+              <tr data-testid="weapon-{w.id}">
+                <td>{w.name} <small>{isWeapon(w) ? "(weapon)" : "(tool, improvised)"}</small></td>
+                <td>{profileText(w.harm ?? [])}</td>
+                <td class="r">{r.min}–{r.max}</td>
+                <td><small>{w.notes}</small></td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+        <p class="hint">HP lost uses this character's armor value of {c.armor} as if they were the target; for a target, use the target's own value.</p>
+      {:else}
+        <p class="hint">No weapons or improvised tools in the kit.</p>
+      {/if}
+      <div class="grid2">
+        <div>
+          {#each armorPieces as a (a.id)}
+            <label class="check"><input type="checkbox" data-testid="worn-{a.id}" checked={c.armorWorn.includes(a.id)} onchange={() => characters.toggle(c.id, "armorWorn", a.id)} /> {a.name} (armor {armorText(a.armor ?? [0, 0])}, worn)</label>
+          {:else}
+            <span class="hint">No armor in the kit.</span>
+          {/each}
+        </div>
+        <label>Armor value (0–{ARMOR_MAX}, applied once)<input type="number" min="0" max={ARMOR_MAX} data-testid="armor-value" value={c.armor} oninput={(e) => characters.edit(c.id, { armor: Math.min(ARMOR_MAX, Math.max(0, n(e) || 0)) })} /></label>
+      </div>
 
       <h2>Current state</h2>
       <div class="derived">

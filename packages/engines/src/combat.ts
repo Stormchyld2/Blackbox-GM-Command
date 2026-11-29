@@ -3,7 +3,7 @@ import type { Outcome } from "./checks";
 
 export type HarmProfile = "low" | "moderate" | "high" | "extreme";
 
-const PROFILE_BONUS: Record<HarmProfile, number> = { low: 0, moderate: 1, high: 2, extreme: 3 };
+export const PROFILE_BONUS: Record<HarmProfile, number> = { low: 0, moderate: 1, high: 2, extreme: 3 };
 
 /** F12: one D20 gives base harm 1–4. */
 export function baseHarm(d20: number): number {

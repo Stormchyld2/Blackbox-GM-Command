@@ -265,3 +265,55 @@ describe("equipment and resources on the sheet", () => {
     expect(c.cash).toBe(0);
   });
 });
+
+describe("weapons and armor on the sheet", () => {
+  const open = async () => {
+    render(App);
+    await fireEvent.click(screen.getByTestId("nav-characters"));
+    await fireEvent.click(screen.getByTestId("character-add"));
+    await fireEvent.change(screen.getByTestId("occupation-select"), { target: { value: "O-001" } });
+  };
+  const add = async (query: string, id: string) => {
+    await fireEvent.input(screen.getByLabelText("Find equipment"), { target: { value: query } });
+    await fireEvent.change(screen.getByTestId("gear-select"), { target: { value: id } });
+    await fireEvent.click(screen.getByTestId("gear-add"));
+  };
+
+  it("a handgun is High profile, needs GM approval, and shows HP lost per hit", async () => {
+    await open();
+    await add("Handgun", "EQ-103");
+    const row = screen.getByTestId("weapon-EQ-103");
+    expect(row.textContent).toContain("high (+2)");
+    expect(row.textContent).toContain("3–6");
+    expect(screen.getByTestId("findings").textContent).toContain("Handgun is a weapon and needs GM approval");
+    await fireEvent.click(screen.getByRole("checkbox", { name: "GM approved Handgun" }));
+    expect(screen.getByTestId("findings").textContent).not.toContain("Handgun is a weapon");
+  });
+
+  it("knives are in the catalogue with their approved profile", async () => {
+    await open();
+    await add("Campcleaver", "KN-008");
+    expect(screen.getByTestId("weapon-KN-008").textContent).toContain("high (+2)");
+    await add("Trailpoint", "KN-001");
+    expect(screen.getByTestId("weapon-KN-001").textContent).toContain("moderate (+1)");
+  });
+
+  it("armor value reduces HP lost, applied once, and is capped at 3", async () => {
+    await open();
+    await add("Handgun", "EQ-103");
+    await set("armor-value", "2");
+    expect(screen.getByTestId("weapon-EQ-103").textContent).toContain("1–4");
+    await set("armor-value", "9");
+    expect(characters.list[0].armor).toBe(3);
+  });
+
+  it("worn armor pieces are listed and several pieces warn that the rules do not define combining", async () => {
+    await open();
+    await add("Protective vest", "EQ-095");
+    await add("Rigid helmet", "EQ-096");
+    await fireEvent.click(screen.getByTestId("worn-EQ-095"));
+    await fireEvent.click(screen.getByTestId("worn-EQ-096"));
+    await set("armor-value", "2");
+    expect(screen.getByTestId("findings").textContent).toContain("do not say how several worn pieces combine");
+  });
+});

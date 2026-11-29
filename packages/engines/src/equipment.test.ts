@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
-  CONSTRAINED_OMIT, EQUIPMENT, KITS, KITS_STATUS, LB_PER_KG, LOAD_BANDS, STARTING_FUNDS_BP, accessIn, carryReferenceLb, equipmentById, formatMass, formatMoney, kitFor, kitItems, loadBand, totals, validateEquipment,
+  ARMOR_MAX, CONSTRAINED_OMIT, EQUIPMENT, armorText, hitRange, isArmor, isWeapon, KITS, KITS_STATUS, LB_PER_KG, LOAD_BANDS, STARTING_FUNDS_BP, accessIn, carryReferenceLb, equipmentById, formatMass, formatMoney, kitFor, kitItems, loadBand, totals, validateEquipment,
 } from "./equipment";
 import { OCCUPATIONS } from "./character";
 
 describe("equipment data and rules are read from the verified source", () => {
-  it("145 catalogue items, a kit for every one of the 352 occupations", () => {
-    expect(EQUIPMENT).toHaveLength(145);
+  it("145 catalogue items plus 16 knives, a kit for every one of the 352 occupations", () => {
+    expect(EQUIPMENT).toHaveLength(161);
+    expect(EQUIPMENT.filter((e) => e.id.startsWith("EQ-"))).toHaveLength(145);
     expect(Object.keys(KITS)).toHaveLength(352);
     for (const o of OCCUPATIONS) expect(KITS[o.id], o.id).toBeTruthy();
   });
@@ -90,5 +91,53 @@ describe("validation (F07.8)", () => {
   it("access is per setting", () => {
     const radio = equipmentById("EQ-001")!; // C/R/Ra
     expect([accessIn(radio, "BP"), accessIn(radio, "SL"), accessIn(radio, "DZ")]).toEqual(["common", "restricted", "rare"]);
+  });
+});
+
+describe("weapons and armor (F12, catalogue notes, knives)", () => {
+  const weapons = EQUIPMENT.filter(isWeapon);
+  it("weapons: 7 generic categories with a harm profile plus the 16 knives, EQ-049 and EQ-050", () => {
+    expect(weapons.filter((w) => w.id.startsWith("KN-"))).toHaveLength(16);
+    expect(weapons.filter((w) => w.category.startsWith("Weapons"))).toHaveLength(7);
+  });
+  it("harm profiles come from the catalogue", () => {
+    const h = (id: string) => equipmentById(id)!.harm;
+    expect(h("EQ-099")).toEqual(["moderate"]);
+    expect(h("EQ-100")).toEqual(["high"]);
+    expect(h("EQ-103")).toEqual(["high"]);
+    expect(h("EQ-104")).toEqual(["extreme"]);
+    expect(h("EQ-098")).toEqual(["low", "moderate"]);
+  });
+  it("knives: 15 of the 18 knife entries are Moderate and 3 High (EQ-049, KN-008, KN-016), as the source's validation record says", () => {
+    const knifeIds = ["EQ-049", "EQ-050", ...EQUIPMENT.filter((e) => e.category === "Knives").map((e) => e.id)];
+    expect(knifeIds).toHaveLength(18);
+    const high = knifeIds.filter((id) => equipmentById(id)!.harm![0] === "high");
+    expect(high.sort()).toEqual(["EQ-049", "KN-008", "KN-016"]);
+  });
+  it("armor pieces: heavy work clothing 1, hard hat 1, protective vest 2, rigid helmet 1–2; all within 0–3", () => {
+    const a = EQUIPMENT.filter(isArmor);
+    expect(a.map((x) => [x.id, armorText(x.armor!)])).toEqual([["EQ-090", "1"], ["EQ-092", "1"], ["EQ-095", "2"], ["EQ-096", "1–2"]]);
+    for (const x of a) expect(x.armor![1]).toBeLessThanOrEqual(ARMOR_MAX);
+  });
+  it("hit range uses the F12 D20 harm: Moderate 2–5 unarmored, High 3–6, Extreme 4–7, armor applied once", () => {
+    expect(hitRange(["moderate"], 0)).toEqual({ min: 2, max: 5 });
+    expect(hitRange(["high"], 0)).toEqual({ min: 3, max: 6 });
+    expect(hitRange(["extreme"], 0)).toEqual({ min: 4, max: 7 });
+    expect(hitRange(["high"], 2)).toEqual({ min: 1, max: 4 });
+    expect(hitRange(["low"], 3)).toEqual({ min: 0, max: 1 });
+    expect(hitRange(["low", "moderate"], 0)).toEqual({ min: 1, max: 5 });
+  });
+  const base = { occupationId: "O-001", setting: "BP" as const, tier: "ordinary" as const, omitted: [], extraItems: [], approved: [], cash: 0 };
+  it("a weapon needs GM approval and no occupation issues one", () => {
+    const f = validateEquipment({ ...base, extraItems: ["EQ-103"] }, 50).filter((x) => x.message.includes("is a weapon"));
+    expect(f).toHaveLength(1);
+    expect(validateEquipment({ ...base, extraItems: ["EQ-103"], approved: ["EQ-103"] }, 50).some((x) => x.message.includes("is a weapon"))).toBe(false);
+  });
+  it("armor must be 0–3; pieces' combination is flagged as undefined in the rules", () => {
+    expect(validateEquipment({ ...base, extraItems: ["EQ-095"], armorWorn: ["EQ-095"], armor: 4 }, 50).some((x) => x.severity === "error")).toBe(true);
+    expect(validateEquipment({ ...base, extraItems: ["EQ-095"], armorWorn: ["EQ-095"], armor: 2 }, 50).some((x) => x.message.includes("higher than any worn piece"))).toBe(false);
+    expect(validateEquipment({ ...base, extraItems: ["EQ-095"], armorWorn: ["EQ-095"], armor: 3 }, 50).some((x) => x.message.includes("higher than any worn piece"))).toBe(true);
+    const two = validateEquipment({ ...base, extraItems: ["EQ-095", "EQ-096"], armorWorn: ["EQ-095", "EQ-096"], armor: 2 }, 50);
+    expect(two.some((x) => x.message.includes("do not say how several worn pieces combine"))).toBe(true);
   });
 });

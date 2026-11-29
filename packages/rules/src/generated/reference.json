@@ -24578,7 +24578,8 @@
       },
       "weightOz": 12,
       "priceMinCents": 4000,
-      "priceMaxCents": 12000
+      "priceMaxCents": 12000,
+      "category": "Communications"
     },
     {
       "id": "EQ-002",
@@ -24591,7 +24592,8 @@
       },
       "weightOz": 10,
       "priceMinCents": 4000,
-      "priceMaxCents": 15000
+      "priceMaxCents": 15000,
+      "category": "Communications"
     },
     {
       "id": "EQ-003",
@@ -24604,7 +24606,8 @@
       },
       "weightOz": 240,
       "priceMinCents": 70000,
-      "priceMaxCents": 180000
+      "priceMaxCents": 180000,
+      "category": "Communications"
     },
     {
       "id": "EQ-004",
@@ -24617,7 +24620,8 @@
       },
       "weightOz": 32,
       "priceMinCents": 6000,
-      "priceMaxCents": 15000
+      "priceMaxCents": 15000,
+      "category": "Communications"
     },
     {
       "id": "EQ-005",
@@ -24630,7 +24634,8 @@
       },
       "weightOz": 7,
       "priceMinCents": 15000,
-      "priceMaxCents": 90000
+      "priceMaxCents": 90000,
+      "category": "Communications"
     },
     {
       "id": "EQ-006",
@@ -24643,7 +24648,8 @@
       },
       "weightOz": 3.5,
       "priceMinCents": 25000,
-      "priceMaxCents": 40000
+      "priceMaxCents": 40000,
+      "category": "Communications"
     },
     {
       "id": "EQ-007",
@@ -24656,7 +24662,8 @@
       },
       "weightOz": 24,
       "priceMinCents": 4000,
-      "priceMaxCents": 9000
+      "priceMaxCents": 9000,
+      "category": "Communications"
     },
     {
       "id": "EQ-008",
@@ -24669,7 +24676,8 @@
       },
       "weightOz": 16,
       "priceMinCents": 3000,
-      "priceMaxCents": 10000
+      "priceMaxCents": 10000,
+      "category": "Communications"
     },
     {
       "id": "EQ-009",
@@ -24682,7 +24690,8 @@
       },
       "weightOz": 2,
       "priceMinCents": 800,
-      "priceMaxCents": 2000
+      "priceMaxCents": 2000,
+      "category": "Communications"
     },
     {
       "id": "EQ-010",
@@ -24695,7 +24704,8 @@
       },
       "weightOz": 1,
       "priceMinCents": 500,
-      "priceMaxCents": 1500
+      "priceMaxCents": 1500,
+      "category": "Communications"
     },
     {
       "id": "EQ-011",
@@ -24708,7 +24718,8 @@
       },
       "weightOz": 16,
       "priceMinCents": 2000,
-      "priceMaxCents": 5000
+      "priceMaxCents": 5000,
+      "category": "Communications"
     },
     {
       "id": "EQ-012",
@@ -24721,7 +24732,8 @@
       },
       "weightOz": 80,
       "priceMinCents": 8000,
-      "priceMaxCents": 25000
+      "priceMaxCents": 25000,
+      "category": "Communications"
     },
     {
       "id": "EQ-013",
@@ -24734,7 +24746,8 @@
       },
       "weightOz": 208,
       "priceMinCents": 25000,
-      "priceMaxCents": 60000
+      "priceMaxCents": 60000,
+      "category": "Power"
     },
     {
       "id": "EQ-014",
@@ -24747,7 +24760,8 @@
       },
       "weightOz": 144,
       "priceMinCents": 10000,
-      "priceMaxCents": 25000
+      "priceMaxCents": 25000,
+      "category": "Power"
     },
     {
       "id": "EQ-015",
@@ -24760,7 +24774,8 @@
       },
       "weightOz": 758,
       "priceMinCents": 50000,
-      "priceMaxCents": 120000
+      "priceMaxCents": 120000,
+      "category": "Power"
     },
     {
       "id": "EQ-016",
@@ -24773,7 +24788,8 @@
       },
       "weightOz": 128,
       "priceMinCents": 3500,
-      "priceMaxCents": 8000
+      "priceMaxCents": 8000,
+      "category": "Power"
     },
     {
       "id": "EQ-017",
@@ -24786,7 +24802,8 @@
       },
       "weightOz": 880,
       "priceMinCents": 12000,
-      "priceMaxCents": 25000
+      "priceMaxCents": 25000,
+      "category": "Power"
     },
     {
       "id": "EQ-018",
@@ -24799,7 +24816,8 @@
       },
       "weightOz": 4,
       "priceMinCents": 1000,
-      "priceMaxCents": 2500
+      "priceMaxCents": 2500,
+      "category": "Power"
     },
     {
       "id": "EQ-019",
@@ -24812,7 +24830,8 @@
       },
       "weightOz": 8,
       "priceMinCents": 1500,
-      "priceMaxCents": 4000
+      "priceMaxCents": 4000,
+      "category": "Power"
     },
     {
       "id": "EQ-020",
@@ -24825,7 +24844,8 @@
       },
       "weightOz": 80,
       "priceMinCents": 3000,
-      "priceMaxCents": 7000
+      "priceMaxCents": 7000,
+      "category": "Power"
     },
     {
       "id": "EQ-021",
@@ -24838,7 +24858,8 @@
       },
       "weightOz": 16,
       "priceMinCents": 1500,
-      "priceMaxCents": 4000
+      "priceMaxCents": 4000,
+      "category": "Power"
     },
     {
       "id": "EQ-022",
@@ -24851,7 +24872,8 @@
       },
       "weightOz": 560,
       "priceMinCents": 30000,
-      "priceMaxCents": 100000
+      "priceMaxCents": 100000,
+      "category": "Power"
     },
     {
       "id": "EQ-023",
@@ -24864,7 +24886,8 @@
       },
       "weightOz": 6,
       "priceMinCents": 1500,
-      "priceMaxCents": 5000
+      "priceMaxCents": 5000,
+      "category": "Lighting"
     },
     {
       "id": "EQ-024",
@@ -24877,7 +24900,8 @@
       },
       "weightOz": 3.2,
       "priceMinCents": 1500,
-      "priceMaxCents": 3500
+      "priceMaxCents": 3500,
+      "category": "Lighting"
     },
     {
       "id": "EQ-025",
@@ -24890,7 +24914,8 @@
       },
       "weightOz": 16,
       "priceMinCents": 2000,
-      "priceMaxCents": 5000
+      "priceMaxCents": 5000,
+      "category": "Lighting"
     },
     {
       "id": "EQ-026",
@@ -24903,7 +24928,8 @@
       },
       "weightOz": 24,
       "priceMinCents": 1500,
-      "priceMaxCents": 4000
+      "priceMaxCents": 4000,
+      "category": "Lighting"
     },
     {
       "id": "EQ-027",
@@ -24916,7 +24942,8 @@
       },
       "weightOz": 16,
       "priceMinCents": 500,
-      "priceMaxCents": 1500
+      "priceMaxCents": 1500,
+      "category": "Lighting"
     },
     {
       "id": "EQ-028",
@@ -24929,7 +24956,8 @@
       },
       "weightOz": 6,
       "priceMinCents": 800,
-      "priceMaxCents": 2000
+      "priceMaxCents": 2000,
+      "category": "Lighting"
     },
     {
       "id": "EQ-029",
@@ -24942,7 +24970,11 @@
       },
       "weightOz": 24,
       "priceMinCents": 1500,
-      "priceMaxCents": 3500
+      "priceMaxCents": 3500,
+      "category": "Tools",
+      "harm": [
+        "moderate"
+      ]
     },
     {
       "id": "EQ-030",
@@ -24955,7 +24987,8 @@
       },
       "weightOz": 20,
       "priceMinCents": 1500,
-      "priceMaxCents": 3500
+      "priceMaxCents": 3500,
+      "category": "Tools"
     },
     {
       "id": "EQ-031",
@@ -24968,7 +25001,11 @@
       },
       "weightOz": 32,
       "priceMinCents": 2000,
-      "priceMaxCents": 6000
+      "priceMaxCents": 6000,
+      "category": "Tools",
+      "harm": [
+        "moderate"
+      ]
     },
     {
       "id": "EQ-032",
@@ -24981,7 +25018,11 @@
       },
       "weightOz": 80,
       "priceMinCents": 3500,
-      "priceMaxCents": 10000
+      "priceMaxCents": 10000,
+      "category": "Tools",
+      "harm": [
+        "high"
+      ]
     },
     {
       "id": "EQ-033",
@@ -24994,7 +25035,8 @@
       },
       "weightOz": 64,
       "priceMinCents": 2000,
-      "priceMaxCents": 5000
+      "priceMaxCents": 5000,
+      "category": "Tools"
     },
     {
       "id": "EQ-034",
@@ -25007,7 +25049,11 @@
       },
       "weightOz": 48,
       "priceMinCents": 1500,
-      "priceMaxCents": 4000
+      "priceMaxCents": 4000,
+      "category": "Tools",
+      "harm": [
+        "moderate"
+      ]
     },
     {
       "id": "EQ-035",
@@ -25020,7 +25066,8 @@
       },
       "weightOz": 32,
       "priceMinCents": 2000,
-      "priceMaxCents": 6000
+      "priceMaxCents": 6000,
+      "category": "Tools"
     },
     {
       "id": "EQ-036",
@@ -25033,7 +25080,8 @@
       },
       "weightOz": 128,
       "priceMinCents": 4000,
-      "priceMaxCents": 15000
+      "priceMaxCents": 15000,
+      "category": "Tools"
     },
     {
       "id": "EQ-037",
@@ -25046,7 +25094,8 @@
       },
       "weightOz": 32,
       "priceMinCents": 1500,
-      "priceMaxCents": 5000
+      "priceMaxCents": 5000,
+      "category": "Tools"
     },
     {
       "id": "EQ-038",
@@ -25059,7 +25108,8 @@
       },
       "weightOz": 12,
       "priceMinCents": 2000,
-      "priceMaxCents": 10000
+      "priceMaxCents": 10000,
+      "category": "Tools"
     },
     {
       "id": "EQ-039",
@@ -25072,7 +25122,8 @@
       },
       "weightOz": 8,
       "priceMinCents": 1500,
-      "priceMaxCents": 5000
+      "priceMaxCents": 5000,
+      "category": "Tools"
     },
     {
       "id": "EQ-040",
@@ -25085,7 +25136,8 @@
       },
       "weightOz": 64,
       "priceMinCents": 8000,
-      "priceMaxCents": 20000
+      "priceMaxCents": 20000,
+      "category": "Tools"
     },
     {
       "id": "EQ-041",
@@ -25098,7 +25150,8 @@
       },
       "weightOz": 48,
       "priceMinCents": 3000,
-      "priceMaxCents": 8000
+      "priceMaxCents": 8000,
+      "category": "Tools"
     },
     {
       "id": "EQ-042",
@@ -25111,7 +25164,11 @@
       },
       "weightOz": 192,
       "priceMinCents": 15000,
-      "priceMaxCents": 35000
+      "priceMaxCents": 35000,
+      "category": "Tools",
+      "harm": [
+        "high"
+      ]
     },
     {
       "id": "EQ-043",
@@ -25124,7 +25181,8 @@
       },
       "weightOz": 80,
       "priceMinCents": 2500,
-      "priceMaxCents": 7000
+      "priceMaxCents": 7000,
+      "category": "Tools"
     },
     {
       "id": "EQ-044",
@@ -25137,7 +25195,8 @@
       },
       "weightOz": 32,
       "priceMinCents": 2000,
-      "priceMaxCents": 5000
+      "priceMaxCents": 5000,
+      "category": "Tools"
     },
     {
       "id": "EQ-045",
@@ -25150,7 +25209,8 @@
       },
       "weightOz": 32,
       "priceMinCents": 1500,
-      "priceMaxCents": 4000
+      "priceMaxCents": 4000,
+      "category": "Tools"
     },
     {
       "id": "EQ-046",
@@ -25163,7 +25223,8 @@
       },
       "weightOz": 16,
       "priceMinCents": 1000,
-      "priceMaxCents": 2500
+      "priceMaxCents": 2500,
+      "category": "Tools"
     },
     {
       "id": "EQ-047",
@@ -25176,7 +25237,8 @@
       },
       "weightOz": 48,
       "priceMinCents": 1500,
-      "priceMaxCents": 4000
+      "priceMaxCents": 4000,
+      "category": "Tools"
     },
     {
       "id": "EQ-048",
@@ -25189,7 +25251,8 @@
       },
       "weightOz": 5,
       "priceMinCents": 1000,
-      "priceMaxCents": 3000
+      "priceMaxCents": 3000,
+      "category": "Tools"
     },
     {
       "id": "EQ-049",
@@ -25202,7 +25265,11 @@
       },
       "weightOz": 24,
       "priceMinCents": 2000,
-      "priceMaxCents": 5000
+      "priceMaxCents": 5000,
+      "category": "Tools",
+      "harm": [
+        "high"
+      ]
     },
     {
       "id": "EQ-050",
@@ -25215,7 +25282,11 @@
       },
       "weightOz": 5,
       "priceMinCents": 800,
-      "priceMaxCents": 2500
+      "priceMaxCents": 2500,
+      "category": "Tools",
+      "harm": [
+        "moderate"
+      ]
     },
     {
       "id": "EQ-051",
@@ -25228,7 +25299,8 @@
       },
       "weightOz": 8,
       "priceMinCents": 2500,
-      "priceMaxCents": 10000
+      "priceMaxCents": 10000,
+      "category": "Tools"
     },
     {
       "id": "EQ-052",
@@ -25241,7 +25313,8 @@
       },
       "weightOz": 4,
       "priceMinCents": 2000,
-      "priceMaxCents": 6000
+      "priceMaxCents": 6000,
+      "category": "Tools"
     },
     {
       "id": "EQ-053",
@@ -25254,7 +25327,8 @@
       },
       "weightOz": 560,
       "priceMinCents": 15000,
-      "priceMaxCents": 50000
+      "priceMaxCents": 50000,
+      "category": "Tools"
     },
     {
       "id": "EQ-054",
@@ -25267,7 +25341,8 @@
       },
       "weightOz": 880,
       "priceMinCents": 25000,
-      "priceMaxCents": 80000
+      "priceMaxCents": 80000,
+      "category": "Tools"
     },
     {
       "id": "EQ-055",
@@ -25280,7 +25355,8 @@
       },
       "weightOz": 24,
       "priceMinCents": 2500,
-      "priceMaxCents": 7500
+      "priceMaxCents": 7500,
+      "category": "Medical"
     },
     {
       "id": "EQ-056",
@@ -25293,7 +25369,8 @@
       },
       "weightOz": 32,
       "priceMinCents": 6000,
-      "priceMaxCents": 18000
+      "priceMaxCents": 18000,
+      "category": "Medical"
     },
     {
       "id": "EQ-057",
@@ -25306,7 +25383,8 @@
       },
       "weightOz": 8,
       "priceMinCents": 1000,
-      "priceMaxCents": 3000
+      "priceMaxCents": 3000,
+      "category": "Medical"
     },
     {
       "id": "EQ-058",
@@ -25319,7 +25397,8 @@
       },
       "weightOz": 12,
       "priceMinCents": 1000,
-      "priceMaxCents": 3000
+      "priceMaxCents": 3000,
+      "category": "Medical"
     },
     {
       "id": "EQ-059",
@@ -25332,7 +25411,8 @@
       },
       "weightOz": 8,
       "priceMinCents": 1500,
-      "priceMaxCents": 4000
+      "priceMaxCents": 4000,
+      "category": "Medical"
     },
     {
       "id": "EQ-060",
@@ -25345,7 +25425,8 @@
       },
       "weightOz": 8,
       "priceMinCents": 2500,
-      "priceMaxCents": 10000
+      "priceMaxCents": 10000,
+      "category": "Medical"
     },
     {
       "id": "EQ-061",
@@ -25358,7 +25439,8 @@
       },
       "weightOz": 2,
       "priceMinCents": 2000,
-      "priceMaxCents": 5000
+      "priceMaxCents": 5000,
+      "category": "Medical"
     },
     {
       "id": "EQ-062",
@@ -25371,7 +25453,8 @@
       },
       "weightOz": 16,
       "priceMinCents": 2500,
-      "priceMaxCents": 6000
+      "priceMaxCents": 6000,
+      "category": "Medical"
     },
     {
       "id": "EQ-063",
@@ -25384,7 +25467,8 @@
       },
       "weightOz": 32,
       "priceMinCents": 10000,
-      "priceMaxCents": 30000
+      "priceMaxCents": 30000,
+      "category": "Medical"
     },
     {
       "id": "EQ-064",
@@ -25397,7 +25481,8 @@
       },
       "weightOz": 8,
       "priceMinCents": 1500,
-      "priceMaxCents": 5000
+      "priceMaxCents": 5000,
+      "category": "Medical"
     },
     {
       "id": "EQ-065",
@@ -25410,7 +25495,8 @@
       },
       "weightOz": 32,
       "priceMinCents": 2000,
-      "priceMaxCents": 5000
+      "priceMaxCents": 5000,
+      "category": "Medical"
     },
     {
       "id": "EQ-066",
@@ -25423,7 +25509,8 @@
       },
       "weightOz": 1,
       "priceMinCents": 1000,
-      "priceMaxCents": 2000
+      "priceMaxCents": 2000,
+      "category": "Medical"
     },
     {
       "id": "EQ-067",
@@ -25436,7 +25523,8 @@
       },
       "weightOz": 48,
       "priceMinCents": 6000,
-      "priceMaxCents": 18000
+      "priceMaxCents": 18000,
+      "category": "Survival and shelter"
     },
     {
       "id": "EQ-068",
@@ -25449,7 +25537,8 @@
       },
       "weightOz": 52,
       "priceMinCents": 10000,
-      "priceMaxCents": 55000
+      "priceMaxCents": 55000,
+      "category": "Survival and shelter"
     },
     {
       "id": "EQ-069",
@@ -25462,7 +25551,8 @@
       },
       "weightOz": 48,
       "priceMinCents": 5000,
-      "priceMaxCents": 18000
+      "priceMaxCents": 18000,
+      "category": "Survival and shelter"
     },
     {
       "id": "EQ-070",
@@ -25475,7 +25565,8 @@
       },
       "weightOz": 20,
       "priceMinCents": 2500,
-      "priceMaxCents": 10000
+      "priceMaxCents": 10000,
+      "category": "Survival and shelter"
     },
     {
       "id": "EQ-071",
@@ -25488,7 +25579,8 @@
       },
       "weightOz": 8.2,
       "priceMinCents": 4595,
-      "priceMaxCents": 4599
+      "priceMaxCents": 4599,
+      "category": "Survival and shelter"
     },
     {
       "id": "EQ-072",
@@ -25501,7 +25593,8 @@
       },
       "weightOz": 6,
       "priceMinCents": 1000,
-      "priceMaxCents": 3500
+      "priceMaxCents": 3500,
+      "category": "Survival and shelter"
     },
     {
       "id": "EQ-073",
@@ -25514,7 +25607,8 @@
       },
       "weightOz": 16,
       "priceMinCents": 1500,
-      "priceMaxCents": 3500
+      "priceMaxCents": 3500,
+      "category": "Survival and shelter"
     },
     {
       "id": "EQ-074",
@@ -25527,7 +25621,8 @@
       },
       "weightOz": 12,
       "priceMinCents": 2500,
-      "priceMaxCents": 8000
+      "priceMaxCents": 8000,
+      "category": "Survival and shelter"
     },
     {
       "id": "EQ-075",
@@ -25540,7 +25635,8 @@
       },
       "weightOz": 13,
       "priceMinCents": 600,
-      "priceMaxCents": 1200
+      "priceMaxCents": 1200,
+      "category": "Survival and shelter"
     },
     {
       "id": "EQ-076",
@@ -25553,7 +25649,8 @@
       },
       "weightOz": 32,
       "priceMinCents": 2500,
-      "priceMaxCents": 8000
+      "priceMaxCents": 8000,
+      "category": "Survival and shelter"
     },
     {
       "id": "EQ-077",
@@ -25566,7 +25663,8 @@
       },
       "weightOz": 32,
       "priceMinCents": 1500,
-      "priceMaxCents": 3500
+      "priceMaxCents": 3500,
+      "category": "Survival and shelter"
     },
     {
       "id": "EQ-078",
@@ -25579,7 +25677,8 @@
       },
       "weightOz": 192,
       "priceMinCents": 1500,
-      "priceMaxCents": 3500
+      "priceMaxCents": 3500,
+      "category": "Survival and shelter"
     },
     {
       "id": "EQ-079",
@@ -25592,7 +25691,8 @@
       },
       "weightOz": 2,
       "priceMinCents": 1500,
-      "priceMaxCents": 5000
+      "priceMaxCents": 5000,
+      "category": "Survival and shelter"
     },
     {
       "id": "EQ-080",
@@ -25605,7 +25705,8 @@
       },
       "weightOz": 8,
       "priceMinCents": 1000,
-      "priceMaxCents": 3000
+      "priceMaxCents": 3000,
+      "category": "Survival and shelter"
     },
     {
       "id": "EQ-081",
@@ -25618,7 +25719,8 @@
       },
       "weightOz": 8,
       "priceMinCents": 10000,
-      "priceMaxCents": 35000
+      "priceMaxCents": 35000,
+      "category": "Survival and shelter"
     },
     {
       "id": "EQ-082",
@@ -25631,7 +25733,8 @@
       },
       "weightOz": 24,
       "priceMinCents": 5000,
-      "priceMaxCents": 20000
+      "priceMaxCents": 20000,
+      "category": "Survival and shelter"
     },
     {
       "id": "EQ-083",
@@ -25644,7 +25747,8 @@
       },
       "weightOz": 4,
       "priceMinCents": 1000,
-      "priceMaxCents": 2500
+      "priceMaxCents": 2500,
+      "category": "Survival and shelter"
     },
     {
       "id": "EQ-084",
@@ -25657,7 +25761,8 @@
       },
       "weightOz": 12,
       "priceMinCents": 4000,
-      "priceMaxCents": 15000
+      "priceMaxCents": 15000,
+      "category": "Survival and shelter"
     },
     {
       "id": "EQ-085",
@@ -25670,7 +25775,8 @@
       },
       "weightOz": 48,
       "priceMinCents": 8000,
-      "priceMaxCents": 20000
+      "priceMaxCents": 20000,
+      "category": "Survival and shelter"
     },
     {
       "id": "EQ-086",
@@ -25683,7 +25789,8 @@
       },
       "weightOz": 48,
       "priceMinCents": 8000,
-      "priceMaxCents": 25000
+      "priceMaxCents": 25000,
+      "category": "Survival and shelter"
     },
     {
       "id": "EQ-087",
@@ -25696,7 +25803,8 @@
       },
       "weightOz": 64,
       "priceMinCents": 4000,
-      "priceMaxCents": 10000
+      "priceMaxCents": 10000,
+      "category": "Survival and shelter"
     },
     {
       "id": "EQ-088",
@@ -25709,7 +25817,8 @@
       },
       "weightOz": 16,
       "priceMinCents": 2000,
-      "priceMaxCents": 6000
+      "priceMaxCents": 6000,
+      "category": "Survival and shelter"
     },
     {
       "id": "EQ-089",
@@ -25722,7 +25831,8 @@
       },
       "weightOz": 4,
       "priceMinCents": 1000,
-      "priceMaxCents": 3000
+      "priceMaxCents": 3000,
+      "category": "Survival and shelter"
     },
     {
       "id": "EQ-090",
@@ -25735,7 +25845,12 @@
       },
       "weightOz": 64,
       "priceMinCents": 5000,
-      "priceMaxCents": 12000
+      "priceMaxCents": 12000,
+      "category": "Protection",
+      "armor": [
+        1,
+        1
+      ]
     },
     {
       "id": "EQ-091",
@@ -25748,7 +25863,8 @@
       },
       "weightOz": 4,
       "priceMinCents": 800,
-      "priceMaxCents": 2500
+      "priceMaxCents": 2500,
+      "category": "Protection"
     },
     {
       "id": "EQ-092",
@@ -25761,7 +25877,12 @@
       },
       "weightOz": 14,
       "priceMinCents": 1500,
-      "priceMaxCents": 5000
+      "priceMaxCents": 5000,
+      "category": "Protection",
+      "armor": [
+        1,
+        1
+      ]
     },
     {
       "id": "EQ-093",
@@ -25774,7 +25895,8 @@
       },
       "weightOz": 2,
       "priceMinCents": 800,
-      "priceMaxCents": 2500
+      "priceMaxCents": 2500,
+      "category": "Protection"
     },
     {
       "id": "EQ-094",
@@ -25787,7 +25909,8 @@
       },
       "weightOz": 16,
       "priceMinCents": 3000,
-      "priceMaxCents": 10000
+      "priceMaxCents": 10000,
+      "category": "Protection"
     },
     {
       "id": "EQ-095",
@@ -25800,7 +25923,12 @@
       },
       "weightOz": 128,
       "priceMinCents": 20000,
-      "priceMaxCents": 60000
+      "priceMaxCents": 60000,
+      "category": "Protection",
+      "armor": [
+        2,
+        2
+      ]
     },
     {
       "id": "EQ-096",
@@ -25813,7 +25941,12 @@
       },
       "weightOz": 48,
       "priceMinCents": 8000,
-      "priceMaxCents": 25000
+      "priceMaxCents": 25000,
+      "category": "Protection",
+      "armor": [
+        1,
+        2
+      ]
     },
     {
       "id": "EQ-097",
@@ -25826,7 +25959,8 @@
       },
       "weightOz": 48,
       "priceMinCents": 5000,
-      "priceMaxCents": 20000
+      "priceMaxCents": 20000,
+      "category": "Protection"
     },
     {
       "id": "EQ-098",
@@ -25839,7 +25973,12 @@
       },
       "weightOz": 32,
       "priceMinCents": 0,
-      "priceMaxCents": 2000
+      "priceMaxCents": 2000,
+      "category": "Weapons (generic categories)",
+      "harm": [
+        "low",
+        "moderate"
+      ]
     },
     {
       "id": "EQ-099",
@@ -25852,7 +25991,11 @@
       },
       "weightOz": 32,
       "priceMinCents": 1000,
-      "priceMaxCents": 4000
+      "priceMaxCents": 4000,
+      "category": "Weapons (generic categories)",
+      "harm": [
+        "moderate"
+      ]
     },
     {
       "id": "EQ-100",
@@ -25865,7 +26008,11 @@
       },
       "weightOz": 80,
       "priceMinCents": 3000,
-      "priceMaxCents": 10000
+      "priceMaxCents": 10000,
+      "category": "Weapons (generic categories)",
+      "harm": [
+        "high"
+      ]
     },
     {
       "id": "EQ-101",
@@ -25878,7 +26025,11 @@
       },
       "weightOz": 48,
       "priceMinCents": 10000,
-      "priceMaxCents": 30000
+      "priceMaxCents": 30000,
+      "category": "Weapons (generic categories)",
+      "harm": [
+        "high"
+      ]
     },
     {
       "id": "EQ-102",
@@ -25891,7 +26042,11 @@
       },
       "weightOz": 112,
       "priceMinCents": 15000,
-      "priceMaxCents": 40000
+      "priceMaxCents": 40000,
+      "category": "Weapons (generic categories)",
+      "harm": [
+        "high"
+      ]
     },
     {
       "id": "EQ-103",
@@ -25904,7 +26059,11 @@
       },
       "weightOz": 32,
       "priceMinCents": 30000,
-      "priceMaxCents": 70000
+      "priceMaxCents": 70000,
+      "category": "Weapons (generic categories)",
+      "harm": [
+        "high"
+      ]
     },
     {
       "id": "EQ-104",
@@ -25917,7 +26076,11 @@
       },
       "weightOz": 128,
       "priceMinCents": 40000,
-      "priceMaxCents": 90000
+      "priceMaxCents": 90000,
+      "category": "Weapons (generic categories)",
+      "harm": [
+        "extreme"
+      ]
     },
     {
       "id": "EQ-105",
@@ -25930,7 +26093,8 @@
       },
       "weightOz": 16,
       "priceMinCents": 1500,
-      "priceMaxCents": 5000
+      "priceMaxCents": 5000,
+      "category": "Weapons (generic categories)"
     },
     {
       "id": "EQ-106",
@@ -25943,7 +26107,8 @@
       },
       "weightOz": 16,
       "priceMinCents": 1500,
-      "priceMaxCents": 4000
+      "priceMaxCents": 4000,
+      "category": "Weapons (generic categories)"
     },
     {
       "id": "EQ-107",
@@ -25956,7 +26121,8 @@
       },
       "weightOz": 8,
       "priceMinCents": 2000,
-      "priceMaxCents": 6000
+      "priceMaxCents": 6000,
+      "category": "Weapons (generic categories)"
     },
     {
       "id": "EQ-108",
@@ -25969,7 +26135,8 @@
       },
       "weightOz": 480,
       "priceMinCents": 20000,
-      "priceMaxCents": 60000
+      "priceMaxCents": 60000,
+      "category": "Vehicles and transport"
     },
     {
       "id": "EQ-109",
@@ -25982,7 +26149,8 @@
       },
       "weightOz": 880,
       "priceMinCents": 70000,
-      "priceMaxCents": 200000
+      "priceMaxCents": 200000,
+      "category": "Vehicles and transport"
     },
     {
       "id": "EQ-110",
@@ -25995,7 +26163,8 @@
       },
       "weightOz": 7200,
       "priceMinCents": 300000,
-      "priceMaxCents": 800000
+      "priceMaxCents": 800000,
+      "category": "Vehicles and transport"
     },
     {
       "id": "EQ-111",
@@ -26008,7 +26177,8 @@
       },
       "weightOz": 51200,
       "priceMinCents": 600000,
-      "priceMaxCents": 2000000
+      "priceMaxCents": 2000000,
+      "category": "Vehicles and transport"
     },
     {
       "id": "EQ-112",
@@ -26021,7 +26191,8 @@
       },
       "weightOz": 80000,
       "priceMinCents": 1000000,
-      "priceMaxCents": 3000000
+      "priceMaxCents": 3000000,
+      "category": "Vehicles and transport"
     },
     {
       "id": "EQ-113",
@@ -26034,7 +26205,8 @@
       },
       "weightOz": 88000,
       "priceMinCents": 1000000,
-      "priceMaxCents": 3000000
+      "priceMaxCents": 3000000,
+      "category": "Vehicles and transport"
     },
     {
       "id": "EQ-114",
@@ -26047,7 +26219,8 @@
       },
       "weightOz": 56000,
       "priceMinCents": 800000,
-      "priceMaxCents": 2500000
+      "priceMaxCents": 2500000,
+      "category": "Vehicles and transport"
     },
     {
       "id": "EQ-115",
@@ -26060,7 +26233,8 @@
       },
       "weightOz": 10400,
       "priceMinCents": 300000,
-      "priceMaxCents": 800000
+      "priceMaxCents": 800000,
+      "category": "Vehicles and transport"
     },
     {
       "id": "EQ-116",
@@ -26073,7 +26247,8 @@
       },
       "weightOz": 1200,
       "priceMinCents": 40000,
-      "priceMaxCents": 120000
+      "priceMaxCents": 120000,
+      "category": "Vehicles and transport"
     },
     {
       "id": "EQ-117",
@@ -26086,7 +26261,8 @@
       },
       "weightOz": 12000,
       "priceMinCents": 100000,
-      "priceMaxCents": 300000
+      "priceMaxCents": 300000,
+      "category": "Vehicles and transport"
     },
     {
       "id": "EQ-118",
@@ -26099,7 +26275,8 @@
       },
       "weightOz": 560,
       "priceMinCents": 6000,
-      "priceMaxCents": 15000
+      "priceMaxCents": 15000,
+      "category": "Vehicles and transport"
     },
     {
       "id": "EQ-119",
@@ -26112,7 +26289,8 @@
       },
       "weightOz": 17600,
       "priceMinCents": 150000,
-      "priceMaxCents": 600000
+      "priceMaxCents": 600000,
+      "category": "Vehicles and transport"
     },
     {
       "id": "EQ-120",
@@ -26125,7 +26303,8 @@
       },
       "weightOz": 128,
       "priceMinCents": 4000,
-      "priceMaxCents": 10000
+      "priceMaxCents": 10000,
+      "category": "Agriculture and livestock"
     },
     {
       "id": "EQ-121",
@@ -26138,7 +26317,8 @@
       },
       "weightOz": 192,
       "priceMinCents": 3000,
-      "priceMaxCents": 8000
+      "priceMaxCents": 8000,
+      "category": "Agriculture and livestock"
     },
     {
       "id": "EQ-122",
@@ -26151,7 +26331,8 @@
       },
       "weightOz": 960,
       "priceMinCents": 10000,
-      "priceMaxCents": 25000
+      "priceMaxCents": 25000,
+      "category": "Agriculture and livestock"
     },
     {
       "id": "EQ-123",
@@ -26164,7 +26345,8 @@
       },
       "weightOz": 1600,
       "priceMinCents": 20000,
-      "priceMaxCents": 50000
+      "priceMaxCents": 50000,
+      "category": "Agriculture and livestock"
     },
     {
       "id": "EQ-124",
@@ -26177,7 +26359,8 @@
       },
       "weightOz": 800,
       "priceMinCents": 1500,
-      "priceMaxCents": 3500
+      "priceMaxCents": 3500,
+      "category": "Agriculture and livestock"
     },
     {
       "id": "EQ-125",
@@ -26190,7 +26373,8 @@
       },
       "weightOz": 560,
       "priceMinCents": 10000,
-      "priceMaxCents": 25000
+      "priceMaxCents": 25000,
+      "category": "Agriculture and livestock"
     },
     {
       "id": "EQ-126",
@@ -26203,7 +26387,8 @@
       },
       "weightOz": 128,
       "priceMinCents": 5000,
-      "priceMaxCents": 15000
+      "priceMaxCents": 15000,
+      "category": "Agriculture and livestock"
     },
     {
       "id": "EQ-127",
@@ -26216,7 +26401,8 @@
       },
       "weightOz": 320,
       "priceMinCents": 10000,
-      "priceMaxCents": 25000
+      "priceMaxCents": 25000,
+      "category": "Agriculture and livestock"
     },
     {
       "id": "EQ-128",
@@ -26229,7 +26415,8 @@
       },
       "weightOz": 192,
       "priceMinCents": 7000,
-      "priceMaxCents": 20000
+      "priceMaxCents": 20000,
+      "category": "Agriculture and livestock"
     },
     {
       "id": "EQ-129",
@@ -26242,7 +26429,8 @@
       },
       "weightOz": 640,
       "priceMinCents": 800,
-      "priceMaxCents": 3000
+      "priceMaxCents": 3000,
+      "category": "Agriculture and livestock"
     },
     {
       "id": "EQ-130",
@@ -26255,7 +26443,8 @@
       },
       "weightOz": 64,
       "priceMinCents": 30000,
-      "priceMaxCents": 100000
+      "priceMaxCents": 100000,
+      "category": "Digital and investigation"
     },
     {
       "id": "EQ-131",
@@ -26268,7 +26457,8 @@
       },
       "weightOz": 20,
       "priceMinCents": 15000,
-      "priceMaxCents": 60000
+      "priceMaxCents": 60000,
+      "category": "Digital and investigation"
     },
     {
       "id": "EQ-132",
@@ -26281,7 +26471,8 @@
       },
       "weightOz": 8,
       "priceMinCents": 5000,
-      "priceMaxCents": 12000
+      "priceMaxCents": 12000,
+      "category": "Digital and investigation"
     },
     {
       "id": "EQ-133",
@@ -26294,7 +26485,8 @@
       },
       "weightOz": 24,
       "priceMinCents": 20000,
-      "priceMaxCents": 70000
+      "priceMaxCents": 70000,
+      "category": "Digital and investigation"
     },
     {
       "id": "EQ-134",
@@ -26307,7 +26499,8 @@
       },
       "weightOz": 4,
       "priceMinCents": 3000,
-      "priceMaxCents": 10000
+      "priceMaxCents": 10000,
+      "category": "Digital and investigation"
     },
     {
       "id": "EQ-135",
@@ -26320,7 +26513,8 @@
       },
       "weightOz": 64,
       "priceMinCents": 6000,
-      "priceMaxCents": 20000
+      "priceMaxCents": 20000,
+      "category": "Digital and investigation"
     },
     {
       "id": "EQ-136",
@@ -26333,7 +26527,8 @@
       },
       "weightOz": 32,
       "priceMinCents": 5000,
-      "priceMaxCents": 15000
+      "priceMaxCents": 15000,
+      "category": "Digital and investigation"
     },
     {
       "id": "EQ-137",
@@ -26346,7 +26541,8 @@
       },
       "weightOz": 8,
       "priceMinCents": 2000,
-      "priceMaxCents": 6000
+      "priceMaxCents": 6000,
+      "category": "Digital and investigation"
     },
     {
       "id": "EQ-138",
@@ -26359,7 +26555,8 @@
       },
       "weightOz": 16,
       "priceMinCents": 500,
-      "priceMaxCents": 2000
+      "priceMaxCents": 2000,
+      "category": "Digital and investigation"
     },
     {
       "id": "EQ-139",
@@ -26372,7 +26569,8 @@
       },
       "weightOz": 32,
       "priceMinCents": 20000,
-      "priceMaxCents": 70000
+      "priceMaxCents": 70000,
+      "category": "Digital and investigation"
     },
     {
       "id": "EQ-140",
@@ -26385,7 +26583,8 @@
       },
       "weightOz": 80,
       "priceMinCents": 2500,
-      "priceMaxCents": 8000
+      "priceMaxCents": 8000,
+      "category": "Digital and investigation"
     },
     {
       "id": "EQ-141",
@@ -26398,7 +26597,8 @@
       },
       "weightOz": 32,
       "priceMinCents": 500,
-      "priceMaxCents": 2000
+      "priceMaxCents": 2000,
+      "category": "Trade goods"
     },
     {
       "id": "EQ-142",
@@ -26411,7 +26611,8 @@
       },
       "weightOz": 32,
       "priceMinCents": 1500,
-      "priceMaxCents": 5000
+      "priceMaxCents": 5000,
+      "category": "Trade goods"
     },
     {
       "id": "EQ-143",
@@ -26424,7 +26625,8 @@
       },
       "weightOz": 80,
       "priceMinCents": 2000,
-      "priceMaxCents": 10000
+      "priceMaxCents": 10000,
+      "category": "Trade goods"
     },
     {
       "id": "EQ-144",
@@ -26437,7 +26639,8 @@
       },
       "weightOz": 16,
       "priceMinCents": 3000,
-      "priceMaxCents": 10000
+      "priceMaxCents": 10000,
+      "category": "Trade goods"
     },
     {
       "id": "EQ-145",
@@ -26450,7 +26653,280 @@
       },
       "weightOz": 104,
       "priceMinCents": 300,
-      "priceMaxCents": 600
+      "priceMaxCents": 600,
+      "category": "Trade goods"
+    },
+    {
+      "id": "KN-001",
+      "name": "Hartwell Trailpoint",
+      "notes": "Fixed-blade hunting knife; field dressing and camp use. Engaged, one-handed",
+      "availability": {
+        "BP": "C",
+        "SL": "R",
+        "DZ": "R"
+      },
+      "weightOz": 8,
+      "priceMinCents": 3500,
+      "priceMaxCents": 11000,
+      "category": "Knives",
+      "harm": [
+        "moderate"
+      ]
+    },
+    {
+      "id": "KN-002",
+      "name": "Hartwell Skinner",
+      "notes": "Curved hunting/skinning knife; game processing. Engaged, one-handed",
+      "availability": {
+        "BP": "C",
+        "SL": "R",
+        "DZ": "R"
+      },
+      "weightOz": 6,
+      "priceMinCents": 2500,
+      "priceMaxCents": 9500,
+      "category": "Knives",
+      "harm": [
+        "moderate"
+      ]
+    },
+    {
+      "id": "KN-003",
+      "name": "Alder Ridgefold",
+      "notes": "Folding outdoor knife; general utility. Engaged, one-handed",
+      "availability": {
+        "BP": "C",
+        "SL": "R",
+        "DZ": "R"
+      },
+      "weightOz": 4,
+      "priceMinCents": 2500,
+      "priceMaxCents": 8500,
+      "category": "Knives",
+      "harm": [
+        "moderate"
+      ]
+    },
+    {
+      "id": "KN-004",
+      "name": "Alder Lockfold",
+      "notes": "Locking folding knife; everyday utility. Engaged, one-handed",
+      "availability": {
+        "BP": "C",
+        "SL": "R",
+        "DZ": "R"
+      },
+      "weightOz": 5,
+      "priceMinCents": 3000,
+      "priceMaxCents": 10500,
+      "category": "Knives",
+      "harm": [
+        "moderate"
+      ]
+    },
+    {
+      "id": "KN-005",
+      "name": "Rook Sentinel",
+      "notes": "Fixed-blade tactical field knife; rugged multipurpose tool. Engaged, one-handed",
+      "availability": {
+        "BP": "C",
+        "SL": "R",
+        "DZ": "Ra"
+      },
+      "weightOz": 11,
+      "priceMinCents": 7000,
+      "priceMaxCents": 21000,
+      "category": "Knives",
+      "harm": [
+        "moderate"
+      ]
+    },
+    {
+      "id": "KN-006",
+      "name": "Rook Covert",
+      "notes": "Compact tactical fixed blade; specialized field gear. Engaged, one-handed",
+      "availability": {
+        "BP": "R",
+        "SL": "R",
+        "DZ": "Ra"
+      },
+      "weightOz": 5,
+      "priceMinCents": 4500,
+      "priceMaxCents": 14500,
+      "category": "Knives",
+      "harm": [
+        "moderate"
+      ]
+    },
+    {
+      "id": "KN-007",
+      "name": "Northfield Bushcraft",
+      "notes": "Robust camp/bushcraft knife; carving and shelter tasks. Engaged, one-handed",
+      "availability": {
+        "BP": "C",
+        "SL": "R",
+        "DZ": "R"
+      },
+      "weightOz": 10,
+      "priceMinCents": 5000,
+      "priceMaxCents": 16500,
+      "category": "Knives",
+      "harm": [
+        "moderate"
+      ]
+    },
+    {
+      "id": "KN-008",
+      "name": "Northfield Campcleaver",
+      "notes": "Heavy camp knife; vegetation and light chopping. Engaged; larger/heavier than ordinary knife",
+      "availability": {
+        "BP": "C",
+        "SL": "R",
+        "DZ": "R"
+      },
+      "weightOz": 18,
+      "priceMinCents": 4500,
+      "priceMaxCents": 14500,
+      "category": "Knives",
+      "harm": [
+        "high"
+      ]
+    },
+    {
+      "id": "KN-009",
+      "name": "Marshland Fillet",
+      "notes": "Flexible fishing/fillet knife; food preparation. Engaged; flexible tool not suited to heavy prying",
+      "availability": {
+        "BP": "C",
+        "SL": "R",
+        "DZ": "R"
+      },
+      "weightOz": 4,
+      "priceMinCents": 1800,
+      "priceMaxCents": 7000,
+      "category": "Knives",
+      "harm": [
+        "moderate"
+      ]
+    },
+    {
+      "id": "KN-010",
+      "name": "Marshland Rescue",
+      "notes": "Blunt-tip rescue knife with strap-cutting utility. Engaged; blunt tip is not a combat upgrade",
+      "availability": {
+        "BP": "C",
+        "SL": "R",
+        "DZ": "R"
+      },
+      "weightOz": 5,
+      "priceMinCents": 2500,
+      "priceMaxCents": 10500,
+      "category": "Knives",
+      "harm": [
+        "moderate"
+      ]
+    },
+    {
+      "id": "KN-011",
+      "name": "Vesper Rescuefold",
+      "notes": "Folding rescue knife with glass-breaking tool. Engaged, one-handed",
+      "availability": {
+        "BP": "C",
+        "SL": "R",
+        "DZ": "R"
+      },
+      "weightOz": 6,
+      "priceMinCents": 3000,
+      "priceMaxCents": 11500,
+      "category": "Knives",
+      "harm": [
+        "moderate"
+      ]
+    },
+    {
+      "id": "KN-012",
+      "name": "Hartwell Boning",
+      "notes": "Food-processing boning knife. Engaged; food-processing implement",
+      "availability": {
+        "BP": "C",
+        "SL": "R",
+        "DZ": "R"
+      },
+      "weightOz": 5,
+      "priceMinCents": 1800,
+      "priceMaxCents": 8000,
+      "category": "Knives",
+      "harm": [
+        "moderate"
+      ]
+    },
+    {
+      "id": "KN-013",
+      "name": "Hartwell Chef",
+      "notes": "General kitchen chef knife; food preparation. Engaged; kitchen tool, not superior weapon",
+      "availability": {
+        "BP": "C",
+        "SL": "R",
+        "DZ": "R"
+      },
+      "weightOz": 8,
+      "priceMinCents": 3000,
+      "priceMaxCents": 15000,
+      "category": "Knives",
+      "harm": [
+        "moderate"
+      ]
+    },
+    {
+      "id": "KN-014",
+      "name": "Alder Pockettool",
+      "notes": "Small slipjoint pocketknife; light everyday tasks. Engaged; small/light, not an automatic concealment advantage",
+      "availability": {
+        "BP": "C",
+        "SL": "R",
+        "DZ": "R"
+      },
+      "weightOz": 3,
+      "priceMinCents": 1200,
+      "priceMaxCents": 5500,
+      "category": "Knives",
+      "harm": [
+        "moderate"
+      ]
+    },
+    {
+      "id": "KN-015",
+      "name": "Rook Fieldbayonet",
+      "notes": "Bayonet-style field knife; compatible mounting is model-specific. Engaged; any mounted-bayonet treatment requires separate canonical rule",
+      "availability": {
+        "BP": "R",
+        "SL": "R",
+        "DZ": "Ra"
+      },
+      "weightOz": 13,
+      "priceMinCents": 6500,
+      "priceMaxCents": 19000,
+      "category": "Knives",
+      "harm": [
+        "moderate"
+      ]
+    },
+    {
+      "id": "KN-016",
+      "name": "Northfield Brushblade",
+      "notes": "Long brush-clearing blade; distinct from EQ-049 only if scenario warrants. Engaged; bulky long blade",
+      "availability": {
+        "BP": "C",
+        "SL": "R",
+        "DZ": "R"
+      },
+      "weightOz": 28,
+      "priceMinCents": 3500,
+      "priceMaxCents": 12000,
+      "category": "Knives",
+      "harm": [
+        "high"
+      ]
     }
   ],
   "kitsStatus": "Proposed occupational kits, reconciled against current equipment references; GM approval and actual carried load still required.",

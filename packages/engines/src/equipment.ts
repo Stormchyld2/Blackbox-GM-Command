@@ -10,6 +10,7 @@
  */
 import { dataSet, reference, type EquipmentEntry, type KitEntry, type SettingId } from "@blackbox/rules";
 import type { Finding } from "./character";
+import { hpLoss, type HarmProfile } from "./combat";
 
 const need = <T>(v: T | null | undefined, what: string): T => {
   if (v === null || v === undefined) throw new Error(`Equipment rules changed shape: ${what}`);
@@ -79,6 +80,25 @@ const ACCESS: Record<string, Access> = { C: "common", R: "restricted", Ra: "rare
 /** Availability of an item in a setting: restricted needs a licence, credential, contact or seller (GM); rare may be shared or borrowed. */
 export const accessIn = (item: EquipmentEntry, setting: SettingId): Access => ACCESS[item.availability[setting]];
 
+/** A catalogue weapon (generic categories and knives), as opposed to a tool that can be improvised as one. */
+export const isWeapon = (item: EquipmentEntry) => !!item.harm && (item.category.startsWith("Weapons") || item.category === "Knives");
+export const isArmor = (item: EquipmentEntry) => !!item.armor && item.category === "Protection";
+
+export const ARMOR_MIN = 0;
+export const ARMOR_MAX = 3;
+
+/**
+ * HP loss range of one standard-success hit (F12: one D20, profile, armor once):
+ * the lowest roll with the weakest profile to the highest roll with the strongest.
+ */
+export function hitRange(profiles: string[], armor: number): { min: number; max: number } {
+  const loss = (d20: number, p: string) => hpLoss({ d20, profile: p as HarmProfile, outcome: "standard", armor });
+  return { min: Math.min(...profiles.map((p) => loss(1, p))), max: Math.max(...profiles.map((p) => loss(20, p))) };
+}
+
+/** Armor range of a piece as text: "1" or "1–2". */
+export const armorText = (a: [number, number]) => (a[0] === a[1] ? String(a[0]) : `${a[0]}–${a[1]}`);
+
 export interface KitChoice {
   tier: Tier;
   /** Items left out at the constrained tier. */
@@ -118,6 +138,9 @@ export interface EquipmentState {
   approved: string[];
   /** Cash in dollars; bank deposits are the rest of the starting funds. */
   cash: number;
+  /** Armor pieces worn, and the single armor value (0–3) the GM applies once per hit (F12). */
+  armorWorn?: string[];
+  armor?: number;
 }
 
 /** F07.8: legal tier, omissions, GM approvals, funds and load. */
@@ -136,7 +159,11 @@ export function validateEquipment(s: EquipmentState, str: number): Finding[] {
       continue;
     }
     const a = accessIn(item, s.setting);
-    if (a === "unavailable") out.push({ severity: "warning", message: `${item.name} is unavailable in ${s.setting}: no equivalent; the GM may allow a substitution.` });
+    if (isWeapon(item) && !s.approved.includes(id)) {
+      out.push({ severity: "warning", message: `${item.name} is a weapon and needs GM approval: no weapons are issued by occupation, only where the occupation's authority gives access.` });
+    } else if (a === "unavailable") {
+      out.push({ severity: "warning", message: `${item.name} is unavailable in ${s.setting}: no equivalent; the GM may allow a substitution.` });
+    }
     else if ((a === "restricted" || a === "rare") && !s.approved.includes(id)) {
       out.push({ severity: "warning", message: `${item.name} is ${a} in ${s.setting}: needs GM approval${a === "rare" ? " (may be shared or borrowed)" : ""}.` });
     }
@@ -144,6 +171,13 @@ export function validateEquipment(s: EquipmentState, str: number): Finding[] {
   for (const id of s.extraItems) if (kit && kit.items.includes(id)) out.push({ severity: "warning", message: `${equipmentById(id)?.name ?? id} is already in the kit; no duplicate.` });
   if (s.setting === "BP") {
     if (s.cash < 0 || s.cash > STARTING_FUNDS_BP) out.push({ severity: "error", message: `Cash must be between $0 and $${STARTING_FUNDS_BP.toLocaleString("en-US")}; the rest is bank deposits.` });
+  }
+  if (s.armor !== undefined) {
+    if (!Number.isInteger(s.armor) || s.armor < ARMOR_MIN || s.armor > ARMOR_MAX) out.push({ severity: "error", message: `Armor must be a whole number from ${ARMOR_MIN} to ${ARMOR_MAX}; it applies once per hit.` });
+    const worn = (s.armorWorn ?? []).filter((id) => owned.includes(id));
+    const top = Math.max(0, ...worn.map((id) => equipmentById(id)?.armor?.[1] ?? 0));
+    if (s.armor > top) out.push({ severity: "warning", message: `Armor ${s.armor} is higher than any worn piece gives (${top}); the GM decides.` });
+    if (worn.length > 1) out.push({ severity: "warning", message: "The rules apply one armor value of 0–3 per hit and do not say how several worn pieces combine: the GM sets the value." });
   }
   const { weightOz } = totals(owned);
   const { band, ratio } = loadBand(weightOz, str);

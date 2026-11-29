@@ -25,7 +25,10 @@ function cents(text, id) {
 export function buildEquipment(catalogueMarkdown) {
   const items = [];
   const seen = new Set();
+  let category = "";
   for (const line of catalogueMarkdown.split(/\r?\n/)) {
+    const h = /^### (.+?)\s*$/.exec(line);
+    if (h) category = h[1];
     if (!line.startsWith("| EQ-")) continue;
     const c = line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((x) => x.trim());
     if (c.length !== 7) continue; // the later weapon, product and harm tables use other column counts
@@ -35,10 +38,57 @@ export function buildEquipment(catalogueMarkdown) {
     const codes = avail.split("/");
     if (codes.length !== 3 || !codes.every((x) => AVAIL.has(x))) throw new Error(`${id}: availability not understood: "${avail}"`);
     const [min, max] = cents(price, id);
-    items.push({ id, name, notes, availability: { BP: codes[0], SL: codes[1], DZ: codes[2] }, weightOz: ounces(weight, id), priceMinCents: min, priceMaxCents: max });
+    items.push({ id, name, notes, availability: { BP: codes[0], SL: codes[1], DZ: codes[2] }, weightOz: ounces(weight, id), priceMinCents: min, priceMaxCents: max, category, ...combatStats(id, notes) });
   }
   if (items.length !== 145) throw new Error(`Expected 145 catalogue items, found ${items.length}`);
-  return items;
+  return [...items, ...buildKnives(catalogueMarkdown)];
+}
+
+const PROFILES = { "Low–Moderate": ["low", "moderate"], Low: ["low"], Moderate: ["moderate"], High: ["high"], Extreme: ["extreme"] };
+
+/** Harm profile and armor value from an item's gameplay notes ("harm High profile, near; far −20", "armor 1–2 head protection"). */
+function combatStats(id, notes) {
+  const out = {};
+  const harm = /\bharm (Low–Moderate|Low|Moderate|High|Extreme) profile\b/.exec(notes);
+  if (harm) out.harm = PROFILES[harm[1]];
+  const armor = /\barmor (\d)(?:–(\d))?\b/.exec(notes);
+  if (armor) {
+    const lo = Number(armor[1]);
+    const hi = armor[2] ? Number(armor[2]) : lo;
+    if (lo > hi || hi > 3) throw new Error(`${id}: armor ${lo}–${hi} is outside 0–3`);
+    out.armor = [lo, hi];
+  }
+  return out;
+}
+
+/**
+ * The 16 knives (KN-001 to KN-016): weight, price and availability from the
+ * Blackgate knives table, harm profile and handling from the owner-approved
+ * Close Combat balance table. Checked against the "18 unique IDs; 15 Moderate,
+ * 3 High" validation record in the source.
+ */
+function buildKnives(markdown) {
+  const rows = (prefix) =>
+    markdown.split(/\r?\n/).filter((l) => l.startsWith(`| ${prefix}`)).map((l) => l.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((x) => x.trim()));
+  const profiles = new Map();
+  for (const c of rows("KN-")) if (c.length === 5) profiles.set(c[0], { harm: c[2].replace(/\*\*/g, ""), handling: c[3] });
+  const knives = [];
+  for (const c of rows("KN-")) {
+    if (c.length !== 6) continue;
+    const [id, name, role, weight, price, avail] = c;
+    const p = profiles.get(id);
+    if (!p) throw new Error(`${id}: no harm profile in the knife balance table`);
+    const h = /^(Moderate|High) profile/.exec(p.harm);
+    if (!h) throw new Error(`${id}: harm profile not understood: "${p.harm}"`);
+    const codes = avail.split("/");
+    if (codes.length !== 3 || !codes.every((x) => AVAIL.has(x))) throw new Error(`${id}: availability not understood: "${avail}"`);
+    const [min, max] = cents(price, id);
+    knives.push({ id, name, notes: `${role}. ${p.handling}`, availability: { BP: codes[0], SL: codes[1], DZ: codes[2] }, weightOz: ounces(weight, id), priceMinCents: min, priceMaxCents: max, category: "Knives", harm: PROFILES[h[1]] });
+  }
+  if (knives.length !== 16) throw new Error(`Expected 16 knives, found ${knives.length}`);
+  const high = knives.filter((k) => k.harm[0] === "high").map((k) => k.id);
+  if (high.join() !== "KN-008,KN-016") throw new Error(`Knife harm profiles changed: High is ${high.join()} (expected KN-008, KN-016)`);
+  return knives;
 }
 
 export function buildKits(json, equipment, occupations) {

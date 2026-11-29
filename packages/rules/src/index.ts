@@ -51,7 +51,7 @@ export interface Reference {
   occupations: OccupationEntry[];
   /** The 550 named competencies (notes/SKILL-NOTES.md). */
   competencies: CompetencyEntry[];
-  /** The 145 catalogue items (notes/EQUIPMENT-CATALOGUE.md). */
+  /** The 145 catalogue items plus the 16 knives (notes/EQUIPMENT-CATALOGUE.md). */
   equipment: EquipmentEntry[];
   /** Status line of the proposed kits file. */
   kitsStatus: string;
@@ -68,6 +68,12 @@ export interface EquipmentEntry {
   weightOz: number;
   priceMinCents: number;
   priceMaxCents: number;
+  /** Catalogue section ("Protection", "Weapons (generic categories)", "Knives", ...). */
+  category: string;
+  /** Harm profile(s) when the item can be used as a weapon (low, moderate, high, extreme); two for the improvised weapon. */
+  harm?: string[];
+  /** Armor value range (0–3), a single value when both ends are equal. */
+  armor?: [number, number];
 }
 
 export interface KitEntry {
