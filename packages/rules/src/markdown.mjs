@@ -2,7 +2,11 @@
 
 /** Remove emphasis markers and collapse whitespace, so text compares as words. */
 export function plain(text) {
-  return text.replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
+  return text
+    .replace(/\*\*/g, "")
+    .replace(/(^|[^\w*])\*([^*\s][^*]*?)\*(?![\w*])/g, "$1$2")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /** The lines under `## heading`, up to the next `## ` heading. */
@@ -40,5 +44,27 @@ export function tables(lines) {
     else flush();
   }
   flush();
+  return found;
+}
+
+/** Every numbered or bulleted list in a block of lines, as { ordered, items }. */
+export function lists(lines) {
+  const found = [];
+  let current = null;
+  for (const line of lines) {
+    const m = /^\s*(\d+\.|[-*])\s+(.*)$/.exec(line);
+    if (m) {
+      const ordered = /\d/.test(m[1]);
+      if (!current || current.ordered !== ordered) {
+        current = { ordered, items: [] };
+        found.push(current);
+      }
+      current.items.push(plain(m[2]));
+    } else if (line.trim() === "" || line.trim().startsWith("|") || /^#/.test(line)) {
+      current = null;
+    } else if (current) {
+      current.items[current.items.length - 1] += " " + plain(line);
+    }
+  }
   return found;
 }

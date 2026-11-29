@@ -15,11 +15,20 @@ The **GM Screen**: a plain, readable reference screen for long sessions.
   source revision on every column.
 - A reference index on the left, and a **check calculator** and **session notes**
   on the right.
-- **Dice Tray** button in the toolbar (or press <kbd>D</kbd>) opens the shared
-  Blackbox dice tray as a modal: real single D100, D20, physics dice, history.
-- **Fullscreen** and back (button, <kbd>F</kbd>, <kbd>Esc</kbd>).
+- **Dice Tray** (<kbd>Ctrl+D</kbd>) opens the shared Blackbox dice tray as a modal:
+  real single D100, D20, physics dice, history.
+- **Search** (<kbd>Ctrl+K</kbd>) searches every table, procedure and note and jumps to it.
+- **Notes** (<kbd>Ctrl+M</kbd>): session notes with a small rich text editor, text size,
+  wrapping, and Save notes to a file.
+- **Reference** and **Check** buttons show or hide the index and the Check panel.
+- **Fullscreen** and back (button, <kbd>Ctrl+Shift+F</kbd>, <kbd>Esc</kbd>).
 - **Settings**: accent (muted crimson, frost blue, neutral silver), larger
-  reference text, single-key shortcuts on/off, and show/hide/reorder columns.
+  reference text, shortcuts on/off with the full shortcut list, and
+  show/hide/reorder columns.
+- A status bar (outside fullscreen) with a session timer and the clock.
+
+Every shortcut needs Ctrl first. See [docs/RULES-COVERAGE.md](docs/RULES-COVERAGE.md)
+for which rules are on the screen and which are not yet.
 
 ## Layout
 

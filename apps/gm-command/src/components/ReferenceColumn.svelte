@@ -28,6 +28,17 @@
         {#each section.tables as table, i (i)}
           <ReferenceTable {table} caption={section.title} />
         {/each}
+        {#each section.lists as list, i (i)}
+          {#if list.ordered}
+            <ol class="ref__list">
+              {#each list.items as item, j (j)}<li>{item}</li>{/each}
+            </ol>
+          {:else}
+            <ul class="ref__list">
+              {#each list.items as item, j (j)}<li>{item}</li>{/each}
+            </ul>
+          {/if}
+        {/each}
         {#each section.notes as note, i (i)}
           <p class="ref__note">{note}</p>
         {/each}
@@ -141,6 +152,14 @@
   }
   .ref :global(.ref-table-wrap + .ref-table-wrap) {
     margin-top: var(--space-2);
+  }
+  .ref__list {
+    margin: var(--space-1) 0 0;
+    padding-left: 1.3em;
+    font-size: var(--text-sm);
+  }
+  .ref__list li {
+    margin-bottom: 6px;
   }
   .ref__note {
     margin: var(--space-2) 0 0;

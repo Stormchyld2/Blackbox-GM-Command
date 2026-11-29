@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { Dices, Maximize, Minimize, PanelLeft, PanelRight, Settings } from "lucide-svelte";
+  import { ChevronDown, ChevronRight, Dices, Maximize, Minimize, NotebookPen, Search, Settings } from "lucide-svelte";
   import emblem from "../assets/bp-emblem-128.png";
+  import { SHORTCUTS, shortcutLabel, type ShortcutAction } from "../lib/shortcuts";
 
   let {
     fullscreen,
@@ -8,6 +9,8 @@
     showSide,
     shortcuts,
     onDice,
+    onSearch,
+    onNotes,
     onSettings,
     onFullscreen,
     onToggleIndex,
@@ -18,14 +21,22 @@
     showSide: boolean;
     shortcuts: boolean;
     onDice: () => void;
+    onSearch: () => void;
+    onNotes: () => void;
     onSettings: () => void;
     onFullscreen: () => void;
     onToggleIndex: () => void;
     onToggleSide: () => void;
   } = $props();
 
-  const key = (k: string) => (shortcuts ? ` (${k})` : "");
+  const keys = (action: ShortcutAction) => SHORTCUTS.find((s) => s.action === action)!.keys;
+  const hint = (action: ShortcutAction) => (shortcuts ? shortcutLabel(keys(action)) : "");
+  const tip = (label: string, action?: ShortcutAction) => (action && shortcuts ? `${label} (${shortcutLabel(keys(action))})` : label);
 </script>
+
+{#snippet kbdHint(action: ShortcutAction)}
+  {#if shortcuts}<kbd>{hint(action)}</kbd>{/if}
+{/snippet}
 
 <header class="toolbar" data-testid="toolbar">
   <div class="toolbar__brand">
@@ -38,31 +49,43 @@
   <div class="toolbar__actions" role="toolbar" aria-label="GM Screen tools">
     <button
       type="button"
-      class="tb-icon"
+      class="tb-button tb-button--toggle"
       aria-pressed={showIndex}
-      aria-label="Reference index"
-      title="Reference index{key('[')}"
+      title={tip(showIndex ? "Hide the Reference index" : "Show the Reference index", "index")}
+      data-testid="toggle-index"
       onclick={onToggleIndex}
     >
-      <PanelLeft size={18} aria-hidden="true" />
+      {#if showIndex}<ChevronDown size={16} aria-hidden="true" />{:else}<ChevronRight size={16} aria-hidden="true" />{/if}
+      <span>Reference</span>
     </button>
     <button
       type="button"
-      class="tb-icon"
+      class="tb-button tb-button--toggle"
       aria-pressed={showSide}
-      aria-label="GM tools panel"
-      title="Check and notes panel{key(']')}"
+      title={tip(showSide ? "Hide the Check panel" : "Show the Check panel", "side")}
+      data-testid="toggle-side"
       onclick={onToggleSide}
     >
-      <PanelRight size={18} aria-hidden="true" />
+      {#if showSide}<ChevronDown size={16} aria-hidden="true" />{:else}<ChevronRight size={16} aria-hidden="true" />{/if}
+      <span>Check</span>
     </button>
     <span class="toolbar__sep" aria-hidden="true"></span>
-    <button type="button" class="tb-button tb-button--primary" title="Open the dice tray{key('D')}" data-testid="open-dice" onclick={onDice}>
+    <button type="button" class="tb-button" title={tip("Search all rules", "search")} data-testid="open-search" onclick={onSearch}>
+      <Search size={18} aria-hidden="true" />
+      <span>Search</span>
+      {@render kbdHint("search")}
+    </button>
+    <button type="button" class="tb-button" title={tip("Session notes", "notes")} data-testid="open-notes" onclick={onNotes}>
+      <NotebookPen size={18} aria-hidden="true" />
+      <span>Notes</span>
+      {@render kbdHint("notes")}
+    </button>
+    <button type="button" class="tb-button tb-button--primary" title={tip("Open the dice tray", "dice")} data-testid="open-dice" onclick={onDice}>
       <Dices size={18} aria-hidden="true" />
       <span>Dice Tray</span>
-      {#if shortcuts}<kbd>D</kbd>{/if}
+      {@render kbdHint("dice")}
     </button>
-    <button type="button" class="tb-button" title="Settings" data-testid="open-settings" onclick={onSettings}>
+    <button type="button" class="tb-button" title="Settings and keyboard shortcuts" data-testid="open-settings" onclick={onSettings}>
       <Settings size={18} aria-hidden="true" />
       <span>Settings</span>
     </button>
@@ -70,7 +93,7 @@
       type="button"
       class="tb-button"
       aria-pressed={fullscreen}
-      title={fullscreen ? `Exit fullscreen (Esc)` : `Fullscreen${key("F")}`}
+      title={fullscreen ? "Exit fullscreen (Esc)" : tip("Fullscreen", "fullscreen")}
       data-testid="toggle-fullscreen"
       onclick={onFullscreen}
     >
@@ -90,7 +113,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-4);
+    gap: var(--space-3);
     flex: 0 0 var(--toolbar-height);
     padding: 0 var(--space-3);
     border-bottom: 1px solid var(--color-line);
@@ -127,37 +150,29 @@
   .toolbar__actions {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: 6px;
   }
-  .tb-button,
-  .tb-icon {
+  .tb-button {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
+    gap: 6px;
     height: 34px;
+    padding: 0 10px;
     border: 1px solid var(--color-line);
     border-radius: var(--radius-s);
     background: transparent;
     color: var(--color-text);
     font-size: var(--text-sm);
     font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
   }
-  .tb-button {
-    padding: 0 12px;
-  }
-  .tb-icon {
-    justify-content: center;
-    width: 34px;
-    border-color: transparent;
-    color: var(--color-text-muted);
-  }
-  .tb-icon[aria-pressed="true"] {
-    color: var(--color-text);
-  }
-  .tb-button:hover,
-  .tb-icon:hover {
+  .tb-button:hover {
     background: var(--color-panel-raised);
+  }
+  .tb-button--toggle[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
   }
   .tb-button--primary {
     border-color: var(--accent);
@@ -172,11 +187,18 @@
     background: transparent;
     color: var(--on-accent);
   }
-  @media (max-width: 760px) {
-    .tb-button span,
-    .tb-button kbd,
+  @media (max-width: 1280px) {
     .toolbar__screen,
-    .toolbar__brand .toolbar__sep {
+    .toolbar__brand .toolbar__sep,
+    .tb-button kbd {
+      display: none;
+    }
+  }
+  @media (max-width: 900px) {
+    .tb-button:not(.tb-button--toggle) span {
+      display: none;
+    }
+    .toolbar__name {
       display: none;
     }
   }

@@ -28,6 +28,15 @@ export const PANELS = [
     source: GM01,
     sections: [
       {
+        id: "before-the-roll",
+        title: "Before the roll",
+        rule: "R01–R03",
+        heading: "Before the roll",
+        tables: [],
+        lists: [0],
+        notes: [],
+      },
+      {
         id: "difficulty",
         title: "Difficulty ladder",
         rule: "R03",
@@ -60,6 +69,15 @@ export const PANELS = [
         heading: "Extended tasks (R02)",
         tables: [0, 1],
         notes: ["GM declares interval, deadline, prerequisites and costs before work."],
+      },
+      {
+        id: "worked-examples",
+        title: "Worked examples",
+        rule: "R01–R06",
+        heading: "Source-checked worked examples",
+        tables: [],
+        lists: [0],
+        notes: [],
       },
       {
         id: "circumstance-d20",
@@ -106,6 +124,23 @@ export const PANELS = [
           "Environmental harm normally has no success-degree bonus.",
         ],
       },
+      {
+        id: "encounter-scaling",
+        title: "Encounter scaling (GM advice)",
+        rule: "F12",
+        heading: "Simple encounter-scaling guidance (GM advice, not rules)",
+        tables: [0],
+        notes: ["These bands are quick reminders, never encounter restrictions or a challenge-rating formula."],
+      },
+      {
+        id: "fallen-teammate",
+        title: "Saving a fallen teammate",
+        rule: "F13",
+        heading: "Saving a fallen teammate — quick procedure",
+        tables: [],
+        lists: [0],
+        notes: [],
+      },
     ],
   },
   {
@@ -122,6 +157,14 @@ export const PANELS = [
         notes: [
           "Use only the highest applicable injury penalty once on a task; do not duplicate it through attribute impairment.",
         ],
+      },
+      {
+        id: "worked-case",
+        title: "Worked case",
+        rule: "F13",
+        heading: "Worked case",
+        tables: [],
+        notes: ["A character with recovery index 65, stable and eligible to rest, gains 2 HP after 24 hours."],
       },
       {
         id: "zero-hp",
@@ -177,6 +220,18 @@ export const PANELS = [
         heading: "3. Apply the current band",
         tables: [0],
         notes: ["Use the highest applicable band only."],
+      },
+      {
+        id: "major-event",
+        title: "Major psychological event (optional)",
+        rule: "F14",
+        heading: "4. Major psychological event: optional lasting consequence",
+        tables: [0],
+        notes: [
+          "A singular severe event or sustained overwhelmed state may justify a player/GM-agreed persistent fictional condition in addition to the existing Stress score.",
+          "It is not automatic at a number and requires no second roll.",
+          "Do not stack a second version of an existing stress penalty.",
+        ],
       },
       {
         id: "stress-recovery",

@@ -3,39 +3,12 @@
   import { scrollCue } from "../lib/scrollCue";
 
   let { panels }: { panels: ReferencePanel[] } = $props();
+  import { jumpTo } from "../lib/jump";
   let current = $state<string | null>(null);
-  let landed: { el: HTMLElement; timer: ReturnType<typeof setTimeout> } | null = null;
-  const reduceMotion = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
   function jump(panelId: string, sectionId: string) {
-    const el = document.getElementById(`ref-${panelId}-${sectionId}`);
-    if (!el) return;
     current = `${panelId}/${sectionId}`;
-    const behavior: ScrollBehavior = reduceMotion() ? "auto" : "smooth";
-    // Scroll only inside the block (and sideways to it if the screen is
-    // wider than the window); the GM Screen itself never moves.
-    const scroller = el.closest<HTMLElement>(".leaf__scroll");
-    const column = el.closest<HTMLElement>(".leaf");
-    const screen = column?.parentElement;
-    if (screen && column) {
-      const s = screen.getBoundingClientRect();
-      const c = column.getBoundingClientRect();
-      if (c.left < s.left || c.right > s.right) {
-        screen.scrollTo?.({ left: screen.scrollLeft + c.left - s.left, behavior });
-      }
-    }
-    if (scroller) {
-      const top = scroller.scrollTop + el.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 4;
-      scroller.scrollTo?.({ top, behavior });
-    }
-    el.focus({ preventScroll: true });
-    // Hold the highlight for 3 s, then let CSS fade it out.
-    if (landed) {
-      clearTimeout(landed.timer);
-      landed.el.classList.remove("ref--landed");
-    }
-    el.classList.add("ref--landed");
-    landed = { el, timer: setTimeout(() => el.classList.remove("ref--landed"), 3000) };
+    jumpTo(panelId, sectionId);
   }
 </script>
 

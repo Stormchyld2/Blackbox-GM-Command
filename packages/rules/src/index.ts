@@ -13,6 +13,11 @@ export interface ReferenceTable {
   rows: string[][];
 }
 
+export interface ReferenceList {
+  ordered: boolean;
+  items: string[];
+}
+
 export interface ReferenceSection {
   id: string;
   title: string;
@@ -21,6 +26,8 @@ export interface ReferenceSection {
   /** The heading this section is taken from in the source document. */
   heading: string;
   tables: ReferenceTable[];
+  /** Procedure steps or bullet points, word for word from the source. */
+  lists: ReferenceList[];
   notes: string[];
 }
 

@@ -31,6 +31,16 @@ describe("reference data", () => {
     ]);
   });
 
+  it("includes the procedure steps from the GM aids, in order", () => {
+    const steps = (panelId: string, sectionId: string) =>
+      panel(panelId)!.sections.find((s) => s.id === sectionId)!.lists[0].items;
+    expect(steps("checks", "before-the-roll")).toHaveLength(4);
+    expect(steps("checks", "before-the-roll")[0]).toMatch(/^Is the attempt feasible\?/);
+    expect(steps("combat", "fallen-teammate")).toHaveLength(4);
+    expect(steps("combat", "fallen-teammate")[2]).toContain("Three boxes means death.");
+    expect(steps("checks", "worked-examples")).toHaveLength(6);
+  });
+
   it("links to the exact source revision", () => {
     expect(sourceUrl("docs/x.md")).toBe(
       `https://github.com/Stormchyld2/Blackbox-Protocol/blob/${reference.source.commit}/docs/x.md`,

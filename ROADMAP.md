@@ -12,8 +12,11 @@ Later blocks are a plan, not a promise; reorder them as priorities change.
   injury severity and recovery (F13), stress and resilience (F14).
 - `packages/shared-ui`: calm palette, accents, Inter, Modal.
 - GM Command GM Screen: reference index, four reference columns, check
-  calculator, session notes, dice tray modal (button and D), fullscreen and
-  back, settings for accent, text size, shortcuts and column layout.
+  calculator, search modal (Ctrl+K), notes modal with a rich text editor and
+  Save notes to file (Ctrl+M), dice tray modal (Ctrl+D), fullscreen and back,
+  status bar with a session timer, settings for accent, text size, shortcuts
+  and column layout. All shortcuts need Ctrl.
+- Rules coverage report (`docs/RULES-COVERAGE.md`, generated).
 
 ## Block 02 — Full GM reference: panels plus ready modals
 Design rule (Jason, 2026-11-29): easy to use, but holding what a GM needs for
@@ -52,6 +55,11 @@ sections marked not approved are left out.
   yet, so they have no era-specific GM tables to show. They will appear as the
   rules are written.
 
+**Look of the app view vs the GM Screen**
+- The grunge background image (`images/backgrounds`) is used on the main app
+  views only (Campaign, home). The GM Screen keeps a plain flat background,
+  including behind the top bar, for readability.
+
 **Short campaign builder** (first nav entry; keep it to one screen)
 - Campaign name, default era (sets the top-bar dropdown), in-world start date,
   home location, and a one-paragraph premise.
@@ -77,18 +85,19 @@ sections marked not approved are left out.
 **Reference modals (toolbar "References" menu, each with its own key)**
 | Modal | Key | Source | Contents |
 |---|---|---|---|
-| Combat extras | C | F12 | Grappling and restraint, chases, reloading and ammunition, rapid fire |
-| NPCs | N | GM-05 | Fast NPC preparation, tier reference, archetype index, derived stats, NPC card |
-| Investigation | I | GM-06, F15 | Running an investigation, clue routing, evidence card |
-| Social | S | GM-07, F16 | Adjudicating social scenes, qualitative attitude, what to keep distinct |
-| Travel & exertion | T | GM-08, F19 | Travel resolution, route worksheet |
-| Survival & resources | R | GM-09, F20 | Approved daily baseline and resource ledger (provisional deprivation worksheet left out) |
-| Economy | E | GM-10, F18 | Starting funds, monthly accounting, scarcity and access, Means alternative |
-| Dice tray | D | dice-tray | Unchanged |
-| Search | Ctrl+K or / | all references | Search everything, jump to the result |
+| Combat extras | Ctrl+1 | F12 | Grappling and restraint, chases, reloading and ammunition, rapid fire |
+| NPCs | Ctrl+2 | GM-05 | Fast NPC preparation, tier reference, archetype index, derived stats, NPC card |
+| Investigation | Ctrl+3 | GM-06, F15 | Running an investigation, clue routing, evidence card |
+| Social | Ctrl+4 | GM-07, F16 | Adjudicating social scenes, qualitative attitude, what to keep distinct |
+| Travel & exertion | Ctrl+5 | GM-08, F19 | Travel resolution, route worksheet |
+| Survival & resources | Ctrl+6 | GM-09, F20 | Approved daily baseline and resource ledger (provisional deprivation worksheet left out) |
+| Economy | Ctrl+7 | GM-10, F18 | Starting funds, monthly accounting, scarcity and access, Means alternative |
+| Dice tray | Ctrl+D | dice-tray | Unchanged |
+| Search | Ctrl+K | all references | Search everything, jump to the result |
 
 **Finding things fast**
-- **Search modal** (Ctrl+K or /, plus a toolbar button): opens over the screen
+- **Search modal** (Ctrl+K, plus a toolbar button; built in Block 01, it will
+  also reach the new modals and the full rules text): opens over the screen
   like the dice tray, searches every panel and modal table and note as you type,
   and Enter jumps to the matching section (opening its modal if needed). No
   permanent search box on the screen.
@@ -125,3 +134,9 @@ sections marked not approved are left out.
 - Dashboard with the industrial Blackbox look (the GM Screen stays plain).
 - Era support (Core, Signal Lost, Dead Zone) once the rules define era tables.
 - Printable equivalents for every screen (F32 acceptance).
+
+
+## Settings, status bar (Block 01 follow-up)
+- Settings is one global dialog in tabs (Appearance, GM Screen, Keyboard, About) using one stored set of values; the main program will mount the same dialog.
+- Jump highlight lasts 3 s by default, with 5, 8 and 10 s options.
+- Status bar (session timer, clock) shows below the GM Screen when not fullscreen.

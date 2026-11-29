@@ -13,6 +13,25 @@
       },
       "sections": [
         {
+          "id": "before-the-roll",
+          "title": "Before the roll",
+          "rule": "R01–R03",
+          "heading": "Before the roll",
+          "tables": [],
+          "lists": [
+            {
+              "ordered": true,
+              "items": [
+                "Is the attempt feasible? If impossible, explain the barrier; if routine and uncontested, resolve without rolling.",
+                "Establish intent, stakes, time and consequences. Choose a skill if learned technique matters; otherwise a full effective attribute for raw capacity (R01).",
+                "Select one inherent difficulty, then distinct situational modifiers and eligible assistance. Apply each source once; clamp final D100 target to 1–99 after summing.",
+                "Roll D100. Natural 01 is critical success; 100 is critical failure. A successful opposed action must strictly win the opposition (category, then signed margin); a tie preserves status quo."
+              ]
+            }
+          ],
+          "notes": []
+        },
+        {
           "id": "difficulty",
           "title": "Difficulty ladder",
           "rule": "R03",
@@ -63,6 +82,7 @@
               ]
             }
           ],
+          "lists": [],
           "notes": []
         },
         {
@@ -139,6 +159,7 @@
               ]
             }
           ],
+          "lists": [],
           "notes": [
             "For final target T, after clamp: 01 critical success; rolls 02 through floor(T/5) exceptional; rolls floor(T/5)+1 through floor(T/2) strong; remaining rolls through T standard; rolls above T through 99 failure; 100 critical failure."
           ]
@@ -190,6 +211,7 @@
               ]
             }
           ],
+          "lists": [],
           "notes": []
         },
         {
@@ -259,9 +281,31 @@
               ]
             }
           ],
+          "lists": [],
           "notes": [
             "GM declares interval, deadline, prerequisites and costs before work."
           ]
+        },
+        {
+          "id": "worked-examples",
+          "title": "Worked examples",
+          "rule": "R01–R06",
+          "heading": "Source-checked worked examples",
+          "tables": [],
+          "lists": [
+            {
+              "ordered": true,
+              "items": [
+                "Raw strength: STR 65, challenging −10 → target 55; D100 22 is strong (floor(55/2)=27).",
+                "Two helpers: skill 55, two eligible helpers +10, difficult −20 → target 45.",
+                "Difficulty only: skill 60, severe −30 → target 30; roll 26 is standard (strong threshold 15).",
+                "Extended task: substantial target 6; strong +2, failure 0, exceptional +3, standard +1 → 6 progress in four intervals.",
+                "Target clamp: raw attribute 95, very easy +30 → target 99, not 125; natural 100 still critical failure.",
+                "Independent consequence: repair check succeeds, optional D20 result 5 gives minor complication such as extra spare part consumed; repair remains successful."
+              ]
+            }
+          ],
+          "notes": []
         },
         {
           "id": "circumstance-d20",
@@ -298,6 +342,7 @@
               ]
             }
           ],
+          "lists": [],
           "notes": [
             "Use only when a separate uncertain consequence matters and its categories are declared before rolling; it never overrides the D100 result."
           ]
@@ -367,6 +412,7 @@
               ]
             }
           ],
+          "lists": [],
           "notes": []
         },
         {
@@ -416,6 +462,7 @@
               ]
             }
           ],
+          "lists": [],
           "notes": []
         },
         {
@@ -493,11 +540,67 @@
               ]
             }
           ],
+          "lists": [],
           "notes": [
             "HP loss = max(0, D20 base + profile + degree − armor).",
             "Armor 0–3 applies once.",
             "Environmental harm normally has no success-degree bonus."
           ]
+        },
+        {
+          "id": "encounter-scaling",
+          "title": "Encounter scaling (GM advice)",
+          "rule": "F12",
+          "heading": "Simple encounter-scaling guidance (GM advice, not rules)",
+          "tables": [
+            {
+              "columns": [
+                "Character durability",
+                "GM starting point"
+              ],
+              "align": [
+                "left",
+                "left"
+              ],
+              "rows": [
+                [
+                  "Low (3–5 HP)",
+                  "Favor Low-harm threats, limited opposition, and clear ways to avoid or leave combat."
+                ],
+                [
+                  "Average (6–10 HP)",
+                  "Ordinary encounters with a mixture of threats, adjusted to circumstances."
+                ],
+                [
+                  "High (11+ HP)",
+                  "More dangerous opposition may be reasonable if skills, armor, and situation support it."
+                ]
+              ]
+            }
+          ],
+          "lists": [],
+          "notes": [
+            "These bands are quick reminders, never encounter restrictions or a challenge-rating formula."
+          ]
+        },
+        {
+          "id": "fallen-teammate",
+          "title": "Saving a fallen teammate",
+          "rule": "F13",
+          "heading": "Saving a fallen teammate — quick procedure",
+          "tables": [],
+          "lists": [
+            {
+              "ordered": true,
+              "items": [
+                "At zero HP: character is incapacitated, not automatically dead. Mark unstable for severe/critical injury or an established life-threatening condition; otherwise stable.",
+                "Teammate aid: a teammate with applicable medical training, suitable resources and an available main action makes the existing Medicine D100 check. Success stabilizes; ordinary failure expends the action/resources; critical failure additionally marks one deterioration box.",
+                "If still unstable: mark one box at the end of each subsequent unresolved unstable round, never the initial depletion round. Three boxes means death. Other eligible teammates can try on later turns; protection and evacuation use normal actions.",
+                "After stabilization: deterioration stops, but HP and consciousness do not automatically return. Use F13 rest and recovery rules. No extra rescue mechanic or automatic revival."
+              ]
+            }
+          ],
+          "notes": []
         }
       ]
     },
@@ -555,8 +658,20 @@
               ]
             }
           ],
+          "lists": [],
           "notes": [
             "Use only the highest applicable injury penalty once on a task; do not duplicate it through attribute impairment."
+          ]
+        },
+        {
+          "id": "worked-case",
+          "title": "Worked case",
+          "rule": "F13",
+          "heading": "Worked case",
+          "tables": [],
+          "lists": [],
+          "notes": [
+            "A character with recovery index 65, stable and eligible to rest, gains 2 HP after 24 hours."
           ]
         },
         {
@@ -618,6 +733,7 @@
               ]
             }
           ],
+          "lists": [],
           "notes": []
         },
         {
@@ -679,6 +795,7 @@
               ]
             }
           ],
+          "lists": [],
           "notes": [
             "Recovery index = floor((2×CON + WIL)/3)."
           ]
@@ -718,6 +835,7 @@
               ]
             }
           ],
+          "lists": [],
           "notes": [
             "These are not automatic cures."
           ]
@@ -758,6 +876,7 @@
               ]
             }
           ],
+          "lists": [],
           "notes": [
             "Resilience P = floor((WIL + CON)/2)."
           ]
@@ -819,6 +938,7 @@
               ]
             }
           ],
+          "lists": [],
           "notes": [
             "Clamp current Stress to 0–100."
           ]
@@ -864,8 +984,55 @@
               ]
             }
           ],
+          "lists": [],
           "notes": [
             "Use the highest applicable band only."
+          ]
+        },
+        {
+          "id": "major-event",
+          "title": "Major psychological event (optional)",
+          "rule": "F14",
+          "heading": "4. Major psychological event: optional lasting consequence",
+          "tables": [
+            {
+              "columns": [
+                "Record",
+                "GM and player decide"
+              ],
+              "align": [
+                "left",
+                "left"
+              ],
+              "rows": [
+                [
+                  "Event",
+                  "What happened and why it matters to this character"
+                ],
+                [
+                  "Specific trigger",
+                  "Which future circumstances bring it into play"
+                ],
+                [
+                  "One concrete effect",
+                  "A relevant functional or social consequence, not a second blanket penalty"
+                ],
+                [
+                  "Character response",
+                  "What the player chooses to do"
+                ],
+                [
+                  "Support / review",
+                  "What may help, and the in-world date for reassessment"
+                ]
+              ]
+            }
+          ],
+          "lists": [],
+          "notes": [
+            "A singular severe event or sustained overwhelmed state may justify a player/GM-agreed persistent fictional condition in addition to the existing Stress score.",
+            "It is not automatic at a number and requires no second roll.",
+            "Do not stack a second version of an existing stress penalty."
           ]
         },
         {
@@ -903,6 +1070,7 @@
               ]
             }
           ],
+          "lists": [],
           "notes": []
         }
       ]

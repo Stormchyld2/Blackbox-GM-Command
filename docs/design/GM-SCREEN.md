@@ -8,14 +8,18 @@ drops what tires the eyes: glow, heavy texture and saturated red everywhere.
 
 ## Layout
 - **Toolbar** (always visible, including fullscreen): BP emblem, GM Command,
-  index and side-panel toggles, **Dice Tray** (primary button, <kbd>D</kbd>),
-  Settings, **Fullscreen / Exit fullscreen** (<kbd>F</kbd>, <kbd>Esc</kbd>).
+  labelled **Reference** and **Check** buttons (show or hide those panels),
+  **Search** (<kbd>Ctrl+K</kbd>), **Notes** (<kbd>Ctrl+M</kbd>), **Dice Tray**
+  (<kbd>Ctrl+D</kbd>, primary button), Settings, **Fullscreen / Exit fullscreen**
+  (<kbd>Ctrl+Shift+F</kbd>, <kbd>Esc</kbd>). Shortcut hints show on the buttons.
+  All shortcuts need Ctrl so typing in a field never triggers one.
+- **Status bar** (not in fullscreen): session timer and clock. Replaces the old
+  rules-source footer; the source revision is in Settings and in each column's link.
 - **Left: reference index.** Jumps to any section.
 - **Middle: reference columns** in screen order Checks, Combat, Injury & dying,
   Stress. Each column scrolls on its own and links to its source document.
-- **Right: GM tools** with tabs: Check (D100 calculator with outcome ranges) and
-  Notes (session scratch notes, saved on the device).
-- **Modals** for the dice tray and settings, so the screen keeps its space.
+- **Right: Check panel**, the D100 calculator with outcome ranges.
+- **Modals** for search, notes, the dice tray and settings, so the screen keeps its space.
 
 Fixed layout, with light customisation: the layout is a list of panels, and
 Settings can show, hide and reorder columns. Saved layouts and drag and drop

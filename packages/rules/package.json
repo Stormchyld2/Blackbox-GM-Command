@@ -11,6 +11,7 @@
     "extract": "node scripts/extract.mjs",
     "verify": "vitest run src/verify.test.ts",
     "test": "vitest run",
-    "check": "tsc -p tsconfig.json"
+    "check": "tsc -p tsconfig.json",
+    "coverage": "node scripts/coverage.mjs"
   }
 }
