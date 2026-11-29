@@ -23,6 +23,29 @@ away, like the dice tray. Every value is still extracted from Blackbox-Protocol
 and verified; sections the rules mark provisional carry a "Provisional" tag, and
 sections marked not approved are left out.
 
+**App structure (Jason, 2026-11-29)**
+- GM Command opens on a normal app view with a **left navigation bar**:
+  Campaign, GM Screen, Settings (later: NPCs, Encounters, Library).
+- **GM Screen** on the nav opens the GM Screen as its own full-window mode:
+  the app nav disappears so the reference columns get the whole width (the
+  reference index becomes optional and starts hidden). A clear **Exit GM
+  Screen** button in its toolbar returns to the app view. Monitor fullscreen
+  (F / Esc) and the dice tray work as before.
+- The GM Screen shows the active campaign's name in its toolbar.
+
+**Short campaign builder** (first nav entry; keep it to one screen)
+- Campaign name, era label (Core, Signal Lost, Dead Zone), in-world start date,
+  home location, and a one-paragraph premise.
+- Optional rules switched on for this campaign, from the F28 optional rules
+  list in Blackbox-Protocol (for example F25 anomalies and horror), shown as
+  checkboxes with their source.
+- Player characters: name, player, occupation and a notes line (full
+  character sheets come later with the character builder).
+- Sessions: a list with number, real date, title and a short recap; the
+  current session's notes are the GM Screen's Notes tab.
+- Several campaigns, one active. Saved on the device, with export and import
+  of a campaign file for backup.
+
 **On-screen panels (always visible, as in Block 01)**
 | Panel | Source | Why it stays on screen |
 |---|---|---|
