@@ -1,6 +1,7 @@
-import { DATA, MODALS, OCCUPATIONS_SOURCE, PANELS, SOURCE_REPO } from "./sources.mjs";
+import { DATA, MODALS, COMPETENCIES_SOURCE, OCCUPATIONS_SOURCE, PANELS, SOURCE_REPO } from "./sources.mjs";
 import { lists, plain, section, tables } from "./markdown.mjs";
 import { buildOccupations } from "./occupations.mjs";
+import { buildCompetencies } from "./competencies.mjs";
 
 /**
  * Build the reference data from source documents.
@@ -56,11 +57,13 @@ export function buildReference(read, commit) {
   };
   const data = DATA.map(buildPanel);
   const skills = data.find((d) => d.id === "character").sections.find((x) => x.id === "skills").tables[0].rows.map((r) => r[0]);
+  const competencies = buildCompetencies(read(COMPETENCIES_SOURCE), skills);
   return {
     source: { repo: SOURCE_REPO, commit },
     panels: PANELS.map(buildPanel),
     modals: MODALS.map(buildPanel),
     data,
-    occupations: buildOccupations(read(OCCUPATIONS_SOURCE), skills),
+    competencies,
+    occupations: buildOccupations(read(OCCUPATIONS_SOURCE), skills, competencies),
   };
 }

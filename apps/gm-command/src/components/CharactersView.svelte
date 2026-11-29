@@ -2,7 +2,7 @@
   /** Digital character sheet: seven attributes, derived stats, 30 skills. Rules come from the verified data. */
   import { Plus, Printer, Trash2 } from "lucide-svelte";
   import {
-    ATTRIBUTES, CREATION, DERIVED_FORMULAS, OCCUPATIONS, PRIMARY_BUDGET, SETTING_NAMES, SKILL_RULES, applyOccupation, attributeTotal, derive,
+    ATTRIBUTES, CREATION, DERIVED_FORMULAS, OCCUPATIONS, PRIMARY_BUDGET, SETTING_NAMES, COMPETENCIES, COMPETENCY_BUDGET, ROMAN_LEVELS, SKILL_RULES, applyOccupation, competencyById, competencyLines, competencyTotals, validateCompetencies, attributeTotal, derive,
     occupationById, resilience, secondaryRemaining, skillLines, stressBand, thresholds, validateAttributes, validateSkills, type Derived, type SettingId,
   } from "@blackbox/engines";
   import { campaign } from "../lib/campaign.svelte";
@@ -13,7 +13,10 @@
   const total = $derived(c ? attributeTotal(c.attributes) : 0);
   const stats = $derived(c ? derive(c.attributes) : undefined);
   const lines = $derived(c ? skillLines(c.attributes, c.skills) : []);
-  const findings = $derived(c ? [...validateAttributes(c.attributes), ...validateSkills(lines)] : []);
+  const grants = $derived(occupationById(c?.occupationId ?? "")?.grants ?? []);
+  const compLines = $derived(c ? competencyLines({ grants, excluded: c.excluded, personal: c.competencies }) : []);
+  const compTotals = $derived(competencyTotals(compLines));
+  const findings = $derived(c ? [...validateAttributes(c.attributes), ...validateSkills(lines), ...validateCompetencies(compLines, c.setting)] : []);
   const occSpent = $derived(lines.reduce((n, l) => n + l.occupational, 0));
   const perSpent = $derived(lines.reduce((n, l) => n + l.personal, 0));
 
@@ -36,7 +39,19 @@
   const secondary = $derived(secondaryRemaining(c?.skills ?? {}));
   function applyOcc(id: string) {
     const o = occupationById(id);
-    if (c && o) characters.setOccupation(c.id, o.id, o.name, applyOccupation(c.skills, o));
+    if (c && o) characters.setOccupation(c.id, o.id, o.name, applyOccupation(c.skills, o), o.setting);
+  }
+
+  // Competency picker: filter the 550 by tier and text.
+  const cpick = $state({ tier: "" as "" | "general" | "occupational", text: "", chosen: "" });
+  const cmatches = $derived(
+    COMPETENCIES.filter((x) => (!cpick.tier || x.tier === cpick.tier) && (!cpick.text || `${x.name} ${x.id} ${x.skill}`.toLowerCase().includes(cpick.text.toLowerCase())) && !(c && c.competencies[x.id])).slice(0, 60),
+  );
+  function addCompetency() {
+    if (c && cpick.chosen) {
+      characters.setCompetency(c.id, cpick.chosen, 1);
+      cpick.chosen = "";
+    }
   }
 
   // Current state (F07.7: recalculation never restores pools, it only clamps to the maximum).
@@ -142,6 +157,52 @@
         </tbody>
       </table>
 
+      <h2>Competencies <small data-testid="comp-totals">{compTotals.spent}/{COMPETENCY_BUDGET[c.setting]} points · CDR {compTotals.cdr}</small></h2>
+      <div class="occ no-print">
+        <select aria-label="Setting for budgets" data-testid="setting-select" value={c.setting} onchange={(e) => characters.edit(c.id, { setting: e.currentTarget.value === "SL" ? "SL" : e.currentTarget.value === "DZ" ? "DZ" : "BP" })}>
+          {#each Object.entries(SETTING_NAMES) as [id, label] (id)}<option value={id}>{label} budget {COMPETENCY_BUDGET[id as SettingId]}</option>{/each}
+        </select>
+        <select aria-label="Competency tier" bind:value={cpick.tier}>
+          <option value="">General and occupational</option><option value="general">General</option><option value="occupational">Occupational</option>
+        </select>
+        <input aria-label="Find competency" placeholder="Find a competency, ID or skill…" bind:value={cpick.text} />
+        <select aria-label="Competency" data-testid="competency-select" bind:value={cpick.chosen}>
+          <option value="">Choose ({cmatches.length === 60 ? "first 60 matches" : `${cmatches.length} matches`})…</option>
+          {#each cmatches as x (x.id)}<option value={x.id}>{x.name} ({x.id}, c{x.complexity}, {x.skill})</option>{/each}
+        </select>
+        <button type="button" data-testid="competency-add" disabled={!cpick.chosen} onclick={addCompetency}>Add</button>
+      </div>
+      {#if compLines.length || grants.length}
+        <table class="skills" data-testid="competencies">
+          <thead><tr><th>Competency</th><th>Skill</th><th class="r">c</th><th class="r">Occ.</th><th class="r">Level</th><th class="r">Bonus</th><th class="r">Cost</th><th class="r">CDR</th><th class="no-print"></th></tr></thead>
+          <tbody>
+            {#each grants.filter(([id]) => c.excluded.includes(id)) as [id] (id)}
+              <tr class="muted-row"><td>{competencyById(id)?.name} <small>({id}, omitted: no documented history)</small></td><td colspan="7"></td>
+                <td class="no-print"><button type="button" data-testid="grant-include-{id}" onclick={() => characters.toggleGrant(c.id, id)}>Restore</button></td></tr>
+            {/each}
+            {#each compLines as l (l.id)}
+              <tr data-testid="comp-{l.id}">
+                <td>{l.competency?.name ?? l.id} <small>({l.id})</small></td>
+                <td>{l.competency?.skill}</td>
+                <td class="r">{l.competency?.complexity}</td>
+                <td class="r">{l.occupational ? ROMAN_LEVELS[l.occupational] : "—"}</td>
+                <td class="r">
+                  <select aria-label="{l.competency?.name ?? l.id} level" value={l.level} onchange={(e) => characters.setCompetency(c.id, l.id, Number(e.currentTarget.value))}>
+                    {#each [1, 2, 3, 4, 5].filter((x) => x >= l.occupational) as x (x)}<option value={x}>{ROMAN_LEVELS[x]}</option>{/each}
+                  </select>
+                </td>
+                <td class="r">+{l.bonus}</td><td class="r" data-testid="cost-{l.id}">{l.cost}</td><td class="r">{l.cdr}</td>
+                <td class="no-print">
+                  {#if l.occupational}<button type="button" data-testid="grant-omit-{l.id}" onclick={() => characters.toggleGrant(c.id, l.id)}>Omit grant</button>
+                  {:else}<button type="button" aria-label="Remove {l.competency?.name ?? l.id}" onclick={() => characters.setCompetency(c.id, l.id, 0)}>Remove</button>{/if}
+                </td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      {/if}
+      <p class="hint">Occupation grants are a proposed baseline: each needs documented history, so omit any you cannot justify (CDR recalculates). Level I gives no bonus; II to V give +5 to +20, highest only. Slots and CDR thresholds are not on the sheet yet.</p>
+
       <h2>Current state</h2>
       <div class="derived">
         <label class="stat">Health <input type="number" min="0" max={stats.health} data-testid="cur-health" value={cur(c.health, stats.health)} oninput={(e) => characters.edit(c.id, { health: Math.min(stats.health, Math.max(0, n(e) || 0)) })} /><small>of {stats.health}</small></label>
@@ -197,6 +258,8 @@
   .stat small { color: var(--color-text-muted); font-size: 10px; }
   .occ { display: flex; flex-wrap: wrap; gap: var(--space-2); }
   .occ select { max-width: 100%; }
+  .muted-row { color: var(--color-text-muted); }
+  .skills select { padding: 2px; }
   .skills { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
   .skills th, .skills td { padding: 3px 6px; border-bottom: 1px solid var(--color-line); text-align: left; }
   .skills .r { text-align: right; }

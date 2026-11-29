@@ -126,3 +126,57 @@ describe("occupation, current state and party link", () => {
     expect([c.name, c.dex, c.per, c.initiative]).toEqual(["Ana", 50, 70, 60]);
   });
 });
+
+describe("competencies on the sheet", () => {
+  const open = async () => {
+    render(App);
+    await fireEvent.click(screen.getByTestId("nav-characters"));
+    await fireEvent.click(screen.getByTestId("character-add"));
+  };
+
+  it("an occupation brings its baseline grants at no cost, and CDR is counted", async () => {
+    await open();
+    await fireEvent.change(screen.getByTestId("occupation-select"), { target: { value: "O-001" } });
+    expect(screen.getByTestId("comp-G-122")).toBeTruthy();
+    expect(screen.getByTestId("cost-G-122").textContent).toBe("0");
+    // G-122 (c2) III = 100*2*7 = 1400; G-161 II and G-090 II add more, so CDR is positive.
+    expect(screen.getByTestId("comp-totals").textContent).toMatch(/0\/10 points · CDR \d+/);
+    expect(screen.getByTestId("comp-totals").textContent).not.toContain("CDR 0");
+  });
+
+  it("omitting a grant (no documented history) removes it and lowers CDR; it can be restored", async () => {
+    await open();
+    await fireEvent.change(screen.getByTestId("occupation-select"), { target: { value: "O-001" } });
+    const before = screen.getByTestId("comp-totals").textContent;
+    await fireEvent.click(screen.getByTestId("grant-omit-G-122"));
+    expect(screen.queryByTestId("comp-G-122")).toBeNull();
+    expect(screen.getByTestId("comp-totals").textContent).not.toBe(before);
+    await fireEvent.click(screen.getByTestId("grant-include-G-122"));
+    expect(screen.getByTestId("comp-totals").textContent).toBe(before);
+  });
+
+  it("buying a personal competency spends points by c × [M(L) − M(O)] and an overspend is flagged", async () => {
+    await open();
+    await fireEvent.input(screen.getByLabelText("Find competency"), { target: { value: "general interviewing" } });
+    await fireEvent.change(screen.getByTestId("competency-select"), { target: { value: "G-122" } });
+    await fireEvent.click(screen.getByTestId("competency-add"));
+    expect(screen.getByTestId("cost-G-122").textContent).toBe("2"); // c2, level I: 2 x 1
+    await fireEvent.change(screen.getByLabelText("General interviewing level"), { target: { value: "5" } });
+    expect(screen.getByTestId("cost-G-122").textContent).toBe("32"); // 2 x 16
+    expect(screen.getByTestId("findings").textContent).toContain("exceed the Blackbox Protocol budget of 10");
+    expect(characters.list[0].competencies["G-122"]).toBe(5);
+  });
+
+  it("the setting changes the budget", async () => {
+    await open();
+    await fireEvent.change(screen.getByTestId("setting-select"), { target: { value: "DZ" } });
+    expect(screen.getByTestId("comp-totals").textContent).toContain("/20 points");
+  });
+
+  it("ignores junk competencies when loading", () => {
+    const c = normalizeCharacter({ competencies: { "G-122": 3, nope: 2, "G-161": 9 }, setting: "XX", excluded: ["G-122", 5] });
+    expect(c.competencies).toEqual({ "G-122": 3 });
+    expect(c.setting).toBe("BP");
+    expect(c.excluded).toEqual(["G-122"]);
+  });
+});

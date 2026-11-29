@@ -8,7 +8,9 @@
  */
 const SETTINGS = { "Blackbox Protocol": "BP", "Signal Lost": "SL", "Dead Zone": "DZ" };
 
-export function buildOccupations(markdown, skillNames) {
+import { parseBaseline } from "./competencies.mjs";
+
+export function buildOccupations(markdown, skillNames, catalogue) {
   const blocks = markdown.split(/\r?\n(?=### O-)/).slice(1);
   const seen = new Set();
   return blocks.map((block) => {
@@ -34,6 +36,10 @@ export function buildOccupations(markdown, skillNames) {
       primary.push([m[1], Number(m[2])]);
     }
     if (primary.length !== 0 && primary.length !== 5) throw new Error(`${id}: expected five skills, found ${primary.length}`);
-    return { id, name, setting, family, primary };
+    const baseline = /^Qualified baseline: (.*)$/m.exec(block)?.[1];
+    if (baseline === undefined) throw new Error(`${id}: no qualified baseline line`);
+    // Grants are proposed baselines; each needs documented history (F07.3), so they are optional on the sheet.
+    const grants = parseBaseline(id, baseline.replace(/\.\s*$/, ""), catalogue);
+    return { id, name, setting, family, primary, grants };
   });
 }

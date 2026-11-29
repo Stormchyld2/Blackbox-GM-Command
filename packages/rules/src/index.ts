@@ -49,6 +49,21 @@ export interface Reference {
   data: ReferencePanel[];
   /** The 352 occupation entries (notes/OCCUPATION-PACKAGES.md). */
   occupations: OccupationEntry[];
+  /** The 550 named competencies (notes/SKILL-NOTES.md). */
+  competencies: CompetencyEntry[];
+}
+
+export interface CompetencyEntry {
+  id: string;
+  name: string;
+  tier: "general" | "occupational";
+  pub: SettingId;
+  /** Governing general skill and its attribute. */
+  skill: string;
+  attribute: string;
+  complexity: number;
+  access: string;
+  prerequisites: string;
 }
 
 export type SettingId = "BP" | "SL" | "DZ";
@@ -60,6 +75,8 @@ export interface OccupationEntry {
   family: string;
   /** Suggested primary general allocation as [skill, points]; empty for the custom entries. */
   primary: [string, number][];
+  /** Qualified baseline competency grants as [competency ID, level I–V as 1–5]; each needs documented history. */
+  grants: [string, number][];
 }
 
 export const reference = data as unknown as Reference;
