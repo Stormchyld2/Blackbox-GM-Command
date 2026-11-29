@@ -20,8 +20,23 @@ export interface Combatant {
   kind: "pc" | "npc";
   dex: number;
   per: number;
+  /** The Initiative stat, floor((DEX+PER)/2). */
   initiative: number;
+  /** The one D20 rolled for this encounter (F11 4.1); 0 = not rolled yet. */
+  d20: number;
   aware: boolean;
+  /** Surprised at encounter start (F11 4.2): no main, move or reaction in round 1. */
+  surprised: boolean;
+  /** Unable to act: skips their turn (F11 4.4). */
+  unable: boolean;
+  /** Delaying: has not acted yet this round (F11 4.3). */
+  delaying: boolean;
+  /** Delayed: sits directly behind this participant's slot (F11 4.3), or "". */
+  after: string;
+  /** Readied response and its trigger (F11 4.3), or "". */
+  readied: string;
+  /** First round this participant acts (joiners, F11 4.4). */
+  firstRound: number;
   band: string;
   main: boolean;
   move: boolean;
@@ -37,6 +52,8 @@ export interface Encounter {
   round: number;
   /** Combatant whose turn it is, or "". */
   turnId: string;
+  /** Quick option (F11 4.1): the Initiative stat is the score, nothing rolled. */
+  quick: boolean;
   notes: string;
   combatants: Combatant[];
 }
@@ -111,7 +128,7 @@ export function emptyCampaign(): Campaign {
 }
 
 export function blankCombatant(seed: Partial<Combatant> = {}): Combatant {
-  return { id: uid(), name: "", kind: "npc", dex: 0, per: 0, initiative: 0, aware: true, band: "", main: false, move: false, reaction: false, hp: 0, maxHp: 0, armor: 0, note: "", ...seed };
+  return { id: uid(), name: "", kind: "npc", dex: 0, per: 0, initiative: 0, d20: 0, aware: true, surprised: false, unable: false, delaying: false, after: "", readied: "", firstRound: 1, band: "", main: false, move: false, reaction: false, hp: 0, maxHp: 0, armor: 0, note: "", ...seed };
 }
 
 function normalizeCombatant(raw: unknown): Combatant {
@@ -123,7 +140,14 @@ function normalizeCombatant(raw: unknown): Combatant {
     dex: int(r.dex, 0, 100),
     per: int(r.per, 0, 100),
     initiative: int(r.initiative, 0, 100),
+    d20: int(r.d20, 0, 20),
     aware: r.aware !== false,
+    surprised: r.surprised === true,
+    unable: r.unable === true,
+    delaying: r.delaying === true,
+    after: str(r.after),
+    readied: str(r.readied),
+    firstRound: int(r.firstRound, 1, 9999, 1),
     band: str(r.band),
     main: r.main === true,
     move: r.move === true,
@@ -144,6 +168,8 @@ function normalizeEncounter(raw: unknown): Encounter {
     name: str(r.name),
     round: int(r.round, 1, 9999, 1),
     turnId: combatants.some((c) => c.id === turnId) ? turnId : "",
+    // Encounters saved before the D20 rule keep the order they had (the stat is the score).
+    quick: r.quick === undefined ? combatants.length > 0 : r.quick === true,
     notes: str(r.notes),
     combatants,
   };

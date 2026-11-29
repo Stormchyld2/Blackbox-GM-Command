@@ -23,6 +23,7 @@ const GM06 = "docs/gm-support/GM-06-INVESTIGATION-AND-EVIDENCE-REFERENCE.md";
 const GM07 = "docs/gm-support/GM-07-SOCIAL-INTERACTION-REFERENCE.md";
 const GM08 = "docs/gm-support/GM-08-TRAVEL-AND-EXERTION-REFERENCE.md";
 const GM09 = "docs/gm-support/GM-09-SURVIVAL-AND-RESOURCES-REFERENCE.md";
+const F11 = "docs/rules/core-rules/F11-Time-and-Action-Economy.md";
 const F16 = "docs/rules/world-systems/F16-Social-Interaction-and-Reputation.md";
 const F23 = "docs/rules/world-systems/F23-Factions-and-Organizations.md";
 const GM10 = "docs/gm-support/GM-10-ECONOMY-SCARCITY-AND-MONTHLY-FINANCES.md";
@@ -111,6 +112,64 @@ export const PANELS = [
         heading: "Encounter flow",
         tables: [0],
         notes: [],
+      },
+      {
+        id: "initiative-roll",
+        title: "Initiative roll (D20)",
+        rule: "F11 4.1",
+        source: F11,
+        heading: "4. Encounter action economy",
+        tables: [0],
+        notes: [
+          "Provisional values, require playtest (F36).",
+          "Convert it to a modifier on the D20 scale: Initiative modifier IM = floor((Initiative − 50) / 10).",
+          "When an encounter begins, every participant (PCs and NPCs alike) rolls one D20 and adds IM; the total is the participant's initiative score.",
+          "The die is rolled once per encounter and is not re-rolled each round.",
+          "If effective DEX or PER changes (F13/F14 or another rule that changes effective attributes), recompute IM and the score keeps the original die.",
+          "Quick option: the GM may skip the roll and use the Initiative stat itself as the score (the former deterministic order); the tie order below still applies.",
+          "Ties: higher initiative score, then higher Initiative stat, then higher effective PER; if still tied, those participants act simultaneously: declare together and the GM adjudicates incompatible actions (existing rule).",
+        ],
+      },
+      {
+        id: "surprise-round",
+        title: "Surprise round",
+        rule: "F11 4.2",
+        source: F11,
+        heading: "4. Encounter action economy",
+        tables: [],
+        notes: [
+          "In round 1 only, a surprised participant loses their main action, movement allowance and reaction.",
+          "All participants roll initiative normally, so a surprised participant's score still sets their position from round 2.",
+          "This is not an extra round and gives no automatic hit: an attack on a participant with no reaction is an ordinary check (F12).",
+          "If every participant is surprised, or none is, there is no surprise effect.",
+        ],
+      },
+      {
+        id: "delay-ready",
+        title: "Delay and ready",
+        rule: "F11 4.3",
+        source: F11,
+        heading: "4. Encounter action economy",
+        tables: [],
+        notes: [
+          "Delay: at the start of their turn, before using any action, a participant may delay.",
+          "If they have not acted by the end of the round, they lose that round's main action and movement; their score is unchanged.",
+          "A delaying participant keeps their reaction for the round.",
+          "Ready: a participant may spend their main action to ready a response to a stated, perceivable trigger.",
+          "If the trigger does not occur before the participant's next turn begins, the readied action expires unused.",
+        ],
+      },
+      {
+        id: "joining",
+        title: "Joining and leaving mid-encounter",
+        rule: "F11 4.4",
+        source: F11,
+        heading: "4. Encounter action economy",
+        tables: [],
+        notes: [
+          "A participant who joins an encounter already in progress (arrives, becomes aware, is drawn in) rolls initiative when they join: D20 + IM.",
+          "A participant who leaves or is removed is dropped from the order; a participant unable to act skips their turn.",
+        ],
       },
       {
         id: "cover",
@@ -457,6 +516,21 @@ export const DATA = [
         id: "skills", title: "Skills and governing attributes", rule: "F09", source: NOTES,
         heading: "Transitional Skill Deficit System — delegated extension to 1.7", tables: [0], lists: [],
         notes: ["Governing attribute mapping is a delegated working recommendation."],
+      },
+    ],
+  },
+  {
+    id: "initiative",
+    title: "Initiative and encounter record data",
+    source: F11,
+    sections: [
+      {
+        id: "roll", title: "Initiative modifier", rule: "F11 4.1", heading: "4. Encounter action economy", tables: [0], lists: [],
+        notes: ["Convert it to a modifier on the D20 scale: Initiative modifier IM = floor((Initiative − 50) / 10)."],
+      },
+      {
+        id: "record", title: "Encounter record", rule: "GM-02", source: GM02,
+        heading: "Encounter record (one line per participant)", tables: [0], lists: [], notes: [],
       },
     ],
   },
