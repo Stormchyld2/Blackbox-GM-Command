@@ -47,9 +47,22 @@ export interface Reference {
   modals: ReferencePanel[];
   /** Engine inputs (character creation, skills). Never shown as a panel. */
   data: ReferencePanel[];
+  /** The 352 occupation entries (notes/OCCUPATION-PACKAGES.md). */
+  occupations: OccupationEntry[];
 }
 
-export const reference = data as Reference;
+export type SettingId = "BP" | "SL" | "DZ";
+
+export interface OccupationEntry {
+  id: string;
+  name: string;
+  setting: SettingId;
+  family: string;
+  /** Suggested primary general allocation as [skill, points]; empty for the custom entries. */
+  primary: [string, number][];
+}
+
+export const reference = data as unknown as Reference;
 export const PANEL_IDS = reference.panels.map((panel) => panel.id);
 
 export const MODAL_IDS = reference.modals.map((m) => m.id);

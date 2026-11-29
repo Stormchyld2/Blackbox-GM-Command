@@ -28,6 +28,7 @@
   } from "@blackbox/engines";
   import { reference } from "@blackbox/rules";
   import { campaign, type Combatant } from "../lib/campaign.svelte";
+  import { characters } from "../lib/characters.svelte";
 
   let { compact = false }: { compact?: boolean } = $props();
 
@@ -99,7 +100,15 @@
     if (started && enc.quick) settleJoin(id);
   }
   function addParty() {
-    for (const pc of campaign.value.pcs) addCombatant({ name: String(pc.name), kind: "pc", hp: Number(pc.hp), maxHp: Number(pc.maxHp) });
+    for (const pc of campaign.value.pcs) {
+      // A PC added from a character sheet brings its real DEX, PER and Initiative.
+      const sheet = characters.list.find((x) => x.partyId === pc.id);
+      const a = sheet?.attributes;
+      addCombatant({
+        name: String(pc.name), kind: "pc", hp: Number(pc.hp), maxHp: Number(pc.maxHp),
+        ...(a ? { dex: a.DEX, per: a.PER, initiative: initiativeFor(a.DEX, a.PER) } : {}),
+      });
+    }
   }
   function addFromRoster(id: string) {
     const npc = campaign.value.npcs.find((n) => n.id === id);

@@ -535,3 +535,6 @@ export const DATA = [
     ],
   },
 ];
+
+/** The 352 occupation entries (setting, family, suggested primary general allocation). */
+export const OCCUPATIONS_SOURCE = "notes/OCCUPATION-PACKAGES.md";

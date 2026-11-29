@@ -63,3 +63,39 @@ describe("skills (F07.4, fixture A)", () => {
     expect(validateSkills(skillLines(a, { Athletics: { occupational: 31, personal: 0 } })).some((f) => f.message.includes("cap"))).toBe(true);
   });
 });
+
+import { OCCUPATIONS, PRIMARY_BUDGET, applyOccupation, occupationById, primaryAllocation, secondaryRemaining } from "./character";
+
+describe("occupations (notes/OCCUPATION-PACKAGES.md)", () => {
+  it("352 entries across the three settings", () => {
+    expect(OCCUPATIONS).toHaveLength(352);
+    expect(OCCUPATIONS.filter((o) => o.setting === "BP")).toHaveLength(145);
+    expect(OCCUPATIONS.filter((o) => o.setting === "SL")).toHaveLength(86);
+    expect(OCCUPATIONS.filter((o) => o.setting === "DZ")).toHaveLength(121);
+  });
+  it("primary budgets come from F07: BP 100, SL 80, DZ 60", () => expect(PRIMARY_BUDGET).toEqual({ BP: 100, SL: 80, DZ: 60 }));
+  it("every suggested allocation sums to its setting's budget; only the six custom entries are empty", () => {
+    const empty = OCCUPATIONS.filter((o) => o.primary.length === 0);
+    expect(empty.map((o) => o.name).sort()).toEqual(["Apprentice", "Displaced Civilian", "Refugee", "Retired Specialist", "Retiree", "Unemployed"]);
+    for (const o of OCCUPATIONS.filter((x) => x.primary.length)) {
+      expect(o.primary.reduce((n, [, p]) => n + p, 0), o.id).toBe(PRIMARY_BUDGET[o.setting]);
+      expect(new Set(o.primary.map(([s]) => s)).size, o.id).toBe(5);
+    }
+  });
+  it("the BP pattern is 30/25/20/15/10", () => {
+    for (const o of OCCUPATIONS.filter((x) => x.setting === "BP" && x.primary.length)) expect(o.primary.map(([, p]) => p), o.id).toEqual([30, 25, 20, 15, 10]);
+  });
+  it("O-001 Private Investigator", () => {
+    const o = occupationById("O-001")!;
+    expect(o.name).toBe("Private Investigator");
+    expect(primaryAllocation(o)).toEqual({ Persuasion: 30, Search: 25, Computing: 20, Research: 15, Forensics: 10 });
+  });
+  it("applying an occupation replaces occupational points, keeps personal ones, and respects the caps", () => {
+    const o = occupationById("O-001")!;
+    const a = applyOccupation({ Athletics: { occupational: 20, personal: 5 }, Search: { occupational: 0, personal: 10 } }, o);
+    expect(a.Athletics).toEqual({ occupational: 0, personal: 5 });
+    expect(a.Search).toEqual({ occupational: 25, personal: 10 });
+    expect(secondaryRemaining(a)).toBe(0);
+    expect(secondaryRemaining(applyOccupation({}, occupationById("O-008")!))).toBe(20); // Signal Lost: 80 of 100
+  });
+});

@@ -2541,5 +2541,9737 @@
         }
       ]
     }
+  ],
+  "occupations": [
+    {
+      "id": "O-001",
+      "name": "Private Investigator",
+      "setting": "BP",
+      "family": "Investigator",
+      "primary": [
+        [
+          "Persuasion",
+          30
+        ],
+        [
+          "Search",
+          25
+        ],
+        [
+          "Computing",
+          20
+        ],
+        [
+          "Research",
+          15
+        ],
+        [
+          "Forensics",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-002",
+      "name": "Criminal Detective",
+      "setting": "BP",
+      "family": "Investigator",
+      "primary": [
+        [
+          "Forensics",
+          30
+        ],
+        [
+          "Persuasion",
+          25
+        ],
+        [
+          "Leadership",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Research",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-003",
+      "name": "Intelligence Analyst",
+      "setting": "BP",
+      "family": "Investigator",
+      "primary": [
+        [
+          "Research",
+          30
+        ],
+        [
+          "Computing",
+          25
+        ],
+        [
+          "Search",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Forensics",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-004",
+      "name": "Forensic Investigator",
+      "setting": "BP",
+      "family": "Investigator",
+      "primary": [
+        [
+          "Forensics",
+          30
+        ],
+        [
+          "Search",
+          25
+        ],
+        [
+          "Research",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Surveillance",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-005",
+      "name": "Investigative Journalist",
+      "setting": "BP",
+      "family": "Investigator",
+      "primary": [
+        [
+          "Crafting",
+          30
+        ],
+        [
+          "Persuasion",
+          25
+        ],
+        [
+          "Computing",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Research",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-006",
+      "name": "Fraud Investigator",
+      "setting": "BP",
+      "family": "Investigator",
+      "primary": [
+        [
+          "Forensics",
+          30
+        ],
+        [
+          "Resource Management",
+          25
+        ],
+        [
+          "Search",
+          20
+        ],
+        [
+          "Research",
+          15
+        ],
+        [
+          "Persuasion",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-007",
+      "name": "Corporate Investigator",
+      "setting": "BP",
+      "family": "Investigator",
+      "primary": [
+        [
+          "Persuasion",
+          30
+        ],
+        [
+          "Research",
+          25
+        ],
+        [
+          "Computing",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Forensics",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-008",
+      "name": "Crisis Investigator",
+      "setting": "SL",
+      "family": "Investigator",
+      "primary": [
+        [
+          "Persuasion",
+          25
+        ],
+        [
+          "Search",
+          20
+        ],
+        [
+          "Research",
+          15
+        ],
+        [
+          "Forensics",
+          10
+        ],
+        [
+          "Surveillance",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-009",
+      "name": "Intelligence Coordinator",
+      "setting": "SL",
+      "family": "Investigator",
+      "primary": [
+        [
+          "Research",
+          25
+        ],
+        [
+          "Communications",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Forensics",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-010",
+      "name": "Independent Correspondent",
+      "setting": "SL",
+      "family": "Investigator",
+      "primary": [
+        [
+          "Crafting",
+          25
+        ],
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Research",
+          10
+        ],
+        [
+          "Forensics",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-011",
+      "name": "Supply Investigator",
+      "setting": "SL",
+      "family": "Investigator",
+      "primary": [
+        [
+          "Resource Management",
+          25
+        ],
+        [
+          "Search",
+          20
+        ],
+        [
+          "Research",
+          15
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Forensics",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-012",
+      "name": "Missing Persons Specialist",
+      "setting": "SL",
+      "family": "Investigator",
+      "primary": [
+        [
+          "Forensics",
+          25
+        ],
+        [
+          "Search",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Research",
+          10
+        ],
+        [
+          "Surveillance",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-013",
+      "name": "Settlement Investigator",
+      "setting": "DZ",
+      "family": "Investigator",
+      "primary": [
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Forensics",
+          10
+        ],
+        [
+          "Research",
+          10
+        ],
+        [
+          "Surveillance",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-014",
+      "name": "Independent Investigator",
+      "setting": "DZ",
+      "family": "Investigator",
+      "primary": [
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Forensics",
+          10
+        ],
+        [
+          "Research",
+          10
+        ],
+        [
+          "Surveillance",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-015",
+      "name": "Intelligence Gatherer",
+      "setting": "DZ",
+      "family": "Investigator",
+      "primary": [
+        [
+          "Computing",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Communications",
+          10
+        ],
+        [
+          "Research",
+          10
+        ],
+        [
+          "Persuasion",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-016",
+      "name": "Historical Investigator",
+      "setting": "DZ",
+      "family": "Investigator",
+      "primary": [
+        [
+          "Research",
+          20
+        ],
+        [
+          "Forensics",
+          15
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Surveillance",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-017",
+      "name": "Community Chronicler",
+      "setting": "DZ",
+      "family": "Investigator",
+      "primary": [
+        [
+          "Crafting",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Research",
+          10
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Forensics",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-018",
+      "name": "Police Officer",
+      "setting": "BP",
+      "family": "Law Enforcement",
+      "primary": [
+        [
+          "Search",
+          30
+        ],
+        [
+          "Persuasion",
+          25
+        ],
+        [
+          "Vehicle Operation",
+          20
+        ],
+        [
+          "Communications",
+          15
+        ],
+        [
+          "Leadership",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-019",
+      "name": "Sheriff's Deputy",
+      "setting": "BP",
+      "family": "Law Enforcement",
+      "primary": [
+        [
+          "Search",
+          30
+        ],
+        [
+          "Persuasion",
+          25
+        ],
+        [
+          "Navigation",
+          20
+        ],
+        [
+          "Vehicle Operation",
+          15
+        ],
+        [
+          "Leadership",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-020",
+      "name": "Federal Agent",
+      "setting": "BP",
+      "family": "Law Enforcement",
+      "primary": [
+        [
+          "Forensics",
+          30
+        ],
+        [
+          "Research",
+          25
+        ],
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Communications",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-021",
+      "name": "Tactical Police Officer",
+      "setting": "BP",
+      "family": "Law Enforcement",
+      "primary": [
+        [
+          "Endurance",
+          30
+        ],
+        [
+          "Communications",
+          25
+        ],
+        [
+          "Search",
+          20
+        ],
+        [
+          "Leadership",
+          15
+        ],
+        [
+          "Medicine",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-022",
+      "name": "Corrections Officer",
+      "setting": "BP",
+      "family": "Law Enforcement",
+      "primary": [
+        [
+          "Persuasion",
+          30
+        ],
+        [
+          "Search",
+          25
+        ],
+        [
+          "Intimidation",
+          20
+        ],
+        [
+          "Communications",
+          15
+        ],
+        [
+          "Leadership",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-023",
+      "name": "Conservation Officer",
+      "setting": "BP",
+      "family": "Law Enforcement",
+      "primary": [
+        [
+          "Navigation",
+          30
+        ],
+        [
+          "Search",
+          25
+        ],
+        [
+          "Survival",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Leadership",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-024",
+      "name": "Probation Officer",
+      "setting": "BP",
+      "family": "Law Enforcement",
+      "primary": [
+        [
+          "Persuasion",
+          30
+        ],
+        [
+          "Research",
+          25
+        ],
+        [
+          "Search",
+          20
+        ],
+        [
+          "Leadership",
+          15
+        ],
+        [
+          "Forensics",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-025",
+      "name": "Crisis Sheriff",
+      "setting": "SL",
+      "family": "Law Enforcement",
+      "primary": [
+        [
+          "Leadership",
+          25
+        ],
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Communications",
+          15
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-026",
+      "name": "Emergency Peace Officer",
+      "setting": "SL",
+      "family": "Law Enforcement",
+      "primary": [
+        [
+          "Persuasion",
+          25
+        ],
+        [
+          "Search",
+          20
+        ],
+        [
+          "Communications",
+          15
+        ],
+        [
+          "Medicine",
+          10
+        ],
+        [
+          "Leadership",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-027",
+      "name": "Protective Services Officer",
+      "setting": "SL",
+      "family": "Law Enforcement",
+      "primary": [
+        [
+          "Search",
+          25
+        ],
+        [
+          "Leadership",
+          20
+        ],
+        [
+          "Communications",
+          15
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-028",
+      "name": "Community Patrol Officer",
+      "setting": "SL",
+      "family": "Law Enforcement",
+      "primary": [
+        [
+          "Search",
+          25
+        ],
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Communications",
+          15
+        ],
+        [
+          "Medicine",
+          10
+        ],
+        [
+          "Navigation",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-029",
+      "name": "Detention Officer",
+      "setting": "SL",
+      "family": "Law Enforcement",
+      "primary": [
+        [
+          "Persuasion",
+          25
+        ],
+        [
+          "Search",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Communications",
+          10
+        ],
+        [
+          "Leadership",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-030",
+      "name": "Settlement Marshal",
+      "setting": "DZ",
+      "family": "Law Enforcement",
+      "primary": [
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Leadership",
+          15
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Research",
+          10
+        ],
+        [
+          "Communications",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-031",
+      "name": "Community Constable",
+      "setting": "DZ",
+      "family": "Law Enforcement",
+      "primary": [
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Communications",
+          10
+        ],
+        [
+          "Navigation",
+          10
+        ],
+        [
+          "Leadership",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-032",
+      "name": "Regional Peacekeeper",
+      "setting": "DZ",
+      "family": "Law Enforcement",
+      "primary": [
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Leadership",
+          15
+        ],
+        [
+          "Communications",
+          10
+        ],
+        [
+          "Navigation",
+          10
+        ],
+        [
+          "Research",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-033",
+      "name": "Settlement Warden",
+      "setting": "DZ",
+      "family": "Law Enforcement",
+      "primary": [
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Leadership",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Communications",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-034",
+      "name": "Frontier Law Officer",
+      "setting": "DZ",
+      "family": "Law Enforcement",
+      "primary": [
+        [
+          "Search",
+          20
+        ],
+        [
+          "Navigation",
+          15
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Survival",
+          10
+        ],
+        [
+          "Medicine",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-035",
+      "name": "Infantry Service Member",
+      "setting": "BP",
+      "family": "Military",
+      "primary": [
+        [
+          "Endurance",
+          30
+        ],
+        [
+          "Athletics",
+          25
+        ],
+        [
+          "Communications",
+          20
+        ],
+        [
+          "Navigation",
+          15
+        ],
+        [
+          "Leadership",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-036",
+      "name": "Military Officer",
+      "setting": "BP",
+      "family": "Military",
+      "primary": [
+        [
+          "Leadership",
+          30
+        ],
+        [
+          "Resource Management",
+          25
+        ],
+        [
+          "Communications",
+          20
+        ],
+        [
+          "Research",
+          15
+        ],
+        [
+          "Persuasion",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-037",
+      "name": "Special Operations Veteran",
+      "setting": "BP",
+      "family": "Military",
+      "primary": [
+        [
+          "Endurance",
+          30
+        ],
+        [
+          "Athletics",
+          25
+        ],
+        [
+          "Medicine",
+          20
+        ],
+        [
+          "Communications",
+          15
+        ],
+        [
+          "Leadership",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-038",
+      "name": "Military Intelligence Specialist",
+      "setting": "BP",
+      "family": "Military",
+      "primary": [
+        [
+          "Research",
+          30
+        ],
+        [
+          "Search",
+          25
+        ],
+        [
+          "Communications",
+          20
+        ],
+        [
+          "Computing",
+          15
+        ],
+        [
+          "Leadership",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-039",
+      "name": "Military Engineer",
+      "setting": "BP",
+      "family": "Military",
+      "primary": [
+        [
+          "Construction",
+          30
+        ],
+        [
+          "Science",
+          25
+        ],
+        [
+          "Mechanics",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Communications",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-040",
+      "name": "Military Communications Specialist",
+      "setting": "BP",
+      "family": "Military",
+      "primary": [
+        [
+          "Communications",
+          30
+        ],
+        [
+          "Electronics",
+          25
+        ],
+        [
+          "Computing",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Research",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-041",
+      "name": "Military Logistics Specialist",
+      "setting": "BP",
+      "family": "Military",
+      "primary": [
+        [
+          "Resource Management",
+          30
+        ],
+        [
+          "Leadership",
+          25
+        ],
+        [
+          "Communications",
+          20
+        ],
+        [
+          "Vehicle Operation",
+          15
+        ],
+        [
+          "Research",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-042",
+      "name": "Military Medic",
+      "setting": "BP",
+      "family": "Military",
+      "primary": [
+        [
+          "Medicine",
+          30
+        ],
+        [
+          "Endurance",
+          25
+        ],
+        [
+          "Communications",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-043",
+      "name": "Military Aviation Specialist",
+      "setting": "BP",
+      "family": "Military",
+      "primary": [
+        [
+          "Communications",
+          30
+        ],
+        [
+          "Mechanics",
+          25
+        ],
+        [
+          "Search",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Leadership",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-044",
+      "name": "National Guard Service Member",
+      "setting": "SL",
+      "family": "Military",
+      "primary": [
+        [
+          "Endurance",
+          25
+        ],
+        [
+          "Communications",
+          20
+        ],
+        [
+          "Leadership",
+          15
+        ],
+        [
+          "Medicine",
+          10
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-045",
+      "name": "Military Crisis Coordinator",
+      "setting": "SL",
+      "family": "Military",
+      "primary": [
+        [
+          "Leadership",
+          25
+        ],
+        [
+          "Communications",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Research",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-046",
+      "name": "Independent Security Contractor",
+      "setting": "SL",
+      "family": "Military",
+      "primary": [
+        [
+          "Resource Management",
+          25
+        ],
+        [
+          "Communications",
+          20
+        ],
+        [
+          "Leadership",
+          15
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-047",
+      "name": "Military Support Specialist",
+      "setting": "SL",
+      "family": "Military",
+      "primary": [
+        [
+          "Resource Management",
+          25
+        ],
+        [
+          "Mechanics",
+          20
+        ],
+        [
+          "Communications",
+          15
+        ],
+        [
+          "Endurance",
+          10
+        ],
+        [
+          "Leadership",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-048",
+      "name": "Civil Defense Coordinator",
+      "setting": "SL",
+      "family": "Military",
+      "primary": [
+        [
+          "Leadership",
+          25
+        ],
+        [
+          "Communications",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Research",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-049",
+      "name": "Community Defender",
+      "setting": "DZ",
+      "family": "Military",
+      "primary": [
+        [
+          "Endurance",
+          20
+        ],
+        [
+          "Communications",
+          15
+        ],
+        [
+          "Medicine",
+          10
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Search",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-050",
+      "name": "Militia Officer",
+      "setting": "DZ",
+      "family": "Military",
+      "primary": [
+        [
+          "Leadership",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Communications",
+          10
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Research",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-051",
+      "name": "Frontier Scout",
+      "setting": "DZ",
+      "family": "Military",
+      "primary": [
+        [
+          "Navigation",
+          20
+        ],
+        [
+          "Survival",
+          15
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Endurance",
+          10
+        ],
+        [
+          "Communications",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-052",
+      "name": "Independent Mercenary",
+      "setting": "DZ",
+      "family": "Military",
+      "primary": [
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Communications",
+          10
+        ],
+        [
+          "Endurance",
+          10
+        ],
+        [
+          "Leadership",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-053",
+      "name": "Defense Logistics Specialist",
+      "setting": "DZ",
+      "family": "Military",
+      "primary": [
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Leadership",
+          15
+        ],
+        [
+          "Communications",
+          10
+        ],
+        [
+          "Navigation",
+          10
+        ],
+        [
+          "Mechanics",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-054",
+      "name": "Veteran Instructor",
+      "setting": "DZ",
+      "family": "Military",
+      "primary": [
+        [
+          "Leadership",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Research",
+          10
+        ],
+        [
+          "Communications",
+          10
+        ],
+        [
+          "Resource Management",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-055",
+      "name": "Physician",
+      "setting": "BP",
+      "family": "Medical",
+      "primary": [
+        [
+          "Medicine",
+          30
+        ],
+        [
+          "Science",
+          25
+        ],
+        [
+          "Research",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-056",
+      "name": "Surgeon",
+      "setting": "BP",
+      "family": "Medical",
+      "primary": [
+        [
+          "Medicine",
+          30
+        ],
+        [
+          "Science",
+          25
+        ],
+        [
+          "Crafting",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Research",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-057",
+      "name": "Nurse",
+      "setting": "BP",
+      "family": "Medical",
+      "primary": [
+        [
+          "Medicine",
+          30
+        ],
+        [
+          "Persuasion",
+          25
+        ],
+        [
+          "Search",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Science",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-058",
+      "name": "Paramedic",
+      "setting": "BP",
+      "family": "Medical",
+      "primary": [
+        [
+          "Medicine",
+          30
+        ],
+        [
+          "Endurance",
+          25
+        ],
+        [
+          "Communications",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Vehicle Operation",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-059",
+      "name": "Pharmacist",
+      "setting": "BP",
+      "family": "Medical",
+      "primary": [
+        [
+          "Medicine",
+          30
+        ],
+        [
+          "Science",
+          25
+        ],
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Research",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-060",
+      "name": "Psychologist",
+      "setting": "BP",
+      "family": "Medical",
+      "primary": [
+        [
+          "Persuasion",
+          30
+        ],
+        [
+          "Research",
+          25
+        ],
+        [
+          "Medicine",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Science",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-061",
+      "name": "Psychiatrist",
+      "setting": "BP",
+      "family": "Medical",
+      "primary": [
+        [
+          "Medicine",
+          30
+        ],
+        [
+          "Science",
+          25
+        ],
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Research",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-062",
+      "name": "Medical Examiner",
+      "setting": "BP",
+      "family": "Medical",
+      "primary": [
+        [
+          "Forensics",
+          30
+        ],
+        [
+          "Medicine",
+          25
+        ],
+        [
+          "Science",
+          20
+        ],
+        [
+          "Research",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-063",
+      "name": "Dentist",
+      "setting": "BP",
+      "family": "Medical",
+      "primary": [
+        [
+          "Medicine",
+          30
+        ],
+        [
+          "Crafting",
+          25
+        ],
+        [
+          "Science",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-064",
+      "name": "Veterinary Physician",
+      "setting": "BP",
+      "family": "Medical",
+      "primary": [
+        [
+          "Medicine",
+          30
+        ],
+        [
+          "Animal Husbandry",
+          25
+        ],
+        [
+          "Science",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-065",
+      "name": "Medical Laboratory Technician",
+      "setting": "BP",
+      "family": "Medical",
+      "primary": [
+        [
+          "Science",
+          30
+        ],
+        [
+          "Medicine",
+          25
+        ],
+        [
+          "Research",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-066",
+      "name": "Field Medic",
+      "setting": "SL",
+      "family": "Medical",
+      "primary": [
+        [
+          "Medicine",
+          25
+        ],
+        [
+          "Endurance",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Communications",
+          10
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-067",
+      "name": "Triage Physician",
+      "setting": "SL",
+      "family": "Medical",
+      "primary": [
+        [
+          "Medicine",
+          25
+        ],
+        [
+          "Science",
+          20
+        ],
+        [
+          "Leadership",
+          15
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-068",
+      "name": "Emergency Nurse",
+      "setting": "SL",
+      "family": "Medical",
+      "primary": [
+        [
+          "Medicine",
+          25
+        ],
+        [
+          "Search",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Endurance",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-069",
+      "name": "Mobile Healthcare Provider",
+      "setting": "SL",
+      "family": "Medical",
+      "primary": [
+        [
+          "Medicine",
+          25
+        ],
+        [
+          "Navigation",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-070",
+      "name": "Crisis Counselor",
+      "setting": "SL",
+      "family": "Medical",
+      "primary": [
+        [
+          "Persuasion",
+          25
+        ],
+        [
+          "Search",
+          20
+        ],
+        [
+          "Research",
+          15
+        ],
+        [
+          "Medicine",
+          10
+        ],
+        [
+          "Leadership",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-071",
+      "name": "Public Health Specialist",
+      "setting": "SL",
+      "family": "Medical",
+      "primary": [
+        [
+          "Science",
+          25
+        ],
+        [
+          "Research",
+          20
+        ],
+        [
+          "Medicine",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Communications",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-072",
+      "name": "Emergency Pharmacist",
+      "setting": "SL",
+      "family": "Medical",
+      "primary": [
+        [
+          "Medicine",
+          25
+        ],
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Science",
+          15
+        ],
+        [
+          "Research",
+          10
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-073",
+      "name": "Settlement Physician",
+      "setting": "DZ",
+      "family": "Medical",
+      "primary": [
+        [
+          "Medicine",
+          20
+        ],
+        [
+          "Science",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Search",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-074",
+      "name": "Frontier Medic",
+      "setting": "DZ",
+      "family": "Medical",
+      "primary": [
+        [
+          "Medicine",
+          20
+        ],
+        [
+          "Survival",
+          15
+        ],
+        [
+          "Endurance",
+          10
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Navigation",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-075",
+      "name": "Settlement Nurse",
+      "setting": "DZ",
+      "family": "Medical",
+      "primary": [
+        [
+          "Medicine",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Science",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-076",
+      "name": "Midwife",
+      "setting": "DZ",
+      "family": "Medical",
+      "primary": [
+        [
+          "Medicine",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Science",
+          10
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Resource Management",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-077",
+      "name": "Apothecary",
+      "setting": "DZ",
+      "family": "Medical",
+      "primary": [
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Science",
+          15
+        ],
+        [
+          "Medicine",
+          10
+        ],
+        [
+          "Research",
+          10
+        ],
+        [
+          "Search",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-078",
+      "name": "Community Mental Health Practitioner",
+      "setting": "DZ",
+      "family": "Medical",
+      "primary": [
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Medicine",
+          15
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Research",
+          10
+        ],
+        [
+          "Leadership",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-079",
+      "name": "Community Dentist",
+      "setting": "DZ",
+      "family": "Medical",
+      "primary": [
+        [
+          "Medicine",
+          20
+        ],
+        [
+          "Crafting",
+          15
+        ],
+        [
+          "Science",
+          10
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Persuasion",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-080",
+      "name": "Livestock Healthcare Practitioner",
+      "setting": "DZ",
+      "family": "Medical",
+      "primary": [
+        [
+          "Animal Husbandry",
+          20
+        ],
+        [
+          "Medicine",
+          15
+        ],
+        [
+          "Science",
+          10
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Resource Management",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-081",
+      "name": "Sanitation Specialist",
+      "setting": "DZ",
+      "family": "Medical",
+      "primary": [
+        [
+          "Science",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Construction",
+          10
+        ],
+        [
+          "Medicine",
+          10
+        ],
+        [
+          "Search",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-082",
+      "name": "Biologist",
+      "setting": "BP",
+      "family": "Scientist",
+      "primary": [
+        [
+          "Science",
+          30
+        ],
+        [
+          "Research",
+          25
+        ],
+        [
+          "Search",
+          20
+        ],
+        [
+          "Computing",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-083",
+      "name": "Chemist",
+      "setting": "BP",
+      "family": "Scientist",
+      "primary": [
+        [
+          "Science",
+          30
+        ],
+        [
+          "Research",
+          25
+        ],
+        [
+          "Search",
+          20
+        ],
+        [
+          "Computing",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-084",
+      "name": "Physicist",
+      "setting": "BP",
+      "family": "Scientist",
+      "primary": [
+        [
+          "Science",
+          30
+        ],
+        [
+          "Research",
+          25
+        ],
+        [
+          "Search",
+          20
+        ],
+        [
+          "Computing",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-085",
+      "name": "Geologist",
+      "setting": "BP",
+      "family": "Scientist",
+      "primary": [
+        [
+          "Science",
+          30
+        ],
+        [
+          "Research",
+          25
+        ],
+        [
+          "Search",
+          20
+        ],
+        [
+          "Computing",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-086",
+      "name": "Environmental Scientist",
+      "setting": "BP",
+      "family": "Scientist",
+      "primary": [
+        [
+          "Science",
+          30
+        ],
+        [
+          "Research",
+          25
+        ],
+        [
+          "Search",
+          20
+        ],
+        [
+          "Computing",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-087",
+      "name": "Meteorologist",
+      "setting": "BP",
+      "family": "Scientist",
+      "primary": [
+        [
+          "Survival",
+          30
+        ],
+        [
+          "Science",
+          25
+        ],
+        [
+          "Research",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Computing",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-088",
+      "name": "Epidemiologist",
+      "setting": "BP",
+      "family": "Scientist",
+      "primary": [
+        [
+          "Medicine",
+          30
+        ],
+        [
+          "Science",
+          25
+        ],
+        [
+          "Research",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Computing",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-089",
+      "name": "Botanist",
+      "setting": "BP",
+      "family": "Scientist",
+      "primary": [
+        [
+          "Agriculture",
+          30
+        ],
+        [
+          "Science",
+          25
+        ],
+        [
+          "Research",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Computing",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-090",
+      "name": "Food Scientist",
+      "setting": "BP",
+      "family": "Scientist",
+      "primary": [
+        [
+          "Science",
+          30
+        ],
+        [
+          "Research",
+          25
+        ],
+        [
+          "Search",
+          20
+        ],
+        [
+          "Computing",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-091",
+      "name": "Laboratory Scientist",
+      "setting": "BP",
+      "family": "Scientist",
+      "primary": [
+        [
+          "Science",
+          30
+        ],
+        [
+          "Research",
+          25
+        ],
+        [
+          "Search",
+          20
+        ],
+        [
+          "Computing",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-092",
+      "name": "Disaster Scientist",
+      "setting": "SL",
+      "family": "Scientist",
+      "primary": [
+        [
+          "Resource Management",
+          25
+        ],
+        [
+          "Research",
+          20
+        ],
+        [
+          "Science",
+          15
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Computing",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-093",
+      "name": "Water Quality Scientist",
+      "setting": "SL",
+      "family": "Scientist",
+      "primary": [
+        [
+          "Science",
+          25
+        ],
+        [
+          "Research",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Computing",
+          10
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-094",
+      "name": "Emergency Epidemiologist",
+      "setting": "SL",
+      "family": "Scientist",
+      "primary": [
+        [
+          "Medicine",
+          25
+        ],
+        [
+          "Science",
+          20
+        ],
+        [
+          "Research",
+          15
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Computing",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-095",
+      "name": "Applied Agricultural Scientist",
+      "setting": "SL",
+      "family": "Scientist",
+      "primary": [
+        [
+          "Science",
+          25
+        ],
+        [
+          "Agriculture",
+          20
+        ],
+        [
+          "Research",
+          15
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Computing",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-096",
+      "name": "Environmental Hazard Specialist",
+      "setting": "SL",
+      "family": "Scientist",
+      "primary": [
+        [
+          "Science",
+          25
+        ],
+        [
+          "Search",
+          20
+        ],
+        [
+          "Research",
+          15
+        ],
+        [
+          "Computing",
+          10
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-097",
+      "name": "Independent Research Scientist",
+      "setting": "SL",
+      "family": "Scientist",
+      "primary": [
+        [
+          "Research",
+          25
+        ],
+        [
+          "Science",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Computing",
+          10
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-098",
+      "name": "Applied Scientist",
+      "setting": "DZ",
+      "family": "Scientist",
+      "primary": [
+        [
+          "Science",
+          20
+        ],
+        [
+          "Research",
+          15
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Computing",
+          10
+        ],
+        [
+          "Resource Management",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-099",
+      "name": "Naturalist",
+      "setting": "DZ",
+      "family": "Scientist",
+      "primary": [
+        [
+          "Science",
+          20
+        ],
+        [
+          "Survival",
+          15
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Research",
+          10
+        ],
+        [
+          "Computing",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-100",
+      "name": "Agricultural Scientist",
+      "setting": "DZ",
+      "family": "Scientist",
+      "primary": [
+        [
+          "Science",
+          20
+        ],
+        [
+          "Agriculture",
+          15
+        ],
+        [
+          "Research",
+          10
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Computing",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-101",
+      "name": "Water Scientist",
+      "setting": "DZ",
+      "family": "Scientist",
+      "primary": [
+        [
+          "Science",
+          20
+        ],
+        [
+          "Construction",
+          15
+        ],
+        [
+          "Research",
+          10
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Computing",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-102",
+      "name": "Weather Observer",
+      "setting": "DZ",
+      "family": "Scientist",
+      "primary": [
+        [
+          "Survival",
+          20
+        ],
+        [
+          "Science",
+          15
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Research",
+          10
+        ],
+        [
+          "Computing",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-103",
+      "name": "Settlement Researcher",
+      "setting": "DZ",
+      "family": "Scientist",
+      "primary": [
+        [
+          "Research",
+          20
+        ],
+        [
+          "Science",
+          15
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Computing",
+          10
+        ],
+        [
+          "Resource Management",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-104",
+      "name": "Anomaly Researcher",
+      "setting": "DZ",
+      "family": "Scientist",
+      "primary": [
+        [
+          "Research",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Science",
+          10
+        ],
+        [
+          "Forensics",
+          10
+        ],
+        [
+          "Computing",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-105",
+      "name": "Software Developer",
+      "setting": "BP",
+      "family": "Technology Specialist",
+      "primary": [
+        [
+          "Computing",
+          30
+        ],
+        [
+          "Electronics",
+          25
+        ],
+        [
+          "Communications",
+          20
+        ],
+        [
+          "Mechanics",
+          15
+        ],
+        [
+          "Research",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-106",
+      "name": "IT Administrator",
+      "setting": "BP",
+      "family": "Technology Specialist",
+      "primary": [
+        [
+          "Computing",
+          30
+        ],
+        [
+          "Electronics",
+          25
+        ],
+        [
+          "Communications",
+          20
+        ],
+        [
+          "Mechanics",
+          15
+        ],
+        [
+          "Research",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-107",
+      "name": "Cybersecurity Analyst",
+      "setting": "BP",
+      "family": "Technology Specialist",
+      "primary": [
+        [
+          "Computing",
+          30
+        ],
+        [
+          "Electronics",
+          25
+        ],
+        [
+          "Communications",
+          20
+        ],
+        [
+          "Mechanics",
+          15
+        ],
+        [
+          "Research",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-108",
+      "name": "Telecommunications Technician",
+      "setting": "BP",
+      "family": "Technology Specialist",
+      "primary": [
+        [
+          "Communications",
+          30
+        ],
+        [
+          "Computing",
+          25
+        ],
+        [
+          "Electronics",
+          20
+        ],
+        [
+          "Mechanics",
+          15
+        ],
+        [
+          "Research",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-109",
+      "name": "Electronics Technician",
+      "setting": "BP",
+      "family": "Technology Specialist",
+      "primary": [
+        [
+          "Electronics",
+          30
+        ],
+        [
+          "Construction",
+          25
+        ],
+        [
+          "Science",
+          20
+        ],
+        [
+          "Computing",
+          15
+        ],
+        [
+          "Communications",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-110",
+      "name": "Radio Communications Specialist",
+      "setting": "BP",
+      "family": "Technology Specialist",
+      "primary": [
+        [
+          "Communications",
+          30
+        ],
+        [
+          "Computing",
+          25
+        ],
+        [
+          "Electronics",
+          20
+        ],
+        [
+          "Mechanics",
+          15
+        ],
+        [
+          "Research",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-111",
+      "name": "Digital Intelligence Specialist",
+      "setting": "BP",
+      "family": "Technology Specialist",
+      "primary": [
+        [
+          "Research",
+          30
+        ],
+        [
+          "Computing",
+          25
+        ],
+        [
+          "Electronics",
+          20
+        ],
+        [
+          "Communications",
+          15
+        ],
+        [
+          "Mechanics",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-112",
+      "name": "Automation Technician",
+      "setting": "BP",
+      "family": "Technology Specialist",
+      "primary": [
+        [
+          "Mechanics",
+          30
+        ],
+        [
+          "Electronics",
+          25
+        ],
+        [
+          "Computing",
+          20
+        ],
+        [
+          "Communications",
+          15
+        ],
+        [
+          "Research",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-113",
+      "name": "Emergency Communications Technician",
+      "setting": "SL",
+      "family": "Technology Specialist",
+      "primary": [
+        [
+          "Communications",
+          25
+        ],
+        [
+          "Survival",
+          20
+        ],
+        [
+          "Computing",
+          15
+        ],
+        [
+          "Electronics",
+          10
+        ],
+        [
+          "Mechanics",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-114",
+      "name": "Offline Systems Administrator",
+      "setting": "SL",
+      "family": "Technology Specialist",
+      "primary": [
+        [
+          "Computing",
+          25
+        ],
+        [
+          "Research",
+          20
+        ],
+        [
+          "Electronics",
+          15
+        ],
+        [
+          "Communications",
+          10
+        ],
+        [
+          "Mechanics",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-115",
+      "name": "Grid Communications Technician",
+      "setting": "SL",
+      "family": "Technology Specialist",
+      "primary": [
+        [
+          "Communications",
+          25
+        ],
+        [
+          "Electronics",
+          20
+        ],
+        [
+          "Computing",
+          15
+        ],
+        [
+          "Mechanics",
+          10
+        ],
+        [
+          "Research",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-116",
+      "name": "Independent Broadcaster",
+      "setting": "SL",
+      "family": "Technology Specialist",
+      "primary": [
+        [
+          "Communications",
+          25
+        ],
+        [
+          "Crafting",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Computing",
+          10
+        ],
+        [
+          "Electronics",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-117",
+      "name": "Electronics Recovery Technician",
+      "setting": "SL",
+      "family": "Technology Specialist",
+      "primary": [
+        [
+          "Electronics",
+          25
+        ],
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Crafting",
+          15
+        ],
+        [
+          "Computing",
+          10
+        ],
+        [
+          "Communications",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-118",
+      "name": "Emergency Information Specialist",
+      "setting": "SL",
+      "family": "Technology Specialist",
+      "primary": [
+        [
+          "Research",
+          25
+        ],
+        [
+          "Computing",
+          20
+        ],
+        [
+          "Communications",
+          15
+        ],
+        [
+          "Electronics",
+          10
+        ],
+        [
+          "Mechanics",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-119",
+      "name": "Signal Keeper",
+      "setting": "DZ",
+      "family": "Technology Specialist",
+      "primary": [
+        [
+          "Communications",
+          20
+        ],
+        [
+          "Computing",
+          15
+        ],
+        [
+          "Electronics",
+          10
+        ],
+        [
+          "Mechanics",
+          10
+        ],
+        [
+          "Research",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-120",
+      "name": "Electronics Tinkerer",
+      "setting": "DZ",
+      "family": "Technology Specialist",
+      "primary": [
+        [
+          "Electronics",
+          20
+        ],
+        [
+          "Crafting",
+          15
+        ],
+        [
+          "Construction",
+          10
+        ],
+        [
+          "Computing",
+          10
+        ],
+        [
+          "Communications",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-121",
+      "name": "Knowledge Systems Technician",
+      "setting": "DZ",
+      "family": "Technology Specialist",
+      "primary": [
+        [
+          "Research",
+          20
+        ],
+        [
+          "Computing",
+          15
+        ],
+        [
+          "Electronics",
+          10
+        ],
+        [
+          "Communications",
+          10
+        ],
+        [
+          "Mechanics",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-122",
+      "name": "Instrument Technician",
+      "setting": "DZ",
+      "family": "Technology Specialist",
+      "primary": [
+        [
+          "Science",
+          20
+        ],
+        [
+          "Electronics",
+          15
+        ],
+        [
+          "Construction",
+          10
+        ],
+        [
+          "Computing",
+          10
+        ],
+        [
+          "Communications",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-123",
+      "name": "Technology Restoration Specialist",
+      "setting": "DZ",
+      "family": "Technology Specialist",
+      "primary": [
+        [
+          "Electronics",
+          20
+        ],
+        [
+          "Mechanics",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Computing",
+          10
+        ],
+        [
+          "Communications",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-124",
+      "name": "Settlement Broadcaster",
+      "setting": "DZ",
+      "family": "Technology Specialist",
+      "primary": [
+        [
+          "Communications",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Leadership",
+          10
+        ],
+        [
+          "Crafting",
+          10
+        ],
+        [
+          "Computing",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-125",
+      "name": "Civil Engineer",
+      "setting": "BP",
+      "family": "Engineer",
+      "primary": [
+        [
+          "Construction",
+          30
+        ],
+        [
+          "Science",
+          25
+        ],
+        [
+          "Navigation",
+          20
+        ],
+        [
+          "Mechanics",
+          15
+        ],
+        [
+          "Research",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-126",
+      "name": "Mechanical Engineer",
+      "setting": "BP",
+      "family": "Engineer",
+      "primary": [
+        [
+          "Construction",
+          30
+        ],
+        [
+          "Science",
+          25
+        ],
+        [
+          "Mechanics",
+          20
+        ],
+        [
+          "Research",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-127",
+      "name": "Electrical Engineer",
+      "setting": "BP",
+      "family": "Engineer",
+      "primary": [
+        [
+          "Electronics",
+          30
+        ],
+        [
+          "Science",
+          25
+        ],
+        [
+          "Construction",
+          20
+        ],
+        [
+          "Mechanics",
+          15
+        ],
+        [
+          "Research",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-128",
+      "name": "Structural Engineer",
+      "setting": "BP",
+      "family": "Engineer",
+      "primary": [
+        [
+          "Construction",
+          30
+        ],
+        [
+          "Science",
+          25
+        ],
+        [
+          "Mechanics",
+          20
+        ],
+        [
+          "Research",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-129",
+      "name": "Chemical Engineer",
+      "setting": "BP",
+      "family": "Engineer",
+      "primary": [
+        [
+          "Science",
+          30
+        ],
+        [
+          "Construction",
+          25
+        ],
+        [
+          "Mechanics",
+          20
+        ],
+        [
+          "Research",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-130",
+      "name": "Environmental Engineer",
+      "setting": "BP",
+      "family": "Engineer",
+      "primary": [
+        [
+          "Construction",
+          30
+        ],
+        [
+          "Science",
+          25
+        ],
+        [
+          "Research",
+          20
+        ],
+        [
+          "Mechanics",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-131",
+      "name": "Industrial Engineer",
+      "setting": "BP",
+      "family": "Engineer",
+      "primary": [
+        [
+          "Mechanics",
+          30
+        ],
+        [
+          "Leadership",
+          25
+        ],
+        [
+          "Science",
+          20
+        ],
+        [
+          "Construction",
+          15
+        ],
+        [
+          "Research",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-132",
+      "name": "Energy Engineer",
+      "setting": "BP",
+      "family": "Engineer",
+      "primary": [
+        [
+          "Electronics",
+          30
+        ],
+        [
+          "Science",
+          25
+        ],
+        [
+          "Construction",
+          20
+        ],
+        [
+          "Mechanics",
+          15
+        ],
+        [
+          "Research",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-133",
+      "name": "Infrastructure Engineer",
+      "setting": "SL",
+      "family": "Engineer",
+      "primary": [
+        [
+          "Construction",
+          25
+        ],
+        [
+          "Leadership",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Mechanics",
+          10
+        ],
+        [
+          "Science",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-134",
+      "name": "Emergency Power Engineer",
+      "setting": "SL",
+      "family": "Engineer",
+      "primary": [
+        [
+          "Electronics",
+          25
+        ],
+        [
+          "Construction",
+          20
+        ],
+        [
+          "Mechanics",
+          15
+        ],
+        [
+          "Science",
+          10
+        ],
+        [
+          "Research",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-135",
+      "name": "Water Systems Engineer",
+      "setting": "SL",
+      "family": "Engineer",
+      "primary": [
+        [
+          "Construction",
+          25
+        ],
+        [
+          "Science",
+          20
+        ],
+        [
+          "Mechanics",
+          15
+        ],
+        [
+          "Research",
+          10
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-136",
+      "name": "Structural Assessment Engineer",
+      "setting": "SL",
+      "family": "Engineer",
+      "primary": [
+        [
+          "Construction",
+          25
+        ],
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Mechanics",
+          15
+        ],
+        [
+          "Science",
+          10
+        ],
+        [
+          "Research",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-137",
+      "name": "Emergency Manufacturing Engineer",
+      "setting": "SL",
+      "family": "Engineer",
+      "primary": [
+        [
+          "Construction",
+          25
+        ],
+        [
+          "Mechanics",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Science",
+          10
+        ],
+        [
+          "Research",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-138",
+      "name": "Transportation Infrastructure Engineer",
+      "setting": "SL",
+      "family": "Engineer",
+      "primary": [
+        [
+          "Vehicle Operation",
+          25
+        ],
+        [
+          "Construction",
+          20
+        ],
+        [
+          "Navigation",
+          15
+        ],
+        [
+          "Leadership",
+          10
+        ],
+        [
+          "Mechanics",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-139",
+      "name": "Reconstruction Engineer",
+      "setting": "DZ",
+      "family": "Engineer",
+      "primary": [
+        [
+          "Construction",
+          20
+        ],
+        [
+          "Science",
+          15
+        ],
+        [
+          "Leadership",
+          10
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Mechanics",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-140",
+      "name": "Off-Grid Energy Engineer",
+      "setting": "DZ",
+      "family": "Engineer",
+      "primary": [
+        [
+          "Electronics",
+          20
+        ],
+        [
+          "Mechanics",
+          15
+        ],
+        [
+          "Construction",
+          10
+        ],
+        [
+          "Science",
+          10
+        ],
+        [
+          "Research",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-141",
+      "name": "Hydraulic Engineer",
+      "setting": "DZ",
+      "family": "Engineer",
+      "primary": [
+        [
+          "Construction",
+          20
+        ],
+        [
+          "Mechanics",
+          15
+        ],
+        [
+          "Science",
+          10
+        ],
+        [
+          "Research",
+          10
+        ],
+        [
+          "Resource Management",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-142",
+      "name": "Settlement Engineer",
+      "setting": "DZ",
+      "family": "Engineer",
+      "primary": [
+        [
+          "Leadership",
+          20
+        ],
+        [
+          "Science",
+          15
+        ],
+        [
+          "Construction",
+          10
+        ],
+        [
+          "Mechanics",
+          10
+        ],
+        [
+          "Research",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-143",
+      "name": "Mechanical Systems Engineer",
+      "setting": "DZ",
+      "family": "Engineer",
+      "primary": [
+        [
+          "Construction",
+          20
+        ],
+        [
+          "Mechanics",
+          15
+        ],
+        [
+          "Science",
+          10
+        ],
+        [
+          "Research",
+          10
+        ],
+        [
+          "Resource Management",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-144",
+      "name": "Industrial Restoration Engineer",
+      "setting": "DZ",
+      "family": "Engineer",
+      "primary": [
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Mechanics",
+          15
+        ],
+        [
+          "Leadership",
+          10
+        ],
+        [
+          "Construction",
+          10
+        ],
+        [
+          "Science",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-145",
+      "name": "Carpenter",
+      "setting": "BP",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Construction",
+          30
+        ],
+        [
+          "Crafting",
+          25
+        ],
+        [
+          "Mechanics",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-146",
+      "name": "Electrician",
+      "setting": "BP",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Electronics",
+          30
+        ],
+        [
+          "Crafting",
+          25
+        ],
+        [
+          "Mechanics",
+          20
+        ],
+        [
+          "Construction",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-147",
+      "name": "Plumber",
+      "setting": "BP",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Mechanics",
+          30
+        ],
+        [
+          "Construction",
+          25
+        ],
+        [
+          "Crafting",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-148",
+      "name": "Automotive Mechanic",
+      "setting": "BP",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Mechanics",
+          30
+        ],
+        [
+          "Crafting",
+          25
+        ],
+        [
+          "Construction",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-149",
+      "name": "Heavy Equipment Mechanic",
+      "setting": "BP",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Mechanics",
+          30
+        ],
+        [
+          "Crafting",
+          25
+        ],
+        [
+          "Construction",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-150",
+      "name": "Welder",
+      "setting": "BP",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Mechanics",
+          30
+        ],
+        [
+          "Crafting",
+          25
+        ],
+        [
+          "Construction",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-151",
+      "name": "Machinist",
+      "setting": "BP",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Mechanics",
+          30
+        ],
+        [
+          "Crafting",
+          25
+        ],
+        [
+          "Construction",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-152",
+      "name": "Mason",
+      "setting": "BP",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Construction",
+          30
+        ],
+        [
+          "Crafting",
+          25
+        ],
+        [
+          "Mechanics",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-153",
+      "name": "HVAC Technician",
+      "setting": "BP",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Mechanics",
+          30
+        ],
+        [
+          "Electronics",
+          25
+        ],
+        [
+          "Crafting",
+          20
+        ],
+        [
+          "Construction",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-154",
+      "name": "Blacksmith",
+      "setting": "BP",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Crafting",
+          30
+        ],
+        [
+          "Mechanics",
+          25
+        ],
+        [
+          "Construction",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-155",
+      "name": "Locksmith",
+      "setting": "BP",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Construction",
+          30
+        ],
+        [
+          "Crafting",
+          25
+        ],
+        [
+          "Mechanics",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-156",
+      "name": "Tailor",
+      "setting": "BP",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Crafting",
+          30
+        ],
+        [
+          "Construction",
+          25
+        ],
+        [
+          "Mechanics",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-157",
+      "name": "Leatherworker",
+      "setting": "BP",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Crafting",
+          30
+        ],
+        [
+          "Construction",
+          25
+        ],
+        [
+          "Mechanics",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-158",
+      "name": "Woodworker",
+      "setting": "BP",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Crafting",
+          30
+        ],
+        [
+          "Construction",
+          25
+        ],
+        [
+          "Mechanics",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-159",
+      "name": "Emergency Repair Technician",
+      "setting": "SL",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Survival",
+          25
+        ],
+        [
+          "Mechanics",
+          20
+        ],
+        [
+          "Crafting",
+          15
+        ],
+        [
+          "Construction",
+          10
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-160",
+      "name": "Generator Mechanic",
+      "setting": "SL",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Mechanics",
+          25
+        ],
+        [
+          "Electronics",
+          20
+        ],
+        [
+          "Crafting",
+          15
+        ],
+        [
+          "Construction",
+          10
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-161",
+      "name": "Emergency Carpenter",
+      "setting": "SL",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Construction",
+          25
+        ],
+        [
+          "Electronics",
+          20
+        ],
+        [
+          "Crafting",
+          15
+        ],
+        [
+          "Mechanics",
+          10
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-162",
+      "name": "Utility Technician",
+      "setting": "SL",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Construction",
+          25
+        ],
+        [
+          "Electronics",
+          20
+        ],
+        [
+          "Crafting",
+          15
+        ],
+        [
+          "Mechanics",
+          10
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-163",
+      "name": "Salvage Mechanic",
+      "setting": "SL",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Resource Management",
+          25
+        ],
+        [
+          "Mechanics",
+          20
+        ],
+        [
+          "Crafting",
+          15
+        ],
+        [
+          "Construction",
+          10
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-164",
+      "name": "Emergency Fabricator",
+      "setting": "SL",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Crafting",
+          25
+        ],
+        [
+          "Mechanics",
+          20
+        ],
+        [
+          "Construction",
+          15
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-165",
+      "name": "Textile Repair Specialist",
+      "setting": "SL",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Crafting",
+          25
+        ],
+        [
+          "Construction",
+          20
+        ],
+        [
+          "Mechanics",
+          15
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-166",
+      "name": "Blacksmith",
+      "setting": "DZ",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Crafting",
+          20
+        ],
+        [
+          "Mechanics",
+          15
+        ],
+        [
+          "Construction",
+          10
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Resource Management",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-167",
+      "name": "Carpenter",
+      "setting": "DZ",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Construction",
+          20
+        ],
+        [
+          "Crafting",
+          15
+        ],
+        [
+          "Mechanics",
+          10
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Resource Management",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-168",
+      "name": "Mason",
+      "setting": "DZ",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Construction",
+          20
+        ],
+        [
+          "Crafting",
+          15
+        ],
+        [
+          "Mechanics",
+          10
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Resource Management",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-169",
+      "name": "Fabricator",
+      "setting": "DZ",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Crafting",
+          20
+        ],
+        [
+          "Mechanics",
+          15
+        ],
+        [
+          "Construction",
+          10
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Resource Management",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-170",
+      "name": "Millwright",
+      "setting": "DZ",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Mechanics",
+          20
+        ],
+        [
+          "Crafting",
+          15
+        ],
+        [
+          "Construction",
+          10
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Resource Management",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-171",
+      "name": "Cooper",
+      "setting": "DZ",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Crafting",
+          20
+        ],
+        [
+          "Construction",
+          15
+        ],
+        [
+          "Mechanics",
+          10
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Resource Management",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-172",
+      "name": "Potter",
+      "setting": "DZ",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Crafting",
+          20
+        ],
+        [
+          "Mechanics",
+          15
+        ],
+        [
+          "Construction",
+          10
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Resource Management",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-173",
+      "name": "Leatherworker",
+      "setting": "DZ",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Crafting",
+          20
+        ],
+        [
+          "Mechanics",
+          15
+        ],
+        [
+          "Construction",
+          10
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Resource Management",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-174",
+      "name": "Weaver",
+      "setting": "DZ",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Crafting",
+          20
+        ],
+        [
+          "Mechanics",
+          15
+        ],
+        [
+          "Construction",
+          10
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Resource Management",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-175",
+      "name": "Wheelwright",
+      "setting": "DZ",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Crafting",
+          20
+        ],
+        [
+          "Mechanics",
+          15
+        ],
+        [
+          "Construction",
+          10
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Resource Management",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-176",
+      "name": "General Mechanic",
+      "setting": "DZ",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Mechanics",
+          20
+        ],
+        [
+          "Crafting",
+          15
+        ],
+        [
+          "Construction",
+          10
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Resource Management",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-177",
+      "name": "Handyman",
+      "setting": "DZ",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Construction",
+          20
+        ],
+        [
+          "Crafting",
+          15
+        ],
+        [
+          "Mechanics",
+          10
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Resource Management",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-178",
+      "name": "Toolmaker",
+      "setting": "DZ",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Crafting",
+          20
+        ],
+        [
+          "Mechanics",
+          15
+        ],
+        [
+          "Construction",
+          10
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Resource Management",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-179",
+      "name": "Glassworker",
+      "setting": "DZ",
+      "family": "Tradesperson",
+      "primary": [
+        [
+          "Crafting",
+          20
+        ],
+        [
+          "Construction",
+          15
+        ],
+        [
+          "Mechanics",
+          10
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Resource Management",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-180",
+      "name": "Wilderness Guide",
+      "setting": "BP",
+      "family": "Outdoorsman",
+      "primary": [
+        [
+          "Survival",
+          30
+        ],
+        [
+          "Navigation",
+          25
+        ],
+        [
+          "Endurance",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Athletics",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-181",
+      "name": "Hunter",
+      "setting": "BP",
+      "family": "Outdoorsman",
+      "primary": [
+        [
+          "Survival",
+          30
+        ],
+        [
+          "Navigation",
+          25
+        ],
+        [
+          "Endurance",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Athletics",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-182",
+      "name": "Fisherman",
+      "setting": "BP",
+      "family": "Outdoorsman",
+      "primary": [
+        [
+          "Survival",
+          30
+        ],
+        [
+          "Vehicle Operation",
+          25
+        ],
+        [
+          "Navigation",
+          20
+        ],
+        [
+          "Endurance",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-183",
+      "name": "Trapper",
+      "setting": "BP",
+      "family": "Outdoorsman",
+      "primary": [
+        [
+          "Survival",
+          30
+        ],
+        [
+          "Navigation",
+          25
+        ],
+        [
+          "Endurance",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Athletics",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-184",
+      "name": "Park Ranger",
+      "setting": "BP",
+      "family": "Outdoorsman",
+      "primary": [
+        [
+          "Science",
+          30
+        ],
+        [
+          "Navigation",
+          25
+        ],
+        [
+          "Survival",
+          20
+        ],
+        [
+          "Endurance",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-185",
+      "name": "Forestry Worker",
+      "setting": "BP",
+      "family": "Outdoorsman",
+      "primary": [
+        [
+          "Science",
+          30
+        ],
+        [
+          "Construction",
+          25
+        ],
+        [
+          "Search",
+          20
+        ],
+        [
+          "Survival",
+          15
+        ],
+        [
+          "Navigation",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-186",
+      "name": "Outdoor Survival Instructor",
+      "setting": "BP",
+      "family": "Outdoorsman",
+      "primary": [
+        [
+          "Survival",
+          30
+        ],
+        [
+          "Navigation",
+          25
+        ],
+        [
+          "Endurance",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Athletics",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-187",
+      "name": "Expedition Specialist",
+      "setting": "BP",
+      "family": "Outdoorsman",
+      "primary": [
+        [
+          "Resource Management",
+          30
+        ],
+        [
+          "Navigation",
+          25
+        ],
+        [
+          "Survival",
+          20
+        ],
+        [
+          "Endurance",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-188",
+      "name": "Wilderness Scout",
+      "setting": "SL",
+      "family": "Outdoorsman",
+      "primary": [
+        [
+          "Navigation",
+          25
+        ],
+        [
+          "Survival",
+          20
+        ],
+        [
+          "Endurance",
+          15
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Athletics",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-189",
+      "name": "Search and Rescue Guide",
+      "setting": "SL",
+      "family": "Outdoorsman",
+      "primary": [
+        [
+          "Search",
+          25
+        ],
+        [
+          "Medicine",
+          20
+        ],
+        [
+          "Navigation",
+          15
+        ],
+        [
+          "Survival",
+          10
+        ],
+        [
+          "Endurance",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-190",
+      "name": "Emergency Forager",
+      "setting": "SL",
+      "family": "Outdoorsman",
+      "primary": [
+        [
+          "Survival",
+          25
+        ],
+        [
+          "Science",
+          20
+        ],
+        [
+          "Navigation",
+          15
+        ],
+        [
+          "Endurance",
+          10
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-191",
+      "name": "Evacuation Guide",
+      "setting": "SL",
+      "family": "Outdoorsman",
+      "primary": [
+        [
+          "Navigation",
+          25
+        ],
+        [
+          "Survival",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Endurance",
+          10
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-192",
+      "name": "Remote Camp Specialist",
+      "setting": "SL",
+      "family": "Outdoorsman",
+      "primary": [
+        [
+          "Survival",
+          25
+        ],
+        [
+          "Navigation",
+          20
+        ],
+        [
+          "Endurance",
+          15
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Athletics",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-193",
+      "name": "Hunter",
+      "setting": "DZ",
+      "family": "Outdoorsman",
+      "primary": [
+        [
+          "Survival",
+          20
+        ],
+        [
+          "Navigation",
+          15
+        ],
+        [
+          "Endurance",
+          10
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Athletics",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-194",
+      "name": "Trapper",
+      "setting": "DZ",
+      "family": "Outdoorsman",
+      "primary": [
+        [
+          "Survival",
+          20
+        ],
+        [
+          "Navigation",
+          15
+        ],
+        [
+          "Endurance",
+          10
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Athletics",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-195",
+      "name": "Forager",
+      "setting": "DZ",
+      "family": "Outdoorsman",
+      "primary": [
+        [
+          "Survival",
+          20
+        ],
+        [
+          "Science",
+          15
+        ],
+        [
+          "Navigation",
+          10
+        ],
+        [
+          "Endurance",
+          10
+        ],
+        [
+          "Search",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-196",
+      "name": "Pathfinder",
+      "setting": "DZ",
+      "family": "Outdoorsman",
+      "primary": [
+        [
+          "Navigation",
+          20
+        ],
+        [
+          "Survival",
+          15
+        ],
+        [
+          "Endurance",
+          10
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Athletics",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-197",
+      "name": "Wilderness Guide",
+      "setting": "DZ",
+      "family": "Outdoorsman",
+      "primary": [
+        [
+          "Survival",
+          20
+        ],
+        [
+          "Navigation",
+          15
+        ],
+        [
+          "Endurance",
+          10
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Athletics",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-198",
+      "name": "Fisherman",
+      "setting": "DZ",
+      "family": "Outdoorsman",
+      "primary": [
+        [
+          "Survival",
+          20
+        ],
+        [
+          "Vehicle Operation",
+          15
+        ],
+        [
+          "Navigation",
+          10
+        ],
+        [
+          "Endurance",
+          10
+        ],
+        [
+          "Search",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-199",
+      "name": "Woodsman",
+      "setting": "DZ",
+      "family": "Outdoorsman",
+      "primary": [
+        [
+          "Crafting",
+          20
+        ],
+        [
+          "Construction",
+          15
+        ],
+        [
+          "Survival",
+          10
+        ],
+        [
+          "Agriculture",
+          10
+        ],
+        [
+          "Endurance",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-200",
+      "name": "Frontier Explorer",
+      "setting": "DZ",
+      "family": "Outdoorsman",
+      "primary": [
+        [
+          "Survival",
+          20
+        ],
+        [
+          "Navigation",
+          15
+        ],
+        [
+          "Endurance",
+          10
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Athletics",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-201",
+      "name": "Crop Farmer",
+      "setting": "BP",
+      "family": "Agriculturalist",
+      "primary": [
+        [
+          "Agriculture",
+          30
+        ],
+        [
+          "Animal Husbandry",
+          25
+        ],
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Mechanics",
+          15
+        ],
+        [
+          "Survival",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-202",
+      "name": "Livestock Farmer",
+      "setting": "BP",
+      "family": "Agriculturalist",
+      "primary": [
+        [
+          "Animal Husbandry",
+          30
+        ],
+        [
+          "Agriculture",
+          25
+        ],
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Mechanics",
+          15
+        ],
+        [
+          "Survival",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-203",
+      "name": "Rancher",
+      "setting": "BP",
+      "family": "Agriculturalist",
+      "primary": [
+        [
+          "Animal Husbandry",
+          30
+        ],
+        [
+          "Agriculture",
+          25
+        ],
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Mechanics",
+          15
+        ],
+        [
+          "Survival",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-204",
+      "name": "Poultry Farmer",
+      "setting": "BP",
+      "family": "Agriculturalist",
+      "primary": [
+        [
+          "Animal Husbandry",
+          30
+        ],
+        [
+          "Resource Management",
+          25
+        ],
+        [
+          "Agriculture",
+          20
+        ],
+        [
+          "Mechanics",
+          15
+        ],
+        [
+          "Survival",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-205",
+      "name": "Horticulturist",
+      "setting": "BP",
+      "family": "Agriculturalist",
+      "primary": [
+        [
+          "Agriculture",
+          30
+        ],
+        [
+          "Animal Husbandry",
+          25
+        ],
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Mechanics",
+          15
+        ],
+        [
+          "Survival",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-206",
+      "name": "Orchardist",
+      "setting": "BP",
+      "family": "Agriculturalist",
+      "primary": [
+        [
+          "Agriculture",
+          30
+        ],
+        [
+          "Animal Husbandry",
+          25
+        ],
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Mechanics",
+          15
+        ],
+        [
+          "Survival",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-207",
+      "name": "Beekeeper",
+      "setting": "BP",
+      "family": "Agriculturalist",
+      "primary": [
+        [
+          "Animal Husbandry",
+          30
+        ],
+        [
+          "Science",
+          25
+        ],
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Agriculture",
+          15
+        ],
+        [
+          "Mechanics",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-208",
+      "name": "Agricultural Technician",
+      "setting": "BP",
+      "family": "Agriculturalist",
+      "primary": [
+        [
+          "Science",
+          30
+        ],
+        [
+          "Agriculture",
+          25
+        ],
+        [
+          "Animal Husbandry",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Mechanics",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-209",
+      "name": "Homesteader",
+      "setting": "BP",
+      "family": "Agriculturalist",
+      "primary": [
+        [
+          "Agriculture",
+          30
+        ],
+        [
+          "Animal Husbandry",
+          25
+        ],
+        [
+          "Crafting",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Mechanics",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-210",
+      "name": "Aquaculture Farmer",
+      "setting": "BP",
+      "family": "Agriculturalist",
+      "primary": [
+        [
+          "Agriculture",
+          30
+        ],
+        [
+          "Science",
+          25
+        ],
+        [
+          "Animal Husbandry",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Mechanics",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-211",
+      "name": "Emergency Food Producer",
+      "setting": "SL",
+      "family": "Agriculturalist",
+      "primary": [
+        [
+          "Agriculture",
+          25
+        ],
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Electronics",
+          15
+        ],
+        [
+          "Animal Husbandry",
+          10
+        ],
+        [
+          "Mechanics",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-212",
+      "name": "Community Gardener",
+      "setting": "SL",
+      "family": "Agriculturalist",
+      "primary": [
+        [
+          "Agriculture",
+          25
+        ],
+        [
+          "Animal Husbandry",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Mechanics",
+          10
+        ],
+        [
+          "Survival",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-213",
+      "name": "Independent Livestock Keeper",
+      "setting": "SL",
+      "family": "Agriculturalist",
+      "primary": [
+        [
+          "Animal Husbandry",
+          25
+        ],
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Agriculture",
+          15
+        ],
+        [
+          "Mechanics",
+          10
+        ],
+        [
+          "Survival",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-214",
+      "name": "Agricultural Recovery Specialist",
+      "setting": "SL",
+      "family": "Agriculturalist",
+      "primary": [
+        [
+          "Science",
+          25
+        ],
+        [
+          "Agriculture",
+          20
+        ],
+        [
+          "Electronics",
+          15
+        ],
+        [
+          "Animal Husbandry",
+          10
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-215",
+      "name": "Seed Steward",
+      "setting": "SL",
+      "family": "Agriculturalist",
+      "primary": [
+        [
+          "Agriculture",
+          25
+        ],
+        [
+          "Animal Husbandry",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Mechanics",
+          10
+        ],
+        [
+          "Survival",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-216",
+      "name": "Emergency Irrigation Specialist",
+      "setting": "SL",
+      "family": "Agriculturalist",
+      "primary": [
+        [
+          "Construction",
+          25
+        ],
+        [
+          "Mechanics",
+          20
+        ],
+        [
+          "Survival",
+          15
+        ],
+        [
+          "Agriculture",
+          10
+        ],
+        [
+          "Animal Husbandry",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-217",
+      "name": "Homesteader",
+      "setting": "DZ",
+      "family": "Agriculturalist",
+      "primary": [
+        [
+          "Agriculture",
+          20
+        ],
+        [
+          "Animal Husbandry",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Mechanics",
+          10
+        ],
+        [
+          "Survival",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-218",
+      "name": "Subsistence Farmer",
+      "setting": "DZ",
+      "family": "Agriculturalist",
+      "primary": [
+        [
+          "Agriculture",
+          20
+        ],
+        [
+          "Animal Husbandry",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Mechanics",
+          10
+        ],
+        [
+          "Survival",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-219",
+      "name": "Market Gardener",
+      "setting": "DZ",
+      "family": "Agriculturalist",
+      "primary": [
+        [
+          "Agriculture",
+          20
+        ],
+        [
+          "Animal Husbandry",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Mechanics",
+          10
+        ],
+        [
+          "Survival",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-220",
+      "name": "Livestock Keeper",
+      "setting": "DZ",
+      "family": "Agriculturalist",
+      "primary": [
+        [
+          "Animal Husbandry",
+          20
+        ],
+        [
+          "Agriculture",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Mechanics",
+          10
+        ],
+        [
+          "Survival",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-221",
+      "name": "Shepherd",
+      "setting": "DZ",
+      "family": "Agriculturalist",
+      "primary": [
+        [
+          "Animal Husbandry",
+          20
+        ],
+        [
+          "Agriculture",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Mechanics",
+          10
+        ],
+        [
+          "Survival",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-222",
+      "name": "Dairy Farmer",
+      "setting": "DZ",
+      "family": "Agriculturalist",
+      "primary": [
+        [
+          "Animal Husbandry",
+          20
+        ],
+        [
+          "Agriculture",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Crafting",
+          10
+        ],
+        [
+          "Survival",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-223",
+      "name": "Poultry Keeper",
+      "setting": "DZ",
+      "family": "Agriculturalist",
+      "primary": [
+        [
+          "Animal Husbandry",
+          20
+        ],
+        [
+          "Agriculture",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Mechanics",
+          10
+        ],
+        [
+          "Survival",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-224",
+      "name": "Orchard Keeper",
+      "setting": "DZ",
+      "family": "Agriculturalist",
+      "primary": [
+        [
+          "Agriculture",
+          20
+        ],
+        [
+          "Animal Husbandry",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Mechanics",
+          10
+        ],
+        [
+          "Survival",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-225",
+      "name": "Beekeeper",
+      "setting": "DZ",
+      "family": "Agriculturalist",
+      "primary": [
+        [
+          "Animal Husbandry",
+          20
+        ],
+        [
+          "Science",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Agriculture",
+          10
+        ],
+        [
+          "Mechanics",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-226",
+      "name": "Seed Keeper",
+      "setting": "DZ",
+      "family": "Agriculturalist",
+      "primary": [
+        [
+          "Agriculture",
+          20
+        ],
+        [
+          "Animal Husbandry",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Mechanics",
+          10
+        ],
+        [
+          "Survival",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-227",
+      "name": "Agricultural Cooperative Manager",
+      "setting": "DZ",
+      "family": "Agriculturalist",
+      "primary": [
+        [
+          "Leadership",
+          20
+        ],
+        [
+          "Agriculture",
+          15
+        ],
+        [
+          "Animal Husbandry",
+          10
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Mechanics",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-228",
+      "name": "Aquaculture Keeper",
+      "setting": "DZ",
+      "family": "Agriculturalist",
+      "primary": [
+        [
+          "Agriculture",
+          20
+        ],
+        [
+          "Science",
+          15
+        ],
+        [
+          "Animal Husbandry",
+          10
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Mechanics",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-229",
+      "name": "Firefighter",
+      "setting": "BP",
+      "family": "Emergency Responder",
+      "primary": [
+        [
+          "Leadership",
+          30
+        ],
+        [
+          "Search",
+          25
+        ],
+        [
+          "Medicine",
+          20
+        ],
+        [
+          "Communications",
+          15
+        ],
+        [
+          "Endurance",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-230",
+      "name": "Search and Rescue Specialist",
+      "setting": "BP",
+      "family": "Emergency Responder",
+      "primary": [
+        [
+          "Leadership",
+          30
+        ],
+        [
+          "Search",
+          25
+        ],
+        [
+          "Medicine",
+          20
+        ],
+        [
+          "Communications",
+          15
+        ],
+        [
+          "Endurance",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-231",
+      "name": "Emergency Management Specialist",
+      "setting": "BP",
+      "family": "Emergency Responder",
+      "primary": [
+        [
+          "Leadership",
+          30
+        ],
+        [
+          "Resource Management",
+          25
+        ],
+        [
+          "Medicine",
+          20
+        ],
+        [
+          "Communications",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-232",
+      "name": "Emergency Dispatcher",
+      "setting": "BP",
+      "family": "Emergency Responder",
+      "primary": [
+        [
+          "Leadership",
+          30
+        ],
+        [
+          "Communications",
+          25
+        ],
+        [
+          "Search",
+          20
+        ],
+        [
+          "Medicine",
+          15
+        ],
+        [
+          "Endurance",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-233",
+      "name": "Humanitarian Aid Worker",
+      "setting": "BP",
+      "family": "Emergency Responder",
+      "primary": [
+        [
+          "Leadership",
+          30
+        ],
+        [
+          "Resource Management",
+          25
+        ],
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Medicine",
+          15
+        ],
+        [
+          "Communications",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-234",
+      "name": "Hazardous Materials Technician",
+      "setting": "BP",
+      "family": "Emergency Responder",
+      "primary": [
+        [
+          "Science",
+          30
+        ],
+        [
+          "Search",
+          25
+        ],
+        [
+          "Medicine",
+          20
+        ],
+        [
+          "Communications",
+          15
+        ],
+        [
+          "Leadership",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-235",
+      "name": "Disaster Relief Coordinator",
+      "setting": "BP",
+      "family": "Emergency Responder",
+      "primary": [
+        [
+          "Leadership",
+          30
+        ],
+        [
+          "Resource Management",
+          25
+        ],
+        [
+          "Medicine",
+          20
+        ],
+        [
+          "Communications",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-236",
+      "name": "Utility Emergency Responder",
+      "setting": "BP",
+      "family": "Emergency Responder",
+      "primary": [
+        [
+          "Construction",
+          30
+        ],
+        [
+          "Search",
+          25
+        ],
+        [
+          "Medicine",
+          20
+        ],
+        [
+          "Communications",
+          15
+        ],
+        [
+          "Leadership",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-237",
+      "name": "Disaster Response Coordinator",
+      "setting": "SL",
+      "family": "Emergency Responder",
+      "primary": [
+        [
+          "Leadership",
+          25
+        ],
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Medicine",
+          15
+        ],
+        [
+          "Communications",
+          10
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-238",
+      "name": "Evacuation Coordinator",
+      "setting": "SL",
+      "family": "Emergency Responder",
+      "primary": [
+        [
+          "Survival",
+          25
+        ],
+        [
+          "Electronics",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Medicine",
+          10
+        ],
+        [
+          "Communications",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-239",
+      "name": "Emergency Shelter Manager",
+      "setting": "SL",
+      "family": "Emergency Responder",
+      "primary": [
+        [
+          "Leadership",
+          25
+        ],
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Medicine",
+          15
+        ],
+        [
+          "Communications",
+          10
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-240",
+      "name": "Relief Distribution Specialist",
+      "setting": "SL",
+      "family": "Emergency Responder",
+      "primary": [
+        [
+          "Resource Management",
+          25
+        ],
+        [
+          "Medicine",
+          20
+        ],
+        [
+          "Communications",
+          15
+        ],
+        [
+          "Leadership",
+          10
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-241",
+      "name": "Community Rescue Worker",
+      "setting": "SL",
+      "family": "Emergency Responder",
+      "primary": [
+        [
+          "Leadership",
+          25
+        ],
+        [
+          "Medicine",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Communications",
+          10
+        ],
+        [
+          "Endurance",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-242",
+      "name": "Crisis Communications Dispatcher",
+      "setting": "SL",
+      "family": "Emergency Responder",
+      "primary": [
+        [
+          "Leadership",
+          25
+        ],
+        [
+          "Communications",
+          20
+        ],
+        [
+          "Medicine",
+          15
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Endurance",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-243",
+      "name": "Community Fire Warden",
+      "setting": "DZ",
+      "family": "Emergency Responder",
+      "primary": [
+        [
+          "Leadership",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Medicine",
+          10
+        ],
+        [
+          "Communications",
+          10
+        ],
+        [
+          "Endurance",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-244",
+      "name": "Settlement Emergency Coordinator",
+      "setting": "DZ",
+      "family": "Emergency Responder",
+      "primary": [
+        [
+          "Leadership",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Medicine",
+          10
+        ],
+        [
+          "Communications",
+          10
+        ],
+        [
+          "Search",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-245",
+      "name": "Rescue Specialist",
+      "setting": "DZ",
+      "family": "Emergency Responder",
+      "primary": [
+        [
+          "Leadership",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Medicine",
+          10
+        ],
+        [
+          "Communications",
+          10
+        ],
+        [
+          "Endurance",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-246",
+      "name": "Humanitarian Organizer",
+      "setting": "DZ",
+      "family": "Emergency Responder",
+      "primary": [
+        [
+          "Leadership",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Medicine",
+          10
+        ],
+        [
+          "Communications",
+          10
+        ],
+        [
+          "Search",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-247",
+      "name": "Community Safety Inspector",
+      "setting": "DZ",
+      "family": "Emergency Responder",
+      "primary": [
+        [
+          "Search",
+          20
+        ],
+        [
+          "Construction",
+          15
+        ],
+        [
+          "Medicine",
+          10
+        ],
+        [
+          "Communications",
+          10
+        ],
+        [
+          "Leadership",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-248",
+      "name": "Disaster Recovery Coordinator",
+      "setting": "DZ",
+      "family": "Emergency Responder",
+      "primary": [
+        [
+          "Leadership",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Research",
+          10
+        ],
+        [
+          "Medicine",
+          10
+        ],
+        [
+          "Communications",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-249",
+      "name": "Burglar",
+      "setting": "BP",
+      "family": "Criminal",
+      "primary": [
+        [
+          "Search",
+          30
+        ],
+        [
+          "Resource Management",
+          25
+        ],
+        [
+          "Streetwise",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Deception",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-250",
+      "name": "Con Artist",
+      "setting": "BP",
+      "family": "Criminal",
+      "primary": [
+        [
+          "Persuasion",
+          30
+        ],
+        [
+          "Streetwise",
+          25
+        ],
+        [
+          "Deception",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-251",
+      "name": "Smuggler",
+      "setting": "BP",
+      "family": "Criminal",
+      "primary": [
+        [
+          "Resource Management",
+          30
+        ],
+        [
+          "Streetwise",
+          25
+        ],
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Deception",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-252",
+      "name": "Criminal Fixer",
+      "setting": "BP",
+      "family": "Criminal",
+      "primary": [
+        [
+          "Persuasion",
+          30
+        ],
+        [
+          "Resource Management",
+          25
+        ],
+        [
+          "Streetwise",
+          20
+        ],
+        [
+          "Deception",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-253",
+      "name": "Organized Crime Associate",
+      "setting": "BP",
+      "family": "Criminal",
+      "primary": [
+        [
+          "Leadership",
+          30
+        ],
+        [
+          "Resource Management",
+          25
+        ],
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Streetwise",
+          15
+        ],
+        [
+          "Deception",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-254",
+      "name": "Cybercriminal",
+      "setting": "BP",
+      "family": "Criminal",
+      "primary": [
+        [
+          "Computing",
+          30
+        ],
+        [
+          "Streetwise",
+          25
+        ],
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Deception",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-255",
+      "name": "Illegal Gambling Operator",
+      "setting": "BP",
+      "family": "Criminal",
+      "primary": [
+        [
+          "Resource Management",
+          30
+        ],
+        [
+          "Streetwise",
+          25
+        ],
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Deception",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-256",
+      "name": "Fence",
+      "setting": "BP",
+      "family": "Criminal",
+      "primary": [
+        [
+          "Resource Management",
+          30
+        ],
+        [
+          "Streetwise",
+          25
+        ],
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Deception",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-257",
+      "name": "Black Market Trader",
+      "setting": "SL",
+      "family": "Criminal",
+      "primary": [
+        [
+          "Leadership",
+          25
+        ],
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Streetwise",
+          10
+        ],
+        [
+          "Deception",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-258",
+      "name": "Underground Fixer",
+      "setting": "SL",
+      "family": "Criminal",
+      "primary": [
+        [
+          "Persuasion",
+          25
+        ],
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Research",
+          15
+        ],
+        [
+          "Streetwise",
+          10
+        ],
+        [
+          "Deception",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-259",
+      "name": "Independent Smuggler",
+      "setting": "SL",
+      "family": "Criminal",
+      "primary": [
+        [
+          "Resource Management",
+          25
+        ],
+        [
+          "Electronics",
+          20
+        ],
+        [
+          "Streetwise",
+          15
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Deception",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-260",
+      "name": "Opportunistic Criminal",
+      "setting": "SL",
+      "family": "Criminal",
+      "primary": [
+        [
+          "Crafting",
+          25
+        ],
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Streetwise",
+          10
+        ],
+        [
+          "Persuasion",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-261",
+      "name": "Criminal Organizer",
+      "setting": "SL",
+      "family": "Criminal",
+      "primary": [
+        [
+          "Leadership",
+          25
+        ],
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Streetwise",
+          10
+        ],
+        [
+          "Deception",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-262",
+      "name": "Black Market Merchant",
+      "setting": "DZ",
+      "family": "Criminal",
+      "primary": [
+        [
+          "Leadership",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Streetwise",
+          10
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Deception",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-263",
+      "name": "Smuggler",
+      "setting": "DZ",
+      "family": "Criminal",
+      "primary": [
+        [
+          "Research",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Streetwise",
+          10
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Deception",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-264",
+      "name": "Raider",
+      "setting": "DZ",
+      "family": "Criminal",
+      "primary": [
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Survival",
+          15
+        ],
+        [
+          "Search",
+          10
+        ],
+        [
+          "Streetwise",
+          10
+        ],
+        [
+          "Persuasion",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-265",
+      "name": "Outlaw",
+      "setting": "DZ",
+      "family": "Criminal",
+      "primary": [
+        [
+          "Survival",
+          20
+        ],
+        [
+          "Crafting",
+          15
+        ],
+        [
+          "Streetwise",
+          10
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Deception",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-266",
+      "name": "Criminal Broker",
+      "setting": "DZ",
+      "family": "Criminal",
+      "primary": [
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Leadership",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Streetwise",
+          10
+        ],
+        [
+          "Deception",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-267",
+      "name": "Underground Organizer",
+      "setting": "DZ",
+      "family": "Criminal",
+      "primary": [
+        [
+          "Leadership",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Streetwise",
+          10
+        ],
+        [
+          "Deception",
+          10
+        ],
+        [
+          "Resource Management",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-268",
+      "name": "Historian",
+      "setting": "BP",
+      "family": "Academic & Researcher",
+      "primary": [
+        [
+          "Research",
+          30
+        ],
+        [
+          "Forensics",
+          25
+        ],
+        [
+          "Science",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Computing",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-269",
+      "name": "Archaeologist",
+      "setting": "BP",
+      "family": "Academic & Researcher",
+      "primary": [
+        [
+          "Research",
+          30
+        ],
+        [
+          "Navigation",
+          25
+        ],
+        [
+          "Search",
+          20
+        ],
+        [
+          "Science",
+          15
+        ],
+        [
+          "Persuasion",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-270",
+      "name": "Anthropologist",
+      "setting": "BP",
+      "family": "Academic & Researcher",
+      "primary": [
+        [
+          "Research",
+          30
+        ],
+        [
+          "Persuasion",
+          25
+        ],
+        [
+          "Science",
+          20
+        ],
+        [
+          "Computing",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-271",
+      "name": "Professor",
+      "setting": "BP",
+      "family": "Academic & Researcher",
+      "primary": [
+        [
+          "Persuasion",
+          30
+        ],
+        [
+          "Research",
+          25
+        ],
+        [
+          "Science",
+          20
+        ],
+        [
+          "Computing",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-272",
+      "name": "Teacher",
+      "setting": "BP",
+      "family": "Academic & Researcher",
+      "primary": [
+        [
+          "Persuasion",
+          30
+        ],
+        [
+          "Research",
+          25
+        ],
+        [
+          "Science",
+          20
+        ],
+        [
+          "Computing",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-273",
+      "name": "Librarian",
+      "setting": "BP",
+      "family": "Academic & Researcher",
+      "primary": [
+        [
+          "Research",
+          30
+        ],
+        [
+          "Computing",
+          25
+        ],
+        [
+          "Science",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-274",
+      "name": "Archivist",
+      "setting": "BP",
+      "family": "Academic & Researcher",
+      "primary": [
+        [
+          "Research",
+          30
+        ],
+        [
+          "Computing",
+          25
+        ],
+        [
+          "Science",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-275",
+      "name": "Linguist",
+      "setting": "BP",
+      "family": "Academic & Researcher",
+      "primary": [
+        [
+          "Communications",
+          30
+        ],
+        [
+          "Persuasion",
+          25
+        ],
+        [
+          "Research",
+          20
+        ],
+        [
+          "Science",
+          15
+        ],
+        [
+          "Computing",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-276",
+      "name": "Sociologist",
+      "setting": "BP",
+      "family": "Academic & Researcher",
+      "primary": [
+        [
+          "Research",
+          30
+        ],
+        [
+          "Science",
+          25
+        ],
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Computing",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-277",
+      "name": "Political Scientist",
+      "setting": "BP",
+      "family": "Academic & Researcher",
+      "primary": [
+        [
+          "Leadership",
+          30
+        ],
+        [
+          "Research",
+          25
+        ],
+        [
+          "Science",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Computing",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-278",
+      "name": "Theologian",
+      "setting": "BP",
+      "family": "Academic & Researcher",
+      "primary": [
+        [
+          "Research",
+          30
+        ],
+        [
+          "Persuasion",
+          25
+        ],
+        [
+          "Science",
+          20
+        ],
+        [
+          "Computing",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-279",
+      "name": "Knowledge Preservation Specialist",
+      "setting": "SL",
+      "family": "Academic & Researcher",
+      "primary": [
+        [
+          "Research",
+          25
+        ],
+        [
+          "Science",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Computing",
+          10
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-280",
+      "name": "Emergency Educator",
+      "setting": "SL",
+      "family": "Academic & Researcher",
+      "primary": [
+        [
+          "Persuasion",
+          25
+        ],
+        [
+          "Leadership",
+          20
+        ],
+        [
+          "Research",
+          15
+        ],
+        [
+          "Science",
+          10
+        ],
+        [
+          "Computing",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-281",
+      "name": "Crisis Social Researcher",
+      "setting": "SL",
+      "family": "Academic & Researcher",
+      "primary": [
+        [
+          "Research",
+          25
+        ],
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Electronics",
+          15
+        ],
+        [
+          "Science",
+          10
+        ],
+        [
+          "Computing",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-282",
+      "name": "Records Coordinator",
+      "setting": "SL",
+      "family": "Academic & Researcher",
+      "primary": [
+        [
+          "Research",
+          25
+        ],
+        [
+          "Science",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Computing",
+          10
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-283",
+      "name": "Interpreter",
+      "setting": "SL",
+      "family": "Academic & Researcher",
+      "primary": [
+        [
+          "Communications",
+          25
+        ],
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Research",
+          15
+        ],
+        [
+          "Science",
+          10
+        ],
+        [
+          "Computing",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-284",
+      "name": "Knowledge Keeper",
+      "setting": "DZ",
+      "family": "Academic & Researcher",
+      "primary": [
+        [
+          "Research",
+          20
+        ],
+        [
+          "Leadership",
+          15
+        ],
+        [
+          "Science",
+          10
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Computing",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-285",
+      "name": "Settlement Teacher",
+      "setting": "DZ",
+      "family": "Academic & Researcher",
+      "primary": [
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Research",
+          15
+        ],
+        [
+          "Science",
+          10
+        ],
+        [
+          "Computing",
+          10
+        ],
+        [
+          "Search",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-286",
+      "name": "Vocational Instructor",
+      "setting": "DZ",
+      "family": "Academic & Researcher",
+      "primary": [
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Leadership",
+          15
+        ],
+        [
+          "Research",
+          10
+        ],
+        [
+          "Science",
+          10
+        ],
+        [
+          "Computing",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-287",
+      "name": "Historian",
+      "setting": "DZ",
+      "family": "Academic & Researcher",
+      "primary": [
+        [
+          "Research",
+          20
+        ],
+        [
+          "Leadership",
+          15
+        ],
+        [
+          "Science",
+          10
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Computing",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-288",
+      "name": "Settlement Archivist",
+      "setting": "DZ",
+      "family": "Academic & Researcher",
+      "primary": [
+        [
+          "Research",
+          20
+        ],
+        [
+          "Leadership",
+          15
+        ],
+        [
+          "Science",
+          10
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Computing",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-289",
+      "name": "Cultural Scholar",
+      "setting": "DZ",
+      "family": "Academic & Researcher",
+      "primary": [
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Research",
+          15
+        ],
+        [
+          "Leadership",
+          10
+        ],
+        [
+          "Science",
+          10
+        ],
+        [
+          "Computing",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-290",
+      "name": "Independent Scholar",
+      "setting": "DZ",
+      "family": "Academic & Researcher",
+      "primary": [
+        [
+          "Research",
+          20
+        ],
+        [
+          "Science",
+          15
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Computing",
+          10
+        ],
+        [
+          "Search",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-291",
+      "name": "Chef",
+      "setting": "BP",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Crafting",
+          30
+        ],
+        [
+          "Science",
+          25
+        ],
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Research",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-292",
+      "name": "Baker",
+      "setting": "BP",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Crafting",
+          30
+        ],
+        [
+          "Science",
+          25
+        ],
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Research",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-293",
+      "name": "Butcher",
+      "setting": "BP",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Crafting",
+          30
+        ],
+        [
+          "Science",
+          25
+        ],
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Research",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-294",
+      "name": "Restaurant Manager",
+      "setting": "BP",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Resource Management",
+          30
+        ],
+        [
+          "Leadership",
+          25
+        ],
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Crafting",
+          15
+        ],
+        [
+          "Research",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-295",
+      "name": "Business Owner",
+      "setting": "BP",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Resource Management",
+          30
+        ],
+        [
+          "Persuasion",
+          25
+        ],
+        [
+          "Crafting",
+          20
+        ],
+        [
+          "Research",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-296",
+      "name": "Accountant",
+      "setting": "BP",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Resource Management",
+          30
+        ],
+        [
+          "Persuasion",
+          25
+        ],
+        [
+          "Crafting",
+          20
+        ],
+        [
+          "Research",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-297",
+      "name": "Attorney",
+      "setting": "BP",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Research",
+          30
+        ],
+        [
+          "Resource Management",
+          25
+        ],
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Crafting",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-298",
+      "name": "Administrator",
+      "setting": "BP",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Research",
+          30
+        ],
+        [
+          "Leadership",
+          25
+        ],
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Crafting",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-299",
+      "name": "Retail Worker",
+      "setting": "BP",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Resource Management",
+          30
+        ],
+        [
+          "Persuasion",
+          25
+        ],
+        [
+          "Crafting",
+          20
+        ],
+        [
+          "Research",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-300",
+      "name": "Warehouse Worker",
+      "setting": "BP",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Resource Management",
+          30
+        ],
+        [
+          "Persuasion",
+          25
+        ],
+        [
+          "Crafting",
+          20
+        ],
+        [
+          "Research",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-301",
+      "name": "Logistics Coordinator",
+      "setting": "BP",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Resource Management",
+          30
+        ],
+        [
+          "Persuasion",
+          25
+        ],
+        [
+          "Crafting",
+          20
+        ],
+        [
+          "Research",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-302",
+      "name": "Truck Driver",
+      "setting": "BP",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Vehicle Operation",
+          30
+        ],
+        [
+          "Resource Management",
+          25
+        ],
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Crafting",
+          15
+        ],
+        [
+          "Research",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-303",
+      "name": "Pilot",
+      "setting": "BP",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Vehicle Operation",
+          30
+        ],
+        [
+          "Survival",
+          25
+        ],
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Crafting",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-304",
+      "name": "Maritime Worker",
+      "setting": "BP",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Vehicle Operation",
+          30
+        ],
+        [
+          "Resource Management",
+          25
+        ],
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Crafting",
+          15
+        ],
+        [
+          "Research",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-305",
+      "name": "Artist",
+      "setting": "BP",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Crafting",
+          30
+        ],
+        [
+          "Resource Management",
+          25
+        ],
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Research",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-306",
+      "name": "Author",
+      "setting": "BP",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Crafting",
+          30
+        ],
+        [
+          "Research",
+          25
+        ],
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-307",
+      "name": "Musician",
+      "setting": "BP",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Crafting",
+          30
+        ],
+        [
+          "Resource Management",
+          25
+        ],
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Research",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-308",
+      "name": "Photographer",
+      "setting": "BP",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Crafting",
+          30
+        ],
+        [
+          "Resource Management",
+          25
+        ],
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Research",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-309",
+      "name": "Social Worker",
+      "setting": "BP",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Persuasion",
+          30
+        ],
+        [
+          "Leadership",
+          25
+        ],
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Crafting",
+          15
+        ],
+        [
+          "Research",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-310",
+      "name": "Clergy Member",
+      "setting": "BP",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Persuasion",
+          30
+        ],
+        [
+          "Resource Management",
+          25
+        ],
+        [
+          "Crafting",
+          20
+        ],
+        [
+          "Research",
+          15
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-311",
+      "name": "Homemaker",
+      "setting": "BP",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Crafting",
+          30
+        ],
+        [
+          "Medicine",
+          25
+        ],
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Research",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-312",
+      "name": "Student",
+      "setting": "BP",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Persuasion",
+          30
+        ],
+        [
+          "Research",
+          25
+        ],
+        [
+          "Computing",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Crafting",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-313",
+      "name": "General Laborer",
+      "setting": "BP",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Construction",
+          30
+        ],
+        [
+          "Search",
+          25
+        ],
+        [
+          "Athletics",
+          20
+        ],
+        [
+          "Crafting",
+          15
+        ],
+        [
+          "Persuasion",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-314",
+      "name": "Government Administrator",
+      "setting": "BP",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Leadership",
+          30
+        ],
+        [
+          "Research",
+          25
+        ],
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Crafting",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-315",
+      "name": "Unemployed",
+      "setting": "BP",
+      "family": "Civilian",
+      "primary": []
+    },
+    {
+      "id": "O-316",
+      "name": "Retiree",
+      "setting": "BP",
+      "family": "Civilian",
+      "primary": []
+    },
+    {
+      "id": "O-317",
+      "name": "Emergency Kitchen Manager",
+      "setting": "SL",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Resource Management",
+          25
+        ],
+        [
+          "Crafting",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Research",
+          10
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-318",
+      "name": "Community Cook",
+      "setting": "SL",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Crafting",
+          25
+        ],
+        [
+          "Science",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Research",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-319",
+      "name": "Food Preservation Specialist",
+      "setting": "SL",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Crafting",
+          25
+        ],
+        [
+          "Electronics",
+          20
+        ],
+        [
+          "Science",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Persuasion",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-320",
+      "name": "Emergency Logistics Coordinator",
+      "setting": "SL",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Leadership",
+          25
+        ],
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Electronics",
+          15
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Crafting",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-321",
+      "name": "Independent Transporter",
+      "setting": "SL",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Resource Management",
+          25
+        ],
+        [
+          "Electronics",
+          20
+        ],
+        [
+          "Vehicle Operation",
+          15
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Crafting",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-322",
+      "name": "Community Organizer",
+      "setting": "SL",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Leadership",
+          25
+        ],
+        [
+          "Electronics",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Crafting",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-323",
+      "name": "Relief Administrator",
+      "setting": "SL",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Research",
+          25
+        ],
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Crafting",
+          10
+        ],
+        [
+          "Search",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-324",
+      "name": "Independent Merchant",
+      "setting": "SL",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Resource Management",
+          25
+        ],
+        [
+          "Leadership",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Crafting",
+          10
+        ],
+        [
+          "Research",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-325",
+      "name": "Community Caregiver",
+      "setting": "SL",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Medicine",
+          25
+        ],
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Crafting",
+          10
+        ],
+        [
+          "Research",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-326",
+      "name": "Displaced Civilian",
+      "setting": "SL",
+      "family": "Civilian",
+      "primary": []
+    },
+    {
+      "id": "O-327",
+      "name": "Crisis Administrator",
+      "setting": "SL",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Leadership",
+          25
+        ],
+        [
+          "Research",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Crafting",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-328",
+      "name": "Community Counselor",
+      "setting": "SL",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Persuasion",
+          25
+        ],
+        [
+          "Medicine",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Crafting",
+          10
+        ],
+        [
+          "Research",
+          10
+        ]
+      ]
+    },
+    {
+      "id": "O-329",
+      "name": "Settlement Cook",
+      "setting": "DZ",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Crafting",
+          20
+        ],
+        [
+          "Agriculture",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Research",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-330",
+      "name": "Baker",
+      "setting": "DZ",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Crafting",
+          20
+        ],
+        [
+          "Science",
+          15
+        ],
+        [
+          "Agriculture",
+          10
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Persuasion",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-331",
+      "name": "Butcher",
+      "setting": "DZ",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Crafting",
+          20
+        ],
+        [
+          "Science",
+          15
+        ],
+        [
+          "Agriculture",
+          10
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Persuasion",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-332",
+      "name": "Food Preserver",
+      "setting": "DZ",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Crafting",
+          20
+        ],
+        [
+          "Agriculture",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Research",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-333",
+      "name": "Merchant",
+      "setting": "DZ",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Leadership",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Crafting",
+          10
+        ],
+        [
+          "Research",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-334",
+      "name": "Caravan Master",
+      "setting": "DZ",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Research",
+          20
+        ],
+        [
+          "Survival",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Crafting",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-335",
+      "name": "Teamster",
+      "setting": "DZ",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Survival",
+          20
+        ],
+        [
+          "Animal Husbandry",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Crafting",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-336",
+      "name": "Boatman",
+      "setting": "DZ",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Vehicle Operation",
+          20
+        ],
+        [
+          "Survival",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Crafting",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-337",
+      "name": "Quartermaster",
+      "setting": "DZ",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Resource Management",
+          20
+        ],
+        [
+          "Leadership",
+          15
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Crafting",
+          10
+        ],
+        [
+          "Research",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-338",
+      "name": "Settlement Administrator",
+      "setting": "DZ",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Leadership",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Crafting",
+          10
+        ],
+        [
+          "Research",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-339",
+      "name": "Community Leader",
+      "setting": "DZ",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Leadership",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Crafting",
+          10
+        ],
+        [
+          "Research",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-340",
+      "name": "Mediator",
+      "setting": "DZ",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Leadership",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Crafting",
+          10
+        ],
+        [
+          "Research",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-341",
+      "name": "Innkeeper",
+      "setting": "DZ",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Crafting",
+          15
+        ],
+        [
+          "Leadership",
+          10
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Research",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-342",
+      "name": "General Laborer",
+      "setting": "DZ",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Construction",
+          20
+        ],
+        [
+          "Search",
+          15
+        ],
+        [
+          "Athletics",
+          10
+        ],
+        [
+          "Crafting",
+          10
+        ],
+        [
+          "Persuasion",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-343",
+      "name": "Community Caregiver",
+      "setting": "DZ",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Medicine",
+          20
+        ],
+        [
+          "Resource Management",
+          15
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Crafting",
+          10
+        ],
+        [
+          "Research",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-344",
+      "name": "Artisan",
+      "setting": "DZ",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Crafting",
+          20
+        ],
+        [
+          "Construction",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Research",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-345",
+      "name": "Storyteller",
+      "setting": "DZ",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Crafting",
+          20
+        ],
+        [
+          "Leadership",
+          15
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Research",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-346",
+      "name": "Musician",
+      "setting": "DZ",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Crafting",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Research",
+          10
+        ],
+        [
+          "Search",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-347",
+      "name": "Spiritual Leader",
+      "setting": "DZ",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Persuasion",
+          20
+        ],
+        [
+          "Medicine",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Crafting",
+          10
+        ],
+        [
+          "Research",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-348",
+      "name": "Settlement Diplomat",
+      "setting": "DZ",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Leadership",
+          20
+        ],
+        [
+          "Persuasion",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Crafting",
+          10
+        ],
+        [
+          "Research",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-349",
+      "name": "Independent Survivor",
+      "setting": "DZ",
+      "family": "Civilian",
+      "primary": [
+        [
+          "Survival",
+          20
+        ],
+        [
+          "Crafting",
+          15
+        ],
+        [
+          "Resource Management",
+          10
+        ],
+        [
+          "Persuasion",
+          10
+        ],
+        [
+          "Research",
+          5
+        ]
+      ]
+    },
+    {
+      "id": "O-350",
+      "name": "Refugee",
+      "setting": "DZ",
+      "family": "Civilian",
+      "primary": []
+    },
+    {
+      "id": "O-351",
+      "name": "Apprentice",
+      "setting": "DZ",
+      "family": "Civilian",
+      "primary": []
+    },
+    {
+      "id": "O-352",
+      "name": "Retired Specialist",
+      "setting": "DZ",
+      "family": "Civilian",
+      "primary": []
+    }
   ]
 }

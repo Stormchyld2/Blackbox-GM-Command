@@ -2,9 +2,12 @@
   /** Digital character sheet: seven attributes, derived stats, 30 skills. Rules come from the verified data. */
   import { Plus, Printer, Trash2 } from "lucide-svelte";
   import {
-    ATTRIBUTES, CREATION, DERIVED_FORMULAS, SKILL_RULES, attributeTotal, derive, skillLines, validateAttributes, validateSkills, type Derived,
+    ATTRIBUTES, CREATION, DERIVED_FORMULAS, OCCUPATIONS, PRIMARY_BUDGET, SETTING_NAMES, SKILL_RULES, applyOccupation, attributeTotal, derive,
+    occupationById, resilience, secondaryRemaining, skillLines, stressBand, thresholds, validateAttributes, validateSkills, type Derived, type SettingId,
   } from "@blackbox/engines";
-  import { characters } from "../lib/characters.svelte";
+  import { campaign } from "../lib/campaign.svelte";
+  import { characters, type Character } from "../lib/characters.svelte";
+  import { INJURIES } from "../lib/collections";
 
   const c = $derived(characters.selected);
   const total = $derived(c ? attributeTotal(c.attributes) : 0);
@@ -24,6 +27,30 @@
     { key: "carryKg", label: "Reference carry", unit: "kg" },
     { key: "recovery", label: "Recovery index" },
   ];
+  // Occupation picker: filter the 352 entries by setting and text.
+  const pick = $state({ setting: "" as "" | SettingId, text: "" });
+  const matches = $derived(
+    OCCUPATIONS.filter((o) => (!pick.setting || o.setting === pick.setting) && (!pick.text || `${o.name} ${o.family}`.toLowerCase().includes(pick.text.toLowerCase()))).slice(0, 60),
+  );
+  const occ = $derived(c ? occupationById(c.occupationId) : undefined);
+  const secondary = $derived(secondaryRemaining(c?.skills ?? {}));
+  function applyOcc(id: string) {
+    const o = occupationById(id);
+    if (c && o) characters.setOccupation(c.id, o.id, o.name, applyOccupation(c.skills, o));
+  }
+
+  // Current state (F07.7: recalculation never restores pools, it only clamps to the maximum).
+  const cur = (v: number, max: number) => (v < 0 ? max : Math.min(v, max));
+  const band = $derived(c && stats ? stressBand(c.stress, thresholds(resilience(c.attributes.WIL, c.attributes.CON))) : "composed");
+  const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+  const party = $derived(c ? campaign.value.pcs.find((p) => p.id === c.partyId) : undefined);
+  function toParty(ch: Character) {
+    if (!stats) return;
+    const patch = { name: ch.name, player: ch.player, hp: cur(ch.health, stats.health), maxHp: stats.health, stress: ch.stress, injury: ch.injury };
+    if (party) campaign.edit("pcs", party.id, patch);
+    else characters.edit(ch.id, { partyId: campaign.add("pcs", patch) });
+  }
+
   const n = (e: Event) => (e.currentTarget as HTMLInputElement).valueAsNumber;
 </script>
 
@@ -47,7 +74,7 @@
         <div class="grid2">
           <label>Name<input data-testid="char-name" value={c.name} oninput={(e) => characters.edit(c.id, { name: e.currentTarget.value })} /></label>
           <label>Player<input value={c.player} oninput={(e) => characters.edit(c.id, { player: e.currentTarget.value })} /></label>
-          <label>Occupation<input value={c.occupation} oninput={(e) => characters.edit(c.id, { occupation: e.currentTarget.value })} /></label>
+          <label>Occupation<input value={c.occupation} data-testid="char-occupation" oninput={(e) => characters.edit(c.id, { occupation: e.currentTarget.value, occupationId: "" })} /></label>
           <label>Concept<input value={c.concept} oninput={(e) => characters.edit(c.id, { concept: e.currentTarget.value })} /></label>
         </div>
         <div class="sheet__actions no-print">
@@ -78,6 +105,28 @@
         {/each}
       </div>
 
+      <h2>Occupation</h2>
+      <div class="occ no-print">
+        <select aria-label="Setting" bind:value={pick.setting}>
+          <option value="">All settings</option>
+          {#each Object.entries(SETTING_NAMES) as [id, label] (id)}<option value={id}>{label}</option>{/each}
+        </select>
+        <input aria-label="Find occupation" placeholder="Find an occupation or family…" bind:value={pick.text} />
+        <select aria-label="Occupation" data-testid="occupation-select" value={c.occupationId} onchange={(e) => e.currentTarget.value && applyOcc(e.currentTarget.value)}>
+          <option value="">{matches.length === 60 ? "Choose (first 60 matches)…" : `Choose (${matches.length} matches)…`}</option>
+          {#each matches as o (o.id)}<option value={o.id}>{o.name} — {o.setting}, {o.family}</option>{/each}
+        </select>
+      </div>
+      {#if occ}
+        <p class="hint" data-testid="occupation-note">
+          {occ.name} ({SETTING_NAMES[occ.setting]}, {occ.family}):
+          {#if occ.primary.length}primary allocation {occ.primary.map(([sk, p]) => `${sk} +${p}`).join(", ")} = {PRIMARY_BUDGET[occ.setting]} of {SKILL_RULES.occupationalTotal}.
+            {#if secondary > 0}{secondary} occupational points remain for documented secondary backgrounds.{/if}
+          {:else}custom background: choose five distinct skills from prior experience with the approved setting weights.{/if}
+          Applying an occupation replaces the occupational points; personal points stay.
+        </p>
+      {/if}
+
       <h2>Skills <small>occupational {occSpent}/{SKILL_RULES.occupationalTotal} · personal {perSpent}/{SKILL_RULES.personalPool}</small></h2>
       <table class="skills">
         <thead><tr><th>Skill</th><th>Attr</th><th class="r">Base</th><th class="r">Occ.</th><th class="r">Pers.</th><th class="r">Total</th></tr></thead>
@@ -92,6 +141,22 @@
           {/each}
         </tbody>
       </table>
+
+      <h2>Current state</h2>
+      <div class="derived">
+        <label class="stat">Health <input type="number" min="0" max={stats.health} data-testid="cur-health" value={cur(c.health, stats.health)} oninput={(e) => characters.edit(c.id, { health: Math.min(stats.health, Math.max(0, n(e) || 0)) })} /><small>of {stats.health}</small></label>
+        <label class="stat">Stamina <input type="number" min="0" max={stats.stamina} data-testid="cur-stamina" value={cur(c.stamina, stats.stamina)} oninput={(e) => characters.edit(c.id, { stamina: Math.min(stats.stamina, Math.max(0, n(e) || 0)) })} /><small>of {stats.stamina}</small></label>
+        <label class="stat">Stress <input type="number" min="0" max="100" data-testid="cur-stress" value={c.stress} oninput={(e) => characters.edit(c.id, { stress: Math.min(100, Math.max(0, n(e) || 0)) })} /><small data-testid="stress-band">{cap(band)}</small></label>
+        <label class="stat">Worst injury
+          <select data-testid="cur-injury" value={c.injury} onchange={(e) => characters.edit(c.id, { injury: e.currentTarget.value })}>
+            {#each INJURIES as i (i)}<option value={i}>{cap(i)}</option>{/each}
+          </select>
+        </label>
+      </div>
+      <div class="no-print">
+        <button type="button" data-testid="to-party" onclick={() => toParty(c)}>{party ? "Update Party entry from this sheet" : "Add to Party at a glance"}</button>
+        <span class="hint">{party ? "Linked to the Party entry; the encounter tracker uses this sheet's DEX, PER and Initiative." : "Copies name, HP, stress and injury to the Campaign tab."}</span>
+      </div>
 
       <h2>Checks</h2>
       <ul class="findings" data-testid="findings">
@@ -130,6 +195,8 @@
   .stat { display: grid; padding: 8px; border: 1px solid var(--color-line); border-radius: var(--radius-s); }
   .stat strong { font-size: 1.4rem; }
   .stat small { color: var(--color-text-muted); font-size: 10px; }
+  .occ { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .occ select { max-width: 100%; }
   .skills { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
   .skills th, .skills td { padding: 3px 6px; border-bottom: 1px solid var(--color-line); text-align: left; }
   .skills .r { text-align: right; }

@@ -8,7 +8,7 @@
  * (they are formulas, not data) and are cross-checked against the GM-05 table
  * and the F07 fixtures in the tests.
  */
-import { dataSet, modal } from "@blackbox/rules";
+import { dataSet, modal, reference, type OccupationEntry, type SettingId } from "@blackbox/rules";
 
 export const ATTRIBUTES = ["STR", "CON", "DEX", "INT", "PER", "WIL", "PRE"] as const;
 export type Attribute = (typeof ATTRIBUTES)[number];
@@ -165,3 +165,38 @@ export function validateSkills(lines: SkillLine[]): Finding[] {
   else if (per < SKILL_RULES.personalPool) out.push({ severity: "warning", message: `${SKILL_RULES.personalPool - per} personal points unspent.` });
   return out;
 }
+
+// ---- occupations (F07.4, F08; notes/OCCUPATION-PACKAGES.md) ----------------
+
+export type { SettingId };
+export const OCCUPATIONS: OccupationEntry[] = reference.occupations;
+export const SETTING_NAMES: Record<SettingId, string> = { BP: "Blackbox Protocol", SL: "Signal Lost", DZ: "Dead Zone" };
+
+/** Primary budgets per setting, read from the F07 reconciliation bullet ("BP primary 100 (…); SL primary 80 …; DZ primary 60 …"). */
+export const PRIMARY_BUDGET: Record<SettingId, number> = (() => {
+  const text = need(items.find((i) => i.startsWith("General skills:")), "general skills bullet");
+  const m = need(/BP primary (\d+) \(([\d/]+)\); SL primary (\d+) \(([\d/]+)\).*?DZ primary (\d+) \(([\d/]+)\)/.exec(text), "primary budgets");
+  return { BP: Number(m[1]), SL: Number(m[3]), DZ: Number(m[5]) };
+})();
+
+export const occupationById = (id: string) => OCCUPATIONS.find((o) => o.id === id);
+
+/** Occupational points of an occupation's suggested primary allocation, by skill. */
+export function primaryAllocation(o: OccupationEntry): Record<string, number> {
+  return Object.fromEntries(o.primary);
+}
+
+/** Replace occupational points with the occupation's primary allocation; personal points are kept. */
+export function applyOccupation(alloc: Record<string, SkillAllocation>, o: OccupationEntry): Record<string, SkillAllocation> {
+  const out: Record<string, SkillAllocation> = {};
+  for (const s of SKILLS) {
+    const personal = alloc[s.name]?.personal ?? 0;
+    const occupational = primaryAllocation(o)[s.name] ?? 0;
+    if (personal || occupational) out[s.name] = { occupational, personal };
+  }
+  return out;
+}
+
+/** Occupational points still to place by hand (secondary backgrounds for Signal Lost and Dead Zone, or a custom background). */
+export const secondaryRemaining = (alloc: Record<string, SkillAllocation>) =>
+  SKILL_RULES.occupationalTotal - Object.values(alloc).reduce((n, x) => n + (x?.occupational ?? 0), 0);
