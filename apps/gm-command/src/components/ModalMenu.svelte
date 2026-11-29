@@ -3,6 +3,7 @@
   import { BookOpen } from "lucide-svelte";
   import { reference } from "@blackbox/rules";
   import { SHORTCUTS, shortcutLabel } from "../lib/shortcuts";
+  import { MODAL_SECTIONS } from "../lib/sections";
   import { settings } from "../lib/settings.svelte";
   import { ui } from "../lib/ui.svelte";
 
@@ -10,9 +11,15 @@
   let root: HTMLElement;
   const keyFor = (id: string) => SHORTCUTS.find((s) => s.action === `modal:${id}`)?.keys ?? "";
 
+  const campaignKey = (id: string) => SHORTCUTS.find((s) => s.action === `campaign:${id}`)?.keys ?? "";
+
   function pick(id: string) {
     open = false;
     ui.openReference(id);
+  }
+  function pickCampaign(id: string) {
+    open = false;
+    ui.openCampaign(id);
   }
   function onWindowPointer(event: PointerEvent) {
     if (open && !root.contains(event.target as Node)) open = false;
@@ -42,11 +49,21 @@
   </button>
   {#if open}
     <ul class="menu__list" data-testid="quick-reference-menu">
+      <li class="menu__group" aria-hidden="true">Rules</li>
       {#each reference.modals as m (m.id)}
         <li>
           <button type="button" data-testid="menu-{m.id}" onclick={() => pick(m.id)}>
             <span>{m.title}</span>
             {#if settings.value.shortcuts && keyFor(m.id)}<kbd>{shortcutLabel(keyFor(m.id))}</kbd>{/if}
+          </button>
+        </li>
+      {/each}
+      <li class="menu__group" aria-hidden="true">Campaign</li>
+      {#each MODAL_SECTIONS as s (s.id)}
+        <li>
+          <button type="button" data-testid="menu-campaign-{s.id}" onclick={() => pickCampaign(s.id)}>
+            <span>{s.title}</span>
+            {#if settings.value.shortcuts}<kbd>{shortcutLabel(campaignKey(s.id))}</kbd>{/if}
           </button>
         </li>
       {/each}
@@ -89,6 +106,18 @@
     border-radius: var(--radius-s);
     background: var(--color-panel);
     box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+  }
+  .menu__group {
+    padding: 6px 10px 2px;
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .menu__list {
+    max-height: calc(100dvh - 80px);
+    overflow-y: auto;
   }
   .menu__list button {
     display: flex;

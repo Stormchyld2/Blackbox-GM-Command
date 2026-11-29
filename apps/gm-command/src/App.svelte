@@ -38,6 +38,7 @@
     if ((action === "fullscreen" || action === "index" || action === "side") && !onScreen) return;
     event.preventDefault();
     if (action.startsWith("modal:")) ui.openReference(action.slice(6));
+    else if (action.startsWith("campaign:")) ui.openCampaign(action.slice(9));
     else if (action === "search") ui.openSearch();
     else if (action === "notes") ui.openNotes();
     else if (action === "dice") ui.toggleDice();

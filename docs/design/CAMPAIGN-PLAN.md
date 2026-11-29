@@ -1,4 +1,6 @@
-# Campaign tools plan (Tiers 1 and 2) — proposal, not built yet
+# Campaign tools (Tiers 1 and 2)
+
+**Status 2026-11-29: built** (PR in review). Sections below describe what shipped; differences from the first proposal are in "As built".
 
 Jason approved the scope as Tiers 1 and 2. Character sheets are separate (see
 ROADMAP.md, "Digital character sheet").
@@ -58,3 +60,12 @@ Pinning, Ctrl+K search and the era dropdown work as they do for the reference mo
 1. Shared record, storage, backup, export/import (with tests).
 2. Tier 1 screens and modals: overview and prep, sessions, party, NPCs, locations, clues.
 3. Tier 2: threads, factions, calendar, handouts, encounter builder.
+
+## As built
+- **Campaign tab** sections: Overview (with Export and Import), Next session prep, Session log, Party at a glance, NPC roster, Locations, Clues and evidence, Threads and secrets, Factions and standing, Calendar and timeline, Handouts, Encounters.
+- **GM Screen:** each section is a modal (Ctrl+Shift+ G, L, P, N, O, C, T, A, E, H, B), in the Quick reference menu, pinnable as a column, and findable with Ctrl+K. They edit the same record, with no second copy.
+- **Factions:** numeric standing from the merged rules (Blackbox-Protocol PR #15: F16 "Standing (numeric)", F23 "Standing", GM-07). Integer −10 to +10 toward ONE named audience, starting at 0. It changes only through a recorded, evidenced event (minor ±1, significant ±2, major ±3), clamped, one event once. A completed F23 clock suggests the event tier (4 minor, 6 significant, 8 and 12 major), and standing never advances a clock. Values come through `packages/engines/src/standing.ts`, which reads the verified data and throws if the rules text changes shape. Tests include the rules repo's own S-01 to S-05 cases.
+- **NPCs** carry a standing toward one audience too, with a warning when it has no audience.
+- **Encounters:** initiative tracker per F11 §4 (derived DEX+PER initiative, PER tie-break, simultaneous ties flagged, Main/Move/Reaction per round, no free surprise round) with D20 damage from the F12 engine. **Seam for new rules:** surprise round, delay and mid-round joins are not defined in the rules yet. When the initiative rules PR merges, the section IDs and values are extracted through the same pipeline and the tracker (`EncounterSection.svelte`, `engines/combat.ts`) is updated, with drift tests.
+- **Storage:** autosave to the device; Import backs up the current campaign first (last five kept). Handout images are not built yet (text handouts only).
+- **Not built (Tier 3 or later):** handout images, a per-player view, campaign folders on disk through Tauri.

@@ -68,3 +68,24 @@ export function recoveryIndex(con: number, wil: number): number {
 export function restRecovery(index: number): number {
   return index >= 60 ? 2 : 1;
 }
+
+/** F11 §4, GM-05: initiative = floor((DEX + PER)/2), effective attributes. Nothing is rolled. */
+export function initiative(dex: number, per: number): number {
+  return Math.floor((dex + per) / 2);
+}
+
+export interface Initiative {
+  initiative: number;
+  /** Effective PER, the first tie-break. */
+  per: number;
+}
+
+/** F11 §4: highest initiative first; a tie goes to the higher effective PER. */
+export function compareInitiative(a: Initiative, b: Initiative): number {
+  return b.initiative - a.initiative || b.per - a.per;
+}
+
+/** Still tied after the PER tie-break: simultaneous declared actions, GM adjudicates (F11 §4). */
+export function isSimultaneous(a: Initiative, b: Initiative): boolean {
+  return compareInitiative(a, b) === 0;
+}

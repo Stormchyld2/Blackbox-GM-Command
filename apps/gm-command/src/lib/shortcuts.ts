@@ -1,8 +1,10 @@
+import { MODAL_SECTIONS } from "./sections";
+
 /**
  * Keyboard shortcuts. Every one needs Ctrl (Cmd on a Mac) first, so typing in
  * a field or the notes editor never triggers one by accident.
  */
-export type ShortcutAction = "dice" | "search" | "notes" | "fullscreen" | "index" | "side" | `modal:${string}`;
+export type ShortcutAction = "dice" | "search" | "notes" | "fullscreen" | "index" | "side" | `modal:${string}` | `campaign:${string}`;
 
 /** Ctrl+number opens a reference modal (Ctrl+1 is kept for combat extras). */
 export const MODAL_KEYS: Record<string, string> = {
@@ -12,6 +14,7 @@ export const MODAL_KEYS: Record<string, string> = {
   "5": "travel",
   "6": "survival",
   "7": "economy",
+  "8": "factions",
 };
 
 export interface ShortcutInfo {
@@ -33,13 +36,19 @@ export const SHORTCUTS: ShortcutInfo[] = [
   { action: "modal:travel", keys: "Ctrl+5", label: "Travel & exertion" },
   { action: "modal:survival", keys: "Ctrl+6", label: "Survival & resources" },
   { action: "modal:economy", keys: "Ctrl+7", label: "Economy" },
+  { action: "modal:factions", keys: "Ctrl+8", label: "Factions & standing" },
+  ...MODAL_SECTIONS.map((s) => ({ action: `campaign:${s.id}` as ShortcutAction, keys: `Ctrl+Shift+${s.key.toUpperCase()}`, label: `Campaign: ${s.title}` })),
 ];
 
 /** Map a key press to an action, or null. Requires Ctrl or Cmd. */
 export function shortcutFor(event: KeyboardEvent): ShortcutAction | null {
   if (!(event.ctrlKey || event.metaKey) || event.altKey) return null;
   const key = event.key.toLowerCase();
-  if (event.shiftKey) return key === "f" ? "fullscreen" : null;
+  if (event.shiftKey) {
+    if (key === "f") return "fullscreen";
+    const section = MODAL_SECTIONS.find((m) => m.key === key);
+    return section ? `campaign:${section.id}` : null;
+  }
   if (MODAL_KEYS[key]) return `modal:${MODAL_KEYS[key]}`;
   switch (key) {
     case "k":

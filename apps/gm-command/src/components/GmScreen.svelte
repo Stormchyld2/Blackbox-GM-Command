@@ -9,21 +9,25 @@
   import { anyPanel } from "@blackbox/rules";
   import Toolbar from "./Toolbar.svelte";
   import ReferenceIndex from "./ReferenceIndex.svelte";
+  import CampaignColumn from "./CampaignColumn.svelte";
   import ReferenceColumn from "./ReferenceColumn.svelte";
   import SidePanel from "./SidePanel.svelte";
   import StatusBar from "./StatusBar.svelte";
   import { settings } from "../lib/settings.svelte";
   import { fullscreen } from "../lib/fullscreen.svelte";
   import { nav } from "../lib/nav.svelte";
+  import { isCampaignPin } from "../lib/sections";
   import { ui } from "../lib/ui.svelte";
 
   const s = $derived(settings.value);
   const visiblePanels = $derived(
-    [...s.panels.filter((slot) => slot.visible).map((slot) => slot.id), ...s.pinned].flatMap((id) => {
+    [...s.panels.filter((slot) => slot.visible).map((slot) => slot.id), ...s.pinned.filter((id) => !isCampaignPin(id))].flatMap((id) => {
       const p = anyPanel(id);
       return p ? [p] : [];
     }),
   );
+  const pinnedCampaign = $derived(s.pinned.filter(isCampaignPin).map((id) => id.slice(2)));
+  const columnCount = $derived(visiblePanels.length + pinnedCampaign.length);
   const columns = $derived(
     [s.showIndex ? "minmax(150px, 180px)" : null, "minmax(0, 1fr)", s.showSide ? "minmax(240px, 280px)" : null]
       .filter(Boolean)
@@ -55,15 +59,19 @@
       <ReferenceIndex panels={visiblePanels} />
     {/if}
 
-    <main class="gm__screen" style:--columns={Math.max(visiblePanels.length, 1)} aria-label="Reference panels">
+    <main class="gm__screen" style:--columns={Math.max(columnCount, 1)} aria-label="Reference panels">
       {#each visiblePanels as p (p.id)}
         <ReferenceColumn panel={p} onUnpin={s.pinned.includes(p.id) ? () => settings.togglePinned(p.id) : undefined} />
-      {:else}
+      {/each}
+      {#each pinnedCampaign as id (id)}
+        <CampaignColumn {id} onUnpin={() => settings.togglePinned(`c:${id}`)} />
+      {/each}
+      {#if columnCount === 0}
         <div class="gm__empty">
           <p>All reference panels are hidden.</p>
           <button type="button" onclick={() => ui.openSettings("gm-screen")}>Open Settings</button>
         </div>
-      {/each}
+      {/if}
     </main>
 
     {#if s.showSide}

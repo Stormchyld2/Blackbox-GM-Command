@@ -4,6 +4,7 @@
   import { ui } from "../lib/ui.svelte";
   import DiceTrayModal from "./DiceTrayModal.svelte";
   import NotesModal from "./NotesModal.svelte";
+  import CampaignModal from "./CampaignModal.svelte";
   import ReferenceModal from "./ReferenceModal.svelte";
   import SearchModal from "./SearchModal.svelte";
   import SettingsDialog from "./SettingsDialog.svelte";
@@ -23,6 +24,10 @@
 
 {#if ui.referenceId}
   <ReferenceModal id={ui.referenceId} onClose={() => (ui.referenceId = null)} />
+{/if}
+
+{#if ui.campaignId}
+  <CampaignModal id={ui.campaignId} onClose={() => (ui.campaignId = null)} />
 {/if}
 
 <DiceTrayModal />

@@ -10,12 +10,14 @@ export function buildReference(read, commit) {
   const buildPanel = (panel) => {
     const markdown = read(panel.source);
     const title = plain(markdown.split(/\r?\n/)[0].replace(/^#\s+/, ""));
+    // A section may come from another document than its panel's first source.
+    const sectionMarkdown = (spec) => (spec.source ? read(spec.source) : markdown);
     return {
       id: panel.id,
       title: panel.title,
       source: { path: panel.source, title },
       sections: panel.sections.map((spec) => {
-        const lines = section(markdown, spec.heading);
+        const lines = section(sectionMarkdown(spec), spec.heading);
         const found = tables(lines);
         const foundLists = lists(lines);
         const text = plain(lines.join(" "));
@@ -29,9 +31,18 @@ export function buildReference(read, commit) {
           title: spec.title,
           rule: spec.rule,
           heading: spec.heading,
+          ...(spec.source ? { source: spec.source } : {}),
           tables: spec.tables.map((index) => {
-            if (!found[index]) throw new Error(`${panel.source} › ${spec.heading}: no table #${index}`);
-            return found[index];
+            const table = found[index];
+            if (!table) throw new Error(`${panel.source} › ${spec.heading}: no table #${index}`);
+            // Some tables have blank GM-record columns; keep only the named columns.
+            const keep = spec.columnsOnly?.[index];
+            if (!keep) return table;
+            return {
+              columns: keep.map((c) => table.columns[c]),
+              align: keep.map((c) => table.align[c]),
+              rows: table.rows.map((row) => keep.map((c) => row[c])),
+            };
           }),
           lists: (spec.lists ?? []).map((index) => {
             if (!foundLists[index]) throw new Error(`${panel.source} › ${spec.heading}: no list #${index}`);

@@ -17,6 +17,7 @@ beforeEach(async () => {
   campaign.replace(null);
   ui.closeAll();
   nav.go("campaign");
+  nav.campaignSection = "overview";
   diceTray.close();
   await fullscreen.exit();
   diceTray.updateSettings({ animate: false });
@@ -87,10 +88,13 @@ describe("campaign builder", () => {
   it("saves as you type, with PCs and sessions", async () => {
     render(App);
     await fireEvent.input(screen.getByTestId("campaign-name"), { target: { value: "Cold Harbor" } });
+    await fireEvent.click(screen.getByTestId("section-party"));
     await fireEvent.click(screen.getByTestId("add-pc"));
+    await fireEvent.click(screen.getByTestId("section-sessions"));
     await fireEvent.click(screen.getByTestId("add-session"));
-    expect(screen.getAllByTestId("pc-row")).toHaveLength(1);
     expect(screen.getAllByTestId("session-row")).toHaveLength(1);
+    await fireEvent.click(screen.getByTestId("section-party"));
+    expect(screen.getAllByTestId("pc-row")).toHaveLength(1);
     const saved = JSON.parse(localStorage.getItem(CAMPAIGN_KEY)!);
     expect(saved.name).toBe("Cold Harbor");
     expect(saved.sessions[0].title).toBe("Session 1");
@@ -104,7 +108,8 @@ describe("campaign builder", () => {
   });
 
   it("round-trips through an exported file and rejects other files", () => {
-    campaign.update({ name: "Round trip", era: "signal-lost", pcs: [{ id: "a", name: "Ana", player: "J", notes: "" }] });
+    campaign.update({ name: "Round trip", era: "signal-lost" });
+    campaign.add("pcs", { name: "Ana", player: "J" });
     const copy = parseCampaign(campaign.toJson());
     expect(copy.name).toBe("Round trip");
     expect(copy.pcs[0].name).toBe("Ana");
@@ -113,18 +118,19 @@ describe("campaign builder", () => {
   });
 
   it("keeps only known fields when loading", () => {
-    const c = normalizeCampaign({ name: 5, era: "x", pcs: [null, { name: "Z" }], extra: 1 });
+    const c = normalizeCampaign({ name: 5, era: "x", pcs: [null, { name: "Z", hp: 500 }], extra: 1 });
     expect(c.name).toBe("");
     expect(c.era).toBe("core");
     expect(c.pcs).toHaveLength(1);
+    expect(c.pcs[0].hp).toBe(99);
     expect(normalizeCampaign(null)).toEqual(emptyCampaign());
   });
 });
 
 describe("reference modals (GM-05 to GM-10)", () => {
-  const ids = ["npcs", "investigation", "social", "travel", "survival", "economy"];
+  const ids = ["npcs", "investigation", "social", "travel", "survival", "economy", "factions"];
 
-  it("are extracted for all six aids", () => {
+  it("are extracted for the six GM aids plus factions and standing", () => {
     expect(reference.modals.map((m) => m.id)).toEqual(ids);
   });
 

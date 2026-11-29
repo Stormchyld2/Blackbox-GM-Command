@@ -25,6 +25,8 @@ export interface ReferenceSection {
   rule: string;
   /** The heading this section is taken from in the source document. */
   heading: string;
+  /** Set when the section comes from another document than the panel's. */
+  source?: string;
   tables: ReferenceTable[];
   /** Procedure steps or bullet points, word for word from the source. */
   lists: ReferenceList[];

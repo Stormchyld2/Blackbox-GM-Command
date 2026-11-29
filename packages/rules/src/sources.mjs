@@ -23,6 +23,8 @@ const GM06 = "docs/gm-support/GM-06-INVESTIGATION-AND-EVIDENCE-REFERENCE.md";
 const GM07 = "docs/gm-support/GM-07-SOCIAL-INTERACTION-REFERENCE.md";
 const GM08 = "docs/gm-support/GM-08-TRAVEL-AND-EXERTION-REFERENCE.md";
 const GM09 = "docs/gm-support/GM-09-SURVIVAL-AND-RESOURCES-REFERENCE.md";
+const F16 = "docs/rules/world-systems/F16-Social-Interaction-and-Reputation.md";
+const F23 = "docs/rules/world-systems/F23-Factions-and-Organizations.md";
 const GM10 = "docs/gm-support/GM-10-ECONOMY-SCARCITY-AND-MONTHLY-FINANCES.md";
 const GM04 = "docs/gm-support/GM-04-STRESS-AND-PSYCHOLOGICAL-PRESSURE-REFERENCE.md";
 
@@ -311,8 +313,11 @@ export const MODALS = [
     sections: [
       { id: "adjudicate", title: "Adjudicate social scenes", rule: "F16", heading: "Adjudicate social scenes", tables: [0], notes: [] },
       {
-        id: "attitude", title: "NPC attitude", rule: "F16", heading: "Qualitative NPC attitude (not a numerical modifier scale)", tables: [],
-        notes: ["Attitude changes only when supported by actual events and GM adjudication; not automatically per successful roll."],
+        id: "standing", title: "NPC attitude and faction standing", rule: "F16, F23", heading: "NPC attitude and faction standing (−10 to +10)", tables: [0], columnsOnly: { 0: [0, 1] },
+        notes: [
+          "Start at 0. Move ±1 minor, ±2 significant, ±3 major, only on an evidenced event; clamp at −10/+10. Always name the audience, place or topic. A band is a cue, not a modifier; optional: Supportive or Hostile may justify one R03 step (+10 or −10).",
+          "Attitude changes only when supported by actual events and GM adjudication; not automatically per successful roll.",
+        ],
       },
       {
         id: "distinct", title: "Keep these distinct", rule: "F16", heading: "Keep these distinct", tables: [0],
@@ -323,7 +328,7 @@ export const MODALS = [
       {
         id: "social-boundary", title: "GM boundary", rule: "F16", heading: "NPC social card", tables: [],
         notes: [
-          "No universal morality score, mind control, or automatic persuasion success against an impossible concession. F23 owns faction mechanics; F18 owns debts and economic obligations; F24 owns wider world propagation.",
+          "No universal morality score or global faction score, mind control, or automatic persuasion success against an impossible concession. F23 owns faction mechanics; F18 owns debts and economic obligations; F24 owns wider world propagation.",
         ],
       },
     ],
@@ -396,6 +401,29 @@ export const MODALS = [
         id: "means", title: "Means alternative", rule: "F18", heading: "Optional Means alternative (never combine with cash accounting)", tables: [0],
         notes: [
           "Below Means: routine; at Means: roughly once monthly without strain; above Means: needs arrangement, savings, credit or sale. Means changes with documented events, not minor purchases. Choose Means or currency, never both for the same character.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "factions",
+    title: "Factions & standing",
+    source: F16,
+    sections: [
+      { id: "bands", title: "Standing bands (−10 to +10)", rule: "F16", heading: "Standing (numeric)", tables: [0], notes: [] },
+      {
+        id: "moving", title: "Moving and scoping standing", rule: "F16", heading: "Standing (numeric)", tables: [],
+        notes: [
+          "Moving it. Only an evidenced event moves standing, with GM adjudication: ±1 minor, ±2 significant, ±3 major, clamped to −10/+10. No automatic shift per successful roll; one event moves it once. Use the F23 minor/significant/major tiers so a clock and a standing change line up.",
+          "Scope. Each entry names audience, place or topic, source, date and whether it is verified or rumor. The same faction may hold different standings toward different audiences, places or topics. A number with no audience is invalid.",
+          "Use. A band is a GM cue, not a script: it never forces hostility, cooperation or a roll outcome, and it adds no modifier by default. Optional: Supportive or Hostile may justify one R03 step (+10 or −10) as the single distinct situational modifier on a social check; never stack more.",
+        ],
+      },
+      {
+        id: "clocks", title: "Standing and clocks (F23)", rule: "F23", source: F23, heading: "Standing", tables: [],
+        notes: [
+          "Faction-to-faction standing uses the same scale and is GM-only unless observable.",
+          "Link to clocks. A completed clock that visibly helps or harms an audience is an evidenced event for that audience's standing, at the tier the clock used (4 minor, 6 significant, 8 and 12 major). Standing never advances or completes a clock and never replaces its prerequisites.",
         ],
       },
     ],

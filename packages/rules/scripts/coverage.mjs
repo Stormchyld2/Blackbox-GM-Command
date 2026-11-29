@@ -29,7 +29,7 @@ for (const p of MODALS)
   for (const s of p.sections) {
     const note = blankForms.has(s.heading) ? " (its guidance only; the blank printable form is Block 03)"
       : s.heading.startsWith("Provisional deprivation") ? " (the not-approved warnings only; the draft table is deliberately not shown)" : "";
-    covered.set(`${p.source}#${s.heading}`, `${p.title} modal${note}`);
+    covered.set(`${s.source ?? p.source}#${s.heading}`, `${p.title} modal${note}`);
   }
 const planned = {};
 

@@ -1,5 +1,8 @@
 /** Search over the verified reference data (every table cell, list item and note). */
 import { reference } from "@blackbox/rules";
+import { campaign } from "./campaign.svelte";
+import { COLLECTIONS, type CollectionKey } from "./collections";
+import { SECTIONS } from "./sections";
 
 export interface SearchEntry {
   panelId: string;
@@ -39,6 +42,29 @@ export const searchIndex: SearchEntry[] = [...reference.panels, ...reference.mod
   }),
 );
 
+/** Campaign records, indexed fresh each search. panelId is "c:<section>", sectionId the record id. */
+export function campaignEntries(): SearchEntry[] {
+  const sectionFor = (key: CollectionKey) => SECTIONS.find((s) => s.collection === key);
+  const entries: SearchEntry[] = [];
+  for (const spec of COLLECTIONS) {
+    const section = sectionFor(spec.key);
+    if (!section || spec.key === "prep") continue;
+    for (const item of campaign.value[spec.key]) {
+      const text = [spec.summary(item), ...spec.fields.map((f) => String(item[f.key] ?? ""))].join("\n");
+      entries.push({ panelId: `c:${section.id}`, panelTitle: `Campaign: ${section.title}`, sectionId: item.id, sectionTitle: spec.summary(item) || "Untitled", rule: "", text, haystack: text.toLowerCase() });
+    }
+  }
+  for (const f of campaign.value.factions) {
+    const text = [f.name, f.goal, f.clock, f.notes, ...f.standings.map((s) => `${s.audience} ${s.scope} ${s.value} ${s.events.map((e) => e.source).join(" ")}`)].join("\n");
+    entries.push({ panelId: "c:factions", panelTitle: "Campaign: Factions and standing", sectionId: f.id, sectionTitle: f.name || "Faction", rule: "", text, haystack: text.toLowerCase() });
+  }
+  for (const e of campaign.value.encounters) {
+    const text = [e.name, e.notes, ...e.combatants.map((c) => `${c.name} ${c.note}`)].join("\n");
+    entries.push({ panelId: "c:encounters", panelTitle: "Campaign: Encounters", sectionId: e.id, sectionTitle: e.name || "Encounter", rule: "", text, haystack: text.toLowerCase() });
+  }
+  return entries;
+}
+
 function snippetFor(entry: SearchEntry, terms: string[]): string {
   const line = entry.text.split("\n").find((l) => terms.some((t) => l.toLowerCase().includes(t)));
   if (!line) return "";
@@ -47,7 +73,7 @@ function snippetFor(entry: SearchEntry, terms: string[]): string {
 }
 
 /** Every word must appear. Title matches rank first, then rule codes, then body text. */
-export function search(query: string, index: SearchEntry[] = searchIndex): SearchResult[] {
+export function search(query: string, index: SearchEntry[] = [...searchIndex, ...campaignEntries()]): SearchResult[] {
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!terms.length) return [];
   const results: SearchResult[] = [];

@@ -9,6 +9,7 @@
 import { ACCENTS, type AccentId } from "@blackbox/shared-ui";
 import { MODAL_IDS, PANEL_IDS } from "@blackbox/rules";
 import { isEra, type EraId } from "./era";
+import { isCampaignPin } from "./sections";
 import { readJson, writeJson } from "./storage";
 
 export const SETTINGS_KEY = "blackbox-gm-command:settings";
@@ -35,7 +36,7 @@ export interface Settings {
   panels: PanelSlot[];
   /** Global era (top bar). Drives era-sensitive content everywhere. */
   era: EraId;
-  /** Reference modals pinned as columns on the GM Screen, in order. */
+  /** Reference modals ("npcs") and campaign sections ("c:npcs") pinned as GM Screen columns, in order. */
   pinned: string[];
 }
 
@@ -81,7 +82,7 @@ export function normalize(saved: Partial<Settings> | null): Settings {
     showSide: typeof saved.showSide === "boolean" ? saved.showSide : base.showSide,
     panels,
     era: isEra(saved.era) ? saved.era : base.era,
-    pinned: Array.isArray(saved.pinned) ? [...new Set(saved.pinned.filter((id) => MODAL_IDS.includes(id)))] : [],
+    pinned: Array.isArray(saved.pinned) ? [...new Set(saved.pinned.filter((id) => MODAL_IDS.includes(id) || isCampaignPin(id)))] : [],
   };
 }
 

@@ -4,11 +4,23 @@
  * so a rules change that is re-extracted but not reflected here fails.
  */
 import { describe, expect, it } from "vitest";
-import { panel } from "@blackbox/rules";
+import { panel, reference } from "@blackbox/rules";
 import {
   DIFFICULTY,
   baseHarm,
+  compareInitiative,
+  initiative,
+  isSimultaneous,
+  STANDING_BANDS,
+  STANDING_MAX,
+  STANDING_MIN,
+  STANDING_START,
+  STANDING_STEPS,
   circumstanceD20,
+  clockTier,
+  moveStanding,
+  standingBand,
+  isValidStanding,
   extendedProgress,
   finalTarget,
   hpLoss,
@@ -119,6 +131,54 @@ describe("combat and injury (GM-02, GM-03)", () => {
     expect(restRecovery(65)).toBe(2);
     expect(restRecovery(59)).toBe(1);
     expect(recoveryIndex(60, 75)).toBe(65);
+  });
+});
+
+describe("initiative (F11 §4, GM-05)", () => {
+  it("matches the derived-stat formula in the verified GM-05 table", () => {
+    const row = reference.modals.find((m) => m.id === "npcs")!.sections.find((x) => x.id === "derived")!.tables[0].rows.find((r) => r[0] === "Initiative")!;
+    expect(row[1]).toBe("floor((DEX+PER)/2)");
+    expect(initiative(50, 70)).toBe(60);
+    expect(initiative(55, 50)).toBe(52);
+  });
+  it("orders highest first, breaks ties by higher PER, then reports a simultaneous tie", () => {
+    const list = [
+      { initiative: 50, per: 40 },
+      { initiative: 60, per: 30 },
+      { initiative: 50, per: 55 },
+    ].sort(compareInitiative);
+    expect(list.map((x) => x.per)).toEqual([30, 55, 40]);
+    expect(isSimultaneous({ initiative: 50, per: 40 }, { initiative: 50, per: 40 })).toBe(true);
+    expect(isSimultaneous({ initiative: 50, per: 40 }, { initiative: 50, per: 41 })).toBe(false);
+  });
+});
+
+describe("standing (F16, F23, GM-07)", () => {
+  it("reads the scale, steps and bands from the verified data", () => {
+    expect([STANDING_MIN, STANDING_START, STANDING_MAX]).toEqual([-10, 0, 10]);
+    expect(STANDING_STEPS).toEqual({ minor: 1, significant: 2, major: 3 });
+    expect(STANDING_BANDS.map((b) => b.label)).toEqual(["Hostile", "Wary", "Neutral", "Receptive", "Supportive"]);
+  });
+  it("band edges and one band per value, as in the rules repo's reference test (S-01, S-02)", () => {
+    const edges: Record<number, string> = { [-10]: "Hostile", [-6]: "Hostile", [-5]: "Wary", [-2]: "Wary", [-1]: "Neutral", 0: "Neutral", 1: "Neutral", 2: "Receptive", 5: "Receptive", 6: "Supportive", 10: "Supportive" };
+    for (const [v, label] of Object.entries(edges)) expect(standingBand(Number(v)).label).toBe(label);
+    const counts: Record<string, number> = {};
+    for (let v = STANDING_MIN; v <= STANDING_MAX; v++) counts[standingBand(v).label] = (counts[standingBand(v).label] ?? 0) + 1;
+    expect(counts).toEqual({ Hostile: 5, Wary: 4, Neutral: 3, Receptive: 4, Supportive: 5 });
+  });
+  it("moves by tier and clamps at the ends (S-03, S-04)", () => {
+    expect(moveStanding(moveStanding(moveStanding(0, "minor", 1), "significant", 1), "major", -1)).toBe(0);
+    let v = 0;
+    for (let i = 0; i < 6; i++) v = moveStanding(v, "major", 1);
+    expect(v).toBe(10);
+    for (let i = 0; i < 9; i++) v = moveStanding(v, "major", -1);
+    expect(v).toBe(-10);
+  });
+  it("needs an audience (S-05) and maps clock targets to tiers", () => {
+    expect(isValidStanding("")).toBe(false);
+    expect(isValidStanding(" the party ")).toBe(true);
+    expect([4, 6, 8, 12].map(clockTier)).toEqual(["minor", "significant", "major", "major"]);
+    expect(clockTier(5)).toBeNull();
   });
 });
 

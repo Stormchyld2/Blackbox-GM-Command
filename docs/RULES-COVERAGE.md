@@ -1,6 +1,6 @@
 # Rules coverage
 
-Generated from Stormchyld2/Blackbox-Protocol @ `df580f0` by `npm run coverage -w @blackbox/rules`. Do not edit by hand.
+Generated from Stormchyld2/Blackbox-Protocol @ `697008a` by `npm run coverage -w @blackbox/rules`. Do not edit by hand.
 
 **44 of 47 GM-aid sections are on the GM Screen today.**
 
@@ -76,7 +76,7 @@ Each `##` section of each aid, and where the GM Screen shows it.
 | Section | On the GM Screen |
 |---|---|
 | Adjudicate social scenes | Social modal |
-| Qualitative NPC attitude (not a numerical modifier scale) | Social modal (its guidance only; the blank printable form is Block 03) |
+| NPC attitude and faction standing (−10 to +10) | Social modal |
 | Keep these distinct | Social modal |
 | NPC social card | Social modal (its guidance only; the blank printable form is Block 03) |
 

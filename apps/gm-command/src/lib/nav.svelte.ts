@@ -3,6 +3,8 @@ export type View = "campaign" | "gm-screen";
 
 class Nav {
   view = $state<View>("campaign");
+  /** Which Campaign tab section shows ("overview", "npcs", ...). */
+  campaignSection = $state("overview");
   go(view: View) {
     this.view = view;
   }
