@@ -3,7 +3,7 @@
  * The numbers come from @blackbox/engines; the sheet stores only what the
  * player chose (attributes and skill points), never a derived value.
  */
-import { ATTRIBUTES, MAX_LEVEL, SKILLS, blankAttributes, competencyById, type Attributes, type SettingId, type SkillAllocation } from "@blackbox/engines";
+import { ATTRIBUTES, MAX_LEVEL, SKILLS, TIERS, blankAttributes, competencyById, equipmentById, type Attributes, type SettingId, type SkillAllocation, type Tier } from "@blackbox/engines";
 import { INJURIES } from "./collections";
 import { readJson, writeJson } from "./storage";
 
@@ -22,6 +22,18 @@ export interface Character {
   excluded: string[];
   /** Personally acquired competency level per ID (1–5). */
   competencies: Record<string, number>;
+  /** Resource tier (GM sets it per campaign), kit items left out (constrained), extra catalogue items, GM-approved items. */
+  tier: Tier;
+  omitted: string[];
+  extraItems: string[];
+  approved: string[];
+  /** Starting cash in dollars (Blackbox Protocol); bank deposits are the rest of the funds. */
+  cash: number;
+  /** One plausible contact, and the access record for an employer or community facility (F07.8). */
+  contact: string;
+  access: string;
+  /** Personal effects: not catalogued, no stats. */
+  effects: string;
   concept: string;
   background: string;
   attributes: Attributes;
@@ -39,10 +51,11 @@ export interface Character {
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 const str = (v: unknown) => (typeof v === "string" ? v : "");
+const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && !!equipmentById(x)) : []);
 const num = (v: unknown, fallback = 0) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : fallback);
 
 export function blankCharacter(seed: Partial<Character> = {}): Character {
-  return { id: uid(), name: "", player: "", occupation: "", occupationId: "", setting: "BP", excluded: [], competencies: {}, concept: "", background: "", attributes: blankAttributes(), skills: {}, notes: "", health: -1, stamina: -1, stress: 0, injury: "none", partyId: "", ...seed };
+  return { id: uid(), name: "", player: "", occupation: "", occupationId: "", tier: "ordinary", omitted: [], extraItems: [], approved: [], cash: 0, contact: "", access: "", effects: "", setting: "BP", excluded: [], competencies: {}, concept: "", background: "", attributes: blankAttributes(), skills: {}, notes: "", health: -1, stamina: -1, stress: 0, injury: "none", partyId: "", ...seed };
 }
 
 /** Accept anything saved, keeping only known fields. */
@@ -66,6 +79,9 @@ export function normalizeCharacter(raw: unknown): Character {
         .filter(([id, lv]) => competencyById(id) && typeof lv === "number" && lv >= 1 && lv <= MAX_LEVEL)
         .map(([id, lv]) => [id, Math.round(lv as number)]),
     ),
+    tier: TIERS.includes(r.tier) ? r.tier : "ordinary",
+    omitted: ids(r.omitted), extraItems: ids(r.extraItems), approved: ids(r.approved),
+    cash: Math.max(0, num(r.cash)), contact: str(r.contact), access: str(r.access), effects: str(r.effects),
     health: num(r.health, -1), stamina: num(r.stamina, -1), stress: Math.min(100, Math.max(0, num(r.stress))),
     injury: INJURIES.includes(r.injury) ? r.injury : "none", partyId: str(r.partyId),
   };
@@ -104,7 +120,7 @@ class CharacterStore {
   }
   /** Apply an occupation: its primary allocation replaces the occupational points. */
   setOccupation(id: string, occupationId: string, name: string, skills: Record<string, SkillAllocation>, setting: SettingId) {
-    this.edit(id, { occupationId, occupation: name, skills, setting, excluded: [] });
+    this.edit(id, { occupationId, occupation: name, skills, setting, excluded: [], omitted: [] });
   }
   setCompetency(id: string, competencyId: string, level: number) {
     const c = this.list.find((x) => x.id === id);
@@ -113,6 +129,11 @@ class CharacterStore {
     if (level >= 1) next[competencyId] = Math.min(MAX_LEVEL, Math.round(level));
     else delete next[competencyId];
     this.edit(id, { competencies: next });
+  }
+  /** Toggle an ID in one of the character's ID lists (omitted kit items, extra items, approvals). */
+  toggle(id: string, key: "omitted" | "extraItems" | "approved", itemId: string) {
+    const c = this.list.find((x) => x.id === id);
+    if (c) this.edit(id, { [key]: c[key].includes(itemId) ? c[key].filter((x) => x !== itemId) : [...c[key], itemId] } as Partial<Character>);
   }
   toggleGrant(id: string, competencyId: string) {
     const c = this.list.find((x) => x.id === id);

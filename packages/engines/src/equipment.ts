@@ -1,0 +1,152 @@
+/**
+ * Starting equipment and resources (F07.8, DESIGN-NOTES 2.6, F17, the proposed
+ * starting kits). Pure functions.
+ *
+ * Kits, the catalogue, the tier rules, the funds rule and the load rule are
+ * read from the verified data in @blackbox/rules. This module throws on load if
+ * the wording changes shape. Catalogue prices and masses are approved
+ * representative estimates, provisional until playtest; the kits file is still
+ * marked Proposed.
+ */
+import { dataSet, reference, type EquipmentEntry, type KitEntry, type SettingId } from "@blackbox/rules";
+import type { Finding } from "./character";
+
+const need = <T>(v: T | null | undefined, what: string): T => {
+  if (v === null || v === undefined) throw new Error(`Equipment rules changed shape: ${what}`);
+  return v;
+};
+
+export const EQUIPMENT: EquipmentEntry[] = reference.equipment;
+export const KITS: Record<string, KitEntry> = reference.kits;
+export const KITS_STATUS: string = reference.kitsStatus;
+export const equipmentById = (id: string) => EQUIPMENT.find((e) => e.id === id);
+export const kitFor = (occupationId: string): KitEntry | undefined => KITS[occupationId];
+
+const data = dataSet("equipment");
+const section = (id: string) => need(data.sections.find((s) => s.id === id), `${id} section`);
+const rules = section("kit-rules").lists[0].items;
+const tierRule = need(rules.find((i) => i.startsWith("The GM sets a campaign resource tier")), "tier rule");
+
+export type Tier = "constrained" | "ordinary" | "well-supported";
+export const TIERS: Tier[] = ["constrained", "ordinary", "well-supported"];
+const WORDS: Record<string, number> = { one: 1, two: 2, three: 3 };
+const omit = need(/Constrained = an incomplete kit: the player leaves out (\w+) items/.exec(tierRule), "constrained rule");
+/** Constrained tier: the number of kit items left out. */
+export const CONSTRAINED_OMIT = need(WORDS[omit[1]], `number word "${omit[1]}"`);
+for (const phrase of ["Ordinary = the kit below", "Well-supported = the kit plus the occupation's well-supported extras"]) {
+  if (!tierRule.includes(phrase)) throw new Error(`Equipment rules changed shape: tier rule "${phrase}" not found`);
+}
+export const NO_STARTING_CASH = need(rules.find((i) => i.startsWith("No starting cash comes from the occupation")), "no starting cash rule");
+export const NO_WEAPONS = need(rules.find((i) => i.startsWith("No weapons are issued by occupation")), "no weapons rule");
+export const NO_VEHICLE = need(rules.find((i) => i.startsWith("A vehicle is not a kit item")), "vehicle rule");
+
+const funds = section("funds").notes.join(" ");
+/** Contemporary (Blackbox Protocol) starting funds in dollars, split by the player between cash and bank. */
+export const STARTING_FUNDS_BP = Number(need(/\$([\d,]+) total accessible funds/.exec(funds), "starting funds")[1].replace(/,/g, ""));
+
+const load = section("load").notes.join(" ");
+export const LB_PER_KG = Number(need(/STR×0\.5×(\d+\.\d+) lb/.exec(load), "kg to lb factor")[1]);
+const bands = need(/ratio <=(\d+(?:\.\d+)?) normal, >(\d+(?:\.\d+)?) burdened, >(\d+(?:\.\d+)?) heavily burdened/.exec(load), "load bands");
+export const LOAD_BANDS = { normal: Number(bands[1]), heavy: Number(bands[3]) } as const;
+
+const OZ_PER_LB = 16;
+
+/** Reference carrying load in pounds: STR × 0.5 kg converted once (F17). */
+export const carryReferenceLb = (str: number) => str * 0.5 * LB_PER_KG;
+
+export type LoadBand = "normal" | "burdened" | "heavily burdened" | "adjudicate";
+
+/** F17 load check: ratio ≤ 1 normal, > 1 burdened, > 1.5 heavily burdened; zero reference with load needs adjudication. */
+export function loadBand(totalOz: number, str: number): { ratio: number | null; band: LoadBand } {
+  const ref = carryReferenceLb(str);
+  const lb = totalOz / OZ_PER_LB;
+  if (ref <= 0) return { ratio: null, band: lb > 0 ? "adjudicate" : "normal" };
+  const ratio = lb / ref;
+  return { ratio, band: ratio <= LOAD_BANDS.normal ? "normal" : ratio <= LOAD_BANDS.heavy ? "burdened" : "heavily burdened" };
+}
+
+export function formatMass(oz: number): string {
+  const whole = Math.round(oz * 10) / 10;
+  const lb = Math.floor(whole / OZ_PER_LB);
+  const rest = Math.round((whole - lb * OZ_PER_LB) * 10) / 10;
+  return lb ? (rest ? `${lb} lb ${rest} oz` : `${lb} lb`) : `${rest} oz`;
+}
+
+export const formatMoney = (cents: number) => `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
+
+export type Access = "common" | "restricted" | "rare" | "unavailable";
+const ACCESS: Record<string, Access> = { C: "common", R: "restricted", Ra: "rare", U: "unavailable" };
+/** Availability of an item in a setting: restricted needs a licence, credential, contact or seller (GM); rare may be shared or borrowed. */
+export const accessIn = (item: EquipmentEntry, setting: SettingId): Access => ACCESS[item.availability[setting]];
+
+export interface KitChoice {
+  tier: Tier;
+  /** Items left out at the constrained tier. */
+  omitted: string[];
+}
+
+/** Items the character starts with: the ordinary kit, minus omitted (constrained), plus extras (well-supported). */
+export function kitItems(occupationId: string, choice: KitChoice): string[] {
+  const kit = kitFor(occupationId);
+  if (!kit) return [];
+  const base = choice.tier === "constrained" ? kit.items.filter((id) => !choice.omitted.includes(id)) : kit.items;
+  return choice.tier === "well-supported" ? [...base, ...kit.extras.filter((id) => !base.includes(id))] : base;
+}
+
+export interface Totals {
+  weightOz: number;
+  minCents: number;
+  maxCents: number;
+}
+export function totals(ids: string[]): Totals {
+  const items = ids.map((id) => equipmentById(id)).filter((x): x is EquipmentEntry => !!x);
+  return {
+    weightOz: items.reduce((n, e) => n + e.weightOz, 0),
+    minCents: items.reduce((n, e) => n + e.priceMinCents, 0),
+    maxCents: items.reduce((n, e) => n + e.priceMaxCents, 0),
+  };
+}
+
+export interface EquipmentState {
+  occupationId: string;
+  setting: SettingId;
+  tier: Tier;
+  omitted: string[];
+  /** Other catalogue items the player added. */
+  extraItems: string[];
+  /** Items the GM has approved (restricted or rare gear, anything beyond the kit). */
+  approved: string[];
+  /** Cash in dollars; bank deposits are the rest of the starting funds. */
+  cash: number;
+}
+
+/** F07.8: legal tier, omissions, GM approvals, funds and load. */
+export function validateEquipment(s: EquipmentState, str: number): Finding[] {
+  const out: Finding[] = [];
+  const kit = kitFor(s.occupationId);
+  if (kit && s.tier === "constrained") {
+    const valid = s.omitted.filter((id) => kit.items.includes(id));
+    if (valid.length !== CONSTRAINED_OMIT) out.push({ severity: "error", message: `Constrained tier: leave out exactly ${CONSTRAINED_OMIT} kit items (${valid.length} chosen).` });
+  }
+  const owned = [...kitItems(s.occupationId, { tier: s.tier, omitted: s.omitted }), ...s.extraItems];
+  for (const id of new Set(owned)) {
+    const item = equipmentById(id);
+    if (!item) {
+      out.push({ severity: "error", message: `${id} is not in the equipment catalogue.` });
+      continue;
+    }
+    const a = accessIn(item, s.setting);
+    if (a === "unavailable") out.push({ severity: "warning", message: `${item.name} is unavailable in ${s.setting}: no equivalent; the GM may allow a substitution.` });
+    else if ((a === "restricted" || a === "rare") && !s.approved.includes(id)) {
+      out.push({ severity: "warning", message: `${item.name} is ${a} in ${s.setting}: needs GM approval${a === "rare" ? " (may be shared or borrowed)" : ""}.` });
+    }
+  }
+  for (const id of s.extraItems) if (kit && kit.items.includes(id)) out.push({ severity: "warning", message: `${equipmentById(id)?.name ?? id} is already in the kit; no duplicate.` });
+  if (s.setting === "BP") {
+    if (s.cash < 0 || s.cash > STARTING_FUNDS_BP) out.push({ severity: "error", message: `Cash must be between $0 and $${STARTING_FUNDS_BP.toLocaleString("en-US")}; the rest is bank deposits.` });
+  }
+  const { weightOz } = totals(owned);
+  const { band, ratio } = loadBand(weightOz, str);
+  if (band !== "normal") out.push({ severity: "warning", message: `Carried mass ${formatMass(weightOz)} is ${band}${ratio ? ` (${ratio.toFixed(2)} of the reference ${carryReferenceLb(str).toFixed(1)} lb)` : ""}; the GM checks feasibility (F17).` });
+  return out;
+}

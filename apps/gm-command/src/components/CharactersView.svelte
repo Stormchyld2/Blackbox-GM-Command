@@ -5,6 +5,10 @@
     ATTRIBUTES, CREATION, DERIVED_FORMULAS, OCCUPATIONS, PRIMARY_BUDGET, SETTING_NAMES, COMPETENCIES, COMPETENCY_BUDGET, ROMAN_LEVELS, SKILL_RULES, applyOccupation, competencyById, competencyLines, competencyTotals, validateCompetencies, attributeTotal, derive,
     occupationById, resilience, secondaryRemaining, skillLines, stressBand, thresholds, validateAttributes, validateSkills, type Derived, type SettingId,
   } from "@blackbox/engines";
+  import {
+    CONSTRAINED_OMIT, EQUIPMENT, KITS_STATUS, LOAD_BANDS, NO_STARTING_CASH, NO_VEHICLE, NO_WEAPONS, STARTING_FUNDS_BP, TIERS, accessIn, carryReferenceLb, equipmentById, formatMass, formatMoney,
+    kitFor, kitItems, loadBand, totals, validateEquipment, type Tier,
+  } from "@blackbox/engines";
   import { campaign } from "../lib/campaign.svelte";
   import { characters, type Character } from "../lib/characters.svelte";
   import { INJURIES } from "../lib/collections";
@@ -16,7 +20,13 @@
   const grants = $derived(occupationById(c?.occupationId ?? "")?.grants ?? []);
   const compLines = $derived(c ? competencyLines({ grants, excluded: c.excluded, personal: c.competencies }) : []);
   const compTotals = $derived(competencyTotals(compLines));
-  const findings = $derived(c ? [...validateAttributes(c.attributes), ...validateSkills(lines), ...validateCompetencies(compLines, c.setting)] : []);
+  const kit = $derived(kitFor(c?.occupationId ?? ""));
+  const equipmentState = $derived(c ? { occupationId: c.occupationId, setting: c.setting, tier: c.tier, omitted: c.omitted, extraItems: c.extraItems, approved: c.approved, cash: c.cash } : undefined);
+  const kitIds = $derived(c ? kitItems(c.occupationId, { tier: c.tier, omitted: c.omitted }) : []);
+  const ownedIds = $derived([...kitIds, ...(c?.extraItems ?? [])]);
+  const gear = $derived(totals(ownedIds));
+  const load = $derived(c ? loadBand(gear.weightOz, c.attributes.STR) : undefined);
+  const findings = $derived(c && equipmentState ? [...validateAttributes(c.attributes), ...validateSkills(lines), ...validateCompetencies(compLines, c.setting), ...validateEquipment(equipmentState, c.attributes.STR)] : []);
   const occSpent = $derived(lines.reduce((n, l) => n + l.occupational, 0));
   const perSpent = $derived(lines.reduce((n, l) => n + l.personal, 0));
 
@@ -53,6 +63,13 @@
       cpick.chosen = "";
     }
   }
+
+  // Extra catalogue items.
+  const gpick = $state({ text: "", chosen: "" });
+  const gmatches = $derived(
+    EQUIPMENT.filter((e) => (!gpick.text || `${e.name} ${e.notes}`.toLowerCase().includes(gpick.text.toLowerCase())) && !(c && ownedIds.includes(e.id))).slice(0, 60),
+  );
+  const TIER_LABEL: Record<Tier, string> = { constrained: "Constrained", ordinary: "Ordinary", "well-supported": "Well-supported" };
 
   // Current state (F07.7: recalculation never restores pools, it only clamps to the maximum).
   const cur = (v: number, max: number) => (v < 0 ? max : Math.min(v, max));
@@ -202,6 +219,71 @@
         </table>
       {/if}
       <p class="hint">Occupation grants are a proposed baseline: each needs documented history, so omit any you cannot justify (CDR recalculates). Level I gives no bonus; II to V give +5 to +20, highest only. Slots and CDR thresholds are not on the sheet yet.</p>
+
+      <h2>Equipment and resources <small data-testid="gear-totals">{formatMass(gear.weightOz)} · {formatMoney(gear.minCents)}–{formatMoney(gear.maxCents)} reference value</small></h2>
+      <p class="hint" data-testid="kits-status">{KITS_STATUS} Masses and prices are approved representative estimates, provisional until playtest.</p>
+      <div class="occ no-print">
+        <select aria-label="Resource tier" data-testid="tier-select" value={c.tier} onchange={(e) => characters.edit(c.id, { tier: TIERS.find((t) => t === e.currentTarget.value) ?? "ordinary" })}>
+          {#each TIERS as t (t)}<option value={t}>{TIER_LABEL[t]}</option>{/each}
+        </select>
+        <span class="hint">{c.tier === "constrained" ? `Leave out exactly ${CONSTRAINED_OMIT} kit items.` : c.tier === "well-supported" ? "Kit plus the occupation's extras, or authorized shared access." : "The occupation's kit."}</span>
+      </div>
+      {#if !kit}
+        <p class="hint">Choose an occupation to see its starting kit.</p>
+      {:else}
+        <table class="skills" data-testid="kit-table">
+          <thead><tr><th>Item</th><th class="r">Mass</th><th class="r">Price</th><th>{c.setting}</th><th class="no-print">{c.tier === "constrained" ? "Leave out" : ""}</th><th class="no-print">GM OK</th></tr></thead>
+          <tbody>
+            {#each [...kit.items, ...(c.tier === "well-supported" ? kit.extras : []), ...c.extraItems] as id (id)}
+              {@const item = equipmentById(id)}
+              {#if item}
+                {@const a = accessIn(item, c.setting)}
+                <tr class:muted-row={c.omitted.includes(id) && c.tier === "constrained"} data-testid="item-{id}">
+                  <td>{item.name}{#if c.extraItems.includes(id)} <small>(added)</small>{/if}</td>
+                  <td class="r">{formatMass(item.weightOz)}</td>
+                  <td class="r">{formatMoney(item.priceMinCents)}–{formatMoney(item.priceMaxCents)}</td>
+                  <td>{a}</td>
+                  <td class="no-print">
+                    {#if c.extraItems.includes(id)}<button type="button" aria-label="Remove {item.name}" onclick={() => characters.toggle(c.id, "extraItems", id)}>Remove</button>
+                    {:else if c.tier === "constrained" && kit.items.includes(id)}<input type="checkbox" aria-label="Leave out {item.name}" checked={c.omitted.includes(id)} onchange={() => characters.toggle(c.id, "omitted", id)} />{/if}
+                  </td>
+                  <td class="no-print">{#if a === "restricted" || a === "rare"}<input type="checkbox" aria-label="GM approved {item.name}" checked={c.approved.includes(id)} onchange={() => characters.toggle(c.id, "approved", id)} />{/if}</td>
+                </tr>
+              {/if}
+            {/each}
+          </tbody>
+        </table>
+        {#if kit.access.length}
+          <p class="hint" data-testid="shared-access">Shared access (not owned, GM approval): {kit.access.map(([id, why]) => `${equipmentById(id)?.name ?? id} (${why})`).join("; ")}.</p>
+        {/if}
+        {#if kit.guidance}<p class="hint">{kit.guidance}</p>{/if}
+      {/if}
+      <div class="occ no-print">
+        <input aria-label="Find equipment" placeholder="Add another catalogue item…" bind:value={gpick.text} />
+        <select aria-label="Equipment" data-testid="gear-select" bind:value={gpick.chosen}>
+          <option value="">Choose ({gmatches.length === 60 ? "first 60 matches" : `${gmatches.length} matches`})…</option>
+          {#each gmatches as e (e.id)}<option value={e.id}>{e.name} ({e.availability[c.setting]})</option>{/each}
+        </select>
+        <button type="button" data-testid="gear-add" disabled={!gpick.chosen} onclick={() => { characters.toggle(c.id, "extraItems", gpick.chosen); gpick.chosen = ""; }}>Add</button>
+      </div>
+      {#if load}
+        <p class="hint" data-testid="load-band">Load {formatMass(gear.weightOz)} against a reference of {carryReferenceLb(c.attributes.STR).toFixed(1)} lb (STR × 0.5 kg): {load.band}{load.ratio ? `, ratio ${load.ratio.toFixed(2)}` : ""}. Burdened above {LOAD_BANDS.normal}, heavily burdened above {LOAD_BANDS.heavy}; a warning, not a limit.</p>
+      {/if}
+      {#if c.setting === "BP"}
+        <div class="grid2">
+          <label>Cash ($)<input type="number" min="0" max={STARTING_FUNDS_BP} data-testid="cash" value={c.cash} oninput={(e) => characters.edit(c.id, { cash: Math.max(0, n(e) || 0) })} /></label>
+          <label>Bank deposits ($)<input type="number" readonly data-testid="bank" value={Math.max(0, STARTING_FUNDS_BP - c.cash)} /></label>
+        </div>
+        <p class="hint">${STARTING_FUNDS_BP.toLocaleString("en-US")} total accessible funds, split between cash and bank. Kits are never converted to cash.</p>
+      {:else}
+        <p class="hint" data-testid="no-grant">No automatic new ${STARTING_FUNDS_BP.toLocaleString("en-US")} grant in Signal Lost or Dead Zone: only surviving resources and access persist.</p>
+      {/if}
+      <div class="grid2">
+        <label>One plausible contact<input value={c.contact} oninput={(e) => characters.edit(c.id, { contact: e.currentTarget.value })} /></label>
+        <label>Access record (employer or community facility)<input value={c.access} oninput={(e) => characters.edit(c.id, { access: e.currentTarget.value })} /></label>
+      </div>
+      <label class="block">Personal effects (not catalogued, no stats)<textarea rows="2" value={c.effects} oninput={(e) => characters.edit(c.id, { effects: e.currentTarget.value })}></textarea></label>
+      <p class="hint">{NO_STARTING_CASH} {NO_WEAPONS} {NO_VEHICLE}</p>
 
       <h2>Current state</h2>
       <div class="derived">

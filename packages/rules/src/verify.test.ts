@@ -21,5 +21,8 @@ describe.skipIf(!available)("reference data matches Blackbox-Protocol", () => {
     expect(reference.data).toEqual(fresh.data);
     expect(reference.occupations).toEqual(fresh.occupations);
     expect(reference.competencies).toEqual(fresh.competencies);
+    expect(reference.equipment).toEqual(fresh.equipment);
+    expect(reference.kits).toEqual(fresh.kits);
+    expect(reference.kitsStatus).toBe(fresh.kitsStatus);
   });
 });
