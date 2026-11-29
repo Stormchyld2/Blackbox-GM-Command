@@ -41,10 +41,23 @@ export interface ReferencePanel {
 export interface Reference {
   source: { repo: string; commit: string };
   panels: ReferencePanel[];
+  /** GM-05 to GM-10: reference modals, which can also be pinned as columns. */
+  modals: ReferencePanel[];
 }
 
 export const reference = data as Reference;
 export const PANEL_IDS = reference.panels.map((panel) => panel.id);
+
+export const MODAL_IDS = reference.modals.map((m) => m.id);
+
+export function modal(id: string): ReferencePanel | undefined {
+  return reference.modals.find((m) => m.id === id);
+}
+
+/** A screen panel or a reference modal. */
+export function anyPanel(id: string): ReferencePanel | undefined {
+  return panel(id) ?? modal(id);
+}
 
 export function panel(id: string): ReferencePanel | undefined {
   return reference.panels.find((p) => p.id === id);

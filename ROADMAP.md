@@ -140,3 +140,11 @@ sections marked not approved are left out.
 - Settings is one global dialog in tabs (Appearance, GM Screen, Keyboard, About) using one stored set of values; the main program will mount the same dialog.
 - Jump highlight lasts 3 s by default, with 5, 8 and 10 s options.
 - Status bar (session timer, clock) shows below the GM Screen when not fullscreen.
+
+
+## Block 02 status (built 2026-11-29)
+- Done: left nav (Campaign, GM Screen, Settings), GM Screen as a full-window mode with an Exit button, global era dropdown, one-screen campaign builder (local save, JSON export/import), background texture on main views only.
+- Done: reference modals GM-05 to GM-10 (Ctrl+2 to Ctrl+7, "Quick reference" menu), pin as column / unpin, Ctrl+K search across all of them. Blank printable forms inside those aids stay for Block 03.
+- Not yet: Combat extras (Ctrl+1; needs a source GM aid), saved layouts, light "paper" theme, full-rules browser, Tauri-specific file dialogs for export/import and notes.
+- Offline: enforced by tests (see GUARDRAILS.md rule 8).
+- Catalyst was reviewed for the shell and nav. Its sidebar is a manuscript outline tree, so nothing was copied; only the idea of a persistent left nav was used.

@@ -18,7 +18,7 @@ export interface SearchResult extends SearchEntry {
   score: number;
 }
 
-export const searchIndex: SearchEntry[] = reference.panels.flatMap((panel) =>
+export const searchIndex: SearchEntry[] = [...reference.panels, ...reference.modals].flatMap((panel) =>
   panel.sections.map((section) => {
     const text = [
       section.title,

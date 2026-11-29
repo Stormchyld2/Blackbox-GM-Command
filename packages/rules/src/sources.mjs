@@ -18,6 +18,12 @@ export const SOURCE_REPO = "Stormchyld2/Blackbox-Protocol";
 const GM01 = "docs/gm-support/GM-01-DIFFICULTY-AND-CHECKS-REFERENCE.md";
 const GM02 = "docs/gm-support/GM-02-COMBAT-AND-ENCOUNTER-REFERENCE.md";
 const GM03 = "docs/gm-support/GM-03-INJURY-AND-RECOVERY-REFERENCE.md";
+const GM05 = "docs/gm-support/GM-05-NPC-QUICK-BUILD-AND-ARCHETYPE-REFERENCE.md";
+const GM06 = "docs/gm-support/GM-06-INVESTIGATION-AND-EVIDENCE-REFERENCE.md";
+const GM07 = "docs/gm-support/GM-07-SOCIAL-INTERACTION-REFERENCE.md";
+const GM08 = "docs/gm-support/GM-08-TRAVEL-AND-EXERTION-REFERENCE.md";
+const GM09 = "docs/gm-support/GM-09-SURVIVAL-AND-RESOURCES-REFERENCE.md";
+const GM10 = "docs/gm-support/GM-10-ECONOMY-SCARCITY-AND-MONTHLY-FINANCES.md";
 const GM04 = "docs/gm-support/GM-04-STRESS-AND-PSYCHOLOGICAL-PRESSURE-REFERENCE.md";
 
 /** One GM Screen panel (a column of the screen). */
@@ -240,6 +246,157 @@ export const PANELS = [
         heading: "5. Recovery table",
         tables: [0],
         notes: [],
+      },
+    ],
+  },
+];
+
+/**
+ * Reference modals (GM-05 to GM-10). Same shape as PANELS; each opens from a
+ * toolbar button or Ctrl+number, and can be pinned as a column on the screen.
+ * Blank printable forms (NPC card, clue routing, evidence card, route worksheet,
+ * resource ledger, market card) are not shown here: they are Block 03.
+ */
+export const MODALS = [
+  {
+    id: "npcs",
+    title: "NPCs",
+    source: GM05,
+    sections: [
+      { id: "fast-prep", title: "Fast NPC preparation", rule: "F07–F09", heading: "Fast NPC preparation — use existing archetypes", tables: [], lists: [0], notes: [] },
+      {
+        id: "tiers", title: "Skill tiers", rule: "F07–F09", heading: "Existing tier reference (not a new NPC level system)", tables: [0],
+        notes: ["All archetype attributes total 350; tier changes skill effectiveness, not toughness."],
+      },
+      { id: "archetypes", title: "Archetype index", rule: "NPC-01–12", heading: "Archetype index", tables: [0], notes: [] },
+      { id: "derived", title: "Derived stats", rule: "F07–F09", heading: "Derived stats — when a full NPC record is required", tables: [0], notes: [] },
+      {
+        id: "example", title: "Ready example: security guard", rule: "NPC-03", heading: "Ready example — NPC-03 security guard", tables: [],
+        notes: [
+          "Use the existing NPC-03 record: STR55 CON55 DEX50 INT40 PER55 WIL50 PRE45; Health11, Stamina52, Resilience52, Initiative52, Movement index53 (walk10m/round), Carry27.5kg, Recovery53. Competent lead Search50; Surveillance, Close Combat, Persuasion and Communications each35. Variable disposition; wants to keep employment and avoid trouble. Armor0–1 only when supplied by actual kit. May negotiate or withdraw. These are existing archetype values, not a newly generated opponent.",
+        ],
+      },
+      {
+        id: "boundary", title: "GM boundary", rule: "F11–F14", heading: "Printable NPC card", tables: [],
+        notes: [
+          "GM boundary: No challenge rating, encounter-level math, automatic aggression or separate NPC progression. Use F11–F14 for actions, harm, conditions and stress. Existing archetypes are a prep aid, not a restriction on character concepts.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "investigation",
+    title: "Investigation",
+    source: GM06,
+    sections: [
+      { id: "run", title: "Run an investigation", rule: "F15", heading: "Run an investigation", tables: [0], notes: [] },
+      {
+        id: "routing", title: "Clue routing", rule: "F15", heading: "Clue routing table", tables: [],
+        notes: [
+          "Example (from F15): A meeting is supported by a witness, a receipt and an independent public record. Missing one route must not eliminate all access to the conclusion.",
+        ],
+      },
+      {
+        id: "loop", title: "Session loop", rule: "F15", heading: "Evidence card", tables: [],
+        notes: [
+          "Session loop: question → feasible method → obvious facts → optional uncertain-detail check → elapsed time → evidence/hypothesis update. Standard uses clue cards; Advanced adds custody/competing hypotheses; Simulation may record more detail. Do not expose GM-only truth in player handouts.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "social",
+    title: "Social",
+    source: GM07,
+    sections: [
+      { id: "adjudicate", title: "Adjudicate social scenes", rule: "F16", heading: "Adjudicate social scenes", tables: [0], notes: [] },
+      {
+        id: "attitude", title: "NPC attitude", rule: "F16", heading: "Qualitative NPC attitude (not a numerical modifier scale)", tables: [],
+        notes: ["Attitude changes only when supported by actual events and GM adjudication; not automatically per successful roll."],
+      },
+      {
+        id: "distinct", title: "Keep these distinct", rule: "F16", heading: "Keep these distinct", tables: [0],
+        notes: [
+          "Example (F16): A former official may retain expertise and local goodwill after collapse but does not automatically retain lawful authority in a different settlement.",
+        ],
+      },
+      {
+        id: "social-boundary", title: "GM boundary", rule: "F16", heading: "NPC social card", tables: [],
+        notes: [
+          "No universal morality score, mind control, or automatic persuasion success against an impossible concession. F23 owns faction mechanics; F18 owns debts and economic obligations; F24 owns wider world propagation.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "travel",
+    title: "Travel & exertion",
+    source: GM08,
+    sections: [
+      { id: "resolution", title: "Travel resolution", rule: "F19", heading: "Travel resolution", tables: [0, 1], notes: [
+        "Combat movement is not travel speed. For a mobile character, movement index M=floor((STR+DEX+CON)/3), and level unobstructed 6-second movement allowance is max(1,floor(M/5)) metres. Do not multiply this into an approved daily overland travel rate.",
+      ] },
+      {
+        id: "route", title: "Detours and calibration", rule: "F19", heading: "Route worksheet", tables: [],
+        notes: [
+          "Example (F19): A closed bridge forces a detour. Record revised route, time and consumption; do not require a roll when the closure is already established. A meaningful uncertain hazard uses the normal check.",
+          "Calibration flag: Strategic travel speeds, weather/exposure harm and fuel consumption must come from approved source records or GM scenario declarations, not this aid.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "survival",
+    title: "Survival & resources",
+    source: GM09,
+    sections: [
+      {
+        id: "baseline", title: "Daily baseline (approved)", rule: "F20", heading: "Daily baseline (approved)", tables: [0],
+        notes: [
+          "GM declares altered demand before the interval when fictional conditions justify it (e.g. heat/exertion or cold/inadequate shelter). A unit is an abstract game ration, not a physical medical standard. Do not infer that a retail package equals one ration unit.",
+        ],
+      },
+      {
+        id: "ledger", title: "Resource ledger rules", rule: "F17, F20–F22", heading: "Daily GM resource ledger", tables: [],
+        notes: [
+          "Count inventory once: ownership in F17, consumption in F20, production/repair in F21–F22. Identify finite, renewable, recoverable, manufacturable and environmental sources. No automatic replenishment.",
+        ],
+      },
+      {
+        id: "deprivation", title: "Deprivation: draft, not approved", rule: "§7.3 draft", heading: "Provisional deprivation worksheet — NOT APPROVED AS FINAL", tables: [],
+        notes: [
+          "Do not silently enforce this draft in a published game or claim its numbers are locked.",
+          "GM boundary: Use existing injury, stress and environmental harm rules where applicable. No independent dehydration death clock or real-world treatment claims.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "economy",
+    title: "Economy",
+    source: GM10,
+    sections: [
+      {
+        id: "funds", title: "Starting funds (Core 2026)", rule: "F18", heading: "Starting funds (contemporary US baseline, 2026)", tables: [0],
+        notes: ["Example: $400 physical cash + $2,100 bank = $2,500 total."],
+      },
+      {
+        id: "monthly", title: "Monthly accounting", rule: "F18", heading: "Once-per-month accounting", tables: [1],
+        notes: [
+          "Remainder = net income − lifestyle − significant debt payments. Ordinary recurring purchases are covered by lifestyle; track exceptional purchases separately. Income stops or changes when the source does.",
+        ],
+      },
+      {
+        id: "scarcity", title: "Scarcity and access", rule: "F18", heading: "Scarcity and access (F18)", tables: [0],
+        notes: [
+          "Multipliers are GM market guidance, not a global era-wide price change. Confirm stock, accepted tender, access and agreement before transactions. In Signal Lost, currency works only where accepted. In Dead Zone, barter, labor and local accounting are defaults; no universal exchange rate. Record both sides of barter.",
+        ],
+      },
+      {
+        id: "means", title: "Means alternative", rule: "F18", heading: "Optional Means alternative (never combine with cash accounting)", tables: [0],
+        notes: [
+          "Below Means: routine; at Means: roughly once monthly without strain; above Means: needs arrangement, savings, credit or sale. Means changes with documented events, not minor purchases. Choose Means or currency, never both for the same character.",
+        ],
       },
     ],
   },

@@ -1,6 +1,9 @@
 <script lang="ts">
-  import { ChevronDown, ChevronRight, Dices, Maximize, Minimize, NotebookPen, Search, Settings } from "lucide-svelte";
+  import { ArrowLeft, ChevronDown, ChevronRight, Dices, Maximize, Minimize, NotebookPen, Search, Settings } from "lucide-svelte";
   import emblem from "../assets/bp-emblem-128.png";
+  import { ui } from "../lib/ui.svelte";
+  import EraSelect from "./EraSelect.svelte";
+  import ModalMenu from "./ModalMenu.svelte";
   import { SHORTCUTS, shortcutLabel, type ShortcutAction } from "../lib/shortcuts";
 
   let {
@@ -8,10 +11,7 @@
     showIndex,
     showSide,
     shortcuts,
-    onDice,
-    onSearch,
-    onNotes,
-    onSettings,
+    onExit,
     onFullscreen,
     onToggleIndex,
     onToggleSide,
@@ -20,10 +20,7 @@
     showIndex: boolean;
     showSide: boolean;
     shortcuts: boolean;
-    onDice: () => void;
-    onSearch: () => void;
-    onNotes: () => void;
-    onSettings: () => void;
+    onExit: () => void;
     onFullscreen: () => void;
     onToggleIndex: () => void;
     onToggleSide: () => void;
@@ -40,6 +37,11 @@
 
 <header class="toolbar" data-testid="toolbar">
   <div class="toolbar__brand">
+    <button type="button" class="tb-button" data-testid="exit-gm-screen" title="Back to the main program" onclick={onExit}>
+      <ArrowLeft size={16} aria-hidden="true" />
+      <span>Exit GM Screen</span>
+    </button>
+    <span class="toolbar__sep" aria-hidden="true"></span>
     <img src={emblem} alt="" width="30" height="30" />
     <span class="toolbar__name">GM Command</span>
     <span class="toolbar__sep" aria-hidden="true"></span>
@@ -70,22 +72,24 @@
       <span>Check</span>
     </button>
     <span class="toolbar__sep" aria-hidden="true"></span>
-    <button type="button" class="tb-button" title={tip("Search all rules", "search")} data-testid="open-search" onclick={onSearch}>
+    <EraSelect />
+    <ModalMenu />
+    <button type="button" class="tb-button" title={tip("Search all rules", "search")} data-testid="open-search" onclick={() => ui.openSearch()}>
       <Search size={18} aria-hidden="true" />
       <span>Search</span>
       {@render kbdHint("search")}
     </button>
-    <button type="button" class="tb-button" title={tip("Session notes", "notes")} data-testid="open-notes" onclick={onNotes}>
+    <button type="button" class="tb-button" title={tip("Session notes", "notes")} data-testid="open-notes" onclick={() => ui.openNotes()}>
       <NotebookPen size={18} aria-hidden="true" />
       <span>Notes</span>
       {@render kbdHint("notes")}
     </button>
-    <button type="button" class="tb-button tb-button--primary" title={tip("Open the dice tray", "dice")} data-testid="open-dice" onclick={onDice}>
+    <button type="button" class="tb-button tb-button--primary" title={tip("Open the dice tray", "dice")} data-testid="open-dice" onclick={() => ui.openDice()}>
       <Dices size={18} aria-hidden="true" />
       <span>Dice Tray</span>
       {@render kbdHint("dice")}
     </button>
-    <button type="button" class="tb-button" title="Settings and keyboard shortcuts" data-testid="open-settings" onclick={onSettings}>
+    <button type="button" class="tb-button" title="Settings and keyboard shortcuts" data-testid="open-settings" onclick={() => ui.openSettings()}>
       <Settings size={18} aria-hidden="true" />
       <span>Settings</span>
     </button>
@@ -187,8 +191,9 @@
     background: transparent;
     color: var(--on-accent);
   }
-  @media (max-width: 1280px) {
+  @media (max-width: 1560px) {
     .toolbar__screen,
+    .toolbar__name,
     .toolbar__brand .toolbar__sep,
     .tb-button kbd {
       display: none;
