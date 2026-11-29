@@ -34,11 +34,11 @@
     aria-haspopup="true"
     aria-expanded={open}
     data-testid="open-quick-reference"
-    title="Quick reference modals"
+    aria-label="Quick reference" title="Quick reference modals"
     onclick={() => (open = !open)}
   >
     <BookOpen size={18} aria-hidden="true" />
-    <span>Quick reference</span>
+    <span class="lbl lbl-1">Quick reference</span>
   </button>
   {#if open}
     <ul class="menu__list" data-testid="quick-reference-menu">
@@ -112,10 +112,5 @@
   kbd {
     color: var(--color-text-muted);
     font-size: var(--text-xs);
-  }
-  @media (max-width: 900px) {
-    .menu__button span {
-      display: none;
-    }
   }
 </style>

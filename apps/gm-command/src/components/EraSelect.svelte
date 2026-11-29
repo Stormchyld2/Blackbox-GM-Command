@@ -7,7 +7,7 @@
 </script>
 
 <label class="era" title={eraInfo(era).status}>
-  <span class="era__label">Era</span>
+  <span class="era__label lbl-2">Era</span>
   <select
     data-testid="era-select"
     aria-label="Era"

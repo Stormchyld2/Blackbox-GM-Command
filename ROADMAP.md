@@ -148,3 +148,12 @@ sections marked not approved are left out.
 - Not yet: Combat extras (Ctrl+1; needs a source GM aid), saved layouts, light "paper" theme, full-rules browser, Tauri-specific file dialogs for export/import and notes.
 - Offline: enforced by tests (see GUARDRAILS.md rule 8).
 - Catalyst was reviewed for the shell and nav. Its sidebar is a manuscript outline tree, so nothing was copied; only the idea of a persistent left nav was used.
+
+
+## Digital character sheet (proposal, not built)
+Mockups: `images/mockups/Blackbox Protocol Character Sheet.png` (printable) and `BLACKBOX OS Character Dashboard.png` (screen).
+- **Canon conflict to resolve first.** Both mockups show five attributes (PHY, AGI, INT, PER, WIL), plus Defense, Resistance, Stability Threshold and an "Experience (CDR)" advancement bar. Blackbox-Protocol F07 has **seven** attributes (STR, CON, DEX, INT, PER, WIL, PRE, total 350, each 15–80) and derived Health, Stamina, Resilience, Initiative, Movement index, Carry and Recovery. The sheet must follow the rules repo, so I'd use the mockups for **layout and look only** and take every field and formula from F07 to F10 through the same extract pipeline. Please confirm whether the mockup's five-attribute model is an older idea or a rules change to make in Blackbox-Protocol.
+- **Where it lives:** a "Characters" item in the left nav (list, then the sheet), kept separate from the campaign screens. A campaign's PCs link to sheets by id.
+- **Build:** screen view like the dashboard (editable, auto-calculated derived values from `packages/engines`, skills from F09, equipment and carry weight) and a print view matching the printable sheet (PDF through the print dialog, offline).
+- **Reuse:** Catalyst-Character-Builder for creation steps, once audited for licence, offline behaviour and rules match (guardrail 16). Nothing is copied before that audit.
+- **Then:** the GM Screen's "Party at a glance" reads HP, stress and injury from the sheets.

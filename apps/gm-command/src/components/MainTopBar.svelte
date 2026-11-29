@@ -16,14 +16,14 @@
   <div class="top__actions" role="toolbar" aria-label="Tools">
     <EraSelect />
     <ModalMenu />
-    <button type="button" data-testid="open-search" onclick={() => ui.openSearch()}>
-      <Search size={18} aria-hidden="true" /><span>Search</span>{#if hint("search")}<kbd>{hint("search")}</kbd>{/if}
+    <button type="button" aria-label="Search" title="Search all rules" data-testid="open-search" onclick={() => ui.openSearch()}>
+      <Search size={18} aria-hidden="true" /><span class="lbl lbl-1">Search</span>{#if hint("search")}<kbd>{hint("search")}</kbd>{/if}
     </button>
-    <button type="button" data-testid="open-notes" onclick={() => ui.openNotes()}>
-      <NotebookPen size={18} aria-hidden="true" /><span>Notes</span>{#if hint("notes")}<kbd>{hint("notes")}</kbd>{/if}
+    <button type="button" aria-label="Notes" title="Session notes" data-testid="open-notes" onclick={() => ui.openNotes()}>
+      <NotebookPen size={18} aria-hidden="true" /><span class="lbl lbl-1">Notes</span>{#if hint("notes")}<kbd>{hint("notes")}</kbd>{/if}
     </button>
-    <button type="button" class="primary" data-testid="open-dice" onclick={() => ui.openDice()}>
-      <Dices size={18} aria-hidden="true" /><span>Dice Tray</span>{#if hint("dice")}<kbd>{hint("dice")}</kbd>{/if}
+    <button type="button" class="primary" aria-label="Dice Tray" title="Open the dice tray" data-testid="open-dice" onclick={() => ui.openDice()}>
+      <Dices size={18} aria-hidden="true" /><span class="lbl lbl-2">Dice Tray</span>{#if hint("dice")}<kbd>{hint("dice")}</kbd>{/if}
     </button>
   </div>
 </header>
@@ -74,19 +74,29 @@
   .top__actions > .primary:hover {
     background: var(--accent-hover);
   }
-  kbd {
-    color: inherit;
-    opacity: 0.75;
-    font-size: var(--text-xs);
+  .top__actions > button kbd {
+    color: var(--color-text-muted);
   }
-  @media (max-width: 1100px) {
+  /* On the red Dice Tray button the hint must stay readable. */
+  .top__actions > .primary kbd {
+    border-color: color-mix(in srgb, var(--on-accent) 35%, transparent);
+    background: transparent;
+    color: var(--on-accent);
+  }
+  @media (max-width: 1440px) {
     kbd {
       display: none;
     }
   }
-  @media (max-width: 900px) {
-    .top__actions > button span {
-      display: none;
+  @media (max-width: 1280px) {
+    .top {
+      padding: 0 var(--space-2);
+    }
+    h1 {
+      font-size: var(--text-base);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
   }
 </style>
