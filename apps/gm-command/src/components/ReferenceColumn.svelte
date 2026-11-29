@@ -3,13 +3,16 @@
   import ReferenceTable from "./ReferenceTable.svelte";
   import { scrollCue } from "../lib/scrollCue";
 
-  let { panel }: { panel: ReferencePanel } = $props();
+  let { panel, embedded = false, onUnpin }: { panel: ReferencePanel; embedded?: boolean; onUnpin?: () => void } = $props();
   const docId = $derived(panel.source.title.split(" ")[0]);
 </script>
 
-<section class="leaf scroll-host" aria-labelledby="leaf-{panel.id}" data-testid="panel-{panel.id}">
+<section class="leaf scroll-host" class:leaf--embedded={embedded} aria-labelledby="leaf-{panel.id}" data-testid="panel-{panel.id}">
   <header class="leaf__head">
     <h2 id="leaf-{panel.id}"><span class="leaf__mark" aria-hidden="true"></span>{panel.title}</h2>
+    {#if onUnpin}
+      <button type="button" class="leaf__unpin" data-testid="unpin-{panel.id}" title="Unpin from the GM Screen" onclick={onUnpin}>Unpin</button>
+    {/if}
     <a
       class="leaf__source"
       href={sourceUrl(panel.source.path)}
@@ -57,6 +60,31 @@
     border: 1px solid var(--color-line);
     border-radius: var(--radius-m);
     background: var(--color-panel);
+  }
+  .leaf--embedded {
+    border: none;
+    background: transparent;
+  }
+  .leaf--embedded .leaf__head {
+    display: none;
+  }
+  .leaf--embedded .leaf__scroll {
+    max-height: min(68vh, 640px);
+    padding: 0 var(--space-1) var(--space-2);
+  }
+  .leaf__unpin {
+    margin-left: auto;
+    padding: 2px 8px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-s);
+    background: transparent;
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    cursor: pointer;
+  }
+  .leaf__unpin:hover {
+    color: var(--color-text);
+    background: var(--color-panel-raised);
   }
   .leaf__head {
     display: flex;

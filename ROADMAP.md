@@ -140,3 +140,27 @@ sections marked not approved are left out.
 - Settings is one global dialog in tabs (Appearance, GM Screen, Keyboard, About) using one stored set of values; the main program will mount the same dialog.
 - Jump highlight lasts 3 s by default, with 5, 8 and 10 s options.
 - Status bar (session timer, clock) shows below the GM Screen when not fullscreen.
+
+
+## Block 02 status (built 2026-11-29)
+- Done: left nav (Campaign, GM Screen, Settings), GM Screen as a full-window mode with an Exit button, global era dropdown, one-screen campaign builder (local save, JSON export/import), background texture on main views only.
+- Done: reference modals GM-05 to GM-10 (Ctrl+2 to Ctrl+7, "Quick reference" menu), pin as column / unpin, Ctrl+K search across all of them. Blank printable forms inside those aids stay for Block 03.
+- Not yet: Combat extras (Ctrl+1; needs a source GM aid), saved layouts, light "paper" theme, full-rules browser, Tauri-specific file dialogs for export/import and notes.
+- Offline: enforced by tests (see GUARDRAILS.md rule 8).
+- Catalyst was reviewed for the shell and nav. Its sidebar is a manuscript outline tree, so nothing was copied; only the idea of a persistent left nav was used.
+
+
+## Digital character sheet (first slice built)
+**Built:** a Characters item in the left nav with a list and a sheet: name, player, occupation, concept; the seven attributes (start 30, 15–80, total exactly 350); derived stats with the published formulas; the 30 skills with base, occupational and personal points and the creation caps; live legality checks; notes; print view. Creation limits and the skill-to-attribute table are extracted from Blackbox-Protocol (F07 reconciliation and DESIGN-NOTES) through the `data` group in `packages/rules/src/sources.mjs`; derived formulas are cross-checked against GM-05 and the F07 fixtures.
+**Not yet:** occupation picker and its distribution (6.5), competencies and CDR, specializations, equipment and resources, injuries and stress tracking, era-transition deficits, linking PCs from the campaign Party view, a mockup-styled screen layout. The skill-to-attribute mapping is marked a working recommendation in the rules.
+
+Original proposal:
+Mockups: `images/mockups/Blackbox Protocol Character Sheet.png` (printable) and `BLACKBOX OS Character Dashboard.png` (screen).
+- **Canon conflict to resolve first.** Both mockups show five attributes (PHY, AGI, INT, PER, WIL), plus Defense, Resistance, Stability Threshold and an "Experience (CDR)" advancement bar. Blackbox-Protocol F07 has **seven** attributes (STR, CON, DEX, INT, PER, WIL, PRE, total 350, each 15–80) and derived Health, Stamina, Resilience, Initiative, Movement index, Carry and Recovery. The sheet must follow the rules repo, so I'd use the mockups for **layout and look only** and take every field and formula from F07 to F10 through the same extract pipeline. Please confirm whether the mockup's five-attribute model is an older idea or a rules change to make in Blackbox-Protocol.
+- **Where it lives:** a "Characters" item in the left nav (list, then the sheet), kept separate from the campaign screens. A campaign's PCs link to sheets by id.
+- **Build:** screen view like the dashboard (editable, auto-calculated derived values from `packages/engines`, skills from F09, equipment and carry weight) and a print view matching the printable sheet (PDF through the print dialog, offline).
+- **Reuse:** Catalyst-Character-Builder for creation steps, once audited for licence, offline behaviour and rules match (guardrail 16). Nothing is copied before that audit.
+- **Then:** the GM Screen's "Party at a glance" reads HP, stress and injury from the sheets.
+
+## Campaign tools status (2026-11-29)
+Tier 1 and 2 are built (see docs/design/CAMPAIGN-PLAN.md): the Campaign tab holds everything, the GM Screen reaches it through modals (Ctrl+Shift keys), pinned columns and Ctrl+K. Faction standing follows the merged numeric rule. Waiting on the rules repo: initiative gaps and the surprise round (the tracker has a clear seam). Not yet: character sheets (build from the 7-attribute rules, mockups for look only), handout images, player views.

@@ -1,7 +1,7 @@
 {
   "source": {
     "repo": "Stormchyld2/Blackbox-Protocol",
-    "commit": "df580f089e88816c18012efbf2bcd35fb4fc1f0f"
+    "commit": "697008a05845e7fd2154fe9edfc30c72149fea2c"
   },
   "panels": [
     {
@@ -1072,6 +1072,1208 @@
           ],
           "lists": [],
           "notes": []
+        }
+      ]
+    }
+  ],
+  "modals": [
+    {
+      "id": "npcs",
+      "title": "NPCs",
+      "source": {
+        "path": "docs/gm-support/GM-05-NPC-QUICK-BUILD-AND-ARCHETYPE-REFERENCE.md",
+        "title": "GM-05 — NPC Quick-Build and Archetype Reference"
+      },
+      "sections": [
+        {
+          "id": "fast-prep",
+          "title": "Fast NPC preparation",
+          "rule": "F07–F09",
+          "heading": "Fast NPC preparation — use existing archetypes",
+          "tables": [],
+          "lists": [
+            {
+              "ordered": true,
+              "items": [
+                "Pick a role, motive, disposition and desired outcome; hostility is not mandatory.",
+                "Select the matching archetype from the 12 existing NPC families in `notes/NPC-ARCHETYPES.md`.",
+                "Select Novice / Competent / Expert skill tier; use the actual archetype's listed attributes, derived values and skill targets.",
+                "Give only fictionally available equipment, harm profile and armor. Record a nonviolent resolution or withdrawal option.",
+                "If a BP-trained NPC uses unfamiliar SL/DZ methods, apply the archetype's existing contextual deficit, never a blanket penalty to native-era NPCs."
+              ]
+            }
+          ],
+          "notes": []
+        },
+        {
+          "id": "tiers",
+          "title": "Skill tiers",
+          "rule": "F07–F09",
+          "heading": "Existing tier reference (not a new NPC level system)",
+          "tables": [
+            {
+              "columns": [
+                "Tier",
+                "Lead skill final target",
+                "Four supporting skill targets"
+              ],
+              "align": [
+                "left",
+                "right",
+                "right"
+              ],
+              "rows": [
+                [
+                  "Novice",
+                  "30",
+                  "15"
+                ],
+                [
+                  "Competent",
+                  "50",
+                  "35"
+                ],
+                [
+                  "Expert",
+                  "70",
+                  "55"
+                ]
+              ]
+            }
+          ],
+          "lists": [],
+          "notes": [
+            "All archetype attributes total 350; tier changes skill effectiveness, not toughness."
+          ]
+        },
+        {
+          "id": "archetypes",
+          "title": "Archetype index",
+          "rule": "NPC-01–12",
+          "heading": "Archetype index",
+          "tables": [
+            {
+              "columns": [
+                "ID",
+                "Archetype",
+                "Typical lead skill",
+                "Usual initial disposition"
+              ],
+              "align": [
+                "left",
+                "left",
+                "left",
+                "left"
+              ],
+              "rows": [
+                [
+                  "NPC-01",
+                  "Civilian",
+                  "Persuasion",
+                  "Nonhostile"
+                ],
+                [
+                  "NPC-02",
+                  "Emergency volunteer",
+                  "Communications",
+                  "Nonhostile ally"
+                ],
+                [
+                  "NPC-03",
+                  "Security guard",
+                  "Search",
+                  "Variable"
+                ],
+                [
+                  "NPC-04",
+                  "Law enforcement officer",
+                  "Search",
+                  "Variable"
+                ],
+                [
+                  "NPC-05",
+                  "Technician",
+                  "Electronics",
+                  "Nonhostile expert"
+                ],
+                [
+                  "NPC-06",
+                  "Tradesperson",
+                  "Mechanics",
+                  "Nonhostile ally"
+                ],
+                [
+                  "NPC-07",
+                  "Medic",
+                  "Medicine",
+                  "Nonhostile ally"
+                ],
+                [
+                  "NPC-08",
+                  "Community leader",
+                  "Leadership",
+                  "Variable"
+                ],
+                [
+                  "NPC-09",
+                  "Informant or fixer",
+                  "Streetwise",
+                  "Variable"
+                ],
+                [
+                  "NPC-10",
+                  "Scavenger",
+                  "Scavenging",
+                  "Variable"
+                ],
+                [
+                  "NPC-11",
+                  "Raider",
+                  "Intimidation",
+                  "Hostile or variable"
+                ],
+                [
+                  "NPC-12",
+                  "Researcher",
+                  "Research",
+                  "Nonhostile expert"
+                ]
+              ]
+            }
+          ],
+          "lists": [],
+          "notes": []
+        },
+        {
+          "id": "derived",
+          "title": "Derived stats",
+          "rule": "F07–F09",
+          "heading": "Derived stats — when a full NPC record is required",
+          "tables": [
+            {
+              "columns": [
+                "Stat",
+                "Formula"
+              ],
+              "align": [
+                "left",
+                "left"
+              ],
+              "rows": [
+                [
+                  "Health",
+                  "max(1, floor((STR+CON)/10))"
+                ],
+                [
+                  "Stamina",
+                  "floor((CON+WIL)/2)"
+                ],
+                [
+                  "Resilience",
+                  "floor((WIL+CON)/2)"
+                ],
+                [
+                  "Initiative",
+                  "floor((DEX+PER)/2)"
+                ],
+                [
+                  "Movement index",
+                  "floor((STR+DEX+CON)/3)"
+                ],
+                [
+                  "Walk per 6-second movement interval",
+                  "max(1, floor(movement index/5)) metres if mobile"
+                ],
+                [
+                  "Reference carry",
+                  "STR × 0.5 kg"
+                ],
+                [
+                  "Recovery index",
+                  "floor((2×CON+WIL)/3)"
+                ]
+              ]
+            }
+          ],
+          "lists": [],
+          "notes": []
+        },
+        {
+          "id": "example",
+          "title": "Ready example: security guard",
+          "rule": "NPC-03",
+          "heading": "Ready example — NPC-03 security guard",
+          "tables": [],
+          "lists": [],
+          "notes": [
+            "Use the existing NPC-03 record: STR55 CON55 DEX50 INT40 PER55 WIL50 PRE45; Health11, Stamina52, Resilience52, Initiative52, Movement index53 (walk10m/round), Carry27.5kg, Recovery53. Competent lead Search50; Surveillance, Close Combat, Persuasion and Communications each35. Variable disposition; wants to keep employment and avoid trouble. Armor0–1 only when supplied by actual kit. May negotiate or withdraw. These are existing archetype values, not a newly generated opponent."
+          ]
+        },
+        {
+          "id": "boundary",
+          "title": "GM boundary",
+          "rule": "F11–F14",
+          "heading": "Printable NPC card",
+          "tables": [],
+          "lists": [],
+          "notes": [
+            "GM boundary: No challenge rating, encounter-level math, automatic aggression or separate NPC progression. Use F11–F14 for actions, harm, conditions and stress. Existing archetypes are a prep aid, not a restriction on character concepts."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "investigation",
+      "title": "Investigation",
+      "source": {
+        "path": "docs/gm-support/GM-06-INVESTIGATION-AND-EVIDENCE-REFERENCE.md",
+        "title": "GM-06 — Investigation and Evidence GM Tables"
+      },
+      "sections": [
+        {
+          "id": "run",
+          "title": "Run an investigation",
+          "rule": "F15",
+          "heading": "Run an investigation",
+          "tables": [
+            {
+              "columns": [
+                "GM decision",
+                "Procedure"
+              ],
+              "align": [
+                "left",
+                "left"
+              ],
+              "rows": [
+                [
+                  "Establish truth",
+                  "Record what happened, who was involved, timeline, motive and locations privately"
+                ],
+                [
+                  "Establish essential conclusion",
+                  "Provide at least two independent discovery routes; prefer three"
+                ],
+                [
+                  "Obvious accessible evidence",
+                  "Reveal without a roll"
+                ],
+                [
+                  "Uncertain details",
+                  "Select Search (observation), Research (records), Forensics (interpretation), or PER (immediate cues)"
+                ],
+                [
+                  "Failed check",
+                  "Apply declared time/detail/reliability consequence; do not erase obvious evidence"
+                ],
+                [
+                  "Competing accounts",
+                  "Record separately; no automatic truth detection"
+                ],
+                [
+                  "Verification",
+                  "Corroboration or appropriate method; custody gap creates uncertainty, not automatic falsity"
+                ],
+                [
+                  "Player inference",
+                  "Present observations and uncertainty; players decide what they believe"
+                ],
+                [
+                  "Puzzle obstacle",
+                  "Supply equivalent accessible route rather than requiring specialized player knowledge"
+                ]
+              ]
+            }
+          ],
+          "lists": [],
+          "notes": []
+        },
+        {
+          "id": "routing",
+          "title": "Clue routing",
+          "rule": "F15",
+          "heading": "Clue routing table",
+          "tables": [],
+          "lists": [],
+          "notes": [
+            "Example (from F15): A meeting is supported by a witness, a receipt and an independent public record. Missing one route must not eliminate all access to the conclusion."
+          ]
+        },
+        {
+          "id": "loop",
+          "title": "Session loop",
+          "rule": "F15",
+          "heading": "Evidence card",
+          "tables": [],
+          "lists": [],
+          "notes": [
+            "Session loop: question → feasible method → obvious facts → optional uncertain-detail check → elapsed time → evidence/hypothesis update. Standard uses clue cards; Advanced adds custody/competing hypotheses; Simulation may record more detail. Do not expose GM-only truth in player handouts."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "social",
+      "title": "Social",
+      "source": {
+        "path": "docs/gm-support/GM-07-SOCIAL-INTERACTION-REFERENCE.md",
+        "title": "GM-07 — Social Interaction and Reputation GM Tables"
+      },
+      "sections": [
+        {
+          "id": "adjudicate",
+          "title": "Adjudicate social scenes",
+          "rule": "F16",
+          "heading": "Adjudicate social scenes",
+          "tables": [
+            {
+              "columns": [
+                "GM question",
+                "Rule-facing answer"
+              ],
+              "align": [
+                "left",
+                "left"
+              ],
+              "rows": [
+                [
+                  "What does NPC want?",
+                  "Identify goals, constraints, obligations and relationship"
+                ],
+                [
+                  "What is player requesting?",
+                  "State intent, leverage, plausible result and stakes"
+                ],
+                [
+                  "Would NPC plainly agree?",
+                  "Resolve without roll"
+                ],
+                [
+                  "Is concession impossible?",
+                  "No roll; explain fictional barrier"
+                ],
+                [
+                  "Is outcome uncertain?",
+                  "Use appropriate Persuasion, Intimidation, Deception, Leadership or justified attribute"
+                ],
+                [
+                  "Is NPC actively opposing?",
+                  "Apply existing opposed D100 checks, R01–R03"
+                ],
+                [
+                  "Does success compel belief or reveal truth?",
+                  "No; success achieves feasible declared result only"
+                ],
+                [
+                  "Can player repeat same failed pitch?",
+                  "Not without changed circumstances, new leverage or meaningful cost"
+                ],
+                [
+                  "Who controls player beliefs and choices?",
+                  "The player"
+                ]
+              ]
+            }
+          ],
+          "lists": [],
+          "notes": []
+        },
+        {
+          "id": "standing",
+          "title": "NPC attitude and faction standing",
+          "rule": "F16, F23",
+          "heading": "NPC attitude and faction standing (−10 to +10)",
+          "tables": [
+            {
+              "columns": [
+                "Attitude",
+                "Standing"
+              ],
+              "align": [
+                "left",
+                "left"
+              ],
+              "rows": [
+                [
+                  "Hostile",
+                  "−10 to −6"
+                ],
+                [
+                  "Wary",
+                  "−5 to −2"
+                ],
+                [
+                  "Neutral",
+                  "−1 to +1"
+                ],
+                [
+                  "Receptive",
+                  "+2 to +5"
+                ],
+                [
+                  "Supportive",
+                  "+6 to +10"
+                ]
+              ]
+            }
+          ],
+          "lists": [],
+          "notes": [
+            "Start at 0. Move ±1 minor, ±2 significant, ±3 major, only on an evidenced event; clamp at −10/+10. Always name the audience, place or topic. A band is a cue, not a modifier; optional: Supportive or Hostile may justify one R03 step (+10 or −10).",
+            "Attitude changes only when supported by actual events and GM adjudication; not automatically per successful roll."
+          ]
+        },
+        {
+          "id": "distinct",
+          "title": "Keep these distinct",
+          "rule": "F16",
+          "heading": "Keep these distinct",
+          "tables": [
+            {
+              "columns": [
+                "Record",
+                "Key questions"
+              ],
+              "align": [
+                "left",
+                "left"
+              ],
+              "rows": [
+                [
+                  "Relationship/trust",
+                  "Between which parties? What has been demonstrated?"
+                ],
+                [
+                  "Reputation",
+                  "Which audience, place and topic? Source/date? Rumor or verified deed?"
+                ],
+                [
+                  "Authority",
+                  "Who granted it, for what scope, when valid, with what restrictions?"
+                ],
+                [
+                  "Obligation",
+                  "Parties, terms, due date and fulfilled/disputed status?"
+                ],
+                [
+                  "Affiliation",
+                  "Membership or alignment; not automatic universal trust"
+                ]
+              ]
+            }
+          ],
+          "lists": [],
+          "notes": [
+            "Example (F16): A former official may retain expertise and local goodwill after collapse but does not automatically retain lawful authority in a different settlement."
+          ]
+        },
+        {
+          "id": "social-boundary",
+          "title": "GM boundary",
+          "rule": "F16",
+          "heading": "NPC social card",
+          "tables": [],
+          "lists": [],
+          "notes": [
+            "No universal morality score or global faction score, mind control, or automatic persuasion success against an impossible concession. F23 owns faction mechanics; F18 owns debts and economic obligations; F24 owns wider world propagation."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "travel",
+      "title": "Travel & exertion",
+      "source": {
+        "path": "docs/gm-support/GM-08-TRAVEL-AND-EXERTION-REFERENCE.md",
+        "title": "GM-08 — Travel and Exertion Reference"
+      },
+      "sections": [
+        {
+          "id": "resolution",
+          "title": "Travel resolution",
+          "rule": "F19",
+          "heading": "Travel resolution",
+          "tables": [
+            {
+              "columns": [
+                "Step",
+                "GM decision"
+              ],
+              "align": [
+                "left",
+                "left"
+              ],
+              "rows": [
+                [
+                  "1. Route",
+                  "Origin, destination, distance, known/unknown route, alternative paths"
+                ],
+                [
+                  "2. Access",
+                  "Roads, bridges, permissions, terrain, infrastructure and era"
+                ],
+                [
+                  "3. Conditions",
+                  "Weather, shelter, exposure, load, transport condition"
+                ],
+                [
+                  "4. Resources",
+                  "Time, fuel, food, water, equipment, safe stops"
+                ],
+                [
+                  "5. Hazard",
+                  "Roll only when outcome is uncertain and consequential, using R01–R03"
+                ],
+                [
+                  "6. Consequence",
+                  "Advance actual time; record spent resources, discovered information and changed access"
+                ]
+              ]
+            },
+            {
+              "columns": [
+                "Mode",
+                "Tracking"
+              ],
+              "align": [
+                "left",
+                "left"
+              ],
+              "rows": [
+                [
+                  "Standard",
+                  "Narrative travel blocks, significant stops, shortages and hazards"
+                ],
+                [
+                  "Advanced",
+                  "Route and supply plan, delays, condition changes"
+                ],
+                [
+                  "Simulation",
+                  "Optional weather, load, maintenance and detailed ledger"
+                ]
+              ]
+            }
+          ],
+          "lists": [],
+          "notes": [
+            "Combat movement is not travel speed. For a mobile character, movement index M=floor((STR+DEX+CON)/3), and level unobstructed 6-second movement allowance is max(1,floor(M/5)) metres. Do not multiply this into an approved daily overland travel rate."
+          ]
+        },
+        {
+          "id": "route",
+          "title": "Detours and calibration",
+          "rule": "F19",
+          "heading": "Route worksheet",
+          "tables": [],
+          "lists": [],
+          "notes": [
+            "Example (F19): A closed bridge forces a detour. Record revised route, time and consumption; do not require a roll when the closure is already established. A meaningful uncertain hazard uses the normal check.",
+            "Calibration flag: Strategic travel speeds, weather/exposure harm and fuel consumption must come from approved source records or GM scenario declarations, not this aid."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "survival",
+      "title": "Survival & resources",
+      "source": {
+        "path": "docs/gm-support/GM-09-SURVIVAL-AND-RESOURCES-REFERENCE.md",
+        "title": "GM-09 — Survival and Resource Reference"
+      },
+      "sections": [
+        {
+          "id": "baseline",
+          "title": "Daily baseline (approved)",
+          "rule": "F20",
+          "heading": "Daily baseline (approved)",
+          "tables": [
+            {
+              "columns": [
+                "Resource",
+                "Default demand"
+              ],
+              "align": [
+                "left",
+                "left"
+              ],
+              "rows": [
+                [
+                  "Food",
+                  "1 ration unit per character per day"
+                ],
+                [
+                  "Water",
+                  "1 ration unit per character per day"
+                ]
+              ]
+            }
+          ],
+          "lists": [],
+          "notes": [
+            "GM declares altered demand before the interval when fictional conditions justify it (e.g. heat/exertion or cold/inadequate shelter). A unit is an abstract game ration, not a physical medical standard. Do not infer that a retail package equals one ration unit."
+          ]
+        },
+        {
+          "id": "ledger",
+          "title": "Resource ledger rules",
+          "rule": "F17, F20–F22",
+          "heading": "Daily GM resource ledger",
+          "tables": [],
+          "lists": [],
+          "notes": [
+            "Count inventory once: ownership in F17, consumption in F20, production/repair in F21–F22. Identify finite, renewable, recoverable, manufacturable and environmental sources. No automatic replenishment."
+          ]
+        },
+        {
+          "id": "deprivation",
+          "title": "Deprivation: draft, not approved",
+          "rule": "§7.3 draft",
+          "heading": "Provisional deprivation worksheet — NOT APPROVED AS FINAL",
+          "tables": [],
+          "lists": [],
+          "notes": [
+            "Do not silently enforce this draft in a published game or claim its numbers are locked.",
+            "GM boundary: Use existing injury, stress and environmental harm rules where applicable. No independent dehydration death clock or real-world treatment claims."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "economy",
+      "title": "Economy",
+      "source": {
+        "path": "docs/gm-support/GM-10-ECONOMY-SCARCITY-AND-MONTHLY-FINANCES.md",
+        "title": "GM-10 — Economy, Scarcity and Monthly Finances"
+      },
+      "sections": [
+        {
+          "id": "funds",
+          "title": "Starting funds (Core 2026)",
+          "rule": "F18",
+          "heading": "Starting funds (contemporary US baseline, 2026)",
+          "tables": [
+            {
+              "columns": [
+                "Entry",
+                "Rule"
+              ],
+              "align": [
+                "left",
+                "left"
+              ],
+              "rows": [
+                [
+                  "Total starting accessible funds",
+                  "$2,500"
+                ],
+                [
+                  "Physical cash + bank deposits",
+                  "Must sum to $2,500; not separate grants"
+                ],
+                [
+                  "Extra assets/debts",
+                  "Require documented background and GM approval"
+                ],
+                [
+                  "Occupational equipment",
+                  "Separate; never convert kit to free money"
+                ],
+                [
+                  "SL / DZ transition",
+                  "No new $2,500 grant; retain only actual accessible assets"
+                ]
+              ]
+            }
+          ],
+          "lists": [],
+          "notes": [
+            "Example: $400 physical cash + $2,100 bank = $2,500 total."
+          ]
+        },
+        {
+          "id": "monthly",
+          "title": "Monthly accounting",
+          "rule": "F18",
+          "heading": "Once-per-month accounting",
+          "tables": [
+            {
+              "columns": [
+                "Lifestyle tier",
+                "Monthly reference cost"
+              ],
+              "align": [
+                "left",
+                "left"
+              ],
+              "rows": [
+                [
+                  "Poverty",
+                  "Pending numeric calibration"
+                ],
+                [
+                  "Modest",
+                  "Pending numeric calibration"
+                ],
+                [
+                  "Comfortable",
+                  "Pending numeric calibration"
+                ],
+                [
+                  "Affluent",
+                  "Pending numeric calibration"
+                ],
+                [
+                  "Wealthy",
+                  "Pending numeric calibration"
+                ]
+              ]
+            }
+          ],
+          "lists": [],
+          "notes": [
+            "Remainder = net income − lifestyle − significant debt payments. Ordinary recurring purchases are covered by lifestyle; track exceptional purchases separately. Income stops or changes when the source does."
+          ]
+        },
+        {
+          "id": "scarcity",
+          "title": "Scarcity and access",
+          "rule": "F18",
+          "heading": "Scarcity and access (F18)",
+          "tables": [
+            {
+              "columns": [
+                "Market scarcity",
+                "Reference price guidance",
+                "Availability"
+              ],
+              "align": [
+                "left",
+                "left",
+                "left"
+              ],
+              "rows": [
+                [
+                  "Plentiful",
+                  "×1",
+                  "Available if market has stock and access"
+                ],
+                [
+                  "Short",
+                  "×2–5",
+                  "Market-specific"
+                ],
+                [
+                  "Scarce",
+                  "×5–20",
+                  "Market-specific"
+                ],
+                [
+                  "Unavailable",
+                  "No sale",
+                  "Cannot buy here"
+                ]
+              ]
+            }
+          ],
+          "lists": [],
+          "notes": [
+            "Multipliers are GM market guidance, not a global era-wide price change. Confirm stock, accepted tender, access and agreement before transactions. In Signal Lost, currency works only where accepted. In Dead Zone, barter, labor and local accounting are defaults; no universal exchange rate. Record both sides of barter."
+          ]
+        },
+        {
+          "id": "means",
+          "title": "Means alternative",
+          "rule": "F18",
+          "heading": "Optional Means alternative (never combine with cash accounting)",
+          "tables": [
+            {
+              "columns": [
+                "Means tier",
+                "Label",
+                "Reference 2026 USD price tier"
+              ],
+              "align": [
+                "right",
+                "left",
+                "left"
+              ],
+              "rows": [
+                [
+                  "0",
+                  "Destitute / trivial",
+                  "Under $10"
+                ],
+                [
+                  "1",
+                  "Struggling / cheap",
+                  "$10–50"
+                ],
+                [
+                  "2",
+                  "Getting by / moderate",
+                  "$50–250"
+                ],
+                [
+                  "3",
+                  "Comfortable / expensive",
+                  "$250–1,000"
+                ],
+                [
+                  "4",
+                  "Prosperous / major",
+                  "$1,000–5,000"
+                ],
+                [
+                  "5",
+                  "Wealthy / asset",
+                  "$5,000–50,000"
+                ],
+                [
+                  "6",
+                  "Rich / institutional",
+                  "Over $50,000"
+                ]
+              ]
+            }
+          ],
+          "lists": [],
+          "notes": [
+            "Below Means: routine; at Means: roughly once monthly without strain; above Means: needs arrangement, savings, credit or sale. Means changes with documented events, not minor purchases. Choose Means or currency, never both for the same character."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "factions",
+      "title": "Factions & standing",
+      "source": {
+        "path": "docs/rules/world-systems/F16-Social-Interaction-and-Reputation.md",
+        "title": "F16 Social Interaction and Reputation"
+      },
+      "sections": [
+        {
+          "id": "bands",
+          "title": "Standing bands (−10 to +10)",
+          "rule": "F16",
+          "heading": "Standing (numeric)",
+          "tables": [
+            {
+              "columns": [
+                "Band",
+                "Standing",
+                "Meaning"
+              ],
+              "align": [
+                "left",
+                "left",
+                "left"
+              ],
+              "rows": [
+                [
+                  "Hostile",
+                  "−10 to −6",
+                  "Will act against the audience when it can"
+                ],
+                [
+                  "Wary",
+                  "−5 to −2",
+                  "Guarded, withholds help and information"
+                ],
+                [
+                  "Neutral",
+                  "−1 to +1",
+                  "Deals on ordinary terms"
+                ],
+                [
+                  "Receptive",
+                  "+2 to +5",
+                  "Willing to help at modest cost"
+                ],
+                [
+                  "Supportive",
+                  "+6 to +10",
+                  "Will take risks or spend resources for the audience"
+                ]
+              ]
+            }
+          ],
+          "lists": [],
+          "notes": []
+        },
+        {
+          "id": "moving",
+          "title": "Moving and scoping standing",
+          "rule": "F16",
+          "heading": "Standing (numeric)",
+          "tables": [],
+          "lists": [],
+          "notes": [
+            "Moving it. Only an evidenced event moves standing, with GM adjudication: ±1 minor, ±2 significant, ±3 major, clamped to −10/+10. No automatic shift per successful roll; one event moves it once. Use the F23 minor/significant/major tiers so a clock and a standing change line up.",
+            "Scope. Each entry names audience, place or topic, source, date and whether it is verified or rumor. The same faction may hold different standings toward different audiences, places or topics. A number with no audience is invalid.",
+            "Use. A band is a GM cue, not a script: it never forces hostility, cooperation or a roll outcome, and it adds no modifier by default. Optional: Supportive or Hostile may justify one R03 step (+10 or −10) as the single distinct situational modifier on a social check; never stack more."
+          ]
+        },
+        {
+          "id": "clocks",
+          "title": "Standing and clocks (F23)",
+          "rule": "F23",
+          "heading": "Standing",
+          "source": "docs/rules/world-systems/F23-Factions-and-Organizations.md",
+          "tables": [],
+          "lists": [],
+          "notes": [
+            "Faction-to-faction standing uses the same scale and is GM-only unless observable.",
+            "Link to clocks. A completed clock that visibly helps or harms an audience is an evidenced event for that audience's standing, at the tier the clock used (4 minor, 6 significant, 8 and 12 major). Standing never advances or completes a clock and never replaces its prerequisites."
+          ]
+        }
+      ]
+    }
+  ],
+  "data": [
+    {
+      "id": "character",
+      "title": "Character creation data",
+      "source": {
+        "path": "docs/rules/characters/F07.2-F07.12-Character-Creation-Requirements.md",
+        "title": "F07 — Character Creation: Remaining Requirements"
+      },
+      "sections": [
+        {
+          "id": "creation",
+          "title": "Creation rules",
+          "rule": "F07.2",
+          "heading": "Canonical reconciliation — controlling implementation references",
+          "tables": [],
+          "lists": [
+            {
+              "ordered": false,
+              "items": [
+                "Attributes: STR, CON, DEX, INT, PER, WIL, PRE. Start each at 30, distribute 140 additional points, reclaim up to 15 per attribute at 1:1. Final total exactly 350, each 15–80. Injuries do not grant points. No occupational attribute minimum. Natural ceiling 100 after creation.",
+                "General skills: 30 canonical skills; base floor(underlying governing attribute/2). Occupational total 100: BP primary 100 (30/25/20/15/10); SL primary 80 (25/20/15/10/10) and secondary 20; DZ primary 60 (20/15/10/10/5) and two secondary 20 each. Secondary distribution 10/5/5. Combined occupational cap 30 per skill; redistribute excess in relevant skills in increments of five. Personal general pool 100, maximum 20 per skill; underlying creation cap 85. Reallocate excess, do not convert pools. Custom occupations and unemployed characters use documented campaign-approved background allocation, not an automatic full professional package.",
+                "Occupations are backgrounds, not classes. Support documented prior careers and campaign-approved experience tiers (trainee through executive leadership where applicable). Secondary general-skill backgrounds do not automatically grant full credentials, advantages or equipment. Grant actual documented occupational competencies without an artificial competency count ceiling. Merge duplicate canonical competency IDs by highest justified level, not addition; validate prerequisite closure or documented equivalent prior learning. Record credentials and actual appointment separately.",
+                "Competencies: complexity c=1–7; acquired level L=0–5; occupational level O<=L. Personal cost c×[M(L)-M(O)], M(0)=0, M(L)=2^(L-1) otherwise. Budget BP10/SL15/DZ20; unspent competency points expire. Validate access, prerequisites and applicable CDR entry thresholds using validated grants and earlier eligible purchases, never the target's own award. Personal IV/V require documented history and GM approval. Occupational history grants are not retroactively CDR-gated. No independent legacy specialization track; contextual bonus B(L)=5×max(0,L−1), highest applicable only. CDR=sum(100×c×(2^L−1)) over unique acquired IDs; non-spendable. Slots use current era base 2/3/4 plus highest threshold bonus from CCDD-12; career retraining subset 1/1/2. No CDR conversion to skill points.",
+                "Derived statistics use effective attributes: health max=max(1,floor((STR+CON)/10)) for living characters; stamina=floor((CON+WIL)/2); resilience=floor((WIL+CON)/2); initiative=floor((DEX+PER)/2); movement index=floor((STR+DEX+CON)/3); carrying reference=STR×0.5 kg; recovery index=floor((2×CON+WIL)/3). Stamina and resilience are distinct; resilience is not spendable. Recalculation never restores current pools; clamp to reduced maxima. Stress starts at zero unless agreed history.",
+                "Native creation uses origin-era budgets. Transitional characters retain history, attributes, skills, competencies, CDR and actual surviving possessions; never receive a second creation budget. Document chronological training, adaptation and advancement with actual in-world time and evidence. Current era determines active slot capacity. No automatic skill loss or free later-era knowledge.",
+                "No mandatory alignment, party composition or future occupation skill locks. Player controls identity and goals. Pregens follow the same rules. Manual tabletop and digital creation must agree."
+              ]
+            }
+          ],
+          "notes": [
+            "Attributes: STR, CON, DEX, INT, PER, WIL, PRE. Start each at 30, distribute 140 additional points, reclaim up to 15 per attribute at 1:1. Final total exactly 350, each 15–80.",
+            "Natural ceiling 100 after creation.",
+            "General skills: 30 canonical skills; base floor(underlying governing attribute/2).",
+            "Personal general pool 100, maximum 20 per skill; underlying creation cap 85."
+          ]
+        },
+        {
+          "id": "skills",
+          "title": "Skills and governing attributes",
+          "rule": "F09",
+          "heading": "Transitional Skill Deficit System — delegated extension to 1.7",
+          "source": "notes/DESIGN-NOTES.md",
+          "tables": [
+            {
+              "columns": [
+                "Skill",
+                "Default governing attribute",
+                "BP-trained unfamiliar SL",
+                "BP-trained unfamiliar DZ"
+              ],
+              "align": [
+                "left",
+                "left",
+                "right",
+                "right"
+              ],
+              "rows": [
+                [
+                  "Athletics",
+                  "STR",
+                  "0",
+                  "0"
+                ],
+                [
+                  "Endurance",
+                  "CON",
+                  "-5",
+                  "-10"
+                ],
+                [
+                  "Close Combat",
+                  "DEX",
+                  "0",
+                  "0"
+                ],
+                [
+                  "Firearms",
+                  "DEX",
+                  "0",
+                  "0"
+                ],
+                [
+                  "Archery",
+                  "DEX",
+                  "0",
+                  "0"
+                ],
+                [
+                  "Stealth",
+                  "DEX",
+                  "0",
+                  "0"
+                ],
+                [
+                  "Vehicle Operation",
+                  "DEX",
+                  "-5",
+                  "-10"
+                ],
+                [
+                  "Search",
+                  "PER",
+                  "0",
+                  "0"
+                ],
+                [
+                  "Surveillance",
+                  "PER",
+                  "-10",
+                  "-15"
+                ],
+                [
+                  "Forensics",
+                  "INT",
+                  "-15",
+                  "-20"
+                ],
+                [
+                  "Research",
+                  "INT",
+                  "-15",
+                  "-20"
+                ],
+                [
+                  "Streetwise",
+                  "PER",
+                  "-10",
+                  "-15"
+                ],
+                [
+                  "Electronics",
+                  "INT",
+                  "-10",
+                  "-15"
+                ],
+                [
+                  "Mechanics",
+                  "INT",
+                  "-5",
+                  "-10"
+                ],
+                [
+                  "Computing",
+                  "INT",
+                  "-15",
+                  "-25"
+                ],
+                [
+                  "Science",
+                  "INT",
+                  "-10",
+                  "-15"
+                ],
+                [
+                  "Communications",
+                  "INT",
+                  "-15",
+                  "-20"
+                ],
+                [
+                  "Medicine",
+                  "INT",
+                  "-10",
+                  "-20"
+                ],
+                [
+                  "Crafting",
+                  "DEX",
+                  "-5",
+                  "-10"
+                ],
+                [
+                  "Construction",
+                  "INT",
+                  "-5",
+                  "-10"
+                ],
+                [
+                  "Agriculture",
+                  "INT",
+                  "-10",
+                  "-15"
+                ],
+                [
+                  "Animal Husbandry",
+                  "INT",
+                  "-5",
+                  "-10"
+                ],
+                [
+                  "Survival",
+                  "CON",
+                  "-10",
+                  "-15"
+                ],
+                [
+                  "Navigation",
+                  "PER",
+                  "-10",
+                  "-15"
+                ],
+                [
+                  "Scavenging",
+                  "PER",
+                  "-5",
+                  "-10"
+                ],
+                [
+                  "Resource Management",
+                  "INT",
+                  "-10",
+                  "-15"
+                ],
+                [
+                  "Persuasion",
+                  "PRE",
+                  "0",
+                  "0"
+                ],
+                [
+                  "Intimidation",
+                  "PRE",
+                  "0",
+                  "0"
+                ],
+                [
+                  "Leadership",
+                  "PRE",
+                  "-5",
+                  "-10"
+                ],
+                [
+                  "Deception",
+                  "PRE",
+                  "0",
+                  "0"
+                ]
+              ]
+            }
+          ],
+          "lists": [],
+          "notes": [
+            "Governing attribute mapping is a delegated working recommendation."
+          ]
         }
       ]
     }

@@ -7,7 +7,9 @@
  * drop can build on the same list later.
  */
 import { ACCENTS, type AccentId } from "@blackbox/shared-ui";
-import { PANEL_IDS } from "@blackbox/rules";
+import { MODAL_IDS, PANEL_IDS } from "@blackbox/rules";
+import { isEra, type EraId } from "./era";
+import { isCampaignPin } from "./sections";
 import { readJson, writeJson } from "./storage";
 
 export const SETTINGS_KEY = "blackbox-gm-command:settings";
@@ -32,6 +34,10 @@ export interface Settings {
   showIndex: boolean;
   showSide: boolean;
   panels: PanelSlot[];
+  /** Global era (top bar). Drives era-sensitive content everywhere. */
+  era: EraId;
+  /** Reference modals ("npcs") and campaign sections ("c:npcs") pinned as GM Screen columns, in order. */
+  pinned: string[];
 }
 
 export function defaultSettings(): Settings {
@@ -43,6 +49,8 @@ export function defaultSettings(): Settings {
     showIndex: true,
     showSide: true,
     panels: PANEL_IDS.map((id) => ({ id, visible: true })),
+    era: "core",
+    pinned: [],
   };
 }
 
@@ -73,6 +81,8 @@ export function normalize(saved: Partial<Settings> | null): Settings {
     showIndex: typeof saved.showIndex === "boolean" ? saved.showIndex : base.showIndex,
     showSide: typeof saved.showSide === "boolean" ? saved.showSide : base.showSide,
     panels,
+    era: isEra(saved.era) ? saved.era : base.era,
+    pinned: Array.isArray(saved.pinned) ? [...new Set(saved.pinned.filter((id) => MODAL_IDS.includes(id) || isCampaignPin(id)))] : [],
   };
 }
 
@@ -96,6 +106,14 @@ class SettingsStore {
     if (from < 0 || to < 0 || to >= panels.length) return;
     [panels[from], panels[to]] = [panels[to], panels[from]];
     this.update({ panels });
+  }
+
+  isPinned(id: string) {
+    return this.value.pinned.includes(id);
+  }
+
+  togglePinned(id: string) {
+    this.update({ pinned: this.isPinned(id) ? this.value.pinned.filter((p) => p !== id) : [...this.value.pinned, id] });
   }
 
   resetLayout() {

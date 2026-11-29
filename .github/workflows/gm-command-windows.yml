@@ -10,6 +10,9 @@ on:
       - ".github/workflows/gm-command-windows.yml"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 concurrency:
   group: gm-command-windows-${{ github.ref }}
   cancel-in-progress: true
@@ -62,3 +65,23 @@ jobs:
             apps/gm-command/src-tauri/target/release/bundle/nsis/*.exe
             apps/gm-command/src-tauri/target/release/bundle/msi/*.msi
           if-no-files-found: error
+
+      # A plain .exe (no zip) on a private draft release, with its SHA-256,
+      # so it can be downloaded straight from the repo's Releases page.
+      - name: Draft release with the portable exe
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir release
+          cp apps/gm-command/src-tauri/target/release/blackbox-gm-command.exe release/BlackboxGMCommand-portable-x64.exe
+          cd release
+          sha256sum BlackboxGMCommand-portable-x64.exe | tee BlackboxGMCommand-portable-x64.exe.sha256
+          cd ..
+          gh release create "gm-command-build-${{ github.run_number }}" \
+            release/BlackboxGMCommand-portable-x64.exe \
+            release/BlackboxGMCommand-portable-x64.exe.sha256 \
+            --draft --prerelease \
+            --target "${{ github.sha }}" \
+            --title "GM Command build ${{ github.run_number }} (${{ github.ref_name }})" \
+            --notes "Portable Windows exe built from ${{ github.sha }}. Unsigned: Windows may warn about an unknown publisher. Check the .sha256 file against Get-FileHash."

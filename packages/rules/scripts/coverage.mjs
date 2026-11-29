@@ -12,7 +12,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { PANELS } from "../src/sources.mjs";
+import { MODALS, PANELS } from "../src/sources.mjs";
 import { plain } from "../src/markdown.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -20,19 +20,23 @@ const dir = resolve(process.env.BLACKBOX_PROTOCOL_DIR ?? join(here, "../../../..
 const commit = execFileSync("git", ["-C", dir, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
 
 const covered = new Map(); // "path#heading" -> "Panel › Section"
+const blankForms = new Set([
+  "Printable NPC card", "Clue routing table", "Evidence card", "NPC social card", "Route worksheet",
+  "Daily GM resource ledger", "Qualitative NPC attitude (not a numerical modifier scale)",
+]);
 for (const p of PANELS) for (const s of p.sections) covered.set(`${p.source}#${s.heading}`, `${p.title} panel`);
-const planned = {
-  "GM-05": "NPCs modal (Block 02)",
-  "GM-06": "Investigation modal (Block 02)",
-  "GM-07": "Social modal (Block 02)",
-  "GM-08": "Travel & exertion modal (Block 02)",
-  "GM-09": "Survival & resources modal (Block 02)",
-  "GM-10": "Economy modal (Block 02)",
-};
+for (const p of MODALS)
+  for (const s of p.sections) {
+    const note = blankForms.has(s.heading) ? " (its guidance only; the blank printable form is Block 03)"
+      : s.heading.startsWith("Provisional deprivation") ? " (the not-approved warnings only; the draft table is deliberately not shown)" : "";
+    covered.set(`${s.source ?? p.source}#${s.heading}`, `${p.title} modal${note}`);
+  }
+const planned = {};
 
 const plannedSection = {
   "Encounter record (one line per participant)": "Encounter tracker (Block 03); blank printable form",
   "6. Fast GM record": "Character stress tracker (Block 03); blank printable form",
+  "Local market card": "Market tracker (Block 03); blank printable form",
 };
 const gmDir = "docs/gm-support";
 const gmFiles = readdirSync(join(dir, gmDir)).filter((f) => /^GM-\d\d/.test(f)).sort();
@@ -69,6 +73,6 @@ for (const g of groups) {
     out += `| ${title} | ${status} |\n`;
   }
 }
-out += `\n## Summary\n\n- The GM Screen shows GM-01 to GM-04 in full (the Checks, Combat, Injury & dying and Stress panels).\n- GM-05 to GM-10 are planned as the Block 02 reference modals.\n- The full rules documents (F07 to F26) are **not** reachable from the screen yet. A "Full rules" browser, searchable from the Ctrl+K modal, is the way to close that gap.\n`;
+out += `\n## Summary\n\n- The GM Screen shows GM-01 to GM-04 in full (the Checks, Combat, Injury & dying and Stress panels).\n- GM-05 to GM-10 are the Block 02 reference modals (Ctrl+2 to Ctrl+7), pinnable as columns. Blank printable forms inside them are left for Block 03.\n- The full rules documents (F07 to F26) are **not** reachable from the screen yet. A "Full rules" browser, searchable from the Ctrl+K modal, is the way to close that gap.\n`;
 writeFileSync(join(here, "../../../docs/RULES-COVERAGE.md"), out);
 console.log(`GM-aid sections on screen: ${shown} of ${total}`);

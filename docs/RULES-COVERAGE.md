@@ -1,8 +1,8 @@
 # Rules coverage
 
-Generated from Stormchyld2/Blackbox-Protocol @ `df580f0` by `npm run coverage -w @blackbox/rules`. Do not edit by hand.
+Generated from Stormchyld2/Blackbox-Protocol @ `697008a` by `npm run coverage -w @blackbox/rules`. Do not edit by hand.
 
-**22 of 47 GM-aid sections are on the GM Screen today.**
+**44 of 47 GM-aid sections are on the GM Screen today.**
 
 ## GM reference aids (GM-01 to GM-10)
 
@@ -56,54 +56,54 @@ Each `##` section of each aid, and where the GM Screen shows it.
 
 | Section | On the GM Screen |
 |---|---|
-| Fast NPC preparation — use existing archetypes | Not yet. Planned: NPCs modal (Block 02) |
-| Existing tier reference (not a new NPC level system) | Not yet. Planned: NPCs modal (Block 02) |
-| Archetype index | Not yet. Planned: NPCs modal (Block 02) |
-| Derived stats — when a full NPC record is required | Not yet. Planned: NPCs modal (Block 02) |
-| Ready example — NPC-03 security guard | Not yet. Planned: NPCs modal (Block 02) |
-| Printable NPC card | Not yet. Planned: NPCs modal (Block 02) |
+| Fast NPC preparation — use existing archetypes | NPCs modal |
+| Existing tier reference (not a new NPC level system) | NPCs modal |
+| Archetype index | NPCs modal |
+| Derived stats — when a full NPC record is required | NPCs modal |
+| Ready example — NPC-03 security guard | NPCs modal |
+| Printable NPC card | NPCs modal (its guidance only; the blank printable form is Block 03) |
 
 ### GM-06 — Investigation and Evidence GM Tables
 
 | Section | On the GM Screen |
 |---|---|
-| Run an investigation | Not yet. Planned: Investigation modal (Block 02) |
-| Clue routing table | Not yet. Planned: Investigation modal (Block 02) |
-| Evidence card | Not yet. Planned: Investigation modal (Block 02) |
+| Run an investigation | Investigation modal |
+| Clue routing table | Investigation modal (its guidance only; the blank printable form is Block 03) |
+| Evidence card | Investigation modal (its guidance only; the blank printable form is Block 03) |
 
 ### GM-07 — Social Interaction and Reputation GM Tables
 
 | Section | On the GM Screen |
 |---|---|
-| Adjudicate social scenes | Not yet. Planned: Social modal (Block 02) |
-| Qualitative NPC attitude (not a numerical modifier scale) | Not yet. Planned: Social modal (Block 02) |
-| Keep these distinct | Not yet. Planned: Social modal (Block 02) |
-| NPC social card | Not yet. Planned: Social modal (Block 02) |
+| Adjudicate social scenes | Social modal |
+| NPC attitude and faction standing (−10 to +10) | Social modal |
+| Keep these distinct | Social modal |
+| NPC social card | Social modal (its guidance only; the blank printable form is Block 03) |
 
 ### GM-08 — Travel and Exertion Reference
 
 | Section | On the GM Screen |
 |---|---|
-| Travel resolution | Not yet. Planned: Travel & exertion modal (Block 02) |
-| Route worksheet | Not yet. Planned: Travel & exertion modal (Block 02) |
+| Travel resolution | Travel & exertion modal |
+| Route worksheet | Travel & exertion modal (its guidance only; the blank printable form is Block 03) |
 
 ### GM-09 — Survival and Resource Reference
 
 | Section | On the GM Screen |
 |---|---|
-| Daily baseline (approved) | Not yet. Planned: Survival & resources modal (Block 02) |
-| Daily GM resource ledger | Not yet. Planned: Survival & resources modal (Block 02) |
-| Provisional deprivation worksheet — NOT APPROVED AS FINAL | Not yet. Planned: Survival & resources modal (Block 02) |
+| Daily baseline (approved) | Survival & resources modal |
+| Daily GM resource ledger | Survival & resources modal (its guidance only; the blank printable form is Block 03) |
+| Provisional deprivation worksheet — NOT APPROVED AS FINAL | Survival & resources modal (the not-approved warnings only; the draft table is deliberately not shown) |
 
 ### GM-10 — Economy, Scarcity and Monthly Finances
 
 | Section | On the GM Screen |
 |---|---|
-| Starting funds (contemporary US baseline, 2026) | Not yet. Planned: Economy modal (Block 02) |
-| Once-per-month accounting | Not yet. Planned: Economy modal (Block 02) |
-| Scarcity and access (F18) | Not yet. Planned: Economy modal (Block 02) |
-| Optional Means alternative (never combine with cash accounting) | Not yet. Planned: Economy modal (Block 02) |
-| Local market card | Not yet. Planned: Economy modal (Block 02) |
+| Starting funds (contemporary US baseline, 2026) | Economy modal |
+| Once-per-month accounting | Economy modal |
+| Scarcity and access (F18) | Economy modal |
+| Optional Means alternative (never combine with cash accounting) | Economy modal |
+| Local market card | Not yet. Planned: Market tracker (Block 03); blank printable form |
 
 ## Full rules documents
 
@@ -147,5 +147,5 @@ The GM aids summarise the rules. The full documents are not on the GM Screen yet
 ## Summary
 
 - The GM Screen shows GM-01 to GM-04 in full (the Checks, Combat, Injury & dying and Stress panels).
-- GM-05 to GM-10 are planned as the Block 02 reference modals.
+- GM-05 to GM-10 are the Block 02 reference modals (Ctrl+2 to Ctrl+7), pinnable as columns. Blank printable forms inside them are left for Block 03.
 - The full rules documents (F07 to F26) are **not** reachable from the screen yet. A "Full rules" browser, searchable from the Ctrl+K modal, is the way to close that gap.

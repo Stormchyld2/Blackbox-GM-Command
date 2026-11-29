@@ -25,6 +25,8 @@ export interface ReferenceSection {
   rule: string;
   /** The heading this section is taken from in the source document. */
   heading: string;
+  /** Set when the section comes from another document than the panel's. */
+  source?: string;
   tables: ReferenceTable[];
   /** Procedure steps or bullet points, word for word from the source. */
   lists: ReferenceList[];
@@ -41,10 +43,25 @@ export interface ReferencePanel {
 export interface Reference {
   source: { repo: string; commit: string };
   panels: ReferencePanel[];
+  /** GM-05 to GM-10: reference modals, which can also be pinned as columns. */
+  modals: ReferencePanel[];
+  /** Engine inputs (character creation, skills). Never shown as a panel. */
+  data: ReferencePanel[];
 }
 
 export const reference = data as Reference;
 export const PANEL_IDS = reference.panels.map((panel) => panel.id);
+
+export const MODAL_IDS = reference.modals.map((m) => m.id);
+
+export function modal(id: string): ReferencePanel | undefined {
+  return reference.modals.find((m) => m.id === id);
+}
+
+/** A screen panel or a reference modal. */
+export function anyPanel(id: string): ReferencePanel | undefined {
+  return panel(id) ?? modal(id);
+}
 
 export function panel(id: string): ReferencePanel | undefined {
   return reference.panels.find((p) => p.id === id);
@@ -52,4 +69,10 @@ export function panel(id: string): ReferencePanel | undefined {
 
 export function sourceUrl(path: string, commit = reference.source.commit): string {
   return `https://github.com/${reference.source.repo}/blob/${commit}/${path}`;
+}
+
+export function dataSet(id: string): ReferencePanel {
+  const found = reference.data.find((d) => d.id === id);
+  if (!found) throw new Error(`Rules data set missing: ${id}`);
+  return found;
 }

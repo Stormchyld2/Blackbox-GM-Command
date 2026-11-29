@@ -1,6 +1,9 @@
 <script lang="ts">
-  import { ChevronDown, ChevronRight, Dices, Maximize, Minimize, NotebookPen, Search, Settings } from "lucide-svelte";
+  import { ArrowLeft, ChevronDown, ChevronRight, Dices, Maximize, Minimize, NotebookPen, Search, Settings } from "lucide-svelte";
   import emblem from "../assets/bp-emblem-128.png";
+  import { ui } from "../lib/ui.svelte";
+  import EraSelect from "./EraSelect.svelte";
+  import ModalMenu from "./ModalMenu.svelte";
   import { SHORTCUTS, shortcutLabel, type ShortcutAction } from "../lib/shortcuts";
 
   let {
@@ -8,10 +11,7 @@
     showIndex,
     showSide,
     shortcuts,
-    onDice,
-    onSearch,
-    onNotes,
-    onSettings,
+    onExit,
     onFullscreen,
     onToggleIndex,
     onToggleSide,
@@ -20,10 +20,7 @@
     showIndex: boolean;
     showSide: boolean;
     shortcuts: boolean;
-    onDice: () => void;
-    onSearch: () => void;
-    onNotes: () => void;
-    onSettings: () => void;
+    onExit: () => void;
     onFullscreen: () => void;
     onToggleIndex: () => void;
     onToggleSide: () => void;
@@ -40,6 +37,11 @@
 
 <header class="toolbar" data-testid="toolbar">
   <div class="toolbar__brand">
+    <button type="button" class="tb-button" data-testid="exit-gm-screen" aria-label="Exit GM Screen" title="Back to the main program" onclick={onExit}>
+      <ArrowLeft size={16} aria-hidden="true" />
+      <span class="lbl">Exit<span class="lbl-1">&nbsp;GM Screen</span></span>
+    </button>
+    <span class="toolbar__sep" aria-hidden="true"></span>
     <img src={emblem} alt="" width="30" height="30" />
     <span class="toolbar__name">GM Command</span>
     <span class="toolbar__sep" aria-hidden="true"></span>
@@ -51,58 +53,63 @@
       type="button"
       class="tb-button tb-button--toggle"
       aria-pressed={showIndex}
+      aria-label="Reference index"
       title={tip(showIndex ? "Hide the Reference index" : "Show the Reference index", "index")}
       data-testid="toggle-index"
       onclick={onToggleIndex}
     >
       {#if showIndex}<ChevronDown size={16} aria-hidden="true" />{:else}<ChevronRight size={16} aria-hidden="true" />{/if}
-      <span>Reference</span>
+      <span class="lbl lbl-3">Reference</span>
     </button>
     <button
       type="button"
       class="tb-button tb-button--toggle"
       aria-pressed={showSide}
+      aria-label="Check panel"
       title={tip(showSide ? "Hide the Check panel" : "Show the Check panel", "side")}
       data-testid="toggle-side"
       onclick={onToggleSide}
     >
       {#if showSide}<ChevronDown size={16} aria-hidden="true" />{:else}<ChevronRight size={16} aria-hidden="true" />{/if}
-      <span>Check</span>
+      <span class="lbl lbl-3">Check</span>
     </button>
     <span class="toolbar__sep" aria-hidden="true"></span>
-    <button type="button" class="tb-button" title={tip("Search all rules", "search")} data-testid="open-search" onclick={onSearch}>
+    <EraSelect />
+    <ModalMenu />
+    <button type="button" class="tb-button" title={tip("Search all rules", "search")} aria-label="Search" data-testid="open-search" onclick={() => ui.openSearch()}>
       <Search size={18} aria-hidden="true" />
-      <span>Search</span>
+      <span class="lbl lbl-1">Search</span>
       {@render kbdHint("search")}
     </button>
-    <button type="button" class="tb-button" title={tip("Session notes", "notes")} data-testid="open-notes" onclick={onNotes}>
+    <button type="button" class="tb-button" title={tip("Session notes", "notes")} aria-label="Notes" data-testid="open-notes" onclick={() => ui.openNotes()}>
       <NotebookPen size={18} aria-hidden="true" />
-      <span>Notes</span>
+      <span class="lbl lbl-1">Notes</span>
       {@render kbdHint("notes")}
     </button>
-    <button type="button" class="tb-button tb-button--primary" title={tip("Open the dice tray", "dice")} data-testid="open-dice" onclick={onDice}>
+    <button type="button" class="tb-button tb-button--primary" title={tip("Open the dice tray", "dice")} aria-label="Dice Tray" data-testid="open-dice" onclick={() => ui.openDice()}>
       <Dices size={18} aria-hidden="true" />
-      <span>Dice Tray</span>
+      <span class="lbl lbl-2">Dice Tray</span>
       {@render kbdHint("dice")}
     </button>
-    <button type="button" class="tb-button" title="Settings and keyboard shortcuts" data-testid="open-settings" onclick={onSettings}>
+    <button type="button" class="tb-button" title="Settings and keyboard shortcuts" aria-label="Settings" data-testid="open-settings" onclick={() => ui.openSettings()}>
       <Settings size={18} aria-hidden="true" />
-      <span>Settings</span>
+      <span class="lbl lbl-1">Settings</span>
     </button>
     <button
       type="button"
       class="tb-button"
       aria-pressed={fullscreen}
+      aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen"}
       title={fullscreen ? "Exit fullscreen (Esc)" : tip("Fullscreen", "fullscreen")}
       data-testid="toggle-fullscreen"
       onclick={onFullscreen}
     >
       {#if fullscreen}
         <Minimize size={18} aria-hidden="true" />
-        <span>Exit fullscreen</span>
+        <span class="lbl lbl-1">Exit fullscreen</span>
       {:else}
         <Maximize size={18} aria-hidden="true" />
-        <span>Fullscreen</span>
+        <span class="lbl lbl-1">Fullscreen</span>
       {/if}
     </button>
   </div>
@@ -187,19 +194,33 @@
     background: transparent;
     color: var(--on-accent);
   }
-  @media (max-width: 1280px) {
+  .toolbar__actions {
+    min-width: 0;
+  }
+  /* The bar adapts to the window: titles go first, then shortcut hints (still in
+     the tooltips), then labels on the less-used buttons, then the rest. */
+  @media (max-width: 1560px) {
     .toolbar__screen,
-    .toolbar__brand .toolbar__sep,
+    .toolbar__name,
+    .toolbar__brand .toolbar__sep {
+      display: none;
+    }
+  }
+  @media (max-width: 1440px) {
     .tb-button kbd {
       display: none;
     }
   }
-  @media (max-width: 900px) {
-    .tb-button:not(.tb-button--toggle) span {
-      display: none;
+  @media (max-width: 1280px) {
+    .toolbar {
+      gap: var(--space-2);
+      padding: 0 var(--space-2);
     }
-    .toolbar__name {
-      display: none;
+    .toolbar__actions {
+      gap: 4px;
+    }
+    .tb-button {
+      padding: 0 8px;
     }
   }
 </style>

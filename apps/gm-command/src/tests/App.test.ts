@@ -4,9 +4,13 @@ import { diceTray } from "@blackbox/dice-tray";
 import App from "../App.svelte";
 import { defaultSettings, settings } from "../lib/settings.svelte";
 import { fullscreen } from "../lib/fullscreen.svelte";
+import { nav } from "../lib/nav.svelte";
+import { ui } from "../lib/ui.svelte";
 
 beforeEach(async () => {
   settings.update(defaultSettings());
+  ui.closeAll();
+  nav.go("gm-screen");
   diceTray.close();
   await fullscreen.exit();
   // No 3D in jsdom: the tray rolls instantly.

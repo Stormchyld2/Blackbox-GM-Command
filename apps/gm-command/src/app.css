@@ -51,3 +51,29 @@ body,
 .scroll-host[data-more-below]::after {
   opacity: 1;
 }
+
+/* Responsive button labels: .lbl-1 hides at 1280px and below, .lbl-2 at 1000px,
+   .lbl-3 at 760px. Buttons keep aria-labels and tooltips, so icon-only is fine. */
+@media (max-width: 1280px) {
+  .lbl-1 {
+    display: none;
+  }
+}
+@media (max-width: 1000px) {
+  .lbl-2 {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .lbl-3 {
+    display: none;
+  }
+}
+
+@media print {
+  .nav, .top, .main__status, .ch__list, .no-print { display: none !important; }
+  .main, .main__view { background: #fff !important; overflow: visible !important; }
+  .ch { display: block; padding: 0; }
+  .sheet { border: none; background: #fff; color: #000; }
+  .sheet input, .sheet textarea { border: none; background: transparent; color: #000; }
+}

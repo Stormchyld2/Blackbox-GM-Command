@@ -17,5 +17,7 @@ describe.skipIf(!available)("reference data matches Blackbox-Protocol", () => {
   it("every table and note is identical to the source documents", () => {
     const fresh = buildReference((path: string) => readFileSync(join(dir!, path), "utf8"), reference.source.commit);
     expect(reference.panels).toEqual(fresh.panels);
+    expect(reference.modals).toEqual(fresh.modals);
+    expect(reference.data).toEqual(fresh.data);
   });
 });

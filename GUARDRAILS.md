@@ -18,7 +18,14 @@ Guardrails and Governance) and from Jason's design decisions.
 ## Privacy and data
 6. Private by default. A preview is not a publication.
 7. GM secrets are filtered on the GM host, never hidden in a player's browser.
-8. Offline first: no mandatory cloud, accounts, external AI or internet.
+8. Offline first: no mandatory cloud, accounts, external AI or internet. GM
+   Command works completely offline: rules data, fonts, images and dice assets
+   are all bundled, data stays in local storage and files, and the desktop
+   app's content security policy allows local origins only. Tests enforce it
+   (`src/test/setup.ts` fails any test that makes a network request, and
+   `src/tests/offline.test.ts` rejects external URLs, CDN or web-font imports,
+   fetch-style calls and a loosened policy). Clickable links to the rules repo
+   are fine; nothing is fetched.
 9. Campaign data is the GM's: exportable, backed up before migrations, and
    restorable with explicit confirmation.
 10. This repo is private. Unpublished mechanics and art stay out of public

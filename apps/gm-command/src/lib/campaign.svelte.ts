@@ -1,0 +1,384 @@
+/**
+ * The campaign: one record, saved on this device only. The Campaign tab edits
+ * it in full; the GM Screen's modals and pinned columns are windows onto the
+ * same data. Export and import use a plain JSON file, and the current campaign
+ * is backed up locally before an import replaces it.
+ */
+import { STANDING_MAX, STANDING_MIN, STANDING_START, STANDING_STEPS, isValidStanding, moveStanding, type StandingTier } from "@blackbox/engines";
+import { COLLECTIONS, COLLECTION_BY_KEY, blankItem, normalizeItem, type CollectionKey, type Item } from "./collections";
+import { isEra, type EraId } from "./era";
+import { readJson, writeJson } from "./storage";
+
+export const CAMPAIGN_KEY = "blackbox-gm-command:campaign";
+export const BACKUPS_KEY = "blackbox-gm-command:campaign-backups";
+export const BACKUPS_KEPT = 5;
+export const SCHEMA_VERSION = 2;
+
+export interface Combatant {
+  id: string;
+  name: string;
+  kind: "pc" | "npc";
+  dex: number;
+  per: number;
+  initiative: number;
+  aware: boolean;
+  band: string;
+  main: boolean;
+  move: boolean;
+  reaction: boolean;
+  hp: number;
+  maxHp: number;
+  armor: number;
+  note: string;
+}
+export interface Encounter {
+  id: string;
+  name: string;
+  round: number;
+  /** Combatant whose turn it is, or "". */
+  turnId: string;
+  notes: string;
+  combatants: Combatant[];
+}
+
+export interface StandingEvent {
+  /** Event ID: unique, so one event moves a standing once. */
+  id: string;
+  tier: StandingTier;
+  direction: 1 | -1;
+  from: number;
+  to: number;
+  source: string;
+  date: string;
+  note: string;
+}
+/** A faction's standing toward ONE named audience (F16, F23). */
+export interface Standing {
+  id: string;
+  audience: string;
+  scope: string;
+  verified: "Verified" | "Rumor";
+  visibility: "gm" | "players";
+  value: number;
+  events: StandingEvent[];
+}
+export interface Faction {
+  id: string;
+  name: string;
+  goal: string;
+  clock: string;
+  clockSteps: number;
+  clockTarget: number;
+  visibility: "gm" | "players";
+  notes: string;
+  standings: Standing[];
+}
+
+export interface Campaign extends Record<CollectionKey, Item[]> {
+  name: string;
+  era: EraId;
+  eraLabel: string;
+  startDate: string;
+  location: string;
+  premise: string;
+  optionalRules: string;
+  /** The GM's in-world date and day count. F11 owns elapsed time; this only records it. */
+  calendar: { date: string; day: number };
+  encounters: Encounter[];
+  factions: Faction[];
+}
+
+const uid = () => Math.random().toString(36).slice(2, 10);
+const str = (v: unknown) => (typeof v === "string" ? v : "");
+const int = (v: unknown, min: number, max: number, fallback = 0) =>
+  typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.floor(v))) : fallback;
+
+export function emptyCampaign(): Campaign {
+  const c = {
+    name: "",
+    era: "core" as EraId,
+    eraLabel: "",
+    startDate: "",
+    location: "",
+    premise: "",
+    optionalRules: "",
+    calendar: { date: "", day: 1 },
+    encounters: [] as Encounter[],
+    factions: [] as Faction[],
+  } as Campaign;
+  for (const spec of COLLECTIONS) c[spec.key] = [];
+  return c;
+}
+
+export function blankCombatant(seed: Partial<Combatant> = {}): Combatant {
+  return { id: uid(), name: "", kind: "npc", dex: 0, per: 0, initiative: 0, aware: true, band: "", main: false, move: false, reaction: false, hp: 0, maxHp: 0, armor: 0, note: "", ...seed };
+}
+
+function normalizeCombatant(raw: unknown): Combatant {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  return {
+    id: str(r.id) || uid(),
+    name: str(r.name),
+    kind: r.kind === "pc" ? "pc" : "npc",
+    dex: int(r.dex, 0, 100),
+    per: int(r.per, 0, 100),
+    initiative: int(r.initiative, 0, 100),
+    aware: r.aware !== false,
+    band: str(r.band),
+    main: r.main === true,
+    move: r.move === true,
+    reaction: r.reaction === true,
+    hp: int(r.hp, 0, 99),
+    maxHp: int(r.maxHp, 0, 99),
+    armor: int(r.armor, 0, 3),
+    note: str(r.note),
+  };
+}
+
+function normalizeEncounter(raw: unknown): Encounter {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const combatants = (Array.isArray(r.combatants) ? r.combatants : []).map(normalizeCombatant);
+  const turnId = str(r.turnId);
+  return {
+    id: str(r.id) || uid(),
+    name: str(r.name),
+    round: int(r.round, 1, 9999, 1),
+    turnId: combatants.some((c) => c.id === turnId) ? turnId : "",
+    notes: str(r.notes),
+    combatants,
+  };
+}
+
+const vis = (v: unknown): "gm" | "players" => (v === "players" ? "players" : "gm");
+const TIERS = Object.keys(STANDING_STEPS) as StandingTier[];
+
+function normalizeStanding(raw: unknown): Standing {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const events = (Array.isArray(r.events) ? r.events : []).map((e): StandingEvent => {
+    const x = (e && typeof e === "object" ? e : {}) as Record<string, unknown>;
+    return {
+      id: str(x.id) || uid(),
+      tier: TIERS.includes(x.tier as StandingTier) ? (x.tier as StandingTier) : "minor",
+      direction: x.direction === -1 ? -1 : 1,
+      from: int(x.from, STANDING_MIN, STANDING_MAX, STANDING_START),
+      to: int(x.to, STANDING_MIN, STANDING_MAX, STANDING_START),
+      source: str(x.source),
+      date: str(x.date),
+      note: str(x.note),
+    };
+  });
+  return {
+    id: str(r.id) || uid(),
+    audience: str(r.audience),
+    scope: str(r.scope),
+    verified: r.verified === "Rumor" ? "Rumor" : "Verified",
+    visibility: vis(r.visibility),
+    value: int(r.value, STANDING_MIN, STANDING_MAX, STANDING_START),
+    events,
+  };
+}
+
+function normalizeFaction(raw: unknown): Faction {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  return {
+    id: str(r.id) || uid(),
+    name: str(r.name),
+    goal: str(r.goal),
+    clock: str(r.clock),
+    clockSteps: int(r.clockSteps, 0, 99),
+    clockTarget: int(r.clockTarget, 0, 99),
+    visibility: vis(r.visibility),
+    notes: str(r.notes),
+    standings: (Array.isArray(r.standings) ? r.standings : []).map(normalizeStanding),
+  };
+}
+
+/** Accept anything saved or imported, keeping only known fields. */
+export function normalizeCampaign(raw: unknown): Campaign {
+  const base = emptyCampaign();
+  if (!raw || typeof raw !== "object") return base;
+  const r = raw as Record<string, unknown>;
+  const c: Campaign = {
+    ...base,
+    name: str(r.name),
+    era: isEra(r.era) ? r.era : base.era,
+    eraLabel: str(r.eraLabel),
+    startDate: str(r.startDate),
+    location: str(r.location),
+    premise: str(r.premise),
+    optionalRules: str(r.optionalRules),
+  };
+  const cal = (r.calendar && typeof r.calendar === "object" ? r.calendar : {}) as Record<string, unknown>;
+  c.calendar = { date: str(cal.date), day: int(cal.day, 1, 99999, 1) };
+  for (const spec of COLLECTIONS) {
+    const list = r[spec.key];
+    c[spec.key] = Array.isArray(list) ? list.filter((o) => o && typeof o === "object").map((o) => normalizeItem(spec, o, uid)) : [];
+  }
+  c.factions = (Array.isArray(r.factions) ? r.factions : []).filter((o) => o && typeof o === "object").map(normalizeFaction);
+  c.encounters = (Array.isArray(r.encounters) ? r.encounters : []).filter((o) => o && typeof o === "object").map(normalizeEncounter);
+  return c;
+}
+
+/** Parse an exported file. Throws a readable error when it is not one. */
+export function parseCampaign(text: string): Campaign {
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error("That file is not a campaign file.");
+  }
+  const d = data as { app?: unknown; campaign?: unknown };
+  if (!d || d.app !== "blackbox-gm-command" || !d.campaign) throw new Error("That file is not a Blackbox GM Command campaign.");
+  return normalizeCampaign(d.campaign);
+}
+
+class CampaignStore {
+  value = $state<Campaign>(normalizeCampaign(readJson(CAMPAIGN_KEY)));
+  savedAt = $state<number | null>(null);
+
+  update(patch: Partial<Campaign>) {
+    this.value = { ...this.value, ...patch };
+    this.save();
+  }
+
+  // ---- generic collections --------------------------------------------------
+  add(key: CollectionKey, seed: Partial<Item> = {}): string {
+    const spec = COLLECTION_BY_KEY[key];
+    const n = this.value[key].length + 1;
+    const defaults: Partial<Item> =
+      key === "sessions" ? { title: `Session ${n}`, date: new Date().toISOString().slice(0, 10) } : {};
+    const item = blankItem(spec, uid(), { ...defaults, ...seed });
+    this.update({ [key]: [...this.value[key], item] } as Partial<Campaign>);
+    return item.id;
+  }
+  edit(key: CollectionKey, id: string, patch: Partial<Item>) {
+    const spec = COLLECTION_BY_KEY[key];
+    this.update({
+      [key]: this.value[key].map((i) => (i.id === id ? { ...i, ...(spec.onEdit ? spec.onEdit(i, patch) : patch) } : i)),
+    } as Partial<Campaign>);
+  }
+  remove(key: CollectionKey, id: string) {
+    this.update({ [key]: this.value[key].filter((i) => i.id !== id) } as Partial<Campaign>);
+  }
+
+  // ---- encounters -----------------------------------------------------------
+  addEncounter(): string {
+    const e = normalizeEncounter({ name: `Encounter ${this.value.encounters.length + 1}` });
+    this.update({ encounters: [...this.value.encounters, e] });
+    return e.id;
+  }
+  editEncounter(id: string, patch: Partial<Encounter>) {
+    this.update({ encounters: this.value.encounters.map((e) => (e.id === id ? { ...e, ...patch } : e)) });
+  }
+  removeEncounter(id: string) {
+    this.update({ encounters: this.value.encounters.filter((e) => e.id !== id) });
+  }
+  addCombatant(encounterId: string, seed: Partial<Combatant> = {}): string {
+    const c = blankCombatant(seed);
+    const e = this.value.encounters.find((x) => x.id === encounterId);
+    if (e) this.editEncounter(encounterId, { combatants: [...e.combatants, c] });
+    return c.id;
+  }
+  editCombatant(encounterId: string, id: string, patch: Partial<Combatant>) {
+    const e = this.value.encounters.find((x) => x.id === encounterId);
+    if (e) this.editEncounter(encounterId, { combatants: e.combatants.map((c) => (c.id === id ? { ...c, ...patch } : c)) });
+  }
+  removeCombatant(encounterId: string, id: string) {
+    const e = this.value.encounters.find((x) => x.id === encounterId);
+    if (e) this.editEncounter(encounterId, { combatants: e.combatants.filter((c) => c.id !== id), turnId: e.turnId === id ? "" : e.turnId });
+  }
+
+  // ---- factions and standing ------------------------------------------------
+  addFaction(): string {
+    const f = normalizeFaction({ name: "" });
+    this.update({ factions: [...this.value.factions, f] });
+    return f.id;
+  }
+  editFaction(id: string, patch: Partial<Omit<Faction, "standings">>) {
+    this.update({
+      factions: this.value.factions.map((f) => {
+        if (f.id !== id) return f;
+        const next = { ...f, ...patch };
+        // A progress clock never goes past its target (F23).
+        if (next.clockTarget > 0 && next.clockSteps > next.clockTarget) next.clockSteps = next.clockTarget;
+        return next;
+      }),
+    });
+  }
+  removeFaction(id: string) {
+    this.update({ factions: this.value.factions.filter((f) => f.id !== id) });
+  }
+  addStanding(factionId: string): string {
+    const st = normalizeStanding({});
+    this.update({ factions: this.value.factions.map((f) => (f.id === factionId ? { ...f, standings: [...f.standings, st] } : f)) });
+    return st.id;
+  }
+  /** Audience, scope and visibility are editable. The value is not: only an evidenced event moves it. */
+  editStanding(factionId: string, id: string, patch: Partial<Pick<Standing, "audience" | "scope" | "verified" | "visibility">>) {
+    this.mapStanding(factionId, id, (s) => ({ ...s, ...patch }));
+  }
+  removeStanding(factionId: string, id: string) {
+    this.update({ factions: this.value.factions.map((f) => (f.id === factionId ? { ...f, standings: f.standings.filter((s) => s.id !== id) } : f)) });
+  }
+  /** Has this event ID been used anywhere? One event moves a standing once. */
+  eventIdUsed(eventId: string): boolean {
+    return this.value.factions.some((f) => f.standings.some((s) => s.events.some((e) => e.id === eventId)));
+  }
+  nextEventId(): string {
+    let n = this.value.factions.reduce((sum, f) => sum + f.standings.reduce((m, s) => m + s.events.length, 0), 0) + 1;
+    while (this.eventIdUsed(`S-${n}`)) n++;
+    return `S-${n}`;
+  }
+  /** Record one evidenced event and move the standing. Returns an error message, or null on success. */
+  recordStandingEvent(factionId: string, standingId: string, e: Omit<StandingEvent, "from" | "to">): string | null {
+    const faction = this.value.factions.find((f) => f.id === factionId);
+    const st = faction?.standings.find((s) => s.id === standingId);
+    if (!st) return "That standing no longer exists.";
+    if (!isValidStanding(st.audience)) return "Name the audience first. A standing with no audience is invalid (F16).";
+    if (!e.source.trim()) return "An event needs its evidence: enter the source.";
+    const id = e.id.trim();
+    if (!id) return "Give the event an ID.";
+    if (this.eventIdUsed(id)) return `Event ${id} was already recorded. One event moves a standing once.`;
+    const to = moveStanding(st.value, e.tier, e.direction);
+    this.mapStanding(factionId, standingId, (s) => ({ ...s, value: to, events: [...s.events, { ...e, id, from: st.value, to }] }));
+    return null;
+  }
+  /** Undo the most recent event on a standing (a correction, not a rules move). */
+  undoStandingEvent(factionId: string, standingId: string) {
+    this.mapStanding(factionId, standingId, (s) => {
+      const last = s.events[s.events.length - 1];
+      return last ? { ...s, value: last.from, events: s.events.slice(0, -1) } : s;
+    });
+  }
+  private mapStanding(factionId: string, id: string, f: (s: Standing) => Standing) {
+    this.update({
+      factions: this.value.factions.map((fac) => (fac.id === factionId ? { ...fac, standings: fac.standings.map((s) => (s.id === id ? f(s) : s)) } : fac)),
+    });
+  }
+
+  // ---- whole campaign -------------------------------------------------------
+  /** Replace the campaign, first backing up the current one on this device. */
+  replace(raw: unknown, { backup = false }: { backup?: boolean } = {}) {
+    if (backup) this.backup();
+    this.value = normalizeCampaign(raw);
+    this.save();
+  }
+  clear() {
+    this.replace(null);
+  }
+  backups(): { at: number; name: string; campaign: Campaign }[] {
+    return readJson<{ at: number; name: string; campaign: Campaign }[]>(BACKUPS_KEY) ?? [];
+  }
+  backup() {
+    const list = [{ at: Date.now(), name: this.value.name || "Unnamed campaign", campaign: this.value }, ...this.backups()].slice(0, BACKUPS_KEPT);
+    writeJson(BACKUPS_KEY, list);
+  }
+  toJson() {
+    return JSON.stringify({ app: "blackbox-gm-command", version: SCHEMA_VERSION, campaign: this.value }, null, 2);
+  }
+  private save() {
+    writeJson(CAMPAIGN_KEY, this.value);
+    this.savedAt = Date.now();
+  }
+}
+export const campaign = new CampaignStore();
