@@ -1,0 +1,116 @@
+/*
+ * Blackbox working palette.
+ *
+ * Built for 4–6 hour sessions: low-saturation charcoal surfaces, soft
+ * off-white text, gunmetal hairlines instead of glowing borders, and red kept
+ * for the brand mark and critical alerts. The interface accent is a setting
+ * (data-accent on <html>): muted crimson (default), frost blue or neutral
+ * silver. Logos stay Blackbox red whatever the accent.
+ */
+
+@font-face {
+  font-family: "Inter";
+  src: url("../fonts/Inter-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Palette */
+  --bb-charcoal: #121416; /* app background */
+  --bb-graphite: #1d2024; /* panels and reference tables */
+  --bb-gunmetal: #30353b; /* borders and separators */
+  --bb-silver: #e2e0dc; /* primary text */
+  --bb-silver-muted: #a0a5ab; /* secondary text */
+  --bb-crimson: #a82d32; /* active controls (default accent) */
+  --bb-red: #ed343b; /* branding and critical alerts only */
+
+  /* Semantic */
+  --color-bg: var(--bb-charcoal);
+  --color-panel: var(--bb-graphite);
+  --color-panel-raised: #24282d;
+  --color-row-alt: #212428;
+  --color-line: var(--bb-gunmetal);
+  --color-line-soft: #282c31;
+  --color-text: var(--bb-silver);
+  --color-text-muted: var(--bb-silver-muted);
+  --color-brand: var(--bb-red);
+  --color-critical: var(--bb-red);
+  --color-scrim: rgb(8 9 10 / 0.72);
+  --color-focus: var(--accent-text);
+
+  /* Accent: muted crimson */
+  --accent: var(--bb-crimson);
+  --accent-hover: #b93a3f;
+  --accent-soft: #3a1f21;
+  --accent-text: #e0868a; /* accent as text on charcoal/graphite (AA) */
+  --on-accent: #f1efeb;
+
+  /* Type */
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1.0625rem;
+  --leading: 1.45;
+
+  /* Space and shape */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --radius-s: 4px;
+  --radius-m: 6px;
+  --toolbar-height: 48px;
+  --z-modal: 100;
+}
+
+:root[data-accent="frost"] {
+  --accent: #6f96b5;
+  --accent-hover: #82a6c2;
+  --accent-soft: #1f2a33;
+  --accent-text: #8fb3cf;
+  --on-accent: #121416;
+}
+
+:root[data-accent="silver"] {
+  --accent: #a9aeb4;
+  --accent-hover: #bcc0c5;
+  --accent-soft: #2a2e33;
+  --accent-text: #c3c7cc;
+  --on-accent: #121416;
+}
+
+/* Larger reference text, for a screen across the table or tired eyes. */
+:root[data-text-size="large"] {
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-base: 1.0625rem;
+  --text-lg: 1.1875rem;
+}
+
+/*
+ * The dice tray (packages/dice-tray) reads Catalyst --cat-* tokens with its
+ * own fallbacks. Map them to this palette so the tray matches the app.
+ */
+:root {
+  --cat-bg: var(--color-bg);
+  --cat-panel: var(--color-panel);
+  --cat-sidebar: #16181b;
+  --cat-border-subtle: var(--color-line);
+  --cat-border: #41464e;
+  --cat-text: var(--color-text);
+  --cat-muted: var(--color-text-muted);
+  --cat-silver: var(--color-text-muted);
+  --cat-raised: var(--color-panel-raised);
+  --cat-inset: #16181b;
+  --cat-error: #e08b8b;
+  --cat-accent: var(--accent);
+  --cat-accent-hover: var(--accent-hover);
+  --cat-accent-pressed: var(--accent);
+  --cat-accent-soft: var(--accent-soft);
+  --cat-on-accent: var(--on-accent);
+  --cat-disabled: #6f757d;
+}

@@ -13,7 +13,7 @@ import type { Plugin } from "vite";
 import { createReadStream, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, extname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { diceBoxD100Ray } from "./diceBoxD100Ray";
+import { diceBoxD100Ray } from "./diceBoxD100Ray.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const DICE_STATIC_DIR = join(here, "..", "static");

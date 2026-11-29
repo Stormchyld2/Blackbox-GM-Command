@@ -1,0 +1,110 @@
+/**
+ * GM Command settings: accent, text size, keyboard shortcuts and the GM
+ * Screen layout. Saved per device under blackbox-gm-command: keys.
+ *
+ * The layout is a list of panel ids with a visible flag, so showing, hiding
+ * and reordering columns are plain list edits. Saved layouts and drag and
+ * drop can build on the same list later.
+ */
+import { ACCENTS, type AccentId } from "@blackbox/shared-ui";
+import { PANEL_IDS } from "@blackbox/rules";
+import { readJson, writeJson } from "./storage";
+
+export const SETTINGS_KEY = "blackbox-gm-command:settings";
+
+export type TextSize = "normal" | "large";
+
+export interface PanelSlot {
+  id: string;
+  visible: boolean;
+}
+
+export interface Settings {
+  accent: AccentId;
+  textSize: TextSize;
+  /** Single-key shortcuts: D dice tray, F fullscreen, [ index, ] side panel. */
+  shortcuts: boolean;
+  showIndex: boolean;
+  showSide: boolean;
+  panels: PanelSlot[];
+}
+
+export function defaultSettings(): Settings {
+  return {
+    accent: "crimson",
+    textSize: "normal",
+    shortcuts: true,
+    showIndex: true,
+    showSide: true,
+    panels: PANEL_IDS.map((id) => ({ id, visible: true })),
+  };
+}
+
+/** Accept whatever was saved, keeping only known values; add new panels at the end. */
+export function normalize(saved: Partial<Settings> | null): Settings {
+  const base = defaultSettings();
+  if (!saved || typeof saved !== "object") return base;
+  const accent = ACCENTS.some((a) => a.id === saved.accent) ? (saved.accent as AccentId) : base.accent;
+  const textSize = saved.textSize === "large" ? "large" : "normal";
+  const known = new Set(PANEL_IDS);
+  const seen = new Set<string>();
+  const panels: PanelSlot[] = [];
+  for (const slot of Array.isArray(saved.panels) ? saved.panels : []) {
+    if (slot && known.has(slot.id) && !seen.has(slot.id)) {
+      seen.add(slot.id);
+      panels.push({ id: slot.id, visible: slot.visible !== false });
+    }
+  }
+  for (const id of PANEL_IDS) if (!seen.has(id)) panels.push({ id, visible: true });
+  return {
+    accent,
+    textSize,
+    shortcuts: typeof saved.shortcuts === "boolean" ? saved.shortcuts : base.shortcuts,
+    showIndex: typeof saved.showIndex === "boolean" ? saved.showIndex : base.showIndex,
+    showSide: typeof saved.showSide === "boolean" ? saved.showSide : base.showSide,
+    panels,
+  };
+}
+
+class SettingsStore {
+  value = $state<Settings>(normalize(readJson<Partial<Settings>>(SETTINGS_KEY)));
+
+  update(patch: Partial<Settings>) {
+    this.value = { ...this.value, ...patch };
+    this.save();
+  }
+
+  setPanelVisible(id: string, visible: boolean) {
+    this.update({ panels: this.value.panels.map((p) => (p.id === id ? { ...p, visible } : p)) });
+  }
+
+  /** Move a panel one place left (-1) or right (+1). */
+  movePanel(id: string, delta: -1 | 1) {
+    const panels = [...this.value.panels];
+    const from = panels.findIndex((p) => p.id === id);
+    const to = from + delta;
+    if (from < 0 || to < 0 || to >= panels.length) return;
+    [panels[from], panels[to]] = [panels[to], panels[from]];
+    this.update({ panels });
+  }
+
+  resetLayout() {
+    this.update({ panels: defaultSettings().panels });
+  }
+
+  reload() {
+    this.value = normalize(readJson<Partial<Settings>>(SETTINGS_KEY));
+  }
+
+  private save() {
+    writeJson(SETTINGS_KEY, this.value);
+  }
+
+  /** Reflect accent and text size on <html> so the CSS tokens follow. */
+  apply(root: HTMLElement = document.documentElement) {
+    root.dataset.accent = this.value.accent;
+    root.dataset.textSize = this.value.textSize;
+  }
+}
+
+export const settings = new SettingsStore();

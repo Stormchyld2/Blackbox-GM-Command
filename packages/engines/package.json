@@ -1,0 +1,17 @@
+{
+  "name": "@blackbox/engines",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Pure Blackbox Protocol rules functions (no state, no UI). They return results; they never change campaign state.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "check": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@blackbox/rules": "*"
+  }
+}

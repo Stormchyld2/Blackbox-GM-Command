@@ -1,0 +1,44 @@
+/** Minimal Markdown readers for the canonical GM reference documents. */
+
+/** Remove emphasis markers and collapse whitespace, so text compares as words. */
+export function plain(text) {
+  return text.replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
+}
+
+/** The lines under `## heading`, up to the next `## ` heading. */
+export function section(markdown, heading) {
+  const lines = markdown.split(/\r?\n/);
+  const start = lines.findIndex((line) => /^##\s/.test(line) && plain(line.replace(/^##\s+/, "")) === heading);
+  if (start < 0) throw new Error(`Heading not found: "${heading}"`);
+  const rest = lines.slice(start + 1);
+  const end = rest.findIndex((line) => /^##?\s/.test(line));
+  return end < 0 ? rest : rest.slice(0, end);
+}
+
+function cells(line) {
+  return line
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/\|$/, "")
+    .split("|")
+    .map((cell) => plain(cell));
+}
+
+/** Every pipe table in a block of lines, as { columns, align, rows }. */
+export function tables(lines) {
+  const found = [];
+  let block = [];
+  const flush = () => {
+    if (block.length >= 2 && /^\|?\s*:?-{3,}/.test(block[1].trim())) {
+      const align = cells(block[1]).map((spec) => (spec.endsWith(":") ? "right" : "left"));
+      found.push({ columns: cells(block[0]), align, rows: block.slice(2).map(cells) });
+    }
+    block = [];
+  };
+  for (const line of lines) {
+    if (line.trim().startsWith("|")) block.push(line);
+    else flush();
+  }
+  flush();
+  return found;
+}

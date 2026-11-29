@@ -1,8 +1,11 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { patchDiceBox } from "../../../../build/diceBoxD100Ray";
 
-const dist = "node_modules/@3d-dice/dice-box/dist/";
+// GM Command adaptation: npm workspaces may hoist Dice Box to the monorepo root.
+const dist = ["node_modules/@3d-dice/dice-box/dist/", "../../node_modules/@3d-dice/dice-box/dist/"].find((dir) =>
+  existsSync(dir + "Dice.js"),
+)!;
 
 describe("d100 result ray", () => {
   it("patches Dice.js so a d100 is read towards the camera", () => {
