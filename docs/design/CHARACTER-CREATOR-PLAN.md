@@ -17,7 +17,8 @@ Decisions from Jason (2026-11-29):
 | Resource tier | The GM sets it per campaign and shares it in a file. The player's own pick is the fallback when no file is imported. |
 | Look | Like the **printed character sheet**, not GM Command's palette. |
 | Scope | **Create and edit** existing characters in v1. |
-| Dice | **Include a dice tray.** |
+| Dice | **Include the standalone dice tray build**, as a movable modal, tied to the wizard so a roll fills in the active step's field. |
+| Flow | The guided creation wizard is the main flow. Edit mode is in addition to it. |
 | NPCs | Quick NPCs stay in GM Command. |
 
 The era is chosen inside the app, so one name covers Blackbox Protocol, Signal Lost and Dead Zone.
@@ -57,7 +58,7 @@ Both use the same wizard and the same rules. Differences are small and should st
 
 ## Wizard steps
 
-Each step validates before Next unlocks, shows remaining budget, and can be revisited without losing later choices (later steps recalculate and flag anything that no longer fits).
+The guided wizard is the main flow, and the one new players start in. Edit mode (below) is an addition for existing characters. Each step validates before Next unlocks, shows remaining budget, and can be revisited without losing later choices (later steps recalculate and flag anything that no longer fits).
 
 1. **Setting**: Blackbox Protocol, Signal Lost or Dead Zone. Sets the competency budget (10/15/20) and which occupations appear.
 2. **Occupation**: searchable, filterable list of the 352 entries, with suggested primary allocation and baseline competency grants. Signal Lost and Dead Zone show occupational points left over for secondary backgrounds.
@@ -112,12 +113,35 @@ v1 supports both creating a character and editing an existing one (a file made i
 
 Open design input needed: which advancement rules apply (see Open questions).
 
-## Dice tray
+## Dice tray, tied to the wizard
 
-Reuse `packages/dice-tray` as is (single real D100 and D20, per the project's dice rules). It is available as a modal on the sheet and on the Review page for rolling checks against the character's own skill and competency values, with the existing Ctrl+D shortcut. Creation itself is point-based and has no required roll. Consequences for scope:
+Decisions (Jason, 2026-11-29): use the **standalone dice tray build**, keep it a **modal the player can move around**, and tie it to the wizard so that on whichever step they are on, a roll **fills in that step's field**. The guided creation wizard stays the main flow; edit mode is in addition to it.
 
-- Larger bundle (3D dice engine and assets). This is fine offline but adds to the installer and APK size, and the Android build must include the dice assets the dice tray APK already ships.
-- Rolling from the sheet needs a small bridge from character values to the dice tray's check calculator in `packages/engines` (target and outcome bands, R01 to R06). Pure functions exist; the creator wires them in.
+**Which build.** `packages/dice-tray` in this repo is the copy of the standalone dice tray (`dice-tray-standalone` @ f89ecc9, with the single real D100 and D20, and the D100/D20 quick-roll buttons that roll exactly one die). The creator uses that package unchanged, and any fix to the standalone tray is re-synced into the package, never forked.
+
+**Movable modal.** The tray opens as a floating window the player can drag around the screen (and, on desktop, keep open beside the wizard) instead of a blocking dialog, with Ctrl+D to toggle. Work needed: a drag handle, remembered position, keep-on-screen limits, no dimming of the wizard behind it, and on phones a fixed bottom sheet instead of free drag. This is a wrapper around the existing tray, not a change to its dice code.
+
+**Tie-in to the wizard.** A small "roll context" layer tells the tray which step and field is active. When the tray has a result, it offers "Use for <field>" (for example "Use for Age"), writes it into that field, and shows what it filled in so it can be undone. The tray never writes anything without a click. Each step declares what, if anything, a roll may fill, so rules are never invented in code.
+
+What a roll can fill, step by step (the creation rules are point-based, so most steps have no rolled rule and I found no random-generation rule in the Blackbox-Protocol notes):
+
+| Step | What the rules use | What a roll could fill without inventing rules |
+|---|---|---|
+| 1 Setting | Choice | Nothing needed. |
+| 2 Occupation | Choice | A D100 "pick a random one" over the currently filtered list. It is a convenience for choosing among existing entries, not a rule. |
+| 3 Attributes | Point budget (350) | Nothing in the rules. Rolled attributes would be a new rule. |
+| 4 Skills | Point pools | Nothing in the rules. |
+| 5 Competencies | Setting budget | A random pick among eligible competencies, same kind of convenience as occupation. |
+| 6 Equipment | Fixed kits, tier | Nothing. Kits are fixed by the rules. |
+| 7 Background | Free text | Name, age and similar need tables the rules don't define. A roll can fill a number the player chose the range for (for example a D100 into an age range the player enters), but no tables exist. |
+| 8 Review / sheet | D100 checks (R01 to R06) | Yes: skill and competency checks use the character's own target value, and damage uses the D20 rules. This is the main use of the tray. |
+
+So only the sheet (checks and damage) uses real rules. Steps 2, 5 and 7 can take a roll as "random pick" convenience, and steps 3, 4 and 6 stay roll-free unless Jason adds rolled-creation rules. See open questions.
+
+Other consequences for scope:
+
+- Larger bundle (3D dice engine and assets). Fine offline, but it adds to the installer and APK size, and the Android build must include the dice assets the dice tray APK already ships.
+- Rolling from the sheet needs a small bridge from character values to the check calculator in `packages/engines` (target and outcome bands, R01 to R06). The pure functions exist; the creator wires them in.
 - Rolls are not saved into the character file in v1.
 
 ## Quick NPCs
@@ -148,17 +172,12 @@ Unsigned builds will be flagged by browsers (Windows) and need sideloading (Andr
 2. App shell, wizard framework with a step list that also works for editing, sheet-style theme, steps 1 to 3, local save with version stamps.
 3. Steps 4 and 5 (skills, competencies).
 4. Equipment data extraction and step 6, background, Review in the printed-sheet layout, print.
-5. Dice tray modal on the sheet, with the check bridge.
+5. Movable dice tray modal, the roll-context layer for the wizard steps, and the check bridge for the sheet.
 6. Edit mode and advancement engine (needs the rules decision below), import and version comparison with GM Command.
 7. Windows workflow and release; polish.
 8. Android build (v1.1) and phone polish.
 
 Compared with the earlier plan, scope grows by: the sheet-faithful layout and print theme (block 2 and 4), the edit/advancement engine and version handling (block 6), and the dice tray (block 5). Edit mode is the largest and carries the most rules risk.
-
-## Open questions for Jason
-
-1. **Printed sheet:** is `sheets/character-sheet.pdf` the final layout, or will it change? The on-screen sheet and print output follow it.
-2. **Advancement rules for edit mode:** which rules apply to editing a character in play (training progression, spending, corrections), and are they final? The engine only has creation rules so far.
-3. **Mistakes after play starts:** may a player freely correct a creation mistake, or only the GM (logged override)?
-4. **Shared campaign file:** what does the GM share (resource tier only, or also setting, era and house rules)? Recommend a small campaign file with era, resource tier and optional rules.
-5. **Dice from the sheet:** should rolls from the sheet apply the character's values automatically, or just open the free dice tray? Recommend automatic target values with a manual override.
+6. **Rolled creation:** the rules use points, so a tray roll can only fill things the rules define. Should it stay that way, with random picks (occupation, competencies, a number in a range the player sets) as convenience only? Or do you want rolled creation rules (for example rolled attributes or background tables)? Those would be new rules written in Blackbox-Protocol first, not invented in the app.
+7. **Random-pick convenience:** is a "random occupation" or "random competency" pick wanted at all, or leave the tray off steps 2 and 5?
+8. **Tray position:** should the tray remember where the player left it between sessions? Recommend yes.
