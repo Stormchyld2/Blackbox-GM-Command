@@ -1,21 +1,28 @@
 <script lang="ts">
   /**
-   * Encounter board and initiative tracker. Uses only what F11 §4, F12 and
-   * GM-02 define: initiative is the derived stat floor((DEX+PER)/2), not
-   * rolled; highest first, ties to the higher effective PER, then simultaneous
-   * with the GM adjudicating; a 6-second round; one main action, movement and
-   * reaction per round (unused ones expire); no free surprise round.
-   * Not defined by the rules, so not built: delay or ready actions, joining
-   * mid-round, re-rolling initiative.
+   * Encounter board and initiative tracker (F11 §4.1 to 4.4, F12, GM-02).
+   * Every participant rolls one D20 and adds the Initiative modifier (IM) once
+   * per encounter; highest score first, ties to the higher Initiative stat,
+   * then PER, then simultaneous. Surprised participants lose their actions in
+   * round 1 only. A participant may delay (and then act after any turn) or
+   * ready a response. Joiners roll when they join. The quick option uses the
+   * Initiative stat as the score. All values are provisional in the rules
+   * (playtest F36); the numbers come from the verified data in the engines.
    */
   import { Plus, Trash2 } from "lucide-svelte";
   import {
+    D20_MAX,
     OUTCOME_LABELS,
-    compareInitiative,
+    actionBudget,
+    firstRoundForJoiner,
     hpLoss,
     initiative as initiativeFor,
+    initiativeModifier,
     injurySeverity,
     isSimultaneous,
+    orderEncounter,
+    scoreFor,
+    surpriseActive,
     type HarmProfile,
     type Outcome,
   } from "@blackbox/engines";
@@ -37,7 +44,14 @@
   let selectedId = $state("");
   const encounters = $derived(campaign.value.encounters);
   const enc = $derived(encounters.find((e) => e.id === selectedId) ?? encounters[0]);
-  const order = $derived([...(enc?.combatants ?? [])].sort((a, b) => compareInitiative(a, b) ));
+  type Row = Combatant & { score: number | null };
+  const rowsOf = (list: Combatant[], quick: boolean): Row[] => list.map((c) => ({ ...c, score: scoreFor({ d20: c.d20, initiative: c.initiative, quick }) }));
+  const order = $derived(orderEncounter(rowsOf(enc?.combatants ?? [], enc?.quick ?? false)));
+  const surprise = $derived(surpriseActive(enc?.combatants ?? []));
+  const started = $derived(!!enc && (enc.round > 1 || enc.turnId !== ""));
+  const budget = (c: Combatant) => actionBudget({ surprised: c.surprised, round: enc?.round ?? 1, surpriseActive: surprise, unable: c.unable });
+  const im = (c: Combatant) => initiativeModifier(c.initiative);
+  const sign = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : "0");
   const notice = $state({ text: "" });
 
   // Damage helper state, per combatant id.
@@ -69,45 +83,110 @@
   function newEncounter() {
     selectedId = campaign.addEncounter();
   }
+  /** F11 4.4: a joiner rolls on joining; they act this round only if their slot is later than the current turn. */
+  function settleJoin(id: string, override: Partial<Combatant> = {}) {
+    if (!enc) return;
+    const list = enc.combatants.map((c) => (c.id === id ? { ...c, ...override } : c));
+    const me = list.find((c) => c.id === id);
+    if (!me || me.firstRound <= enc.round) return;
+    const next = orderEncounter(rowsOf(list, enc.quick));
+    campaign.editCombatant(enc.id, id, { ...override, firstRound: firstRoundForJoiner(next, enc.turnId, id, enc.round) });
+  }
   function addCombatant(seed: Partial<Combatant> = {}) {
     if (!enc) return;
-    campaign.addCombatant(enc.id, seed);
+    // Added mid-encounter: acts next round unless their roll places them later in this round (F11 4.4).
+    const id = campaign.addCombatant(enc.id, started ? { firstRound: enc.round + 1, ...seed } : seed);
+    if (started && enc.quick) settleJoin(id);
   }
   function addParty() {
-    if (!enc) return;
-    for (const pc of campaign.value.pcs) {
-      campaign.addCombatant(enc.id, { name: String(pc.name), kind: "pc", hp: Number(pc.hp), maxHp: Number(pc.maxHp) });
-    }
+    for (const pc of campaign.value.pcs) addCombatant({ name: String(pc.name), kind: "pc", hp: Number(pc.hp), maxHp: Number(pc.maxHp) });
   }
   function addFromRoster(id: string) {
     const npc = campaign.value.npcs.find((n) => n.id === id);
-    if (npc && enc) campaign.addCombatant(enc.id, { name: String(npc.name), kind: "npc" });
+    if (npc) addCombatant({ name: String(npc.name), kind: "npc" });
   }
   function patch(c: Combatant, p: Partial<Combatant>) {
-    if (enc) campaign.editCombatant(enc.id, c.id, p);
+    if (!enc) return;
+    if (("d20" in p || "initiative" in p) && c.firstRound > enc.round) settleJoin(c.id, p);
+    else campaign.editCombatant(enc.id, c.id, p);
   }
   function num(c: Combatant, key: "dex" | "per" | "initiative" | "hp" | "maxHp" | "armor", raw: string, max = 100) {
     const n = Number(raw);
     if (raw !== "" && Number.isFinite(n)) patch(c, { [key]: Math.min(max, Math.max(0, Math.floor(n))) });
   }
+  function setD20(c: Combatant, raw: string) {
+    const n = Math.floor(Number(raw));
+    patch(c, { d20: raw === "" || !Number.isFinite(n) ? 0 : Math.min(D20_MAX, Math.max(0, n)) });
+  }
+  /** One roll per encounter (F11 4.1): rolling again is refused once there is a die. */
+  function roll(c: Combatant) {
+    if (c.d20 > 0) return;
+    patch(c, { d20: 1 + Math.floor(Math.random() * D20_MAX) });
+  }
   function fromAttributes(c: Combatant) {
     patch(c, { initiative: initiativeFor(c.dex, c.per) });
   }
+  const eligible = (c: Combatant, round: number) => c.firstRound <= round && !c.unable;
+  /** A readied response that is not triggered before the participant's next turn expires (F11 4.3). Returns a notice or "". */
+  function expireReady(id: string): string {
+    const c = enc?.combatants.find((x) => x.id === id);
+    if (!enc || !c?.readied) return "";
+    campaign.editCombatant(enc.id, id, { readied: "" });
+    return `${c.name || "Combatant"}'s readied action expired unused. `;
+  }
   function nextTurn() {
     if (!enc || !order.length) return;
-    const i = order.findIndex((c) => c.id === enc.turnId);
-    if (i < 0) return campaign.editEncounter(enc.id, { turnId: order[0].id });
-    if (i + 1 >= order.length) return nextRound();
-    campaign.editEncounter(enc.id, { turnId: order[i + 1].id });
+    let i = order.findIndex((c) => c.id === enc.turnId);
+    for (i += 1; i < order.length; i++) {
+      if (eligible(order[i], enc.round)) {
+        campaign.editEncounter(enc.id, { turnId: order[i].id });
+        notice.text = expireReady(order[i].id);
+        return;
+      }
+    }
+    nextRound();
   }
   function nextRound() {
     if (!enc) return;
+    const lost = enc.combatants.filter((c) => c.delaying).map((c) => c.name || "Combatant");
+    const round = enc.round + 1;
+    const first = order.find((c) => eligible(c, round));
     campaign.editEncounter(enc.id, {
-      round: enc.round + 1,
-      turnId: order[0]?.id ?? "",
-      combatants: enc.combatants.map((c) => ({ ...c, main: false, move: false, reaction: false })),
+      round,
+      turnId: first?.id ?? "",
+      combatants: enc.combatants.map((c) => ({ ...c, main: false, move: false, reaction: false, delaying: false })),
     });
-    notice.text = "New round: actions reset. Recalculate initiative if anyone's DEX or PER changed (F11).";
+    notice.text =
+      (lost.length ? `${lost.join(", ")} delayed and never acted, so lost that round's main action and movement; the score is unchanged. ` : "") +
+      (first ? expireReady(first.id) : "") +
+      "New round: actions reset. If anyone's DEX or PER changed, update the Initiative stat: IM recalculates and the D20 stays (F11 4.1).";
+  }
+  /** F11 4.3: delay before using any action; the turn passes on. */
+  function delay(c: Combatant) {
+    patch(c, { delaying: true });
+    nextTurn();
+  }
+  /** F11 4.3: act immediately after the turn now in progress, never inside it. */
+  function actAfterCurrent(c: Combatant) {
+    if (!enc || !enc.turnId || enc.turnId === c.id) return;
+    patch(c, { delaying: false, after: enc.turnId });
+  }
+  function ready(c: Combatant, text: string) {
+    if (text.trim()) patch(c, { readied: text.trim(), main: true });
+  }
+  function triggered(c: Combatant) {
+    patch(c, { readied: "", reaction: true });
+    notice.text = `${c.name || "Combatant"}'s readied response happens now and uses their reaction (F11 4.3).`;
+  }
+  const readyDraft = new Map<string, { text: string }>();
+  function draftFor(id: string) {
+    let d = readyDraft.get(id);
+    if (!d) {
+      const created = $state({ text: "" });
+      readyDraft.set(id, created);
+      d = created;
+    }
+    return d;
   }
   function applyDamage(c: Combatant) {
     const l = loss(c);
@@ -133,14 +212,18 @@
   </div>
 
   {#if !enc}
-    <p class="muted-text">No encounters yet. A round is 6 seconds, and initiative is fixed by DEX and PER, not rolled.</p>
+    <p class="muted-text">No encounters yet. A round is 6 seconds. Each participant rolls one D20 for initiative at the start (F11 4.1).</p>
   {:else}
     <div class="eb__head">
       <input class="eb__name" aria-label="Encounter name" value={enc.name} oninput={(e) => campaign.editEncounter(enc.id, { name: e.currentTarget.value })} />
       <strong data-testid="round">Round {enc.round}</strong>
       <button type="button" data-testid="next-turn" onclick={nextTurn}>Next turn</button>
       <button type="button" data-testid="next-round" onclick={nextRound}>Next round</button>
+      <label class="check" title="F11 4.1 quick option: the Initiative stat is the score and nothing is rolled">
+        <input type="checkbox" data-testid="quick-mode" checked={enc.quick} onchange={(e) => campaign.editEncounter(enc.id, { quick: e.currentTarget.checked })} /> Quick (stat is score)
+      </label>
     </div>
+    {#if surprise && enc.round === 1}<p class="eb__notice" data-testid="surprise-banner">Surprise round: surprised participants have no main action, movement or reaction in round 1 only (F11 4.2).</p>{/if}
     {#if notice.text}<p class="eb__notice" role="status" data-testid="encounter-notice">{notice.text}</p>{/if}
 
     <div class="eb__add">
@@ -160,9 +243,15 @@
           <div class="comb__line">
             <span class="comb__mark" aria-hidden="true">{enc.turnId === c.id ? "▶" : i + 1}</span>
             <input class="comb__name" aria-label="Name" placeholder="Name" value={c.name} oninput={(e) => patch(c, { name: e.currentTarget.value })} />
-            <span class="comb__init" data-testid="combatant-initiative">Init {c.initiative}</span>
+            <span class="comb__init" data-testid="combatant-initiative" title="D20 + IM; the Initiative stat is {c.initiative}">
+              {#if c.score === null}Not rolled{:else}Score {c.score}{/if}{#if !enc.quick && c.score !== null} <small>(D20 {c.d20} {sign(im(c))})</small>{/if}
+            </span>
             {#if tied(i)}<span class="tag" data-testid="tied-tag" title="Same initiative and PER: simultaneous declared actions, GM adjudicates (F11)">Simultaneous</span>{/if}
-            {#if !c.aware}<span class="tag">Unaware</span>{/if}
+            {#if !c.aware}<span class="tag" title="No reaction until aware (F11 4.4)">Unaware</span>{/if}
+            {#if c.firstRound > enc.round}<span class="tag" data-testid="joiner-tag" title="F11 4.4: first acts next round">Joins round {c.firstRound}</span>{/if}
+            {#if c.unable}<span class="tag">Unable: skips turn</span>{/if}
+            {#if c.delaying}<span class="tag" data-testid="delaying-tag">Delaying</span>{/if}
+            {#if c.surprised && surprise}<span class="tag tag--alert" data-testid="surprised-tag">Surprised</span>{/if}
             {#if c.maxHp > 0 && c.hp === 0}<span class="tag tag--alert">0 HP</span>{/if}
             <button type="button" class="icon" aria-label="Remove combatant" onclick={() => enc && campaign.removeCombatant(enc.id, c.id)}><Trash2 size={14} aria-hidden="true" /></button>
           </div>
@@ -174,12 +263,20 @@
             </label>
             <label>DEX<input type="number" min="0" max="100" value={c.dex} oninput={(e) => num(c, "dex", e.currentTarget.value)} /></label>
             <label>PER<input type="number" min="0" max="100" value={c.per} oninput={(e) => num(c, "per", e.currentTarget.value)} /></label>
-            <label>Initiative
+            <label>Initiative stat (IM {sign(im(c))})
               <span class="comb__initrow">
                 <input type="number" min="0" max="100" aria-label="Initiative" data-testid="initiative-input" value={c.initiative} oninput={(e) => num(c, "initiative", e.currentTarget.value)} />
                 <button type="button" title="floor((DEX + PER) / 2)" data-testid="init-from-attributes" onclick={() => fromAttributes(c)}>From DEX+PER</button>
               </span>
             </label>
+            {#if !enc.quick}
+              <label>D20 (once per encounter)
+                <span class="comb__initrow">
+                  <input type="number" min="1" max="20" aria-label="Initiative D20" data-testid="d20-input" value={c.d20 || ""} oninput={(e) => setD20(c, e.currentTarget.value)} />
+                  <button type="button" data-testid="roll-d20" disabled={c.d20 > 0} title="Rolled once; not re-rolled each round" onclick={() => roll(c)}>Roll</button>
+                </span>
+              </label>
+            {/if}
             <label>Range band
               <select value={c.band} onchange={(e) => patch(c, { band: e.currentTarget.value })}>
                 <option value="">—</option>
@@ -194,10 +291,31 @@
             <label>Armor (0–3)<input type="number" min="0" max="3" value={c.armor} oninput={(e) => num(c, "armor", e.currentTarget.value, 3)} /></label>
           </div>
           <div class="comb__used" role="group" aria-label="Actions used this round">
-            <label class="check"><input type="checkbox" data-testid="used-main" checked={c.main} onchange={(e) => patch(c, { main: e.currentTarget.checked })} /> Main</label>
-            <label class="check"><input type="checkbox" data-testid="used-move" checked={c.move} onchange={(e) => patch(c, { move: e.currentTarget.checked })} /> Move</label>
-            <label class="check"><input type="checkbox" data-testid="used-reaction" checked={c.reaction} onchange={(e) => patch(c, { reaction: e.currentTarget.checked })} /> Reaction</label>
+            {#if budget(c).main}
+              <label class="check"><input type="checkbox" data-testid="used-main" checked={c.main} onchange={(e) => patch(c, { main: e.currentTarget.checked })} /> Main</label>
+              <label class="check"><input type="checkbox" data-testid="used-move" checked={c.move} onchange={(e) => patch(c, { move: e.currentTarget.checked })} /> Move</label>
+              <label class="check"><input type="checkbox" data-testid="used-reaction" checked={c.reaction} onchange={(e) => patch(c, { reaction: e.currentTarget.checked })} /> Reaction</label>
+            {:else}
+              <span class="tag" data-testid="no-actions">{c.unable ? "Unable to act" : "No main, move or reaction this round"}</span>
+            {/if}
             <label class="check"><input type="checkbox" checked={c.aware} onchange={(e) => patch(c, { aware: e.currentTarget.checked })} /> Aware</label>
+            <label class="check"><input type="checkbox" data-testid="surprised-check" checked={c.surprised} onchange={(e) => patch(c, { surprised: e.currentTarget.checked })} /> Surprised</label>
+            <label class="check"><input type="checkbox" checked={c.unable} onchange={(e) => patch(c, { unable: e.currentTarget.checked })} /> Unable to act</label>
+          </div>
+          <div class="comb__used" role="group" aria-label="Delay and ready">
+            {#if enc.turnId === c.id}
+              <button type="button" data-testid="delay" disabled={c.main || c.move} title="Only before using any action (F11 4.3)" onclick={() => delay(c)}>Delay</button>
+            {/if}
+            {#if c.delaying && enc.turnId && enc.turnId !== c.id}
+              <button type="button" data-testid="act-after" title="Act immediately after the current turn ends (F11 4.3)" onclick={() => actAfterCurrent(c)}>Act after this turn</button>
+            {/if}
+            {#if c.readied}
+              <span class="tag" data-testid="readied-tag">Readied: {c.readied}</span>
+              <button type="button" data-testid="ready-triggered" onclick={() => triggered(c)}>Triggered (uses reaction)</button>
+            {:else}
+              <input aria-label="Readied trigger and response" placeholder="Ready: trigger → response" value={draftFor(c.id).text} oninput={(e) => (draftFor(c.id).text = e.currentTarget.value)} />
+              <button type="button" data-testid="ready" disabled={c.main} title="Spends the main action (F11 4.3)" onclick={() => { ready(c, draftFor(c.id).text); draftFor(c.id).text = ""; }}>Ready</button>
+            {/if}
           </div>
           <input class="comb__note" aria-label="Condition and resources" placeholder="Condition, resources, intent" value={c.note} oninput={(e) => patch(c, { note: e.currentTarget.value })} />
           <details class="dmg">
@@ -222,7 +340,7 @@
         </li>
       {/each}
     </ol>
-    <p class="muted-text">Order: highest initiative first, ties to the higher PER. One main action, one movement and one reaction per round; unused actions expire. No free surprise round. Delay and ready actions, joining mid-round and re-rolling initiative are not defined in the rules, so they are not here.</p>
+    <p class="muted-text">Order: highest score (D20 + IM) first, ties to the higher Initiative stat, then PER, then simultaneous. One main action, one movement and one reaction per round; unused actions expire. Provisional values pending playtest (F11 4.1 to 4.4, F36). Someone who leaves is removed; if they return after leaving they join again and roll again.</p>
     <label class="eb__notes">Encounter notes<textarea rows="2" value={enc.notes} oninput={(e) => campaign.editEncounter(enc.id, { notes: e.currentTarget.value })}></textarea></label>
   {/if}
 </div>

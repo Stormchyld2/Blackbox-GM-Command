@@ -1,6 +1,6 @@
 # Rules coverage
 
-Generated from Stormchyld2/Blackbox-Protocol @ `697008a` by `npm run coverage -w @blackbox/rules`. Do not edit by hand.
+Generated from Stormchyld2/Blackbox-Protocol @ `a590ada` by `npm run coverage -w @blackbox/rules`. Do not edit by hand.
 
 **44 of 47 GM-aid sections are on the GM Screen today.**
 

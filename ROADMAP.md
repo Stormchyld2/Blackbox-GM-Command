@@ -163,4 +163,4 @@ Mockups: `images/mockups/Blackbox Protocol Character Sheet.png` (printable) and 
 - **Then:** the GM Screen's "Party at a glance" reads HP, stress and injury from the sheets.
 
 ## Campaign tools status (2026-11-29)
-Tier 1 and 2 are built (see docs/design/CAMPAIGN-PLAN.md): the Campaign tab holds everything, the GM Screen reaches it through modals (Ctrl+Shift keys), pinned columns and Ctrl+K. Faction standing follows the merged numeric rule. Waiting on the rules repo: initiative gaps and the surprise round (the tracker has a clear seam). Not yet: character sheets (build from the 7-attribute rules, mockups for look only), handout images, player views.
+Tier 1 and 2 are built (see docs/design/CAMPAIGN-PLAN.md): the Campaign tab holds everything, the GM Screen reaches it through modals (Ctrl+Shift keys), pinned columns and Ctrl+K. Faction standing follows the merged numeric rule. The Encounter tracker follows F11 4.1 to 4.4 (D20 initiative, surprise, delay and ready, joiners). Not yet: character sheets (build from the 7-attribute rules, mockups for look only), handout images, player views.
