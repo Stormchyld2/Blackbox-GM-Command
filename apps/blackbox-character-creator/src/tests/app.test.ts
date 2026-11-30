@@ -4,6 +4,7 @@ import { tick } from "svelte";
 import { CREATION, OCCUPATIONS } from "@blackbox/engines";
 import App from "../App.svelte";
 import { characters, wizard } from "../lib/creator.svelte";
+import { rollContext } from "../lib/rollContext.svelte";
 
 const setNum = async (id: string, v: number) => {
   await fireEvent.input(screen.getByTestId(id), { target: { value: String(v) } });
@@ -14,6 +15,7 @@ beforeEach(() => {
   characters.list = [];
   characters.selectedId = "";
   wizard.go("setting");
+  rollContext.reset();
 });
 
 describe("Blackbox Character Creator shell", () => {
@@ -202,5 +204,81 @@ describe("equipment, background and review", () => {
     for (const item of kit.items.slice(0, CONSTRAINED_OMIT)) characters.toggle(id, "omitted", item);
     await tick();
     expect((screen.getByTestId("next") as HTMLButtonElement).disabled).toBe(false);
+  });
+});
+
+describe("dice tray", () => {
+  it("opens with Ctrl+D (a bare D does nothing), floats without a scrim, and a D100 fills a random occupation only on click, with undo", async () => {
+    const { diceTray } = await import("@blackbox/dice-tray");
+    diceTray.close();
+    diceTray.updateSettings({ animate: false });
+    render(App);
+    await fireEvent.click(screen.getByTestId("start"));
+    await fireEvent.keyDown(window, { key: "d" });
+    expect(screen.queryByTestId("dice-dock")).toBeNull();
+    await fireEvent.keyDown(window, { key: "d", ctrlKey: true });
+    expect(screen.getByTestId("dice-dock").getAttribute("aria-modal")).toBe("false");
+    expect(document.querySelector(".dice-modal__scrim")).toBeNull();
+
+    await fireEvent.click(screen.getByTestId("step-occupation"));
+    expect(screen.getByTestId("roll-offer").textContent).toContain("random occupation");
+    expect(characters.list[0].occupationId).toBe("");
+    await fireEvent.click(screen.getByTestId("dice-quick-d100"));
+    await new Promise((r) => setTimeout(r, 0));
+    await tick();
+    // Rolling alone changes nothing.
+    expect(characters.list[0].occupationId).toBe("");
+    await fireEvent.click(screen.getByTestId("roll-use"));
+    await tick();
+    expect(characters.list[0].occupationId).not.toBe("");
+    expect(OCCUPATIONS.find((o) => o.id === characters.list[0].occupationId)?.setting).toBe("BP");
+    await fireEvent.click(screen.getByTestId("roll-undo"));
+    await tick();
+    expect(characters.list[0].occupationId).toBe("");
+    diceTray.close();
+  });
+
+  it("a D100 can add a random affordable competency, and attributes offer no roll", async () => {
+    const { diceTray } = await import("@blackbox/dice-tray");
+    diceTray.close();
+    diceTray.updateSettings({ animate: false });
+    render(App);
+    await fireEvent.click(screen.getByTestId("start"));
+    await fireEvent.click(screen.getByTestId("step-attributes"));
+    expect(screen.queryByTestId("roll-offer")).toBeNull();
+    await fireEvent.click(screen.getByTestId("step-competencies"));
+    await fireEvent.keyDown(window, { key: "d", ctrlKey: true });
+    await fireEvent.click(screen.getByTestId("dice-quick-d100"));
+    await new Promise((r) => setTimeout(r, 0));
+    await tick();
+    await fireEvent.click(screen.getByTestId("roll-use"));
+    await tick();
+    expect(Object.keys(characters.list[0].competencies)).toHaveLength(1);
+    await fireEvent.click(screen.getByTestId("roll-undo"));
+    await tick();
+    expect(Object.keys(characters.list[0].competencies)).toHaveLength(0);
+    diceTray.close();
+  });
+
+  it("rolls a check from the sheet's own numbers and reports the R06 outcome", async () => {
+    const { diceTray } = await import("@blackbox/dice-tray");
+    const { resolveD100, finalTarget } = await import("@blackbox/engines");
+    diceTray.close();
+    diceTray.updateSettings({ animate: false });
+    render(App);
+    await fireEvent.click(screen.getByTestId("start"));
+    await fireEvent.click(screen.getByTestId("step-review"));
+    await fireEvent.change(screen.getByTestId("check-skill"), { target: { value: "Athletics" } });
+    await tick();
+    const target = Number(/Target (\d+)/.exec(screen.getByTestId("check-target").textContent ?? "")?.[1]);
+    expect(target).toBeGreaterThan(0);
+    await fireEvent.click(screen.getByTestId("check-roll"));
+    await new Promise((r) => setTimeout(r, 20));
+    await tick();
+    const text = screen.getByTestId("check-outcome").textContent ?? "";
+    const rolled = Number(/Rolled (\d+)/.exec(text)![1]);
+    const { OUTCOME_LABELS } = await import("@blackbox/engines");
+    expect(text).toContain(OUTCOME_LABELS[resolveD100(rolled, finalTarget({ base: target, difficulty: "standard" }))]);
+    diceTray.close();
   });
 });

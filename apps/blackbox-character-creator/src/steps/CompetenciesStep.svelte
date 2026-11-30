@@ -1,6 +1,7 @@
 <script lang="ts">
   import { COMPETENCIES, COMPETENCY_BUDGET, ROMAN_LEVELS, capacityFor, competencyById, competencyLines, competencyTotals, occupationById } from "@blackbox/engines";
   import { characters } from "../lib/creator.svelte";
+  import { pickIndex, rollContext, type RollFill } from "../lib/rollContext.svelte";
 
   const c = $derived(characters.selected);
   const grants = $derived(occupationById(c?.occupationId ?? "")?.grants ?? []);
@@ -15,6 +16,23 @@
     COMPETENCIES.filter((x) => (!tier || x.tier === tier) && (!text || `${x.name} ${x.id} ${x.skill}`.toLowerCase().includes(text.toLowerCase())) && !(c && (c.competencies[x.id] || lines.some((l) => l.id === x.id)))),
   );
   const shown = $derived(matches.slice(0, 40));
+
+  // A D100 may pick one competency the character can afford at level I from the current list: a convenience, not a rule.
+  $effect(() => {
+    const fill: RollFill = {
+      label: "random competency",
+      apply(total) {
+        const ch = characters.selected;
+        const pool = matches.filter((x) => totals.spent + x.complexity <= budget);
+        if (!ch || !pool.length) return () => {};
+        const pick = pool[pickIndex(total, pool.length)];
+        characters.setCompetency(ch.id, pick.id, 1);
+        return () => characters.setCompetency(ch.id, pick.id, 0);
+      },
+    };
+    rollContext.set(fill);
+    return () => rollContext.clear(fill);
+  });
 </script>
 
 {#if c}

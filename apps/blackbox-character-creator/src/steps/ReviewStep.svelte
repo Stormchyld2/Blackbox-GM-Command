@@ -4,6 +4,7 @@
   import { reviewFindings } from "../lib/wizard";
   import { characterFile, fileName, saveTextFile } from "../lib/files";
   import PrintSheet from "../components/PrintSheet.svelte";
+  import CheckPanel from "../components/CheckPanel.svelte";
 
   const c = $derived(characters.selected);
   const findings = $derived(c ? reviewFindings(c) : []);
@@ -24,6 +25,7 @@
     <button type="button" class="plain" data-testid="print" onclick={() => window.print()}><Printer size={16} aria-hidden="true" /> Print or save as PDF</button>
     <span class="hint">Saved on this device automatically. The exported file imports into GM Command's Party.</span>
   </div>
+  <CheckPanel {c} />
   <PrintSheet {c} />
 {/if}
 

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Plus, Trash2 } from "lucide-svelte";
+  import DiceDock from "./components/DiceDock.svelte";
   import emblem from "./assets/bp-emblem-128.png";
   import { characters, wizard } from "./lib/creator.svelte";
   import { STEPS, stepIndex, stepIssues, stepState } from "./lib/wizard";
@@ -24,6 +25,7 @@
     <img src={emblem} alt="" width="36" height="36" />
     <h1>Blackbox Character Creator</h1>
     <div class="top__chars no-print">
+      <DiceDock />
       {#if characters.list.length}
         <select aria-label="Character" value={c?.id} onchange={(e) => (characters.selectedId = e.currentTarget.value)}>
           {#each characters.list as ch (ch.id)}<option value={ch.id}>{ch.name || "Unnamed"}{ch.occupation ? ` (${ch.occupation})` : ""}</option>{/each}
