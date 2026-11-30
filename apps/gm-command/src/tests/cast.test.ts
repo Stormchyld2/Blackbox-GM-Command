@@ -2,6 +2,8 @@ import { beforeEach, vi, describe, expect, it } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import App from "../App.svelte";
 import CastView from "../components/CastView.svelte";
+import { campaign } from "../lib/campaign.svelte";
+import { addImage } from "../lib/handoutImages";
 import { cast, CAST_CHANNEL } from "../lib/cast.svelte";
 import { shortcutFor } from "../lib/shortcuts";
 import { nav } from "../lib/nav.svelte";
@@ -52,5 +54,19 @@ describe("casting", () => {
     tx.postMessage({ type: "blank" });
     await waitFor(() => expect(screen.queryByTestId("cast-image")).toBeNull());
     tx.close();
+  });
+
+  it("marks a handout revealed when one of its images is cast", async () => {
+    campaign.replace(null);
+    const added = await addImage(png());
+    if ("error" in added) throw new Error(added.error);
+    campaign.add("handouts", { title: "Harbour map", images: added.id });
+    const id = campaign.value.handouts[0].id;
+    expect(campaign.value.handouts[0].revealed).toBeFalsy();
+    render(App);
+    await fireEvent.click(screen.getByTestId("open-cast"));
+    await fireEvent.click(await screen.findByTestId("cast-pick"));
+    await waitFor(() => expect(campaign.value.handouts.find((h) => h.id === id)?.revealed).toBe(true));
+    expect(campaign.value.handouts[0].revealedAt).toBeTruthy();
   });
 });

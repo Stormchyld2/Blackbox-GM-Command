@@ -12,12 +12,12 @@
 
   let { onClose }: { onClose: () => void } = $props();
 
-  interface Entry { id: string; name: string; handout: string; url: string | null }
+  interface Entry { id: string; name: string; handout: string; handoutId: string; url: string | null }
   let entries = $state<Entry[]>([]);
 
   const handouts = $derived(campaign.value.handouts.filter((h) => imageIds(h.images).length));
   $effect(() => {
-    const wanted = handouts.flatMap((h) => imageIds(h.images).map((id) => ({ id, handout: String(h.title || "Untitled handout") })));
+    const wanted = handouts.flatMap((h) => imageIds(h.images).map((id) => ({ id, handoutId: h.id, handout: String(h.title || "Untitled handout") })));
     void Promise.all(
       wanted.map(async (w) => ({ ...w, name: (await imageInfo(w.id))?.name ?? "image", url: await imageUrl(w.id) })),
     ).then((list) => (entries = list));
@@ -28,6 +28,11 @@
     void cast.refreshMonitors();
   });
 
+  /** Casting a handout image shows it to the players, so the handout counts as revealed. */
+  async function showHandout(e: Entry) {
+    await cast.showImage(e.id, e.name);
+    if (!cast.error) campaign.edit("handouts", e.handoutId, { revealed: true });
+  }
   async function pickFile(files: FileList | null) {
     const f = files?.[0];
     if (!f) return;
@@ -41,7 +46,7 @@
   <div class="cast" data-testid="cast-modal">
     <p class="cast__help">
       Shows one image at a time on a second display: a TV or projector on HDMI, or a wireless display Windows has added as an extra screen.
-      Only the images you choose here are sent. Nothing else leaves this window.
+      Only the images you choose here are sent. Showing a handout image marks that handout as revealed.
     </p>
 
     <div class="cast__bar">
@@ -75,7 +80,7 @@
       <ul class="cast__list">
         {#each entries as e (e.id)}
           <li>
-            <button type="button" class="cast__thumb" data-testid="cast-pick" aria-label="Show {e.name} from {e.handout}" onclick={() => cast.showImage(e.id, e.name)}>
+            <button type="button" class="cast__thumb" data-testid="cast-pick" aria-label="Show {e.name} from {e.handout}" onclick={() => showHandout(e)}>
               {#if e.url}<img src={e.url} alt="" />{:else}<span>missing</span>{/if}
             </button>
             <span class="cast__cap">{e.handout}</span>

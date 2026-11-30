@@ -34,14 +34,21 @@ needs a router but no internet. Trade-offs: opens a local port (Windows
 firewall prompt), and anything it serves is by definition player-visible, so it
 only ever gets the same explicit "show this" payload.
 
+## Roku TVs
+Roku has no built-in web browser, so the phase 2 LAN page does not help there.
+Roku supports Miracast screen mirroring from Windows (Win+K), which makes the
+TV an extended display, so phase 1 covers it. Mirroring is the flaky part on
+Roku: it works on many models but needs a Miracast-capable PC and Wi-Fi
+adapter, and forum reports of failures are common. Reliable fallback: HDMI.
+
 ## Not recommended: Chromecast / Google Cast
 The Cast SDK loads from Google's servers and needs the internet, which breaks
 the offline rule. A Chromecast can still show phase 2's LAN page if its owner
 casts a browser tab, but the app does not integrate with it.
 
 ## Open questions for Jason
-1. Should showing a handout on the cast also mark it "revealed" in the
-   campaign? Today it does not; casting and revealing are separate.
+1. ~~Mark handouts revealed when cast?~~ Decided yes (Jason, 2026-11-30):
+   casting a handout image marks its handout revealed.
 2. Phase 2 (LAN page): wanted?
 3. Maps: want a dedicated Maps section with images on Locations, or are map
    handouts enough? (That touches the Campaign tab, so it waits for the
