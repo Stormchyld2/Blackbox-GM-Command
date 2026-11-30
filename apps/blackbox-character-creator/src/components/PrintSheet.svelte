@@ -1,15 +1,18 @@
 <script lang="ts">
   /** The finished sheet, in printed-sheet order. Print renders this directly. */
   import {
-    ATTRIBUTES, COMPETENCY_BUDGET, DERIVED_FORMULAS, ROMAN_LEVELS, SETTING_NAMES, SKILL_RULES, competencyLines, competencyTotals, derive, equipmentById, formatMass, formatMoney, kitItems, occupationById, skillLines, totals, armorText, stackedArmor,
+    ATTRIBUTES, competencyBonus, competencyById, competencyCdr, COMPETENCY_BUDGET, DERIVED_FORMULAS, ROMAN_LEVELS, SETTING_NAMES, SKILL_RULES, competencyLines, competencyTotals, derive, equipmentById, formatMass, formatMoney, kitItems, occupationById, skillLines, totals, armorText, stackedArmor,
   } from "@blackbox/engines";
-  import type { Character } from "@blackbox/sheet-ui";
+  import { levelsOf, type Character } from "@blackbox/sheet-ui";
 
   let { c }: { c: Character } = $props();
   const stats = $derived(derive(c.attributes));
   const skills = $derived(skillLines(c.attributes, c.skills));
   const comps = $derived(competencyLines({ grants: occupationById(c.occupationId)?.grants ?? [], excluded: c.excluded, personal: c.competencies }));
   const compTotals = $derived(competencyTotals(comps));
+  const levels = $derived(levelsOf(c));
+  const rows = $derived(Object.entries(levels).map(([id, level]) => { const competency = competencyById(id); return { id, competency, level, bonus: competencyBonus(level), cdr: competencyCdr(competency?.complexity ?? 0, level) }; }));
+  const cdrTotal = $derived(rows.reduce((n, r) => n + r.cdr, 0));
   const ids = $derived([...kitItems(c.occupationId, { tier: c.tier, omitted: c.omitted }), ...c.extraItems]);
   const gear = $derived(totals(ids));
   const items = $derived([...new Set(ids)].map((id) => equipmentById(id)).filter((e): e is NonNullable<ReturnType<typeof equipmentById>> => !!e));
@@ -41,11 +44,11 @@
     <tbody>{#each skills as l (l.skill.name)}<tr><td>{l.skill.name}</td><td>{l.skill.attribute}</td><td class="r">{l.base}</td><td class="r">{l.occupational || ""}</td><td class="r">{l.personal || ""}</td><td class="r"><strong>{l.total}</strong></td></tr>{/each}</tbody>
   </table>
 
-  <h3>Competencies <small>{compTotals.spent}/{COMPETENCY_BUDGET[c.setting]} points · CDR {compTotals.cdr}</small></h3>
-  {#if comps.length}
+  <h3>Competencies <small>{compTotals.spent}/{COMPETENCY_BUDGET[c.setting]} points · CDR {cdrTotal}</small></h3>
+  {#if rows.length}
     <table data-testid="ps-comps">
       <thead><tr><th>Competency</th><th>Skill</th><th class="r">Level</th><th class="r">Bonus</th><th class="r">CDR</th></tr></thead>
-      <tbody>{#each comps as l (l.id)}<tr><td>{l.competency?.name ?? l.id}</td><td>{l.competency?.skill}</td><td class="r">{ROMAN_LEVELS[l.level]}</td><td class="r">+{l.bonus}</td><td class="r">{l.cdr}</td></tr>{/each}</tbody>
+      <tbody>{#each rows as l (l.id)}<tr><td>{l.competency?.name ?? l.id}</td><td>{l.competency?.skill}</td><td class="r">{ROMAN_LEVELS[l.level]}</td><td class="r">+{l.bonus}</td><td class="r">{l.cdr}</td></tr>{/each}</tbody>
     </table>
   {:else}<p class="none">None.</p>{/if}
 

@@ -321,3 +321,25 @@ describe("weapons and armor on the sheet", () => {
     expect(screen.getByTestId("findings").textContent).not.toContain("higher than the worn pieces");
   });
 });
+
+describe("importing a Character Creator file", () => {
+  it("imports a character file into the Characters tab and asks before replacing", async () => {
+    const { characterFile } = await import("@blackbox/sheet-ui");
+    render(App);
+    await fireEvent.click(screen.getByTestId("nav-characters"));
+    const file = (c: unknown) => new File([characterFile(c as never)], "x.json", { type: "application/json" });
+    const pick = async (c: unknown) => {
+      await fireEvent.change(screen.getByTestId("import-file"), { target: { files: [file(c)] } });
+      await new Promise((r) => setTimeout(r, 10));
+      await tick();
+    };
+    const { blankCharacter } = await import("@blackbox/sheet-ui");
+    const made = blankCharacter({ name: "Creator Made" });
+    await pick(made);
+    expect(characters.list.map((c) => c.name)).toEqual(["Creator Made"]);
+    await pick({ ...made, version: made.version + 2, name: "Edited by GM" });
+    expect(characters.list[0].name).toBe("Creator Made");
+    await fireEvent.click(screen.getByTestId("import-replace"));
+    expect(characters.list[0].name).toBe("Edited by GM");
+  });
+});

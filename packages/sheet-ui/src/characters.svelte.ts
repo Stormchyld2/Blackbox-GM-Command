@@ -3,7 +3,7 @@
  * The numbers come from @blackbox/engines; the sheet stores only what the
  * player chose (attributes and skill points), never a derived value.
  */
-import { ATTRIBUTES, CREDIT_MODES, MAX_LEVEL, SKILLS, TIERS, blankAttributes, competencyById, equipmentById, type Assessment, type Attributes, type LedgerEntry, type SettingId, type SkillAllocation, type Tier } from "@blackbox/engines";
+import { ATTRIBUTES, CREDIT_MODES, MAX_LEVEL, SKILLS, TIERS, blankAttributes, competencyById, equipmentById, advanceIssues, competencyLines, effectiveLevels, occupationById, validateEntry, type Assessment, type Attributes, type Issue, type LedgerEntry, type SettingId, type SkillAllocation, type Tier } from "@blackbox/engines";
 import { readJson, writeJson } from "@blackbox/shared-ui";
 
 /** Worst-injury scale (F13). */
@@ -130,6 +130,14 @@ export function normalizeCharacter(raw: unknown): Character {
   };
 }
 
+/** Every competency level the character has now: creation levels plus levels earned by passed assessments. */
+export function levelsOf(c: Character): Record<string, number> {
+  const lines = competencyLines({ grants: occupationById(c.occupationId)?.grants ?? [], excluded: c.excluded, personal: c.competencies });
+  return Object.fromEntries(effectiveLevels(lines, c.advanced).map((l) => [l.id, l.level]));
+}
+
+const today = () => new Date().toISOString().slice(0, 10);
+
 export class CharacterStore {
   list = $state<Character[]>([]);
   constructor(private readonly key: string) {
@@ -184,6 +192,79 @@ export class CharacterStore {
   toggleGrant(id: string, competencyId: string) {
     const c = this.list.find((x) => x.id === id);
     if (c) this.edit(id, { excluded: c.excluded.includes(competencyId) ? c.excluded.filter((x) => x !== competencyId) : [...c.excluded, competencyId] });
+  }
+  private log(c: Character, kind: HistoryEntry["kind"], note: string, changes: string[]): HistoryEntry[] {
+    return [...c.history, { id: uid(), date: today(), kind, by: kind === "start-play" ? "Player" : "GM", note, changes, version: c.version + 1 }];
+  }
+  /** Play starts: creation choices lock, and only the GM can fix them from now on. */
+  startPlay(id: string) {
+    const c = this.list.find((x) => x.id === id);
+    if (c && !c.playStarted) this.edit(id, { playStarted: true, history: this.log(c, "start-play", "Play started; creation choices are locked.", []) });
+  }
+  /** Add a training ledger entry. Returns the problems; nothing is saved while there are any. */
+  logTraining(id: string, entry: Omit<LedgerEntry, "id">): Issue[] {
+    const c = this.list.find((x) => x.id === id);
+    if (!c) return [{ severity: "error", message: "No such character." }];
+    const full: LedgerEntry = { ...entry, id: uid() };
+    const issues = validateEntry(full, c.ledger);
+    if (issues.some((i) => i.severity === "error")) return issues;
+    this.edit(id, { ledger: [...c.ledger, full] });
+    return issues;
+  }
+  /** Remove an entry, unless its level has already been earned. */
+  removeTraining(id: string, entryId: string): boolean {
+    const c = this.list.find((x) => x.id === id);
+    const e = c?.ledger.find((x) => x.id === entryId);
+    if (!c || !e || (c.advanced[e.competencyId] ?? 0) >= e.level) return false;
+    this.edit(id, { ledger: c.ledger.filter((x) => x.id !== entryId) });
+    return true;
+  }
+  /**
+   * The GM records an assessment. A pass raises the level (with a required note, and only when sequential level, hours
+   * and prerequisites are met, or the GM overrides with a logged note). A failure keeps every credited hour.
+   * Returns what blocked it, if anything.
+   */
+  assess(id: string, a: { competencyId: string; level: number; result: "pass" | "fail"; note: string; override: boolean }): string[] {
+    const c = this.list.find((x) => x.id === id);
+    if (!c) return ["No such character."];
+    const levels = levelsOf(c);
+    const blockers = advanceIssues({ competencyId: a.competencyId, currentLevel: levels[a.competencyId] ?? 0, targetLevel: a.level, entries: c.ledger, levelOf: (x) => levels[x] ?? 0 });
+    if (a.result === "pass") {
+      if (!a.note.trim()) return ["A passed assessment needs a note."];
+      if (blockers.length && !a.override) return blockers;
+      if (blockers.length && a.override && !a.note.trim()) return ["An override needs a note."];
+    }
+    const name = competencyById(a.competencyId)?.name ?? a.competencyId;
+    const record: Assessment = { id: uid(), competencyId: a.competencyId, level: a.level, date: today(), result: a.result, note: a.note.trim(), override: a.result === "pass" && blockers.length > 0 };
+    const changes = a.result === "pass" ? [`${name} raised to level ${a.level}${record.override ? " (GM override)" : ""}`] : [`${name} level ${a.level} assessment failed; hours kept`];
+    this.edit(id, {
+      assessments: [...c.assessments, record],
+      advanced: a.result === "pass" ? { ...c.advanced, [a.competencyId]: a.level } : c.advanced,
+      history: this.log(c, "assessment", record.note, changes),
+    });
+    return [];
+  }
+  /** A GM fix after play started: any change to the character, with a required note and a record of what changed. */
+  gmFix(id: string, note: string, patch: Partial<Character>, changes: string[]): string[] {
+    const c = this.list.find((x) => x.id === id);
+    if (!c) return ["No such character."];
+    if (!note.trim()) return ["A GM fix needs a note: what changed and why."];
+    this.edit(id, { ...patch, history: this.log(c, "gm-fix", note.trim(), changes) });
+    return [];
+  }
+  /** Bring in an imported character: as a copy under a new ID, or replacing the one with the same ID. Callers ask first. */
+  importCharacter(incoming: Character, mode: "replace" | "copy"): string {
+    if (mode === "replace" && this.list.some((c) => c.id === incoming.id)) {
+      this.list = this.list.map((c) => (c.id === incoming.id ? incoming : c));
+      this.selectedId = incoming.id;
+      this.save();
+      return incoming.id;
+    }
+    const copy = this.list.some((c) => c.id === incoming.id) ? { ...incoming, id: uid(), name: `${incoming.name || "Character"} (imported copy)`, partyId: "" } : incoming;
+    this.list = [...this.list, copy];
+    this.selectedId = copy.id;
+    this.save();
+    return copy.id;
   }
   remove(id: string) {
     this.list = this.list.filter((c) => c.id !== id);
