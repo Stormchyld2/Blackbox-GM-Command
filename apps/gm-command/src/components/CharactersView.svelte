@@ -7,7 +7,7 @@
   } from "@blackbox/engines";
   import {
     CONSTRAINED_OMIT, EQUIPMENT, KITS_STATUS, LOAD_BANDS, NO_STARTING_CASH, NO_VEHICLE, NO_WEAPONS, STARTING_FUNDS_BP, TIERS, accessIn, carryReferenceLb, equipmentById, formatMass, formatMoney,
-    kitFor, kitItems, loadBand, totals, validateEquipment, ARMOR_MAX, PROFILE_BONUS, armorText, hitRange, isArmor, isWeapon, type HarmProfile, type Tier,
+    kitFor, kitItems, loadBand, totals, validateEquipment, ARMOR_MAX, PROFILE_BONUS, armorText, hitRange, isArmor, isWeapon, stackedArmor, type HarmProfile, type Tier,
   } from "@blackbox/engines";
   import { campaign } from "../lib/campaign.svelte";
   import { characters, type Character } from "../lib/characters.svelte";
@@ -28,6 +28,7 @@
   const gear = $derived(totals(ownedIds));
   const ownedItems = $derived([...new Set(ownedIds)].map((id) => equipmentById(id)).filter((e): e is NonNullable<ReturnType<typeof equipmentById>> => !!e));
   const harmful = $derived(ownedItems.filter((e) => e.harm));
+  const stack = $derived(stackedArmor(c?.armorWorn ?? []));
   const armorPieces = $derived(ownedItems.filter(isArmor));
   const profileText = (p: string[]) => p.map((x) => `${x} (+${PROFILE_BONUS[x as HarmProfile]})`).join(" to ");
   const load = $derived(c ? loadBand(gear.weightOz, c.attributes.STR) : undefined);
@@ -320,6 +321,7 @@
             <span class="hint">No armor in the kit.</span>
           {/each}
         </div>
+        <p class="hint" data-testid="armor-stack">Worn pieces add together, capped at {ARMOR_MAX}: {armorText([stack.min, stack.max])}.</p>
         <label>Armor value (0–{ARMOR_MAX}, applied once)<input type="number" min="0" max={ARMOR_MAX} data-testid="armor-value" value={c.armor} oninput={(e) => characters.edit(c.id, { armor: Math.min(ARMOR_MAX, Math.max(0, n(e) || 0)) })} /></label>
       </div>
 

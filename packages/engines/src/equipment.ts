@@ -8,7 +8,7 @@
  * representative estimates, provisional until playtest; the kits file is still
  * marked Proposed.
  */
-import { dataSet, reference, type EquipmentEntry, type KitEntry, type SettingId } from "@blackbox/rules";
+import { dataSet, panel, reference, type EquipmentEntry, type KitEntry, type SettingId } from "@blackbox/rules";
 import type { Finding } from "./character";
 import { hpLoss, type HarmProfile } from "./combat";
 
@@ -86,6 +86,25 @@ export const isArmor = (item: EquipmentEntry) => !!item.armor && item.category =
 
 export const ARMOR_MIN = 0;
 export const ARMOR_MAX = 3;
+
+/** The rules' stacked-armor sentence must still say: pieces add, capped at the maximum, subtracted once. */
+{
+  const text = (panel("combat")?.sections.find((x) => x.id === "damage")?.notes ?? []).join(" ");
+  if (!/worn armor pieces add together, capped at 3; subtract the total once per hit/.test(text) || ARMOR_MAX !== 3) {
+    throw new Error("Equipment rules changed shape: stacked armor (sum, cap 3, once per hit) is no longer stated as expected");
+  }
+}
+
+/** Armor of the worn pieces: ratings add together, capped at ARMOR_MAX. Pieces give a range, so this is a range. */
+export function stackedArmor(ids: string[]): { min: number; max: number } {
+  let min = 0;
+  let max = 0;
+  for (const id of ids) {
+    const a = equipmentById(id)?.armor;
+    if (a) { min += a[0]; max += a[1]; }
+  }
+  return { min: Math.min(ARMOR_MAX, min), max: Math.min(ARMOR_MAX, max) };
+}
 
 /**
  * HP loss range of one standard-success hit (F12: one D20, profile, armor once):
@@ -175,9 +194,9 @@ export function validateEquipment(s: EquipmentState, str: number): Finding[] {
   if (s.armor !== undefined) {
     if (!Number.isInteger(s.armor) || s.armor < ARMOR_MIN || s.armor > ARMOR_MAX) out.push({ severity: "error", message: `Armor must be a whole number from ${ARMOR_MIN} to ${ARMOR_MAX}; it applies once per hit.` });
     const worn = (s.armorWorn ?? []).filter((id) => owned.includes(id));
-    const top = Math.max(0, ...worn.map((id) => equipmentById(id)?.armor?.[1] ?? 0));
-    if (s.armor > top) out.push({ severity: "warning", message: `Armor ${s.armor} is higher than any worn piece gives (${top}); the GM decides.` });
-    if (worn.length > 1) out.push({ severity: "warning", message: "The rules apply one armor value of 0–3 per hit and do not say how several worn pieces combine: the GM sets the value." });
+    const stack = stackedArmor(worn);
+    if (s.armor > stack.max) out.push({ severity: "warning", message: `Armor ${s.armor} is higher than the worn pieces give together (${stack.max}, added and capped at ${ARMOR_MAX}); the GM decides.` });
+    if (s.armor < stack.min) out.push({ severity: "warning", message: `Armor ${s.armor} is lower than the worn pieces give together (${stack.min}, added and capped at ${ARMOR_MAX}).` });
   }
   const { weightOz } = totals(owned);
   const { band, ratio } = loadBand(weightOz, str);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  ARMOR_MAX, CONSTRAINED_OMIT, EQUIPMENT, armorText, hitRange, isArmor, isWeapon, KITS, KITS_STATUS, LB_PER_KG, LOAD_BANDS, STARTING_FUNDS_BP, accessIn, carryReferenceLb, equipmentById, formatMass, formatMoney, kitFor, kitItems, loadBand, totals, validateEquipment,
+  ARMOR_MAX, CONSTRAINED_OMIT, EQUIPMENT, armorText, stackedArmor, hitRange, isArmor, isWeapon, KITS, KITS_STATUS, LB_PER_KG, LOAD_BANDS, STARTING_FUNDS_BP, accessIn, carryReferenceLb, equipmentById, formatMass, formatMoney, kitFor, kitItems, loadBand, totals, validateEquipment,
 } from "./equipment";
 import { OCCUPATIONS } from "./character";
 
@@ -11,7 +11,7 @@ describe("equipment data and rules are read from the verified source", () => {
     expect(Object.keys(KITS)).toHaveLength(352);
     for (const o of OCCUPATIONS) expect(KITS[o.id], o.id).toBeTruthy();
   });
-  it("the kits file is still marked Proposed", () => expect(KITS_STATUS).toMatch(/^Proposed/));
+  it("the kits file is marked approved", () => expect(KITS_STATUS).toMatch(/^Approved by Jason/));
   it("rule numbers", () => {
     expect(CONSTRAINED_OMIT).toBe(2);
     expect(STARTING_FUNDS_BP).toBe(2500);
@@ -133,11 +133,27 @@ describe("weapons and armor (F12, catalogue notes, knives)", () => {
     expect(f).toHaveLength(1);
     expect(validateEquipment({ ...base, extraItems: ["EQ-103"], approved: ["EQ-103"] }, 50).some((x) => x.message.includes("is a weapon"))).toBe(false);
   });
-  it("armor must be 0–3; pieces' combination is flagged as undefined in the rules", () => {
+  it("armor must be 0–3; worn pieces are added and capped", () => {
     expect(validateEquipment({ ...base, extraItems: ["EQ-095"], armorWorn: ["EQ-095"], armor: 4 }, 50).some((x) => x.severity === "error")).toBe(true);
-    expect(validateEquipment({ ...base, extraItems: ["EQ-095"], armorWorn: ["EQ-095"], armor: 2 }, 50).some((x) => x.message.includes("higher than any worn piece"))).toBe(false);
-    expect(validateEquipment({ ...base, extraItems: ["EQ-095"], armorWorn: ["EQ-095"], armor: 3 }, 50).some((x) => x.message.includes("higher than any worn piece"))).toBe(true);
+    expect(validateEquipment({ ...base, extraItems: ["EQ-095"], armorWorn: ["EQ-095"], armor: 2 }, 50).some((x) => x.message.includes("higher than the worn pieces"))).toBe(false);
+    expect(validateEquipment({ ...base, extraItems: ["EQ-095"], armorWorn: ["EQ-095"], armor: 3 }, 50).some((x) => x.message.includes("higher than the worn pieces"))).toBe(true);
     const two = validateEquipment({ ...base, extraItems: ["EQ-095", "EQ-096"], armorWorn: ["EQ-095", "EQ-096"], armor: 2 }, 50);
-    expect(two.some((x) => x.message.includes("do not say how several worn pieces combine"))).toBe(true);
+    expect(two.some((x) => x.message.includes("lower than the worn pieces"))).toBe(true);
+    expect(two.some((x) => x.message.includes("do not say how"))).toBe(false);
+  });
+});
+
+describe("stacked armor (F12, provisional)", () => {
+  it("worn pieces add together and the total is capped at 3", () => {
+    expect(stackedArmor([])).toEqual({ min: 0, max: 0 });
+    expect(stackedArmor(["EQ-095"])).toEqual({ min: 2, max: 2 });
+    expect(stackedArmor(["EQ-095", "EQ-096"])).toEqual({ min: 3, max: 3 });
+    expect(stackedArmor(["EQ-096"])).toEqual({ min: 1, max: 2 });
+  });
+  it("warns when the armor value is outside what the worn pieces give", () => {
+    const base = { occupationId: "O-001", setting: "BP" as const, tier: "ordinary" as const, omitted: [], approved: ["EQ-095", "EQ-096"], cash: 0 };
+    const two = { ...base, extraItems: ["EQ-095", "EQ-096"], armorWorn: ["EQ-095", "EQ-096"] };
+    expect(validateEquipment({ ...two, armor: 3 }, 50).some((f) => /^Armor/.test(f.message))).toBe(false);
+    expect(validateEquipment({ ...two, armor: 1 }, 50).some((f) => /lower than/.test(f.message))).toBe(true);
   });
 });

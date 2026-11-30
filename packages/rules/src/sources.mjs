@@ -190,6 +190,7 @@ export const PANELS = [
         notes: [
           "HP loss = max(0, D20 base + profile + degree − armor).",
           "Armor 0–3 applies once.",
+          "Stacked armor (provisional): several worn armor pieces add together, capped at 3; subtract the total once per hit.",
           "Environmental harm normally has no success-degree bonus.",
         ],
       },

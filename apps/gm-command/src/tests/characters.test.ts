@@ -190,9 +190,9 @@ describe("equipment and resources on the sheet", () => {
     if (occ) await fireEvent.change(screen.getByTestId("occupation-select"), { target: { value: occ } });
   };
 
-  it("shows the occupation's kit with mass and price, and the Proposed status", async () => {
+  it("shows the occupation's kit with mass and price, and the approved status", async () => {
     await open();
-    expect(screen.getByTestId("kits-status").textContent).toContain("Proposed");
+    expect(screen.getByTestId("kits-status").textContent).toContain("Approved by Jason 2026-11-29");
     expect(screen.getAllByTestId(/^item-EQ-/)).toHaveLength(7);
     expect(screen.getByTestId("gear-totals").textContent).toContain("4 lb 7 oz");
     expect(screen.getByTestId("gear-totals").textContent).toContain("$430–$1,865");
@@ -308,13 +308,16 @@ describe("weapons and armor on the sheet", () => {
     expect(characters.list[0].armor).toBe(3);
   });
 
-  it("worn armor pieces are listed and several pieces warn that the rules do not define combining", async () => {
+  it("worn armor pieces add together, capped at 3", async () => {
     await open();
     await add("Protective vest", "EQ-095");
     await add("Rigid helmet", "EQ-096");
     await fireEvent.click(screen.getByTestId("worn-EQ-095"));
     await fireEvent.click(screen.getByTestId("worn-EQ-096"));
-    await set("armor-value", "2");
-    expect(screen.getByTestId("findings").textContent).toContain("do not say how several worn pieces combine");
+    const t = screen.getByTestId("armor-stack").textContent ?? "";
+    expect(t).toMatch(/capped at 3/);
+    await set("armor-value", "3");
+    expect(screen.getByTestId("findings").textContent).not.toContain("do not say how");
+    expect(screen.getByTestId("findings").textContent).not.toContain("higher than the worn pieces");
   });
 });
