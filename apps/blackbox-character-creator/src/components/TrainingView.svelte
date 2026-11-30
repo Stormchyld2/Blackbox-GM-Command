@@ -2,6 +2,7 @@
   import { COMPETENCIES, CREDIT_MODES, ROMAN_LEVELS, advanceIssues, competencyById, creditMode, effectiveHours, prerequisitesOf, progressFor, validateEntry, type CreditModeId } from "@blackbox/engines";
   import { levelsOf, type Character } from "@blackbox/sheet-ui";
   import { characters, session } from "../lib/creator.svelte";
+  import { cardLabels } from "../lib/cards";
 
   let { c }: { c: Character } = $props();
   const levels = $derived(levelsOf(c));
@@ -119,7 +120,7 @@
   <h3>Ledger</h3>
   {#if c.ledger.length}
     <div class="scroll">
-      <table data-testid="ledger-table">
+      <table class="cards" data-testid="ledger-table" use:cardLabels>
         <thead><tr><th>Date</th><th>Competency</th><th>To</th><th class="r">Actual</th><th>Mode</th><th class="r">Effective</th><th>Source</th><th>Evidence</th><th></th></tr></thead>
         <tbody>
           {#each c.ledger as e (e.id)}

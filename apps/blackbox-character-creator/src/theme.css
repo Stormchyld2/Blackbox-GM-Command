@@ -43,3 +43,16 @@ button.plain:disabled { opacity: 0.45; cursor: not-allowed; }
   .no-print { display: none !important; }
   html, body { background: #fff; }
 }
+
+/* Phone and small tablet: one column, thumb-sized controls, tables as cards, tray as a bottom sheet. */
+@media (max-width: 700px) {
+  button, select, input, textarea { min-height: 44px; font-size: 16px; }
+  input[type="checkbox"], input[type="radio"] { min-height: 24px; min-width: 24px; }
+  table.cards thead { display: none; }
+  table.cards, table.cards tbody { display: block; }
+  table.cards tr { display: block; margin-bottom: 8px; padding: 6px 8px; border: 1px solid var(--rule); background: var(--paper); }
+  table.cards td { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border: 0; text-align: right; }
+  table.cards td::before { content: attr(data-label); font-weight: 700; color: var(--ink-muted); text-align: left; }
+  table.cards td[data-label=""]::before, table.cards td:not([data-label])::before { content: none; }
+  table.cards td input { width: 90px; }
+}

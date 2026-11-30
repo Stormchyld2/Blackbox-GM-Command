@@ -1,0 +1,123 @@
+name: Character Creator Android build
+
+# Sideloadable APK of the Blackbox Character Creator (Tauri 2 mobile). Players are the likely phone
+# users: they build a character, then share the exported file with the GM. The APK is signed with the
+# release keystore when the ANDROID_KEYSTORE_BASE64 secret exists; otherwise it is signed with a throwaway
+# key (installable by sideloading, not for a store).
+on:
+  push:
+    paths:
+      - "apps/blackbox-character-creator/**"
+      - "packages/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/character-creator-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: character-creator-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Blackbox Character Creator (Android arm64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      NDK_VERSION: "27.0.12077973"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install the NDK
+        run: sdkmanager "ndk;${NDK_VERSION}" "platforms;android-34" "build-tools;34.0.0"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/blackbox-character-creator/src-tauri
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Initialise the Android project
+        working-directory: apps/blackbox-character-creator
+        env:
+          NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/${{ env.NDK_VERSION }}
+        run: npx tauri android init --ci
+
+      - name: Build the APK
+        working-directory: apps/blackbox-character-creator
+        env:
+          NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/${{ env.NDK_VERSION }}
+        run: npx tauri android build --apk --target aarch64 --ci
+
+      - name: Find the APK
+        id: apk
+        shell: bash
+        run: |
+          APK=$(find apps/blackbox-character-creator/src-tauri/gen/android -name "*.apk" | head -n 1)
+          test -n "$APK"
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+
+      - name: Sign with the release keystore (when configured)
+        id: sign
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          APK="${{ steps.apk.outputs.path }}"
+          OUT=BlackboxCharacterCreator-android-arm64.apk
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > release.keystore
+            KS=release.keystore; PASS="$KEYSTORE_PASSWORD"; ALIAS="$KEY_ALIAS"
+            echo "signed=release keystore" >> "$GITHUB_OUTPUT"
+          else
+            # No release key configured: sign with a throwaway key so the APK installs by sideloading.
+            # A new key each build means a new build cannot update an older one in place (uninstall first).
+            keytool -genkeypair -keystore release.keystore -storepass android -keypass android -alias throwaway -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Blackbox Character Creator sideload build"
+            KS=release.keystore; PASS=android; ALIAS=throwaway
+            echo "signed=throwaway key (sideload only; uninstall an older build before installing a newer one)" >> "$GITHUB_OUTPUT"
+          fi
+          "$ANDROID_HOME/build-tools/34.0.0/zipalign" -f -p 4 "$APK" aligned.apk
+          KS_PASS="$PASS" "$ANDROID_HOME/build-tools/34.0.0/apksigner" sign --ks "$KS" --ks-pass env:KS_PASS --ks-key-alias "$ALIAS" --out "$OUT" aligned.apk
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BlackboxCharacterCreator-android-arm64
+          path: BlackboxCharacterCreator-android-arm64.apk
+          if-no-files-found: error
+
+      - name: Draft release with the APK
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum BlackboxCharacterCreator-android-arm64.apk | tee BlackboxCharacterCreator-android-arm64.apk.sha256
+          gh release create "character-creator-android-build-${{ github.run_number }}" \
+            BlackboxCharacterCreator-android-arm64.apk \
+            BlackboxCharacterCreator-android-arm64.apk.sha256 \
+            --draft --prerelease \
+            --target "${{ github.sha }}" \
+            --title "Character Creator Android build ${{ github.run_number }} (${{ github.ref_name }})" \
+            --notes "Android arm64 APK built from ${{ github.sha }}. Signing: ${{ steps.sign.outputs.signed }}. Sideload it (allow installs from this source); check the .sha256 file."

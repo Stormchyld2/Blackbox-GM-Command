@@ -1,6 +1,7 @@
 <script lang="ts">
   import { COMPETENCIES, COMPETENCY_BUDGET, ROMAN_LEVELS, capacityFor, competencyById, competencyLines, competencyTotals, occupationById } from "@blackbox/engines";
   import { characters } from "../lib/creator.svelte";
+  import { cardLabels } from "../lib/cards";
   import { pickIndex, rollContext, type RollFill } from "../lib/rollContext.svelte";
 
   const c = $derived(characters.selected);
@@ -44,7 +45,7 @@
   <h3>Your competencies</h3>
   {#if lines.length || c.excluded.length}
     <div class="scroll">
-      <table class="comps" data-testid="comp-table">
+      <table class="comps cards" data-testid="comp-table" use:cardLabels>
         <thead><tr><th>Competency</th><th>Skill</th><th class="r">c</th><th class="r">Level</th><th class="r">Bonus</th><th class="r">Cost</th><th class="r">CDR</th><th></th></tr></thead>
         <tbody>
           {#each c.excluded as id (id)}
