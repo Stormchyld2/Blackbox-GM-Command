@@ -5,6 +5,8 @@
   import { characterFile, fileName, saveTextFile } from "../lib/files";
   import PrintSheet from "../components/PrintSheet.svelte";
   import CheckPanel from "../components/CheckPanel.svelte";
+  import { printOnly } from "../lib/print";
+  let sheet = $state<HTMLElement | undefined>();
 
   const c = $derived(characters.selected);
   const findings = $derived(c ? reviewFindings(c) : []);
@@ -23,7 +25,7 @@
   </div>
   <div class="actions no-print">
     <button type="button" class="primary" data-testid="export" onclick={() => saveTextFile(fileName(c), characterFile(c))}><Download size={16} aria-hidden="true" /> Export character file</button>
-    <button type="button" class="plain" data-testid="print" onclick={() => window.print()}><Printer size={16} aria-hidden="true" /> Print or save as PDF</button>
+    <button type="button" class="plain" data-testid="print" onclick={() => sheet && printOnly(sheet)}><Printer size={16} aria-hidden="true" /> Print or save as PDF</button>
     <span class="hint">Saved on this device automatically. The exported file imports into GM Command's Party.</span>
   </div>
   {#if !c.playStarted}
@@ -38,7 +40,7 @@
     </div>
   {/if}
   <CheckPanel {c} />
-  <PrintSheet {c} />
+  <div bind:this={sheet} class="print-target"><PrintSheet {c} /></div>
 {/if}
 
 <style>

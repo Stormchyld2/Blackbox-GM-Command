@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import App from "../App.svelte";
+import App from "../Creator.svelte";
 import { characters, session, wizard } from "../lib/creator.svelte";
 import { rollContext } from "../lib/rollContext.svelte";
 import { saveTextFile } from "../lib/files";

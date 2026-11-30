@@ -3,13 +3,14 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const app = resolve(__dirname, "../..");
+const app = resolve(__dirname, "..");
+const ui = resolve(app, "../../packages/creator-ui");
 const files = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
     const p = join(dir, name);
     return statSync(p).isDirectory() ? (name === "node_modules" ? [] : files(p)) : [p];
   });
-const sources = files(join(app, "src")).filter((f) => /\.(ts|svelte|css|html)$/.test(f) && !/\.test\./.test(f) && !/test\/setup/.test(f));
+const sources = [...files(join(app, "src")), ...files(join(ui, "src"))].filter((f) => /\.(ts|svelte|css|html)$/.test(f) && !/\.test\./.test(f) && !/test\/setup/.test(f) && !/\/tests\//.test(f));
 const inert = [/w3\.org/, /^https:\/\/github\.com\//];
 
 describe("offline", () => {

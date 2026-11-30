@@ -1,0 +1,64 @@
+/*
+ * Blackbox Character Creator: paper theme.
+ * The creator looks like the printed character sheet, not GM Command's dark
+ * working palette. These tokens use the same names as the shared tokens so the
+ * shared sheet components pick them up. Logos stay Blackbox red.
+ */
+.creator-root {
+  --paper: #f6f1e7;
+  --paper-raised: #fbf8f1;
+  --ink: #1d1b19;
+  --ink-muted: #5c564e;
+  --rule: #b9afa0;
+  --rule-soft: #d8d0c2;
+
+  --color-bg: var(--paper);
+  --color-panel: var(--paper-raised);
+  --color-panel-raised: #fffdf8;
+  --color-row-alt: #efe9dc;
+  --color-line: var(--rule);
+  --color-line-soft: var(--rule-soft);
+  --color-text: var(--ink);
+  --color-text-muted: var(--ink-muted);
+  --color-brand: #ed343b;
+  --color-critical: #a82d32;
+  --color-focus: #8a1f24;
+
+  --accent: #a82d32;
+  --accent-hover: #8a1f24;
+  --accent-soft: #f1dcd9;
+  --accent-text: #8a1f24;
+  --on-accent: #fffdf8;
+  color-scheme: light;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.creator-root button { cursor: pointer; }
+.creator-root button.primary { background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); border-radius: var(--radius-s); padding: 8px 14px; font: inherit; }
+.creator-root button.primary:disabled { opacity: 0.45; cursor: not-allowed; }
+.creator-root button.plain { background: transparent; color: var(--ink); border: 1px solid var(--rule); border-radius: var(--radius-s); padding: 8px 14px; font: inherit; }
+.creator-root button.plain:disabled { opacity: 0.45; cursor: not-allowed; }
+
+@media print {
+  .no-print { display: none !important; }
+}
+
+/* Phone and small tablet: one column, thumb-sized controls, tables as cards, tray as a bottom sheet. */
+@media (max-width: 700px) {
+  .creator-root :is(button, select, input, textarea) { min-height: 44px; font-size: 16px; }
+  .creator-root :is(input[type="checkbox"], input[type="radio"]) { min-height: 24px; min-width: 24px; }
+  .creator-root table.cards thead { display: none; }
+  .creator-root table.cards, .creator-root table.cards tbody { display: block; }
+  .creator-root table.cards tr { display: block; margin-bottom: 8px; padding: 6px 8px; border: 1px solid var(--rule); background: var(--paper); }
+  .creator-root table.cards td { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border: 0; text-align: right; }
+  .creator-root table.cards td::before { content: attr(data-label); font-weight: 700; color: var(--ink-muted); text-align: left; }
+  .creator-root table.cards td[data-label=""]::before, .creator-root table.cards td:not([data-label])::before { content: none; }
+  .creator-root table.cards td input { width: 90px; }
+}
+
+/* Printing the creator's sheet (see lib/print.ts): only the path to the sheet shows, and it flows across pages. */
+@media print {
+  [data-print-hide] { display: none !important; }
+  [data-print-path] { display: block !important; position: static !important; overflow: visible !important; height: auto !important; max-height: none !important; min-height: 0 !important; width: auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: #fff !important; color: #000 !important; inset: auto !important; transform: none !important; }
+}

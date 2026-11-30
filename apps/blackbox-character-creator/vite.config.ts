@@ -10,8 +10,5 @@ export default defineConfig(({ mode }) => ({
   resolve: { conditions: mode === "test" ? ["browser"] : undefined },
   clearScreen: false,
   server: { port: 1440, strictPort: true },
-  test: {
-    environment: "jsdom",
-    setupFiles: ["./src/test/setup.ts"],
-  },
+  test: { environment: "node" },
 }));

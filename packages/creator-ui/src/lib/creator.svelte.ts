@@ -1,12 +1,30 @@
-import { createCharacterStore } from "@blackbox/sheet-ui";
+import { createCharacterStore, type CharacterStore } from "@blackbox/sheet-ui";
 import { readJson, writeJson } from "@blackbox/shared-ui";
 import { STEPS, stepIndex, stepIssues, type StepId } from "./wizard";
 
 export const CHARACTERS_KEY = "blackbox-character-creator:characters";
 const STEP_KEY = "blackbox-character-creator:step";
 
+let current: CharacterStore | null = null;
+/**
+ * Use a host's character store instead of the creator's own, so the GM Command
+ * tab and Characters tab show the same characters. Call before the creator renders.
+ */
+export function useCharacterStore(store: CharacterStore) {
+  current = store;
+}
 /** Characters saved on this device. Every edit autosaves and stamps a new version. */
-export const characters = createCharacterStore(CHARACTERS_KEY);
+export const characters: CharacterStore = new Proxy({} as CharacterStore, {
+  get(_, key) {
+    current ??= createCharacterStore(CHARACTERS_KEY);
+    const value = Reflect.get(current, key, current);
+    return typeof value === "function" ? value.bind(current) : value;
+  },
+  set(_, key, value) {
+    current ??= createCharacterStore(CHARACTERS_KEY);
+    return Reflect.set(current, key, value, current);
+  },
+});
 
 const saved = readJson<string>(STEP_KEY);
 
