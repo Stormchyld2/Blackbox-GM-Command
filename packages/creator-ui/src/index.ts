@@ -1,2 +1,2 @@
 export { default as Creator } from "./Creator.svelte";
-export { useCharacterStore, characters, wizard, session, CHARACTERS_KEY } from "./lib/creator.svelte";
+export { useCharacterStore, characters, wizard, session, campaignContext, newCharacter, CHARACTERS_KEY } from "./lib/creator.svelte";

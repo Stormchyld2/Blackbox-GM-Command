@@ -38,6 +38,10 @@ export interface Character {
   competencies: Record<string, number>;
   /** Resource tier (GM sets it per campaign), kit items left out (constrained), extra catalogue items, GM-approved items. */
   tier: Tier;
+  /** Who chose the tier: the player, or the GM's campaign file (then campaignId and campaignName say which campaign). */
+  tierSource: "player" | "campaign";
+  campaignId: string;
+  campaignName: string;
   omitted: string[];
   extraItems: string[];
   approved: string[];
@@ -83,7 +87,7 @@ const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is str
 const num = (v: unknown, fallback = 0) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : fallback);
 
 export function blankCharacter(seed: Partial<Character> = {}): Character {
-  return { id: uid(), name: "", player: "", occupation: "", occupationId: "", tier: "ordinary", omitted: [], extraItems: [], approved: [], armorWorn: [], armor: 0, cash: 0, contact: "", access: "", effects: "", setting: "BP", excluded: [], competencies: {}, concept: "", background: "", attributes: blankAttributes(), skills: {}, notes: "", health: -1, stamina: -1, stress: 0, injury: "none", partyId: "", playStarted: false, ledger: [], assessments: [], advanced: {}, history: [], version: 1, updatedAt: new Date().toISOString(), ...seed };
+  return { id: uid(), name: "", player: "", occupation: "", occupationId: "", tier: "ordinary", tierSource: "player", campaignId: "", campaignName: "", omitted: [], extraItems: [], approved: [], armorWorn: [], armor: 0, cash: 0, contact: "", access: "", effects: "", setting: "BP", excluded: [], competencies: {}, concept: "", background: "", attributes: blankAttributes(), skills: {}, notes: "", health: -1, stamina: -1, stress: 0, injury: "none", partyId: "", playStarted: false, ledger: [], assessments: [], advanced: {}, history: [], version: 1, updatedAt: new Date().toISOString(), ...seed };
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object";
@@ -116,6 +120,8 @@ export function normalizeCharacter(raw: unknown): Character {
         .map(([id, lv]) => [id, Math.round(lv as number)]),
     ),
     tier: TIERS.includes(r.tier) ? r.tier : "ordinary",
+    tierSource: r.tierSource === "campaign" && str(r.campaignId) ? "campaign" : "player",
+    campaignId: str(r.campaignId), campaignName: str(r.campaignName),
     omitted: ids(r.omitted), extraItems: ids(r.extraItems), approved: ids(r.approved),
     armorWorn: ids(r.armorWorn), armor: Math.min(3, Math.max(0, num(r.armor))),
     cash: Math.max(0, num(r.cash)), contact: str(r.contact), access: str(r.access), effects: str(r.effects),
@@ -151,8 +157,8 @@ export class CharacterStore {
   private save() {
     writeJson(this.key, this.list);
   }
-  add(): string {
-    const c = blankCharacter({ name: `Character ${this.list.length + 1}` });
+  add(seed: Partial<Character> = {}): string {
+    const c = blankCharacter({ name: `Character ${this.list.length + 1}`, ...seed });
     this.list = [...this.list, c];
     this.selectedId = c.id;
     this.save();

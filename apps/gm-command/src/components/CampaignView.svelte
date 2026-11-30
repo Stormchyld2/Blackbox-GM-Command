@@ -1,6 +1,8 @@
 <script lang="ts">
   /** The short campaign builder: one screen, saved on this device. */
-  import { Download, Upload } from "lucide-svelte";
+  import { Download, Share2, Upload } from "lucide-svelte";
+  import { TIERS } from "@blackbox/engines";
+  import { campaignFileJson, campaignFileName } from "@blackbox/sheet-ui";
   import { campaign, parseCampaignFile } from "../lib/campaign.svelte";
   import { exportImages, importImages } from "../lib/handoutImages";
   import { ERAS, isEra } from "../lib/era";
@@ -26,6 +28,20 @@
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     message = "Campaign exported to a file.";
+  }
+
+  const TIER_LABEL = { constrained: "Constrained", ordinary: "Ordinary", "well-supported": "Well-supported" } as const;
+  function shareFile() {
+    const file = campaign.shareFile();
+    const url = URL.createObjectURL(new Blob([campaignFileJson(file)], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = campaignFileName(file);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    message = "Campaign file for players saved: it carries only the era, resource tier and optional rules. Send it to each player.";
   }
 
   async function importFile(event: Event) {
@@ -94,7 +110,16 @@
           <label>Location<input value={c.location} oninput={(e) => campaign.update({ location: e.currentTarget.value })} /></label>
         </div>
         <label>Premise<textarea rows="4" value={c.premise} oninput={(e) => campaign.update({ premise: e.currentTarget.value })}></textarea></label>
+        <label>Resource tier (F07.8)
+          <select data-testid="campaign-tier" value={c.resourceTier} onchange={(e) => campaign.update({ resourceTier: TIERS.find((t) => t === e.currentTarget.value) ?? "ordinary" })}>
+            {#each TIERS as t (t)}<option value={t}>{TIER_LABEL[t]}</option>{/each}
+          </select>
+        </label>
         <label>Optional rules in play<textarea rows="3" value={c.optionalRules} oninput={(e) => campaign.update({ optionalRules: e.currentTarget.value })}></textarea></label>
+        <div class="row">
+          <button type="button" data-testid="campaign-share" onclick={shareFile}><Share2 size={16} aria-hidden="true" /> Save campaign file for players</button>
+          <span class="cv__hint">Era, resource tier and optional rules only. Players import it in the Character Creator.</span>
+        </div>
       </section>
 
       <section class="card" aria-labelledby="cv-prep">

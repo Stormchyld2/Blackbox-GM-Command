@@ -4,6 +4,8 @@
  * same data. Export and import use a plain JSON file, and the current campaign
  * is backed up locally before an import replaces it.
  */
+import { TIERS as RESOURCE_TIERS, type Tier } from "@blackbox/engines";
+import type { CampaignFile } from "@blackbox/sheet-ui";
 import { imageIds, removeImage } from "./handoutImages";
 import { STANDING_MAX, STANDING_MIN, STANDING_START, STANDING_STEPS, isValidStanding, moveStanding, type StandingTier } from "@blackbox/engines";
 import { COLLECTIONS, COLLECTION_BY_KEY, blankItem, normalizeItem, type CollectionKey, type Item } from "./collections";
@@ -96,7 +98,11 @@ export interface Faction {
 }
 
 export interface Campaign extends Record<CollectionKey, Item[]> {
+  /** Stable id, so a shared campaign file says which campaign a character was built under. */
+  id: string;
   name: string;
+  /** F07.8 resource tier, shared with players in the campaign file. Ordinary is the occupation's kit. */
+  resourceTier: Tier;
   era: EraId;
   eraLabel: string;
   startDate: string;
@@ -117,6 +123,8 @@ const int = (v: unknown, min: number, max: number, fallback = 0) =>
 export function emptyCampaign(): Campaign {
   const c = {
     name: "",
+    id: uid(),
+    resourceTier: "ordinary" as Tier,
     era: "core" as EraId,
     eraLabel: "",
     startDate: "",
@@ -231,6 +239,8 @@ export function normalizeCampaign(raw: unknown): Campaign {
   const r = raw as Record<string, unknown>;
   const c: Campaign = {
     ...base,
+    id: str(r.id) || base.id,
+    resourceTier: RESOURCE_TIERS.includes(r.resourceTier as Tier) ? (r.resourceTier as Tier) : "ordinary",
     name: str(r.name),
     era: isEra(r.era) ? r.era : base.era,
     eraLabel: str(r.eraLabel),
@@ -433,6 +443,11 @@ class CampaignStore {
   backup() {
     const list = [{ at: Date.now(), name: this.value.name || "Unnamed campaign", campaign: this.value }, ...this.backups()].slice(0, BACKUPS_KEPT);
     writeJson(BACKUPS_KEY, list);
+  }
+  /** The small file the GM shares with players: era, resource tier and optional rules (see sheet-ui campaignFile). */
+  shareFile(): CampaignFile {
+    const v = this.value;
+    return { id: v.id, name: v.name, era: v.era, tier: v.resourceTier, optionalRules: v.optionalRules, issuedAt: new Date().toISOString() };
   }
   /** Image ids a handout (or, with no id, every handout) lists. */
   handoutImageIds(handoutId?: string): string[] {

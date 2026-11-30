@@ -1,10 +1,11 @@
 <script lang="ts">
   import "./theme.css";
-  import { Plus, Trash2 } from "lucide-svelte";
+  import { Plus, Trash2, Upload, X } from "lucide-svelte";
   import DiceDock from "./components/DiceDock.svelte";
   import RollOffer from "./components/RollOffer.svelte";
   import emblem from "./assets/bp-emblem-128.png";
-  import { characters, session, wizard } from "./lib/creator.svelte";
+  import { campaignContext, characters, newCharacter, session, wizard } from "./lib/creator.svelte";
+  import { ERA_LABEL } from "@blackbox/sheet-ui";
   import { ImportCharacter } from "@blackbox/sheet-ui";
   import TrainingView from "./components/TrainingView.svelte";
   import { STEPS, stepIndex, stepIssues, stepState } from "./lib/wizard";
@@ -26,6 +27,8 @@
   const c = $derived(characters.selected);
   const info = $derived(STEPS[stepIndex(wizard.step)]);
   const issues = $derived(c ? stepIssues(c, wizard.step) : []);
+  let campaignError = $state("");
+  const campaign = $derived(campaignContext.file);
   let fixNote = $state("");
   let fixErrors = $state<string[]>([]);
   const fixChanges = $derived(session.fix ? session.changes() : []);
@@ -46,18 +49,33 @@
           {#each characters.list as ch (ch.id)}<option value={ch.id}>{ch.name || "Unnamed"}{ch.occupation ? ` (${ch.occupation})` : ""}</option>{/each}
         </select>
       {/if}
-      <button type="button" class="plain" data-testid="new-character" onclick={() => { characters.add(); wizard.go("setting"); }}><Plus size={16} aria-hidden="true" /> New</button>
+      <button type="button" class="plain" data-testid="new-character" onclick={newCharacter}><Plus size={16} aria-hidden="true" /> New</button>
       <ImportCharacter store={characters} />
+      {#if !campaignContext.managed}
+        <label class="plain campaign-import no-print"><Upload size={16} aria-hidden="true" /> Campaign file
+          <input type="file" accept=".json,application/json" hidden data-testid="campaign-file-input" onchange={async (e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ""; if (f) campaignError = campaignContext.importText(await f.text()) ?? ""; }} />
+        </label>
+      {/if}
       <label class="gm"><input type="checkbox" data-testid="gm-mode" checked={session.gm} onchange={(e) => session.setGm(e.currentTarget.checked)} /> GM mode</label>
       {#if c}<button type="button" class="plain" data-testid="delete-character" onclick={() => characters.remove(c.id)}><Trash2 size={16} aria-hidden="true" /> Delete</button>{/if}
     </div>
   </header>
 
+  {#if campaign || campaignError}
+    <div class="campaign no-print" data-testid="campaign-bar">
+      {#if campaign}
+        <span data-testid="campaign-chip"><strong>Campaign: {campaign.name || "Unnamed campaign"}</strong> · {ERA_LABEL[campaign.era]} · {campaign.tier} resources</span>
+        {#if !campaignContext.managed}<button type="button" class="plain" aria-label="Remove the campaign file" data-testid="campaign-file-clear" onclick={() => campaignContext.clear()}><X size={14} aria-hidden="true" /> Remove</button>{/if}
+      {/if}
+      {#if campaignError}<span class="err" role="alert" data-testid="campaign-file-error">{campaignError}</span>{/if}
+    </div>
+  {/if}
+
   {#if !c}
     <main class="empty">
       <h2>Make a character</h2>
       <p>The creator walks you through one decision at a time and saves as you go, on this device.</p>
-      <button type="button" class="primary" data-testid="start" onclick={() => { characters.add(); wizard.go("setting"); }}>Start a new character</button>
+      <button type="button" class="primary" data-testid="start" onclick={newCharacter}>Start a new character</button>
     </main>
   {:else}
     <div class="modes no-print" role="tablist" aria-label="Mode">
@@ -134,6 +152,9 @@
 </div>
 
 <style>
+  .campaign { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--rule); background: var(--accent-soft); font-size: var(--text-sm); }
+  .campaign .err { color: var(--accent); }
+  .campaign-import { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
   .embedded { min-height: 0; }
   .embedded .top { justify-content: flex-end; }
   .app { min-height: 100vh; display: grid; grid-template-rows: auto 1fr; }

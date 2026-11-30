@@ -1,0 +1,69 @@
+/**
+ * The GM's shared campaign file. A small file the GM sends to every player; it
+ * carries only what the rules define a campaign setting for the creator:
+ * the era (so the setting step is pre-set), the resource tier (F07.8) and the
+ * campaign's optional rules as text. It never changes a character by itself:
+ * optional rules the app does not know are shown as notes, not applied.
+ */
+import { TIERS, type Tier } from "@blackbox/engines";
+
+export const CAMPAIGN_FILE_FORMAT = "blackbox-campaign-file";
+export const CAMPAIGN_FILE_VERSION = 1;
+
+export type CampaignEra = "core" | "signal-lost" | "dead-zone";
+export const CAMPAIGN_ERAS: CampaignEra[] = ["core", "signal-lost", "dead-zone"];
+/** The character setting each era pre-sets. */
+export const ERA_SETTING = { core: "BP", "signal-lost": "SL", "dead-zone": "DZ" } as const;
+export const ERA_LABEL: Record<CampaignEra, string> = { core: "Blackbox Protocol", "signal-lost": "Signal Lost", "dead-zone": "Dead Zone" };
+
+export interface CampaignFile {
+  /** Stable id of the campaign, so a character can say which campaign it was built under. */
+  id: string;
+  name: string;
+  era: CampaignEra;
+  tier: Tier;
+  optionalRules: string;
+  /** When the GM shared it (ISO). Later files from the same campaign replace earlier ones. */
+  issuedAt: string;
+}
+
+export function campaignFileJson(file: CampaignFile): string {
+  return JSON.stringify({ format: CAMPAIGN_FILE_FORMAT, version: CAMPAIGN_FILE_VERSION, ...file }, null, 2);
+}
+export function campaignFileName(file: Pick<CampaignFile, "name">): string {
+  const slug = (file.name || "campaign").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "campaign";
+  return `${slug}.blackbox-campaign-file.json`;
+}
+
+export type ParsedCampaignFile = { ok: true; file: CampaignFile } | { ok: false; error: string };
+
+export function parseCampaignShareFile(text: string): ParsedCampaignFile {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return { ok: false, error: "That file is not a campaign file." };
+  }
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  if (r.format !== CAMPAIGN_FILE_FORMAT) return { ok: false, error: "That file is not a Blackbox campaign file from a GM." };
+  if (typeof r.version !== "number" || r.version > CAMPAIGN_FILE_VERSION) return { ok: false, error: "That campaign file is from a newer version of the app. Update the app, then import it again." };
+  if (typeof r.id !== "string" || !r.id) return { ok: false, error: "That campaign file has no campaign id." };
+  if (!CAMPAIGN_ERAS.includes(r.era as CampaignEra)) return { ok: false, error: "That campaign file names an era this app does not know." };
+  if (!TIERS.includes(r.tier as Tier)) return { ok: false, error: "That campaign file names a resource tier this app does not know." };
+  return {
+    ok: true,
+    file: {
+      id: r.id,
+      name: typeof r.name === "string" ? r.name : "",
+      era: r.era as CampaignEra,
+      tier: r.tier as Tier,
+      optionalRules: typeof r.optionalRules === "string" ? r.optionalRules : "",
+      issuedAt: typeof r.issuedAt === "string" ? r.issuedAt : "",
+    },
+  };
+}
+
+/** What a new character takes from a campaign file. */
+export function seedFromCampaign(file: CampaignFile) {
+  return { setting: ERA_SETTING[file.era], tier: file.tier, tierSource: "campaign" as const, campaignId: file.id, campaignName: file.name };
+}
