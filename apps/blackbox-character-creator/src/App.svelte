@@ -7,6 +7,8 @@
   import SettingStep from "./steps/SettingStep.svelte";
   import OccupationStep from "./steps/OccupationStep.svelte";
   import AttributesStep from "./steps/AttributesStep.svelte";
+  import SkillsStep from "./steps/SkillsStep.svelte";
+  import CompetenciesStep from "./steps/CompetenciesStep.svelte";
 
   const c = $derived(characters.selected);
   const info = $derived(STEPS[stepIndex(wizard.step)]);
@@ -58,6 +60,8 @@
         {#if wizard.step === "setting"}<SettingStep />
         {:else if wizard.step === "occupation"}<OccupationStep />
         {:else if wizard.step === "attributes"}<AttributesStep />
+        {:else if wizard.step === "skills"}<SkillsStep />
+        {:else if wizard.step === "competencies"}<CompetenciesStep />
         {:else}<p class="soon" data-testid="step-soon">This step is not built yet. You can still move on; nothing here changes your character.</p>{/if}
 
         {#if issues.length}
