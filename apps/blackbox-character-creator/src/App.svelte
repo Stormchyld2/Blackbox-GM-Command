@@ -9,6 +9,9 @@
   import AttributesStep from "./steps/AttributesStep.svelte";
   import SkillsStep from "./steps/SkillsStep.svelte";
   import CompetenciesStep from "./steps/CompetenciesStep.svelte";
+  import EquipmentStep from "./steps/EquipmentStep.svelte";
+  import BackgroundStep from "./steps/BackgroundStep.svelte";
+  import ReviewStep from "./steps/ReviewStep.svelte";
 
   const c = $derived(characters.selected);
   const info = $derived(STEPS[stepIndex(wizard.step)]);
@@ -17,7 +20,7 @@
 </script>
 
 <div class="app" data-testid="creator">
-  <header class="top">
+  <header class="top no-print">
     <img src={emblem} alt="" width="36" height="36" />
     <h1>Blackbox Character Creator</h1>
     <div class="top__chars no-print">
@@ -62,6 +65,9 @@
         {:else if wizard.step === "attributes"}<AttributesStep />
         {:else if wizard.step === "skills"}<SkillsStep />
         {:else if wizard.step === "competencies"}<CompetenciesStep />
+        {:else if wizard.step === "equipment"}<EquipmentStep />
+        {:else if wizard.step === "background"}<BackgroundStep />
+        {:else if wizard.step === "review"}<ReviewStep />
         {:else}<p class="soon" data-testid="step-soon">This step is not built yet. You can still move on; nothing here changes your character.</p>{/if}
 
         {#if issues.length}
@@ -74,7 +80,7 @@
         </div>
       </main>
 
-      <aside class="summary" aria-label="Live summary">
+      <aside class="summary no-print" aria-label="Live summary">
         <details open>
           <summary class="no-print">Live summary</summary>
           <SummarySheet {c} />

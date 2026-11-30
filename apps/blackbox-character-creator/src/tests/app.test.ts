@@ -62,7 +62,7 @@ describe("Blackbox Character Creator shell", () => {
     await fireEvent.click(screen.getByTestId("next"));
     expect(screen.getByTestId("comp-budget")).toBeTruthy();
     await fireEvent.click(screen.getByTestId("next"));
-    expect(screen.getByTestId("step-soon")).toBeTruthy();
+    expect(screen.getByTestId("tier-select")).toBeTruthy();
   });
 
   it("changing the setting drops an occupation from another setting", async () => {
@@ -137,5 +137,70 @@ describe("skills and competencies steps", () => {
     expect(screen.getByTestId("comp-budget").textContent).toContain(`/${COMPETENCY_BUDGET.BP}`);
     expect((screen.getByTestId("next") as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByTestId("step-issues").textContent).toMatch(/budget|exceed/i);
+  });
+});
+
+describe("equipment, background and review", () => {
+  it("builds a finished character and shows it on the review sheet, with an export file", async () => {
+    const { applyOccupation, kitFor, CREATION, ATTRIBUTES } = await import("@blackbox/engines");
+    const { characterFile, fileName, FILE_FORMAT } = await import("../lib/files");
+    render(App);
+    await fireEvent.click(screen.getByTestId("start"));
+    const bp = OCCUPATIONS.find((o) => o.setting === "BP" && o.primary.length && kitFor(o.id)?.items.length)!;
+    const attrs = Object.fromEntries(ATTRIBUTES.map((a) => [a, CREATION.start])) as Record<(typeof ATTRIBUTES)[number], number>;
+    let left = CREATION.total - CREATION.start * 7;
+    for (const a of ATTRIBUTES) { const add = Math.min(left, CREATION.max - CREATION.start); attrs[a] += add; left -= add; }
+    const id = characters.list[0].id;
+    characters.edit(id, { attributes: attrs });
+    characters.setOccupation(id, bp.id, bp.name, applyOccupation({}, bp), "BP");
+
+    await fireEvent.click(screen.getByTestId("step-equipment"));
+    expect(screen.getByTestId("kit-table")).toBeTruthy();
+    expect(screen.getByTestId("kits-status").textContent).toContain("Approved by Jason");
+    expect(screen.getByTestId("armor-stack").textContent).toContain("capped at 3");
+    await fireEvent.input(screen.getByTestId("cash"), { target: { value: "500" } });
+    expect((screen.getByTestId("bank") as HTMLInputElement).value).toBe("2000");
+
+    await fireEvent.click(screen.getByTestId("step-background"));
+    await fireEvent.input(screen.getByTestId("char-name"), { target: { value: "Mara Voss" } });
+    await tick();
+
+    await fireEvent.click(screen.getByTestId("step-review"));
+    expect(screen.getByTestId("ps-name").textContent).toBe("Mara Voss");
+    expect(screen.getByTestId("ps-gear").textContent?.length).toBeGreaterThan(0);
+    const text = screen.getByTestId("review-checklist").textContent ?? "";
+    expect(text).not.toContain("Attributes:");
+    const file = JSON.parse(characterFile(characters.list[0]));
+    expect(file.format).toBe(FILE_FORMAT);
+    expect(file.character.name).toBe("Mara Voss");
+    expect(fileName(characters.list[0])).toBe("mara-voss.blackbox-character.json");
+  });
+
+  it("the review checklist lists what is incomplete", async () => {
+    render(App);
+    await fireEvent.click(screen.getByTestId("start"));
+    characters.edit(characters.list[0].id, { name: "" });
+    await fireEvent.click(screen.getByTestId("step-review"));
+    const text = screen.getByTestId("review-checklist").textContent ?? "";
+    expect(text).toContain("Occupation:");
+    expect(text).toContain("Attributes:");
+    expect(text).toContain("no name");
+  });
+
+  it("constrained tier locks Next until exactly the required items are left out", async () => {
+    const { kitFor, CONSTRAINED_OMIT } = await import("@blackbox/engines");
+    render(App);
+    await fireEvent.click(screen.getByTestId("start"));
+    const bp = OCCUPATIONS.find((o) => o.setting === "BP" && (kitFor(o.id)?.items.length ?? 0) > CONSTRAINED_OMIT)!;
+    const id = characters.list[0].id;
+    characters.setOccupation(id, bp.id, bp.name, {}, "BP");
+    characters.edit(id, { tier: "constrained" });
+    await fireEvent.click(screen.getByTestId("step-equipment"));
+    await tick();
+    expect((screen.getByTestId("next") as HTMLButtonElement).disabled).toBe(true);
+    const kit = kitFor(bp.id)!;
+    for (const item of kit.items.slice(0, CONSTRAINED_OMIT)) characters.toggle(id, "omitted", item);
+    await tick();
+    expect((screen.getByTestId("next") as HTMLButtonElement).disabled).toBe(false);
   });
 });

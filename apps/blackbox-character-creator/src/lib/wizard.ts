@@ -1,5 +1,5 @@
 /** The creation wizard: its steps, and what each one needs before Next unlocks. */
-import { attributeTotal, validateAttributes, validateSkills, skillLines, validateCompetencies, competencyLines, occupationById, type SettingId } from "@blackbox/engines";
+import { attributeTotal, validateAttributes, validateSkills, skillLines, validateCompetencies, competencyLines, occupationById, validateEquipment, type Finding, type SettingId } from "@blackbox/engines";
 import type { Character } from "@blackbox/sheet-ui";
 
 export type StepId = "setting" | "occupation" | "attributes" | "skills" | "competencies" | "equipment" | "background" | "review";
@@ -18,9 +18,9 @@ export const STEPS: StepInfo[] = [
   { id: "attributes", title: "Attributes", built: true, hint: "Spread the points across the seven attributes." },
   { id: "skills", title: "Skills", built: true, hint: "Occupational and personal skill points." },
   { id: "competencies", title: "Competencies", built: true, hint: "Levels, cost against the setting budget, and CDR." },
-  { id: "equipment", title: "Equipment", built: false, hint: "Resource tier, starting kit, extras." },
-  { id: "background", title: "Background", built: false, hint: "Name, history, connections." },
-  { id: "review", title: "Review", built: false, hint: "The finished sheet, checks, save, export and print." },
+  { id: "equipment", title: "Equipment", built: true, hint: "Resource tier, starting kit, extras." },
+  { id: "background", title: "Background", built: true, hint: "Name, history, connections." },
+  { id: "review", title: "Review", built: true, hint: "The finished sheet, checks, save, export and print." },
 ];
 
 export const stepIndex = (id: StepId) => STEPS.findIndex((s) => s.id === id);
@@ -43,9 +43,29 @@ export function stepIssues(c: Character, id: StepId): string[] {
       const grants = occupationById(c.occupationId)?.grants ?? [];
       return validateCompetencies(competencyLines({ grants, excluded: c.excluded, personal: c.competencies }), c.setting).filter((f) => f.severity === "error").map((f) => f.message);
     }
+    case "equipment":
+      return equipmentFindings(c).filter((f) => f.severity === "error").map((f) => f.message);
     default:
       return [];
   }
+}
+
+const equipmentFindings = (c: Character): Finding[] =>
+  validateEquipment({ occupationId: c.occupationId, setting: c.setting, tier: c.tier, omitted: c.omitted, extraItems: c.extraItems, approved: c.approved, cash: c.cash, armorWorn: c.armorWorn, armor: c.armor }, c.attributes.STR);
+
+/** Everything still wrong or worth checking across all steps, for the Review checklist. */
+export function reviewFindings(c: Character): { step: string; severity: "error" | "warning"; message: string }[] {
+  const grants = occupationById(c.occupationId)?.grants ?? [];
+  const sets: [string, Finding[]][] = [
+    ["Occupation", stepIssues(c, "occupation").map((message) => ({ severity: "error" as const, message }))],
+    ["Attributes", validateAttributes(c.attributes)],
+    ["Skills", validateSkills(skillLines(c.attributes, c.skills))],
+    ["Competencies", validateCompetencies(competencyLines({ grants, excluded: c.excluded, personal: c.competencies }), c.setting)],
+    ["Equipment", equipmentFindings(c)],
+  ];
+  const out = sets.flatMap(([step, fs]) => fs.map((f) => ({ step, severity: f.severity, message: f.message })));
+  if (!c.name.trim()) out.push({ step: "Background", severity: "warning", message: "The character has no name yet." });
+  return out;
 }
 
 /** A step's state for the step list: done, needs attention, or not built yet. */

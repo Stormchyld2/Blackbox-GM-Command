@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { blankCharacter } from "@blackbox/sheet-ui";
 import { CREATION, OCCUPATIONS, applyOccupation } from "@blackbox/engines";
-import { STEPS, stepIssues, stepState } from "../lib/wizard";
+import { STEPS, reviewFindings, stepIssues, stepState } from "../lib/wizard";
 
 const bp = OCCUPATIONS.find((o) => o.setting === "BP" && o.primary.length)!;
 
@@ -33,12 +33,21 @@ describe("wizard rules", () => {
     expect(stepIssues(done, "attributes")).toEqual([]);
   });
 
-  it("unbuilt steps report soon and never block", () => {
-    const c = blankCharacter();
-    for (const id of ["equipment", "background", "review"] as const) {
-      expect(stepState(c, id)).toBe("soon");
-      expect(stepIssues(c, id)).toEqual([]);
-    }
+  it("every planned step is built", () => {
+    expect(STEPS.every((s) => s.built)).toBe(true);
+    expect(stepState(blankCharacter(), "review")).not.toBe("soon");
+  });
+
+  it("the equipment step blocks on a constrained kit that leaves out the wrong number of items", () => {
+    const c = { ...blankCharacter(), occupationId: bp.id, setting: bp.setting, tier: "constrained" as const };
+    expect(stepIssues(c, "equipment").length).toBeGreaterThan(0);
+    expect(stepIssues({ ...c, tier: "ordinary" as const }, "equipment")).toEqual([]);
+  });
+
+  it("the review lists problems from every step, and the name as a warning", () => {
+    const found = reviewFindings(blankCharacter());
+    expect(found.map((f) => f.step)).toEqual(expect.arrayContaining(["Occupation", "Attributes", "Background"]));
+    expect(found.find((f) => f.step === "Background")?.severity).toBe("warning");
   });
 
   it("an occupation's skill allocation is applied when it is picked", () => {
