@@ -56,3 +56,9 @@
   .creator-root table.cards td[data-label=""]::before, .creator-root table.cards td:not([data-label])::before { content: none; }
   .creator-root table.cards td input { width: 90px; }
 }
+
+/* Printing the creator's sheet (see lib/print.ts): only the path to the sheet shows, and it flows across pages. */
+@media print {
+  [data-print-hide] { display: none !important; }
+  [data-print-path] { display: block !important; position: static !important; overflow: visible !important; height: auto !important; max-height: none !important; min-height: 0 !important; width: auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: #fff !important; color: #000 !important; inset: auto !important; transform: none !important; }
+}

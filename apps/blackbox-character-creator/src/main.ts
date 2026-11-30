@@ -1,6 +1,5 @@
 import "@blackbox/shared-ui/tokens.css";
 import "@blackbox/shared-ui/base.css";
-import "@blackbox/creator-ui/theme.css";
 import "./app.css";
 import App from "./App.svelte";
 import { mount } from "svelte";

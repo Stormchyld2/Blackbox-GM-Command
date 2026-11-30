@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { diceTray } from "@blackbox/dice-tray";
@@ -47,5 +47,26 @@ describe("Character Creator tab", () => {
     await tick();
     expect(screen.queryByTestId("dice-dock")).toBeNull();
     diceTray.close();
+  });
+
+  it("Print on the Review step prints only the sheet, not the window", async () => {
+    const seen: { hidden: string[]; sheetOnPath: boolean; navHidden: boolean } = { hidden: [], sheetOnPath: false, navHidden: false };
+    const spy = vi.spyOn(window, "print").mockImplementation(() => {
+      seen.hidden = [...document.querySelectorAll("[data-print-hide]")].map((e) => e.tagName);
+      seen.sheetOnPath = !!screen.getByTestId("print-sheet").closest("[data-print-path]");
+      seen.navHidden = screen.getByTestId("nav-campaign").closest("nav")!.hasAttribute("data-print-hide");
+    });
+    render(App);
+    await fireEvent.click(screen.getByTestId("nav-creator"));
+    await fireEvent.click(screen.getByTestId("start"));
+    await fireEvent.click(screen.getByTestId("step-review"));
+    await fireEvent.click(screen.getByTestId("print"));
+    expect(spy).toHaveBeenCalledOnce();
+    expect(seen.sheetOnPath).toBe(true);
+    expect(seen.navHidden).toBe(true);
+    expect(seen.hidden.length).toBeGreaterThan(3);
+    window.dispatchEvent(new Event("afterprint"));
+    expect(document.querySelectorAll("[data-print-hide], [data-print-path]")).toHaveLength(0);
+    spy.mockRestore();
   });
 });

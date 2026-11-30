@@ -1,4 +1,5 @@
 <script lang="ts">
+  import "./theme.css";
   import { Plus, Trash2 } from "lucide-svelte";
   import DiceDock from "./components/DiceDock.svelte";
   import RollOffer from "./components/RollOffer.svelte";
