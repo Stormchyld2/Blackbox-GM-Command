@@ -1,0 +1,21 @@
+{
+  "name": "@blackbox/blackbox-character-creator",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Blackbox Character Creator: a guided character builder for players and the GM",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "check": "svelte-check --tsconfig ./tsconfig.json"
+  },
+  "dependencies": {
+    "@blackbox/engines": "*",
+    "@blackbox/rules": "*",
+    "@blackbox/shared-ui": "*",
+    "@blackbox/sheet-ui": "*",
+    "lucide-svelte": "0.577.0"
+  }
+}

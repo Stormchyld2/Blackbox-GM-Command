@@ -1,0 +1,45 @@
+/*
+ * Blackbox Character Creator: paper theme.
+ * The creator looks like the printed character sheet, not GM Command's dark
+ * working palette. These tokens use the same names as the shared tokens so the
+ * shared sheet components pick them up. Logos stay Blackbox red.
+ */
+:root, :root[data-accent] {
+  --paper: #f6f1e7;
+  --paper-raised: #fbf8f1;
+  --ink: #1d1b19;
+  --ink-muted: #5c564e;
+  --rule: #b9afa0;
+  --rule-soft: #d8d0c2;
+
+  --color-bg: var(--paper);
+  --color-panel: var(--paper-raised);
+  --color-panel-raised: #fffdf8;
+  --color-row-alt: #efe9dc;
+  --color-line: var(--rule);
+  --color-line-soft: var(--rule-soft);
+  --color-text: var(--ink);
+  --color-text-muted: var(--ink-muted);
+  --color-brand: #ed343b;
+  --color-critical: #a82d32;
+  --color-focus: #8a1f24;
+
+  --accent: #a82d32;
+  --accent-hover: #8a1f24;
+  --accent-soft: #f1dcd9;
+  --accent-text: #8a1f24;
+  --on-accent: #fffdf8;
+  color-scheme: light;
+}
+
+html, body { background: var(--paper); color: var(--ink); }
+button { cursor: pointer; }
+button.primary { background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); border-radius: var(--radius-s); padding: 8px 14px; font: inherit; }
+button.primary:disabled { opacity: 0.45; cursor: not-allowed; }
+button.plain { background: transparent; color: var(--ink); border: 1px solid var(--rule); border-radius: var(--radius-s); padding: 8px 14px; font: inherit; }
+button.plain:disabled { opacity: 0.45; cursor: not-allowed; }
+
+@media print {
+  .no-print { display: none !important; }
+  html, body { background: #fff; }
+}
