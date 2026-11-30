@@ -8,10 +8,8 @@
   import { diceTray } from "@blackbox/dice-tray";
   import DiceTray from "@blackbox/dice-tray/DiceTray.svelte";
   import logo from "../assets/blackbox-protocol-logo-muted.png";
-  import { rollContext } from "../lib/rollContext.svelte";
+  import RollOffer from "./RollOffer.svelte";
 
-  const latest = $derived(diceTray.history.latest);
-  const d100 = $derived(latest && latest.dice.length === 1 && latest.dice[0].type === "d100" && latest.id !== rollContext.usedRollId ? latest : null);
 </script>
 
 <svelte:window onkeydown={(e) => {
@@ -27,22 +25,7 @@
   </div>
 {/if}
 
-{#if rollContext.fill || rollContext.done}
-  <div class="offer no-print" data-testid="roll-offer" role="status">
-    {#if rollContext.done}
-      <span data-testid="roll-done">Used {rollContext.done.total} for {rollContext.done.label}.</span>
-      <button type="button" class="plain" data-testid="roll-undo" onclick={() => rollContext.undo()}>Undo</button>
-    {/if}
-    {#if rollContext.fill}
-      {#if d100 && latest}
-        <span>Last roll: D100 = {latest.natural}.</span>
-        <button type="button" class="primary" data-testid="roll-use" onclick={() => rollContext.use(latest.id, latest.natural)}>Use for {rollContext.fill.label}</button>
-      {:else}
-        <span class="hint">Roll one D100 in the tray to fill: {rollContext.fill.label}.</span>
-      {/if}
-    {/if}
-  </div>
-{/if}
+<RollOffer />
 
 <style>
   .dock-btn kbd { font-size: 10px; margin-left: 4px; color: var(--ink-muted); }
@@ -56,8 +39,5 @@
     }
     .dock :global(.dice-tray__resize), .dock :global([data-testid="dice-compact"]) { display: none; }
     .dock :global(.dice-tray__grip) { cursor: default; }
-    .offer { bottom: calc(min(68dvh, 560px) + 12px); }
   }
-  .offer { position: fixed; left: 12px; bottom: 12px; z-index: 70; display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; max-width: calc(100vw - 24px); padding: 8px 12px; border: 2px solid var(--ink); background: var(--paper-raised); font-size: var(--text-sm); }
-  .hint { color: var(--ink-muted); }
 </style>

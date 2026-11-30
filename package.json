@@ -7,6 +7,7 @@
   "workspaces": [
     "apps/gm-command",
     "apps/blackbox-character-creator",
+    "packages/creator-ui",
     "packages/dice-tray",
     "packages/engines",
     "packages/rules",

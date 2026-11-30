@@ -13,11 +13,12 @@
     "tauri": "tauri"
   },
   "dependencies": {
+    "@blackbox/creator-ui": "*",
     "@blackbox/dice-tray": "*",
     "@blackbox/engines": "*",
     "@blackbox/rules": "*",
-    "@blackbox/sheet-ui": "*",
     "@blackbox/shared-ui": "*",
+    "@blackbox/sheet-ui": "*",
     "lucide-svelte": "0.577.0"
   },
   "devDependencies": {

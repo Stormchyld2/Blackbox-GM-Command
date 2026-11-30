@@ -5,6 +5,7 @@
   import { eraInfo } from "../lib/era";
   import { settings } from "../lib/settings.svelte";
   import background from "../assets/main-background.jpg";
+  import CreatorView from "./CreatorView.svelte";
   import CharactersView from "./CharactersView.svelte";
   import CampaignView from "./CampaignView.svelte";
   import MainTopBar from "./MainTopBar.svelte";
@@ -14,9 +15,9 @@
 <div class="main" data-testid="main-app" style:--main-bg="url({background})">
   <NavBar />
   <div class="main__col">
-    <MainTopBar title={nav.view === "characters" ? "Characters" : campaign.value.name || "Campaign"} />
+    <MainTopBar title={nav.view === "characters" ? "Characters" : nav.view === "creator" ? "Character Creator" : campaign.value.name || "Campaign"} />
     <main class="main__view no-scrollbar">
-      {#if nav.view === "characters"}<CharactersView />{:else}<CampaignView />{/if}
+      {#if nav.view === "characters"}<CharactersView />{:else if nav.view === "creator"}<CreatorView />{:else}<CampaignView />{/if}
     </main>
     <footer class="main__status" data-testid="main-status">
       <span>{eraInfo(settings.value.era).full}</span>

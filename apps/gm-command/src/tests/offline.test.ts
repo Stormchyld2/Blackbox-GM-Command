@@ -20,7 +20,7 @@ const inert = [/w3\.org/, /^https:\/\/github\.com\//];
 const urls = (text: string) => (text.match(/https?:\/\/[^\s"'`)<>]+/g) ?? []).filter((u) => !inert.some((r) => r.test(u)));
 
 describe("offline", () => {
-  const sources = [...files(join(app, "src")), ...files(resolve(app, "../../packages/sheet-ui/src"))].filter((f) => /\.(ts|svelte|css|html)$/.test(f) && !/\.test\./.test(f) && !/test\/setup/.test(f));
+  const sources = [...files(join(app, "src")), ...files(resolve(app, "../../packages/sheet-ui/src")), ...files(resolve(app, "../../packages/creator-ui/src"))].filter((f) => /\.(ts|svelte|css|html)$/.test(f) && !/\.test\./.test(f) && !/test\/setup/.test(f) && !/\/tests\//.test(f));
 
   it("has no external URLs in the app source or index.html", () => {
     const found = [...sources, join(app, "index.html")].flatMap((f) => urls(readFileSync(f, "utf8")).map((u) => `${f}: ${u}`));

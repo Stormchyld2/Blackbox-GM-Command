@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { CREATION, OCCUPATIONS } from "@blackbox/engines";
-import App from "../App.svelte";
+import App from "../Creator.svelte";
 import { characters, wizard } from "../lib/creator.svelte";
 import { rollContext } from "../lib/rollContext.svelte";
 
