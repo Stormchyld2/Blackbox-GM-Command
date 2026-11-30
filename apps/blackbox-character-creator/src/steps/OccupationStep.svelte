@@ -1,6 +1,7 @@
 <script lang="ts">
   import { OCCUPATIONS, PRIMARY_BUDGET, SETTING_NAMES, SKILL_RULES, applyOccupation, occupationById, secondaryRemaining } from "@blackbox/engines";
   import { characters } from "../lib/creator.svelte";
+  import { pickIndex, rollContext, type RollFill } from "../lib/rollContext.svelte";
 
   const c = $derived(characters.selected);
   let text = $state("");
@@ -16,6 +17,23 @@
     const o = occupationById(id);
     if (c && o) characters.setOccupation(c.id, o.id, o.name, applyOccupation(c.skills, o), o.setting);
   }
+
+  // A D100 may pick among the occupations currently listed: a convenience, not a rule. Points do not change beyond the usual occupation allocation.
+  $effect(() => {
+    const fill: RollFill = {
+      label: "random occupation",
+      apply(total) {
+        const list = matches;
+        const ch = characters.selected;
+        if (!ch || !list.length) return () => {};
+        const before = { occupationId: ch.occupationId, occupation: ch.occupation, skills: ch.skills, setting: ch.setting, excluded: ch.excluded, omitted: ch.omitted };
+        choose(list[pickIndex(total, list.length)].id);
+        return () => characters.edit(ch.id, before);
+      },
+    };
+    rollContext.set(fill);
+    return () => rollContext.clear(fill);
+  });
 </script>
 
 {#if c}

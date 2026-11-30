@@ -12,6 +12,7 @@
     "check": "svelte-check --tsconfig ./tsconfig.json"
   },
   "dependencies": {
+    "@blackbox/dice-tray": "*",
     "@blackbox/engines": "*",
     "@blackbox/rules": "*",
     "@blackbox/shared-ui": "*",
