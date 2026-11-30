@@ -18,6 +18,8 @@ Decisions from Jason (2026-11-29):
 | Look | Like the **printed character sheet**, not GM Command's palette. The sheet design is final (confirmed 2026-11-29). |
 | Scope | **Create and edit** existing characters in v1. |
 | Dice | **Include the standalone dice tray build**, as a movable modal, tied to the wizard so a roll fills in the active step's field. |
+| Edit mode v1 | **Training ledger only.** See Create and edit. |
+| Creation | Point-based only. No rolled creation rules. |
 | Flow | The guided creation wizard is the main flow. Edit mode is in addition to it. |
 | Random picks | Offer random occupation and competency picks as a convenience. Creation stays point-based; no rolled creation rules. |
 | Tray position | The dice tray remembers where the player last left it. |
@@ -116,7 +118,20 @@ v1 supports both creating a character and editing an existing one (a file made i
 - **Merge with GM Command:** both apps can edit the same character, so import should compare versions and ask which to keep, never overwrite silently.
 - Re-validation: every edit re-runs all budget and prerequisite checks and shows what no longer fits, as steps do now.
 
-Open design input needed: which advancement rules apply (see Open questions).
+### Edit mode v1: the training ledger (decided)
+
+Edit mode in v1 implements only advancement that is already approved in Blackbox-Protocol (`TRAINING-PROGRESSION-REVISION-2026-11-26.md`, `OPEN-LEARNING-TRAINING-RULES-2026-11-26.md`, `SKILL-NOTES.md`):
+
+- **Ledger entries per competency:** date, source, actual hours, credit mode (1.00, 1.25, 1.50, 1.75 or 2.00, no stacking, 2.00 only with a GM approval flag), effective hours, evidence and approver.
+- **Progress view:** effective hours against the level's target from the catalogue (hours by complexity and level), cumulative progress, and whether the character is **eligible to attempt assessment**. Hours never raise a level on their own.
+- **Assessment:** the GM marks an assessment passed (with a note) to raise the level, which applies the level bonus and CDR through the existing engine. A failed assessment keeps the credited hours. Paused projects keep their hours. The same hour is never counted twice.
+- **Prerequisites:** shown, and the level-up is blocked until sequential level and prerequisites are met, or the GM overrides with a logged note.
+- **Everything else is a GM hand edit with a logged note** (see Fixing mistakes): skill changes, attribute changes, injuries, equipment changes. The skill checkpoint roll ("D100 above skill earns +1 to +4") and any attribute advancement rates are not built in v1 because checkpoint frequency, high-skill progression and attribute rates are still marked pending in the rules.
+- New engine code in `packages/engines`: effective-hours calculation, level-target lookup, eligibility and level-up, with tests against the catalogue numbers. No numbers are typed by hand; they come from the extracted catalogue.
+
+When the rules add checkpoints or attribute advancement, they become new ledger entry types later.
+
+Creation is point-based only: there are no rolled creation rules, so the tray rolls only fill the random-pick conveniences and sheet checks (see Dice tray).
 
 ## Dice tray, tied to the wizard
 
@@ -178,18 +193,21 @@ Unsigned builds will be flagged by browsers (Windows) and need sideloading (Andr
 3. Steps 4 and 5 (skills, competencies).
 4. Equipment data extraction and step 6, background, Review in the printed-sheet layout, print.
 5. Movable dice tray modal, the roll-context layer for the wizard steps, and the check bridge for the sheet.
-6. Edit mode and advancement engine (needs the rules decision below), import and version comparison with GM Command.
+6. Edit mode: the training ledger engine and UI, GM fixes with logged notes, import and version comparison with GM Command.
 7. Windows workflow and release; polish.
 8. Android build (v1.1) and phone polish.
 
 Compared with the earlier plan, scope grows by: the sheet-faithful layout and print theme (block 2 and 4), the edit/advancement engine and version handling (block 6), and the dice tray (block 5). Edit mode is the largest and carries the most rules risk.
 
-## Open questions for Jason
+## Open questions
 
-1. **Advancement rules for edit mode:** which rules apply to editing a character in play (training progression, spending, corrections), and are they final? The engine only has creation rules so far.
+None. All questions in this plan have been answered:
 
-Answered: printed sheet is final (2026-11-29).
-Answered: mistakes after play starts are fixed by the GM only, with a logged note.
-Answered: the shared campaign file carries era, resource tier and optional rules.
-Answered: the dice tray remembers where the player last left it.
-Answered: random occupation and competency picks are offered as a convenience, and creation stays point-based, so there are no rolled creation rules.
+- Printed sheet is final (2026-11-29).
+- Mistakes after play starts are fixed by the GM only, with a logged note.
+- The shared campaign file carries era, resource tier and optional rules.
+- The dice tray remembers where the player last left it.
+- Random occupation and competency picks are offered as a convenience, and creation stays point-based, so there are no rolled creation rules.
+- Edit mode v1 is the training ledger only.
+
+Things to watch while building (not questions): the starting-inventories status is now approved (rules PR #17, to merge); PR #5 must be merged first; skill checkpoints and attribute advancement are deferred until the rules define them.
