@@ -1,7 +1,8 @@
 <script lang="ts">
   /** The short campaign builder: one screen, saved on this device. */
   import { Download, Upload } from "lucide-svelte";
-  import { campaign, parseCampaign } from "../lib/campaign.svelte";
+  import { campaign, parseCampaignFile } from "../lib/campaign.svelte";
+  import { exportImages, importImages } from "../lib/handoutImages";
   import { ERAS, isEra } from "../lib/era";
   import { nav } from "../lib/nav.svelte";
   import { SECTIONS } from "../lib/sections";
@@ -15,8 +16,8 @@
 
   const slug = () => (c.name || "campaign").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "campaign";
 
-  function exportFile() {
-    const url = URL.createObjectURL(new Blob([campaign.toJson()], { type: "application/json" }));
+  async function exportFile() {
+    const url = URL.createObjectURL(new Blob([campaign.toJson(await exportImages(campaign.handoutImageIds()))], { type: "application/json" }));
     const a = document.createElement("a");
     a.href = url;
     a.download = `${slug()}.blackbox-campaign.json`;
@@ -33,11 +34,12 @@
     input.value = "";
     if (!file) return;
     try {
-      const next = parseCampaign(await file.text());
+      const { campaign: next, images } = parseCampaignFile(await file.text());
+      const restored = await importImages(images);
       // The current campaign is backed up on this device before it is replaced.
       campaign.replace(next, { backup: true });
       settings.update({ era: next.era });
-      message = `Imported “${next.name || "unnamed campaign"}”. The previous campaign was backed up on this device.`;
+      message = `Imported “${next.name || "unnamed campaign"}”. The previous campaign was backed up on this device.${restored ? ` ${restored} handout image${restored === 1 ? "" : "s"} restored.` : ""}`;
     } catch (e) {
       message = e instanceof Error ? e.message : "Could not import that file.";
     }

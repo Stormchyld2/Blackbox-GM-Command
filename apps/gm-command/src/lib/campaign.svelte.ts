@@ -4,6 +4,7 @@
  * same data. Export and import use a plain JSON file, and the current campaign
  * is backed up locally before an import replaces it.
  */
+import { imageIds, removeImage } from "./handoutImages";
 import { STANDING_MAX, STANDING_MIN, STANDING_START, STANDING_STEPS, isValidStanding, moveStanding, type StandingTier } from "@blackbox/engines";
 import { COLLECTIONS, COLLECTION_BY_KEY, blankItem, normalizeItem, type CollectionKey, type Item } from "./collections";
 import { isEra, type EraId } from "./era";
@@ -251,15 +252,19 @@ export function normalizeCampaign(raw: unknown): Campaign {
 
 /** Parse an exported file. Throws a readable error when it is not one. */
 export function parseCampaign(text: string): Campaign {
+  return parseCampaignFile(text).campaign;
+}
+/** The campaign plus any handout images embedded in the file (see lib/handoutImages.ts). */
+export function parseCampaignFile(text: string): { campaign: Campaign; images: unknown } {
   let data: unknown;
   try {
     data = JSON.parse(text);
   } catch {
     throw new Error("That file is not a campaign file.");
   }
-  const d = data as { app?: unknown; campaign?: unknown };
+  const d = data as { app?: unknown; campaign?: unknown; images?: unknown };
   if (!d || d.app !== "blackbox-gm-command" || !d.campaign) throw new Error("That file is not a Blackbox GM Command campaign.");
-  return normalizeCampaign(d.campaign);
+  return { campaign: normalizeCampaign(d.campaign), images: d.images };
 }
 
 class CampaignStore {
@@ -288,6 +293,8 @@ class CampaignStore {
     } as Partial<Campaign>);
   }
   remove(key: CollectionKey, id: string) {
+    // A removed handout takes its images with it.
+    if (key === "handouts") for (const imgId of this.handoutImageIds(id)) void removeImage(imgId);
     this.update({ [key]: this.value[key].filter((i) => i.id !== id) } as Partial<Campaign>);
   }
 
@@ -427,8 +434,13 @@ class CampaignStore {
     const list = [{ at: Date.now(), name: this.value.name || "Unnamed campaign", campaign: this.value }, ...this.backups()].slice(0, BACKUPS_KEPT);
     writeJson(BACKUPS_KEY, list);
   }
-  toJson() {
-    return JSON.stringify({ app: "blackbox-gm-command", version: SCHEMA_VERSION, campaign: this.value }, null, 2);
+  /** Image ids a handout (or, with no id, every handout) lists. */
+  handoutImageIds(handoutId?: string): string[] {
+    return this.value.handouts.filter((h) => !handoutId || h.id === handoutId).flatMap((h) => imageIds(h.images));
+  }
+  /** The campaign as an export file. `images` embeds the handout images the campaign uses. */
+  toJson(images?: Record<string, unknown>) {
+    return JSON.stringify({ app: "blackbox-gm-command", version: SCHEMA_VERSION, campaign: this.value, ...(images && Object.keys(images).length ? { images } : {}) }, null, 2);
   }
   private save() {
     writeJson(CAMPAIGN_KEY, this.value);

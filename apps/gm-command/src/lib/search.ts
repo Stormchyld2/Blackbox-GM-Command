@@ -50,7 +50,7 @@ export function campaignEntries(): SearchEntry[] {
     const section = sectionFor(spec.key);
     if (!section || spec.key === "prep") continue;
     for (const item of campaign.value[spec.key]) {
-      const text = [spec.summary(item), ...spec.fields.map((f) => String(item[f.key] ?? ""))].join("\n");
+      const text = [spec.summary(item), ...spec.fields.filter((f) => !f.hidden).map((f) => String(item[f.key] ?? ""))].join("\n");
       entries.push({ panelId: `c:${section.id}`, panelTitle: `Campaign: ${section.title}`, sectionId: item.id, sectionTitle: spec.summary(item) || "Untitled", rule: "", text, haystack: text.toLowerCase() });
     }
   }
