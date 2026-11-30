@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ArrowLeft, ChevronDown, ChevronRight, Dices, Maximize, Minimize, NotebookPen, Search, Settings } from "lucide-svelte";
+  import { ArrowLeft, ChevronDown, ChevronRight, Dices, Maximize, Minimize, MonitorPlay, NotebookPen, Search, Settings } from "lucide-svelte";
   import emblem from "../assets/bp-emblem-128.png";
   import { ui } from "../lib/ui.svelte";
   import EraSelect from "./EraSelect.svelte";
@@ -85,6 +85,10 @@
       <NotebookPen size={18} aria-hidden="true" />
       <span class="lbl lbl-1">Notes</span>
       {@render kbdHint("notes")}
+    </button>
+    <button type="button" class="tb-button" title={tip("Cast to a second display", "cast")} aria-label="Cast" data-testid="open-cast" onclick={() => ui.openCast()}>
+      <MonitorPlay size={18} aria-hidden="true" />
+      <span class="lbl lbl-1">Cast</span>
     </button>
     <button type="button" class="tb-button tb-button--primary" title={tip("Open the dice tray", "dice")} aria-label="Dice Tray" data-testid="open-dice" onclick={() => ui.openDice()}>
       <Dices size={18} aria-hidden="true" />

@@ -3,6 +3,7 @@
   import { jumpTo } from "../lib/jump";
   import { ui } from "../lib/ui.svelte";
   import DiceTrayModal from "./DiceTrayModal.svelte";
+  import CastModal from "./CastModal.svelte";
   import NotesModal from "./NotesModal.svelte";
   import CampaignModal from "./CampaignModal.svelte";
   import ReferenceModal from "./ReferenceModal.svelte";
@@ -16,6 +17,10 @@
 
 {#if ui.notesOpen}
   <NotesModal onClose={() => (ui.notesOpen = false)} />
+{/if}
+
+{#if ui.castOpen}
+  <CastModal onClose={() => (ui.castOpen = false)} />
 {/if}
 
 {#if ui.settingsOpen}

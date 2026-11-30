@@ -93,6 +93,12 @@ export async function addImage(file: File): Promise<{ id: string } | { error: st
   await safe((b) => b.put({ id, name: file.name, type: file.type, size: file.size, blob: file }));
   return { id };
 }
+/** The stored image itself, for casting. Null when it is gone. */
+export async function imageBlob(id: string): Promise<Blob | null> {
+  return (await safe((b) => b.get(id)))?.blob ?? null;
+}
+/** Same checks as addImage, for an image that is shown but not stored. */
+export const addImageBlobProblem = imageProblem;
 export async function imageInfo(id: string): Promise<{ name: string; type: string; size: number } | null> {
   const img = await safe((b) => b.get(id));
   return img ? { name: img.name, type: img.type, size: img.size } : null;
