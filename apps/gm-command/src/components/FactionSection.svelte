@@ -16,6 +16,7 @@
     standingBand,
     type StandingTier,
   } from "@blackbox/engines";
+  import StandingMeter from "./StandingMeter.svelte";
   import { campaign, type Faction, type Standing } from "../lib/campaign.svelte";
 
   let { compact = false }: { compact?: boolean } = $props();
@@ -83,7 +84,7 @@
         <span class="rec__title">{f.name || "Unnamed faction"}</span>
         {#if f.clockTarget > 0}<span class="rec__badge">Clock {f.clockSteps}/{f.clockTarget}</span>{/if}
         {#each f.standings.slice(0, 3) as s (s.id)}
-          <span class="rec__badge">{s.audience || "?"}: {standingBand(s.value).label} {signed(s.value)}</span>
+          <span class="rec__badge rec__badge--meter">{s.audience || "?"}: {standingBand(s.value).label} {signed(s.value)} <StandingMeter value={s.value} small /></span>
         {/each}
         <span class="rec__badge">{f.visibility === "players" ? "Players know" : "GM only"}</span>
       </summary>
@@ -118,6 +119,7 @@
           <div class="st__head">
             <input class="st__audience" data-testid="standing-audience" aria-label="Audience" placeholder="Audience (required): the party, a character, a settlement…" value={s.audience} oninput={(e) => campaign.editStanding(f.id, s.id, { audience: e.currentTarget.value })} />
             <strong class="st__value" data-testid="standing-value">{signed(s.value)} {standingBand(s.value).label}</strong>
+            <StandingMeter value={s.value} />
             <button type="button" class="icon" aria-label="Remove standing" onclick={() => campaign.removeStanding(f.id, s.id)}><Trash2 size={14} aria-hidden="true" /></button>
           </div>
           {#if !isValidStanding(s.audience)}<p class="note" role="note">A standing with no audience is invalid (F16). Name one before recording events.</p>{/if}
@@ -212,6 +214,7 @@
     margin-right: auto;
     font-weight: 700;
   }
+  .rec__badge--meter { display: inline-flex; align-items: center; gap: 6px; }
   .rec__badge {
     padding: 0 6px;
     border: 1px solid var(--color-line);
