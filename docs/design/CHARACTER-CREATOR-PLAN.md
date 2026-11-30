@@ -19,6 +19,7 @@ Decisions from Jason (2026-11-29):
 | Scope | **Create and edit** existing characters in v1. |
 | Dice | **Include the standalone dice tray build**, as a movable modal, tied to the wizard so a roll fills in the active step's field. |
 | Flow | The guided creation wizard is the main flow. Edit mode is in addition to it. |
+| Tray position | The dice tray remembers where the player last left it. |
 | Shared campaign file | The GM's file carries **era, resource tier and optional rules**. |
 | Mistakes after play starts | Only the GM can fix a character mistake once play has started, and every fix is logged with a note. |
 | NPCs | Quick NPCs stay in GM Command. |
@@ -122,7 +123,7 @@ Decisions (Jason, 2026-11-29): use the **standalone dice tray build**, keep it a
 
 **Which build.** `packages/dice-tray` in this repo is the copy of the standalone dice tray (`dice-tray-standalone` @ f89ecc9, with the single real D100 and D20, and the D100/D20 quick-roll buttons that roll exactly one die). The creator uses that package unchanged, and any fix to the standalone tray is re-synced into the package, never forked.
 
-**Movable modal.** The tray opens as a floating window the player can drag around the screen (and, on desktop, keep open beside the wizard) instead of a blocking dialog, with Ctrl+D to toggle. Work needed: a drag handle, remembered position, keep-on-screen limits, no dimming of the wizard behind it, and on phones a fixed bottom sheet instead of free drag. This is a wrapper around the existing tray, not a change to its dice code.
+**Movable modal.** The tray opens as a floating window the player can drag around the screen (and, on desktop, keep open beside the wizard) instead of a blocking dialog, with Ctrl+D to toggle. Decided: the tray remembers where the player last left it (stored locally on the device, with a reset-position option, and falling back to a default if the saved spot is off-screen after a window or screen size change). Work needed: a drag handle, remembered position, keep-on-screen limits, no dimming of the wizard behind it, and on phones a fixed bottom sheet instead of free drag. This is a wrapper around the existing tray, not a change to its dice code.
 
 **Tie-in to the wizard.** A small "roll context" layer tells the tray which step and field is active. When the tray has a result, it offers "Use for <field>" (for example "Use for Age"), writes it into that field, and shows what it filled in so it can be undone. The tray never writes anything without a click. Each step declares what, if anything, a roll may fill, so rules are never invented in code.
 
@@ -187,8 +188,8 @@ Compared with the earlier plan, scope grows by: the sheet-faithful layout and pr
 1. **Advancement rules for edit mode:** which rules apply to editing a character in play (training progression, spending, corrections), and are they final? The engine only has creation rules so far.
 2. **Rolled creation:** the rules use points, so a tray roll can only fill things the rules define. Should it stay that way, with random picks (occupation, competencies, a number in a range the player sets) as convenience only? Or do you want rolled creation rules (for example rolled attributes or background tables)? Those would be new rules written in Blackbox-Protocol first, not invented in the app.
 3. **Random-pick convenience:** is a "random occupation" or "random competency" pick wanted at all, or should the tray stay off steps 2 and 5?
-4. **Tray position:** should the tray remember where the player left it between sessions? Recommend yes.
 
 Answered: printed sheet is final (2026-11-29).
 Answered: mistakes after play starts are fixed by the GM only, with a logged note.
 Answered: the shared campaign file carries era, resource tier and optional rules.
+Answered: the dice tray remembers where the player last left it.
