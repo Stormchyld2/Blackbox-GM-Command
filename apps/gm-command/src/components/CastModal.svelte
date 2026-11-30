@@ -70,6 +70,18 @@
       </label>
     </div>
 
+    <div class="cast__lan" data-testid="cast-lan">
+      <strong>TVs, tablets and phones on your Wi-Fi</strong>
+      {#if cast.lanOn}
+        <p>Open this address in the device's web browser (same Wi-Fi, no internet needed):</p>
+        {#each cast.lanUrls as u (u)}<code data-testid="cast-lan-url">{u}</code>{:else}<p>Could not find this PC's Wi-Fi address. Use the PC's IP address with port 8787 and the key from this page.</p>{/each}
+        <button type="button" data-testid="cast-lan-stop" onclick={() => cast.stopLan()}>Stop sharing</button>
+      {:else}
+        <p>Works with smart TV browsers, tablets, phones and laptops. Off until you start it. Windows may ask to allow it through the firewall; choose private networks only.</p>
+        <button type="button" data-testid="cast-lan-start" disabled={!isDesktop()} onclick={() => cast.startLan()}>Start sharing on Wi-Fi</button>
+      {/if}
+    </div>
+
     <p class="cast__status" role="status" data-testid="cast-status">
       {#if cast.showing}Showing: {cast.showing}{:else if cast.windowOpen}Cast window open, screen blank.{:else}Cast window closed.{/if}
     </p>
@@ -101,6 +113,10 @@
   .cast__bar button, .cast__file { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--color-line); border-radius: var(--radius-s); background: var(--color-panel); color: var(--color-text); font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
   .cast__bar button:disabled { opacity: 0.5; cursor: default; }
   .cast__bar label { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-sm); }
+  .cast__lan { display: grid; gap: 6px; padding: 8px; border: 1px dashed var(--color-line); border-radius: var(--radius-s); font-size: var(--text-sm); }
+  .cast__lan p { margin: 0; color: var(--color-text-muted); }
+  .cast__lan code { padding: 4px 6px; background: var(--color-panel); border: 1px solid var(--color-line); word-break: break-all; user-select: all; }
+  .cast__lan button { justify-self: start; padding: 5px 10px; border: 1px solid var(--color-line); border-radius: var(--radius-s); background: var(--color-panel); color: var(--color-text); font-weight: 600; cursor: pointer; }
   h3 { margin: 0; font-size: var(--text-sm); }
   .cast__list { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
   .cast__list li { display: grid; gap: 2px; width: 120px; }

@@ -25,7 +25,7 @@ export interface MonitorInfo {
   primary: boolean;
 }
 
-type Invoke = <T>(cmd: string, args?: Record<string, unknown>) => Promise<T>;
+type Invoke = <T>(cmd: string, args?: unknown, options?: { headers?: Record<string, string> }) => Promise<T>;
 const tauriInvoke = (): Invoke | null => {
   const internals = (globalThis as { __TAURI_INTERNALS__?: { invoke?: Invoke } }).__TAURI_INTERNALS__;
   return internals?.invoke ?? null;
@@ -42,6 +42,9 @@ class Cast {
   monitors = $state<MonitorInfo[]>([]);
   monitor = $state<number | null>(null);
   error = $state("");
+  /** Addresses a TV or tablet on the same Wi-Fi can open, while the LAN page is on. */
+  lanUrls = $state<string[]>([]);
+  lanOn = $state(false);
   private channel: BroadcastChannel | null = null;
   private last: { name: string; blob: Blob } | null = null;
 
@@ -105,6 +108,37 @@ class Cast {
     this.last = null;
   }
 
+  /** Turn the local-network cast page on (desktop app only). Off by default. */
+  async startLan() {
+    const invoke = tauriInvoke();
+    if (!invoke) {
+      this.error = "The local-network page is part of the desktop app.";
+      return;
+    }
+    try {
+      const info = await invoke<{ urls: string[] }>("lan_cast_start");
+      this.lanUrls = info.urls;
+      this.lanOn = true;
+      if (this.last) await this.pushLan(this.last.blob);
+    } catch (e) {
+      this.error = String(e);
+    }
+  }
+  async stopLan() {
+    await tauriInvoke()?.("lan_cast_stop").catch(() => {});
+    this.lanOn = false;
+    this.lanUrls = [];
+  }
+  private async pushLan(blob: Blob) {
+    const invoke = tauriInvoke();
+    if (!invoke || !this.lanOn) return;
+    try {
+      await invoke("lan_cast_show", new Uint8Array(await blob.arrayBuffer()), { headers: { "x-mime": blob.type } });
+    } catch (e) {
+      this.error = String(e);
+    }
+  }
+
   /** Show a stored handout image. Opens the cast window first if needed. */
   async showImage(id: string, name: string) {
     const blob = await imageBlob(id);
@@ -118,13 +152,15 @@ class Cast {
     this.error = "";
     this.last = { name, blob };
     this.showing = name;
-    if (!this.windowOpen) await this.openWindow();
-    this.send({ type: "show", name, blob });
+    await this.pushLan(blob);
+    if (!this.windowOpen && !this.lanOn) await this.openWindow();
+    if (this.windowOpen) this.send({ type: "show", name, blob });
   }
   /** Black screen on the cast display, window stays open. */
   blank() {
     this.showing = null;
     this.send({ type: "blank" });
+    void tauriInvoke()?.("lan_cast_blank").catch(() => {});
   }
 }
 export const cast = new Cast();

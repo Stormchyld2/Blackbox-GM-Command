@@ -26,13 +26,40 @@ page) fullscreen on a chosen monitor. The GM window sends images over a
 | Wireless TV with Miracast | Windows "Connect" (Win+K) makes it an extended display; same as HDMI | Yes, local Wi-Fi Direct |
 | Browser dev build | Pop-up window the GM drags to the second screen | Yes |
 
-## Phase 2 (proposal, not built): LAN cast page for TVs, tablets, phones
-The app serves a tiny read-only page on the local network (Rust, opt-in, off by
-default, random per-session PIN in the URL). Any browser on the table's Wi-Fi
-(smart TV, tablet, a player's phone) opens it and shows what the GM sends. It
-needs a router but no internet. Trade-offs: opens a local port (Windows
-firewall prompt), and anything it serves is by definition player-visible, so it
-only ever gets the same explicit "show this" payload.
+## Phase 2 (built in this PR): local-network cast page
+The desktop app can serve a tiny read-only page on the local Wi-Fi (Rust,
+standard library only, opt-in, off by default). The GM opens Cast, presses
+"Start sharing on Wi-Fi", and opens the shown address (with a random
+per-session key) in any browser on the same network. The page polls once a
+second and shows the current image on black (old-browser-safe JavaScript). It
+needs a router but no internet. It serves only the image the GM sent, behind
+the key, over GET; it cannot reach the campaign. Trade-off: it opens a local
+port, so Windows asks about the firewall (private networks only), and anyone on
+the Wi-Fi with the address can watch.
+
+## Support matrix (everything below works with no internet)
+Entries marked "(unverified)" are from general knowledge or search listings
+and need a test on the real device.
+
+| Device | Phase 1: HDMI / Windows display | Phase 2: Wi-Fi page | Notes |
+|---|---|---|---|
+| Any TV or projector with HDMI | Yes | n/a | Most reliable |
+| Windows Miracast TVs (many Samsung, LG, Sony, Roku, Fire TV) | Yes via Win+K (unverified per model) | n/a | Flaky on some models |
+| Samsung / LG / Sony / Android TV browser | n/a | Yes (unverified per model) | Type the address in the TV browser |
+| Fire TV | Miracast mirroring (unverified) | Silk browser (unverified) | |
+| Roku | Miracast mirroring (unverified) | No: no browser | HDMI fallback |
+| Apple TV | n/a | No browser; an iPad/iPhone on the Wi-Fi can open the page and use AirPlay | AirPlay receiving is proprietary; not built |
+| Tablets, phones, laptops | n/a | Yes, any browser | Good for a player-facing tablet |
+| Chromecast | n/a | Only by casting a browser tab showing the Wi-Fi page | App does not use the Google Cast SDK (needs internet) |
+| DLNA/UPnP TVs | n/a | Not yet | Phase 3 candidate |
+
+## Build order by coverage per effort
+1. HDMI and Windows display (done): covers every TV with an input.
+2. Wi-Fi page (done): covers every smart TV browser, tablet and phone.
+3. DLNA/UPnP "push to TV" (later): SSDP discovery and SOAP; many Samsung, LG
+   and Sony TVs accept it, but support varies by model. Worth it only if
+   testing shows TVs that have neither a browser nor Miracast.
+4. Not planned: AirPlay (proprietary), Google Cast SDK (internet).
 
 ## Roku TVs
 Roku has no built-in web browser, so the phase 2 LAN page does not help there.
@@ -49,7 +76,7 @@ casts a browser tab, but the app does not integrate with it.
 ## Open questions for Jason
 1. ~~Mark handouts revealed when cast?~~ Decided yes (Jason, 2026-11-30):
    casting a handout image marks its handout revealed.
-2. Phase 2 (LAN page): wanted?
+2. ~~Phase 2 (LAN page)?~~ Decided yes (Jason, 2026-11-30): as many offline methods as possible.
 3. Maps: want a dedicated Maps section with images on Locations, or are map
    handouts enough? (That touches the Campaign tab, so it waits for the
    campaign workflow to land.)
