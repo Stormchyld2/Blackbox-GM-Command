@@ -1,0 +1,23 @@
+<script lang="ts">
+  import { characters } from "../lib/creator.svelte";
+  const c = $derived(characters.selected);
+</script>
+
+{#if c}
+  <div class="grid2">
+    <label>Character name<input data-testid="char-name" value={c.name} oninput={(e) => characters.edit(c.id, { name: e.currentTarget.value })} /></label>
+    <label>Player<input data-testid="char-player" value={c.player} oninput={(e) => characters.edit(c.id, { player: e.currentTarget.value })} /></label>
+    <label>Concept (one line)<input data-testid="char-concept" value={c.concept} oninput={(e) => characters.edit(c.id, { concept: e.currentTarget.value })} /></label>
+  </div>
+  <label class="block">Background and history<textarea rows="6" data-testid="char-background" value={c.background} oninput={(e) => characters.edit(c.id, { background: e.currentTarget.value })}></textarea></label>
+  <label class="block">Notes and connections<textarea rows="4" value={c.notes} oninput={(e) => characters.edit(c.id, { notes: e.currentTarget.value })}></textarea></label>
+  <p class="hint">Faction standing is not set here: the rules define a starting value only where a campaign gives one.</p>
+{/if}
+
+<style>
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-2); }
+  label { display: grid; gap: 2px; font-size: var(--text-sm); color: var(--ink-muted); }
+  input, textarea { padding: 8px; font: inherit; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); }
+  textarea { resize: vertical; }
+  .hint { margin: 0; color: var(--ink-muted); font-size: var(--text-sm); }
+</style>

@@ -1,0 +1,37 @@
+<script lang="ts">
+  import { Download, Printer } from "lucide-svelte";
+  import { characters } from "../lib/creator.svelte";
+  import { reviewFindings } from "../lib/wizard";
+  import { characterFile, fileName, saveTextFile } from "../lib/files";
+  import PrintSheet from "../components/PrintSheet.svelte";
+
+  const c = $derived(characters.selected);
+  const findings = $derived(c ? reviewFindings(c) : []);
+  const errors = $derived(findings.filter((f) => f.severity === "error"));
+</script>
+
+{#if c}
+  <div class="checklist no-print" data-testid="review-checklist">
+    {#if findings.length === 0}
+      <p class="ok" data-testid="review-ok">Nothing is over budget or incomplete.</p>
+    {:else}
+      <p><strong>{errors.length}</strong> to fix, <strong>{findings.length - errors.length}</strong> to check.</p>
+      <ul>{#each findings as f (f.step + f.message)}<li class={f.severity}><b>{f.step}:</b> {f.message}</li>{/each}</ul>
+    {/if}
+  </div>
+  <div class="actions no-print">
+    <button type="button" class="primary" data-testid="export" onclick={() => saveTextFile(fileName(c), characterFile(c))}><Download size={16} aria-hidden="true" /> Export character file</button>
+    <button type="button" class="plain" data-testid="print" onclick={() => window.print()}><Printer size={16} aria-hidden="true" /> Print or save as PDF</button>
+    <span class="hint">Saved on this device automatically. The exported file imports into GM Command's Party.</span>
+  </div>
+  <PrintSheet {c} />
+{/if}
+
+<style>
+  .checklist ul { margin: 0; padding-left: 18px; font-size: var(--text-sm); }
+  .checklist .error { color: var(--accent); }
+  .checklist .warning { color: var(--ink-muted); }
+  .ok { margin: 0; color: #2f6b3b; font-weight: 600; }
+  .actions { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+  .hint { color: var(--ink-muted); font-size: var(--text-sm); }
+</style>

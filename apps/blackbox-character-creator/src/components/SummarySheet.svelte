@@ -1,11 +1,17 @@
 <script lang="ts">
   /** Live summary laid out in the order of the printed sheet: identity, attributes, derived statistics. */
-  import { ATTRIBUTES, CREATION, SETTING_NAMES, attributeTotal, derive } from "@blackbox/engines";
+  import { ATTRIBUTES, COMPETENCY_BUDGET, CREATION, SETTING_NAMES, SKILL_RULES, attributeTotal, competencyLines, competencyTotals, derive, occupationById, skillLines } from "@blackbox/engines";
   import type { Character } from "@blackbox/sheet-ui";
 
   let { c }: { c: Character } = $props();
   const stats = $derived(derive(c.attributes));
   const total = $derived(attributeTotal(c.attributes));
+  const skills = $derived(skillLines(c.attributes, c.skills));
+  const topSkills = $derived(skills.filter((l) => l.occupational + l.personal > 0).sort((a, b) => b.total - a.total).slice(0, 6));
+  const occSpent = $derived(skills.reduce((n, l) => n + l.occupational, 0));
+  const perSpent = $derived(skills.reduce((n, l) => n + l.personal, 0));
+  const comps = $derived(competencyLines({ grants: occupationById(c.occupationId)?.grants ?? [], excluded: c.excluded, personal: c.competencies }));
+  const compTotals = $derived(competencyTotals(comps));
 </script>
 
 <section class="sheet" data-testid="summary">
@@ -24,6 +30,14 @@
     <div><dt>Stamina</dt><dd>{stats.stamina}</dd></div>
     <div><dt>Initiative</dt><dd>{stats.initiative}</dd></div>
   </dl>
+  <h3>Skills <small data-testid="sum-skill-points">{occSpent}/{SKILL_RULES.occupationalTotal} occ · {perSpent}/{SKILL_RULES.personalPool} pers</small></h3>
+  {#if topSkills.length}
+    <ul class="mini" data-testid="sum-skills">{#each topSkills as l (l.skill.name)}<li><span>{l.skill.name}</span><strong>{l.total}</strong></li>{/each}</ul>
+  {:else}<p class="stamp">No skill points yet.</p>{/if}
+  <h3>Competencies <small data-testid="sum-comp-points">{compTotals.spent}/{COMPETENCY_BUDGET[c.setting]} · CDR {compTotals.cdr}</small></h3>
+  {#if comps.length}
+    <ul class="mini" data-testid="sum-comps">{#each comps as l (l.id)}<li><span>{l.competency?.name ?? l.id}</span><strong>{["", "I", "II", "III", "IV", "V"][l.level]}</strong></li>{/each}</ul>
+  {:else}<p class="stamp">None yet.</p>{/if}
   <p class="stamp" data-testid="sum-version">Saved on this device · version {c.version}</p>
 </section>
 
@@ -39,5 +53,7 @@
   .attrs div { display: grid; padding: 4px 0; border-right: 1px solid var(--rule-soft); }
   .attrs span { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; }
   .derived { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .mini { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: var(--text-sm); }
+  .mini li { display: flex; justify-content: space-between; border-bottom: 1px dotted var(--rule); }
   .stamp { margin: 0; font-size: 11px; color: var(--ink-muted); }
 </style>
