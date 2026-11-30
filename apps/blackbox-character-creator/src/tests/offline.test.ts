@@ -26,3 +26,20 @@ describe("offline", () => {
     expect(bad).toEqual([]);
   });
 });
+
+describe("desktop shell", () => {
+  const conf = JSON.parse(readFileSync(join(app, "src-tauri/tauri.conf.json"), "utf8"));
+  it("is named for the creator and allows no external network in its content security policy", () => {
+    expect(conf.productName).toBe("Blackbox Character Creator");
+    const csp: string = conf.app.security.csp;
+    const hosts = (csp.match(/https?:\/\/[^\s;]+/g) ?? []).filter((h) => !/ipc\.localhost|asset\.localhost/.test(h));
+    expect(hosts).toEqual([]);
+  });
+  it("has a Windows workflow that builds this app and publishes a plain exe to a draft release", () => {
+    const flow = readFileSync(resolve(app, "../../.github/workflows/character-creator-windows.yml"), "utf8");
+    expect(flow).toContain("apps/blackbox-character-creator");
+    expect(flow).toContain("npx tauri build");
+    expect(flow).toContain("--draft");
+    expect(flow).not.toContain("apps/gm-command");
+  });
+});

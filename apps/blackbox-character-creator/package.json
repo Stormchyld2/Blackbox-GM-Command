@@ -9,7 +9,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "check": "svelte-check --tsconfig ./tsconfig.json"
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "tauri": "tauri"
   },
   "dependencies": {
     "@blackbox/dice-tray": "*",
@@ -18,5 +19,8 @@
     "@blackbox/shared-ui": "*",
     "@blackbox/sheet-ui": "*",
     "lucide-svelte": "0.577.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.12.6"
   }
 }
