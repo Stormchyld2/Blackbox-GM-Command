@@ -6,6 +6,7 @@
   "type": "module",
   "workspaces": [
     "apps/gm-command",
+    "apps/blackbox-character-creator",
     "packages/dice-tray",
     "packages/engines",
     "packages/rules",

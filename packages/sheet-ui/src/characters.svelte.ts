@@ -51,6 +51,9 @@ export interface Character {
   injury: string;
   /** The Party at a glance entry this sheet was added to, or "". */
   partyId: string;
+  /** Save counter and last-save time, so two copies of one character can be compared (newer wins, never silently). */
+  version: number;
+  updatedAt: string;
 }
 
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -59,7 +62,7 @@ const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is str
 const num = (v: unknown, fallback = 0) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : fallback);
 
 export function blankCharacter(seed: Partial<Character> = {}): Character {
-  return { id: uid(), name: "", player: "", occupation: "", occupationId: "", tier: "ordinary", omitted: [], extraItems: [], approved: [], armorWorn: [], armor: 0, cash: 0, contact: "", access: "", effects: "", setting: "BP", excluded: [], competencies: {}, concept: "", background: "", attributes: blankAttributes(), skills: {}, notes: "", health: -1, stamina: -1, stress: 0, injury: "none", partyId: "", ...seed };
+  return { id: uid(), name: "", player: "", occupation: "", occupationId: "", tier: "ordinary", omitted: [], extraItems: [], approved: [], armorWorn: [], armor: 0, cash: 0, contact: "", access: "", effects: "", setting: "BP", excluded: [], competencies: {}, concept: "", background: "", attributes: blankAttributes(), skills: {}, notes: "", health: -1, stamina: -1, stress: 0, injury: "none", partyId: "", version: 1, updatedAt: new Date().toISOString(), ...seed };
 }
 
 /** Accept anything saved, keeping only known fields. */
@@ -89,6 +92,7 @@ export function normalizeCharacter(raw: unknown): Character {
     cash: Math.max(0, num(r.cash)), contact: str(r.contact), access: str(r.access), effects: str(r.effects),
     health: num(r.health, -1), stamina: num(r.stamina, -1), stress: Math.min(100, Math.max(0, num(r.stress))),
     injury: (INJURIES as readonly string[]).includes(r.injury) ? r.injury : "none", partyId: str(r.partyId),
+    version: Math.max(1, num(r.version, 1)), updatedAt: str(r.updatedAt) || new Date(0).toISOString(),
   };
 }
 
@@ -113,7 +117,7 @@ export class CharacterStore {
     return c.id;
   }
   edit(id: string, patch: Partial<Character>) {
-    this.list = this.list.map((c) => (c.id === id ? { ...c, ...patch } : c));
+    this.list = this.list.map((c) => (c.id === id ? { ...c, ...patch, version: c.version + 1, updatedAt: new Date().toISOString() } : c));
     this.save();
   }
   setAttribute(id: string, key: keyof Attributes, value: number) {
