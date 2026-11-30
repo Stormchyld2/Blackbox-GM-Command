@@ -6,6 +6,7 @@
    */
   import { Plus, Trash2 } from "lucide-svelte";
   import { campaign } from "../lib/campaign.svelte";
+  import HandoutImages from "./HandoutImages.svelte";
   import { COLLECTION_BY_KEY, type CollectionKey, type Field, type Item } from "../lib/collections";
 
   let { collection, compact = false }: { collection: CollectionKey; compact?: boolean } = $props();
@@ -54,7 +55,7 @@
         {#each spec.badges?.(item) ?? [] as b (b)}<span class="rec__badge">{b}</span>{/each}
       </summary>
       <div class="rec__fields">
-        {#each spec.fields as f (f.key)}
+        {#each spec.fields.filter((x) => !x.hidden) as f (f.key)}
           <label class:wide={f.wide || f.type === "long"} class:check={f.type === "bool"}>
             <span>{f.label}</span>
             {#if f.type === "long"}
@@ -72,6 +73,7 @@
             {/if}
           </label>
         {/each}
+        {#if collection === "handouts"}<HandoutImages {item} />{/if}
       </div>
       {#each spec.hints?.(item) ?? [] as h (h)}<p class="rec__hint">{h}</p>{/each}
       <button type="button" class="rec__remove" aria-label="Remove {spec.singular}" onclick={() => campaign.remove(collection, item.id)}>

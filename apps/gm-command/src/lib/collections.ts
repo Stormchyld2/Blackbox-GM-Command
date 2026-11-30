@@ -47,6 +47,8 @@ export interface Field {
   default?: Value;
   wide?: boolean;
   placeholder?: string;
+  /** Stored with the record but not drawn as a form field (the editor shows it another way). */
+  hidden?: boolean;
 }
 export interface CollectionSpec {
   key: CollectionKey;
@@ -252,9 +254,11 @@ export const COLLECTIONS: CollectionSpec[] = [
       { key: "title", label: "Title", type: "text" },
       { key: "revealed", label: "Revealed to players", type: "bool", default: false },
       { key: "body", label: "Text", type: "long", wide: true },
+      // Comma-separated ids of images kept on this device (lib/handoutImages.ts).
+      { key: "images", label: "Images", type: "text", hidden: true },
     ],
     summary: (i) => str(i.title) || "Untitled handout",
-    badges: (i) => [i.revealed ? `Revealed${i.revealedAt ? " " + str(i.revealedAt) : ""}` : "Not revealed"],
+    badges: (i) => [...(str(i.images) ? [`${str(i.images).split(",").filter(Boolean).length} image${str(i.images).split(",").filter(Boolean).length === 1 ? "" : "s"}`] : []), i.revealed ? `Revealed${i.revealedAt ? " " + str(i.revealedAt) : ""}` : "Not revealed"],
     onEdit: (item, patch) =>
       patch.revealed === true && !item.revealedAt ? { ...patch, revealedAt: new Date().toISOString().slice(0, 10) } : patch.revealed === false ? { ...patch, revealedAt: "" } : patch,
   },
