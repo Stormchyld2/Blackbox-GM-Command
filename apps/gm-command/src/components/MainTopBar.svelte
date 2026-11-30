@@ -1,6 +1,6 @@
 <script lang="ts">
   /** Top bar of the main program (the GM Screen has its own toolbar). */
-  import { Dices, NotebookPen, Search } from "lucide-svelte";
+  import { Dices, MonitorPlay, NotebookPen, Search } from "lucide-svelte";
   import { SHORTCUTS, shortcutLabel, type ShortcutAction } from "../lib/shortcuts";
   import { settings } from "../lib/settings.svelte";
   import { ui } from "../lib/ui.svelte";
@@ -21,6 +21,9 @@
     </button>
     <button type="button" aria-label="Notes" title="Session notes" data-testid="open-notes" onclick={() => ui.openNotes()}>
       <NotebookPen size={18} aria-hidden="true" /><span class="lbl lbl-1">Notes</span>{#if hint("notes")}<kbd>{hint("notes")}</kbd>{/if}
+    </button>
+    <button type="button" aria-label="Cast" title="Cast player-facing images to a second display" data-testid="open-cast" onclick={() => ui.openCast()}>
+      <MonitorPlay size={18} aria-hidden="true" /><span class="lbl lbl-1">Cast</span>{#if hint("cast")}<kbd>{hint("cast")}</kbd>{/if}
     </button>
     <button type="button" class="primary" aria-label="Dice Tray" title="Open the dice tray" data-testid="open-dice" onclick={() => ui.openDice()}>
       <Dices size={18} aria-hidden="true" /><span class="lbl lbl-2">Dice Tray</span>{#if hint("dice")}<kbd>{hint("dice")}</kbd>{/if}

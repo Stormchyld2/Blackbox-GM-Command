@@ -6,9 +6,11 @@
    */
   import { onMount } from "svelte";
   import { diceTray } from "@blackbox/dice-tray";
+  import CastView from "./components/CastView.svelte";
   import GmScreen from "./components/GmScreen.svelte";
   import MainApp from "./components/MainApp.svelte";
   import Modals from "./components/Modals.svelte";
+  import { isCastWindow } from "./lib/cast.svelte";
   import { fullscreen } from "./lib/fullscreen.svelte";
   import { nav } from "./lib/nav.svelte";
   import { settings } from "./lib/settings.svelte";
@@ -41,6 +43,7 @@
     else if (action.startsWith("campaign:")) ui.openCampaign(action.slice(9));
     else if (action === "search") ui.openSearch();
     else if (action === "notes") ui.openNotes();
+    else if (action === "cast") ui.openCast();
     else if (action === "dice") ui.toggleDice();
     else if (action === "fullscreen") fullscreen.toggle();
     else if (action === "index") settings.update({ showIndex: !s.showIndex });
@@ -52,6 +55,9 @@
 
 <svelte:window onkeydown={onKeydown} />
 
+{#if isCastWindow()}
+  <CastView />
+{:else}
 {#if nav.view === "gm-screen"}
   <GmScreen />
 {:else}
@@ -59,3 +65,4 @@
 {/if}
 
 <Modals />
+{/if}
