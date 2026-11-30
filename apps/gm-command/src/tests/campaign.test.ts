@@ -227,6 +227,32 @@ describe("faction standing (F16, F23, GM-07)", () => {
     expect(screen.getAllByTestId("event-log")[0].textContent).toContain("Convoy escorted");
   });
 
+  it("shows the standing on a meter: full scale, five bands from the rules, marker follows the value", async () => {
+    await setup();
+    const meters = () => screen.getAllByTestId("standing-meter");
+    const big = () => meters().find((m) => !m.className.includes("meter--small"))!;
+    expect(big().getAttribute("aria-valuemin")).toBe("-10");
+    expect(big().getAttribute("aria-valuemax")).toBe("10");
+    expect(big().getAttribute("aria-valuenow")).toBe("0");
+    expect(big().getAttribute("aria-valuetext")).toBe("0, Neutral");
+    // One segment group per band, widths from the verified band ranges.
+    const bands = within(big()).getAllByTestId(/^meter-band-/);
+    expect(bands.map((b) => b.getAttribute("data-testid"))).toEqual(STANDING_BANDS.map((b) => `meter-band-${b.label}`));
+    expect(bands.map((b) => (b as HTMLElement).style.flexGrow)).toEqual(STANDING_BANDS.map((b) => String(b.max - b.min + 1)));
+    const marker = () => (within(big()).getByTestId("meter-marker") as HTMLElement).style.left;
+    expect(parseFloat(marker())).toBeCloseTo(50, 0);
+    await fireEvent.input(screen.getByTestId("standing-audience"), { target: { value: "The party" } });
+    await fireEvent.input(screen.getByTestId("event-source"), { target: { value: "Convoy escorted" } });
+    await fireEvent.change(screen.getByTestId("event-tier"), { target: { value: "major" } });
+    await record();
+    await tick();
+    expect(big().getAttribute("aria-valuenow")).toBe("3");
+    expect(big().getAttribute("data-band")).toBe("Receptive");
+    expect(parseFloat(marker())).toBeGreaterThan(50);
+    // The small copy in the summary line agrees.
+    expect(meters().some((m) => m.className.includes("meter--small") && m.getAttribute("aria-valuenow") === "3")).toBe(true);
+  });
+
   it("one event moves a standing once, and undo reverts the last event", async () => {
     const { faction, standing } = await setup();
     campaign.editStanding(faction.id, standing.id, { audience: "The party" });
