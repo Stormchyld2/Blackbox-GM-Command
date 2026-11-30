@@ -73,7 +73,7 @@ const archetypeRows = sectionOf("npcs", "archetypes").tables[0].rows; // [ID, Ar
 const tierRows = sectionOf("npcs", "tiers").tables[0].rows; // [Tier, lead target, support target]
 export const TIERS: string[] = tierRows.map((r) => r[0]);
 
-export const INJURIES: InjurySeverity[] = ["none", "minor", "moderate", "severe", "critical"];
+export const INJURIES: InjurySeverity[] = ["none", "minor", "moderate", "severe", "critical"];  // same scale as the sheet package
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const str = (v: Value | undefined) => (typeof v === "string" ? v : "");
 const num = (v: Value | undefined) => (typeof v === "number" ? v : 0);

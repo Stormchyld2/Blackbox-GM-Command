@@ -16,6 +16,7 @@
     "@blackbox/dice-tray": "*",
     "@blackbox/engines": "*",
     "@blackbox/rules": "*",
+    "@blackbox/sheet-ui": "*",
     "@blackbox/shared-ui": "*",
     "lucide-svelte": "0.577.0"
   },

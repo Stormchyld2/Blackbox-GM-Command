@@ -1,0 +1,8 @@
+{
+  "name": "@blackbox/sheet-ui",
+  "private": true,
+  "version": "0.1.0",
+  "description": "The character sheet (view and local store), shared by GM Command and the Blackbox Character Creator",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" }
+}
