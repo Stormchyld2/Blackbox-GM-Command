@@ -47,7 +47,7 @@ and need a test on the real device.
 | Windows Miracast TVs (many Samsung, LG, Sony, Roku, Fire TV) | Yes via Win+K (unverified per model) | n/a | Flaky on some models |
 | Samsung / LG / Sony / Android TV browser | n/a | Yes (unverified per model) | Type the address in the TV browser |
 | Fire TV | Miracast mirroring (unverified) | Silk browser (unverified) | |
-| Roku | Miracast mirroring (unverified) | No: no browser | HDMI fallback |
+| Roku | Miracast mirroring (unverified) | Via a phone: open the Wi-Fi page on a phone, Smart View / Cast-screen mirrors it to the Roku | Jason confirms his Samsung phone already mirrors to his Roku TV |
 | Apple TV | n/a | No browser; an iPad/iPhone on the Wi-Fi can open the page and use AirPlay | AirPlay receiving is proprietary; not built |
 | Tablets, phones, laptops | n/a | Yes, any browser | Good for a player-facing tablet |
 | Chromecast | n/a | Only by casting a browser tab showing the Wi-Fi page | App does not use the Google Cast SDK (needs internet) |
@@ -62,11 +62,16 @@ and need a test on the real device.
 4. Not planned: AirPlay (proprietary), Google Cast SDK (internet).
 
 ## Roku TVs
-Roku has no built-in web browser, so the phase 2 LAN page does not help there.
-Roku supports Miracast screen mirroring from Windows (Win+K), which makes the
-TV an extended display, so phase 1 covers it. Mirroring is the flaky part on
-Roku: it works on many models but needs a Miracast-capable PC and Wi-Fi
-adapter, and forum reports of failures are common. Reliable fallback: HDMI.
+Roku has no built-in web browser, so a Roku can not open the Wi-Fi page itself.
+Two routes work offline:
+1. Windows Win+K Miracast mirroring straight to the Roku (phase 1; flaky on
+   some models and PC Wi-Fi adapters).
+2. **Phone relay (confirmed possible by Jason):** GM Command serves the page on
+   the Wi-Fi, a phone opens it in its browser, and the phone's screen
+   mirroring (Samsung Smart View) shows it on the Roku. The phone is the
+   player screen; the GM's PC is never mirrored. Tip: the phone should stay
+   awake with the page fullscreen.
+HDMI remains the sure fallback.
 
 ## Not recommended: Chromecast / Google Cast
 The Cast SDK loads from Google's servers and needs the internet, which breaks
