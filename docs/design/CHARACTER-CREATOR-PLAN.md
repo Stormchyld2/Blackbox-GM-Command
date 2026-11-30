@@ -15,7 +15,7 @@ Decisions from Jason (2026-11-29):
 | Users | Players and the GM. |
 | Equipment | Starting inventories approved (rules PR #17); equipment is a real wizard step. |
 | Resource tier | The GM sets it per campaign and shares it in a file. The player's own pick is the fallback when no file is imported. |
-| Look | Like the **printed character sheet**, not GM Command's palette. |
+| Look | Like the **printed character sheet**, not GM Command's palette. The sheet design is final (confirmed 2026-11-29). |
 | Scope | **Create and edit** existing characters in v1. |
 | Dice | **Include the standalone dice tray build**, as a movable modal, tied to the wizard so a roll fills in the active step's field. |
 | Flow | The guided creation wizard is the main flow. Edit mode is in addition to it. |
@@ -98,7 +98,7 @@ The wizard's live summary and the Review page are laid out like the printed shee
 - Logos stay red. Offline rule: fonts bundled, no web fonts.
 - The earlier ChatGPT mockups are look-only and the 5-attribute mockup sheets are superseded: the sheet uses the 7 canonical attributes.
 
-Open design input needed: the final printed sheet design (the current pdf may change), so the layout block should wait on a sheet Jason confirms.
+Jason confirmed on 2026-11-29 that the printed character sheet design is final, so the layout is no longer blocked and can be built from `sheets/character-sheet.pdf` as it stands. A later sheet change would be a normal layout update.
 
 ## Create and edit
 
@@ -178,6 +178,14 @@ Unsigned builds will be flagged by browsers (Windows) and need sideloading (Andr
 8. Android build (v1.1) and phone polish.
 
 Compared with the earlier plan, scope grows by: the sheet-faithful layout and print theme (block 2 and 4), the edit/advancement engine and version handling (block 6), and the dice tray (block 5). Edit mode is the largest and carries the most rules risk.
-6. **Rolled creation:** the rules use points, so a tray roll can only fill things the rules define. Should it stay that way, with random picks (occupation, competencies, a number in a range the player sets) as convenience only? Or do you want rolled creation rules (for example rolled attributes or background tables)? Those would be new rules written in Blackbox-Protocol first, not invented in the app.
-7. **Random-pick convenience:** is a "random occupation" or "random competency" pick wanted at all, or leave the tray off steps 2 and 5?
-8. **Tray position:** should the tray remember where the player left it between sessions? Recommend yes.
+
+## Open questions for Jason
+
+1. **Advancement rules for edit mode:** which rules apply to editing a character in play (training progression, spending, corrections), and are they final? The engine only has creation rules so far.
+2. **Rolled creation:** the rules use points, so a tray roll can only fill things the rules define. Should it stay that way, with random picks (occupation, competencies, a number in a range the player sets) as convenience only? Or do you want rolled creation rules (for example rolled attributes or background tables)? Those would be new rules written in Blackbox-Protocol first, not invented in the app.
+3. **Mistakes after play starts:** may a player freely correct a creation mistake, or only the GM (logged override)? Recommend GM only, with a logged note.
+4. **Shared campaign file:** what does the GM share (resource tier only, or also era and optional rules)? Recommend a small campaign file with era, resource tier and optional rules.
+5. **Random-pick convenience:** is a "random occupation" or "random competency" pick wanted at all, or should the tray stay off steps 2 and 5?
+6. **Tray position:** should the tray remember where the player left it between sessions? Recommend yes.
+
+Answered: printed sheet is final (2026-11-29).
