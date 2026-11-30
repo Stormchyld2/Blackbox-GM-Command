@@ -19,6 +19,7 @@ Decisions from Jason (2026-11-29):
 | Scope | **Create and edit** existing characters in v1. |
 | Dice | **Include the standalone dice tray build**, as a movable modal, tied to the wizard so a roll fills in the active step's field. |
 | Flow | The guided creation wizard is the main flow. Edit mode is in addition to it. |
+| Shared campaign file | The GM's file carries **era, resource tier and optional rules**. |
 | Mistakes after play starts | Only the GM can fix a character mistake once play has started, and every fix is logged with a note. |
 | NPCs | Quick NPCs stay in GM Command. |
 
@@ -54,7 +55,7 @@ Both use the same wizard and the same rules. Differences are small and should st
 
 - **Player:** builds their own character, saves and exports it. Phone use is likely (at the table or away from a PC).
 - **GM:** builds and edits party characters and important NPCs, with duplicate and the GM-only options below. Campaign data and quick NPCs stay in GM Command, and the creator only produces character files.
-- **Resource tier** (Equipment step) is set by the GM per campaign and shared as a small campaign file that the player imports. If no file is imported, the player picks the tier themselves, and the character is marked "tier chosen by player" so the GM can see it. A GM can mark a character "GM build" to allow items the GM approves (restricted or rare gear, weapons by authority).
+- **Resource tier** (Equipment step) is set by the GM per campaign and shared as a small campaign file that the player imports. The file carries three things: the era (so the setting step is pre-set), the resource tier, and the campaign's optional rules. It is the same small file for every player in the campaign, versioned so the app can show which campaign a character was built under. Optional rules the app does not know are shown as text notes, never silently applied. If no file is imported, the player picks the tier themselves, and the character is marked "tier chosen by player" so the GM can see it. A GM can mark a character "GM build" to allow items the GM approves (restricted or rare gear, weapons by authority).
 - No accounts, no network. Sharing is file based (export/import), same as GM Command.
 
 ## Wizard steps
@@ -185,9 +186,9 @@ Compared with the earlier plan, scope grows by: the sheet-faithful layout and pr
 
 1. **Advancement rules for edit mode:** which rules apply to editing a character in play (training progression, spending, corrections), and are they final? The engine only has creation rules so far.
 2. **Rolled creation:** the rules use points, so a tray roll can only fill things the rules define. Should it stay that way, with random picks (occupation, competencies, a number in a range the player sets) as convenience only? Or do you want rolled creation rules (for example rolled attributes or background tables)? Those would be new rules written in Blackbox-Protocol first, not invented in the app.
-3. **Shared campaign file:** what does the GM share (resource tier only, or also era and optional rules)? Recommend a small campaign file with era, resource tier and optional rules.
-4. **Random-pick convenience:** is a "random occupation" or "random competency" pick wanted at all, or should the tray stay off steps 2 and 5?
-5. **Tray position:** should the tray remember where the player left it between sessions? Recommend yes.
+3. **Random-pick convenience:** is a "random occupation" or "random competency" pick wanted at all, or should the tray stay off steps 2 and 5?
+4. **Tray position:** should the tray remember where the player left it between sessions? Recommend yes.
 
 Answered: printed sheet is final (2026-11-29).
 Answered: mistakes after play starts are fixed by the GM only, with a logged note.
+Answered: the shared campaign file carries era, resource tier and optional rules.
