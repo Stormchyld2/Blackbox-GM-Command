@@ -24,6 +24,8 @@ const GM07 = "docs/gm-support/GM-07-SOCIAL-INTERACTION-REFERENCE.md";
 const GM08 = "docs/gm-support/GM-08-TRAVEL-AND-EXERTION-REFERENCE.md";
 const GM09 = "docs/gm-support/GM-09-SURVIVAL-AND-RESOURCES-REFERENCE.md";
 const F11 = "docs/rules/core-rules/F11-Time-and-Action-Economy.md";
+const F17 = "docs/rules/world-systems/F17-Equipment-and-Inventory.md";
+const KITS_MD = "notes/STARTING-INVENTORIES.md";
 const F16 = "docs/rules/world-systems/F16-Social-Interaction-and-Reputation.md";
 const F23 = "docs/rules/world-systems/F23-Factions-and-Organizations.md";
 const GM10 = "docs/gm-support/GM-10-ECONOMY-SCARCITY-AND-MONTHLY-FINANCES.md";
@@ -188,6 +190,7 @@ export const PANELS = [
         notes: [
           "HP loss = max(0, D20 base + profile + degree − armor).",
           "Armor 0–3 applies once.",
+          "Stacked armor (provisional): several worn armor pieces add together, capped at 3; subtract the total once per hit.",
           "Environmental harm normally has no success-degree bonus.",
         ],
       },
@@ -520,6 +523,51 @@ export const DATA = [
     ],
   },
   {
+    id: "ccdd",
+    title: "Competency capacity data",
+    source: NOTES,
+    sections: [
+      {
+        id: "slots", title: "Competency CDR, slots and thresholds", rule: "CCDD-12",
+        heading: "CCDD — Career and Competency Development System (2026-11-24)", tables: [0, 1], lists: [],
+        notes: [
+          "S(E): base active slots 2,3,4.",
+          "R(E): career retraining project limit 1,1,2 (provisional).",
+          "K(CDR)=largest extra-slot value whose threshold<=CDR.",
+          "Capacity=S(E)+K.",
+          "Career retraining projects are a subset of active projects, not extra slots (implementation clarification); active total<=capacity and active career retraining<=R(E).",
+        ],
+      },
+    ],
+  },
+  {
+    id: "equipment",
+    title: "Starting equipment and resources data",
+    source: KITS_MD,
+    sections: [
+      { id: "kit-rules", title: "Starting kit rules", rule: "F07.8, DESIGN-NOTES 2.6", heading: "Rules this implements (DESIGN-NOTES 2.6, unchanged)", tables: [], lists: [0], notes: [] },
+      {
+        id: "load", title: "Capability and load", rule: "F17", source: F17,
+        heading: "Capability and load", tables: [], lists: [],
+        notes: [
+          "Reference carrying load STR×0.5 kg using effective STR; not hard maximum.",
+          "Convert the derived carrying reference to pounds for comparison: STR×0.5×2.2046226218 lb (approximately STR×1.10231 lb).",
+          "Proposed provisional load bands ratio <=1 normal, >1 burdened, >1.5 heavily burdened; GM checks feasibility, F19 owns travel effect.",
+          "Zero reference with positive load requires adjudication, no division by zero.",
+        ],
+      },
+      {
+        id: "funds", title: "Starting funds", rule: "DESIGN-NOTES 7", source: NOTES,
+        heading: "7. Equipment, economy and survival", tables: [], lists: [],
+        notes: [
+          "In the contemporary 2026 US baseline, every character begins with $2,500 total accessible funds.",
+          "The player allocates this between physical cash and bank deposits.",
+          "In Signal Lost and Dead Zone there is no automatic new $2,500 grant; only surviving resources and access persist.",
+        ],
+      },
+    ],
+  },
+  {
     id: "initiative",
     title: "Initiative and encounter record data",
     source: F11,
@@ -540,3 +588,6 @@ export const DATA = [
 export const OCCUPATIONS_SOURCE = "notes/OCCUPATION-PACKAGES.md";
 /** The 550 named competencies (ID, governing skill, complexity). */
 export const COMPETENCIES_SOURCE = "notes/SKILL-NOTES.md";
+/** Equipment catalogue (145 items) and proposed starting kits (352 occupations). */
+export const EQUIPMENT_SOURCE = "notes/EQUIPMENT-CATALOGUE.md";
+export const KITS_SOURCE = "notes/STARTING-INVENTORIES.json";

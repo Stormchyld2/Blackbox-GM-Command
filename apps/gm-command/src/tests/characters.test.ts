@@ -142,6 +142,7 @@ describe("competencies on the sheet", () => {
     // G-122 (c2) III = 100*2*7 = 1400; G-161 II and G-090 II add more, so CDR is positive.
     expect(screen.getByTestId("comp-totals").textContent).toMatch(/0\/10 points · CDR \d+/);
     expect(screen.getByTestId("comp-totals").textContent).not.toContain("CDR 0");
+    expect(screen.getByTestId("slots").textContent).toMatch(/Slots: \d+ \(\d+ extra\)\. Next slot at CDR \d+/);
   });
 
   it("omitting a grant (no documented history) removes it and lowers CDR; it can be restored", async () => {
@@ -178,5 +179,145 @@ describe("competencies on the sheet", () => {
     expect(c.competencies).toEqual({ "G-122": 3 });
     expect(c.setting).toBe("BP");
     expect(c.excluded).toEqual(["G-122"]);
+  });
+});
+
+describe("equipment and resources on the sheet", () => {
+  const open = async (occ = "O-001") => {
+    render(App);
+    await fireEvent.click(screen.getByTestId("nav-characters"));
+    await fireEvent.click(screen.getByTestId("character-add"));
+    if (occ) await fireEvent.change(screen.getByTestId("occupation-select"), { target: { value: occ } });
+  };
+
+  it("shows the occupation's kit with mass and price, and the approved status", async () => {
+    await open();
+    expect(screen.getByTestId("kits-status").textContent).toContain("Approved by Jason 2026-11-29");
+    expect(screen.getAllByTestId(/^item-EQ-/)).toHaveLength(7);
+    expect(screen.getByTestId("gear-totals").textContent).toContain("4 lb 7 oz");
+    expect(screen.getByTestId("gear-totals").textContent).toContain("$430–$1,865");
+  });
+
+  it("well-supported adds the extras; constrained needs exactly two left out", async () => {
+    await open();
+    await fireEvent.change(screen.getByTestId("tier-select"), { target: { value: "well-supported" } });
+    expect(screen.getAllByTestId(/^item-EQ-/)).toHaveLength(9);
+    await fireEvent.change(screen.getByTestId("tier-select"), { target: { value: "constrained" } });
+    expect(screen.getByTestId("findings").textContent).toContain("leave out exactly 2");
+    const boxes = screen.getAllByRole("checkbox", { name: /^Leave out/ });
+    await fireEvent.click(boxes[0]);
+    await fireEvent.click(boxes[1]);
+    expect(screen.getByTestId("findings").textContent).not.toContain("leave out exactly 2");
+    expect(characters.list[0].omitted).toHaveLength(2);
+    expect(screen.getByTestId("gear-totals").textContent).not.toContain("4 lb 7 oz");
+  });
+
+  it("restricted items need GM approval until ticked", async () => {
+    await open();
+    await fireEvent.change(screen.getByTestId("tier-select"), { target: { value: "well-supported" } });
+    expect(screen.getByTestId("findings").textContent).toContain("needs GM approval");
+    const ok = screen.getAllByRole("checkbox", { name: /^GM approved/ });
+    for (const b of ok) await fireEvent.click(b);
+    expect(screen.getByTestId("findings").textContent).not.toContain("needs GM approval");
+  });
+
+  it("adds another catalogue item", async () => {
+    await open();
+    await fireEvent.input(screen.getByLabelText("Find equipment"), { target: { value: "hand-crank" } });
+    const select = screen.getByTestId("gear-select") as HTMLSelectElement;
+    const value = [...select.options].map((o) => o.value).find(Boolean)!;
+    await fireEvent.change(select, { target: { value } });
+    await fireEvent.click(screen.getByTestId("gear-add"));
+    expect(characters.list[0].extraItems).toEqual([value]);
+    expect(screen.getByTestId(`item-${value}`).textContent).toContain("(added)");
+  });
+
+  it("Blackbox Protocol funds are $2,500 split between cash and bank; Signal Lost has no grant", async () => {
+    await open();
+    await set("cash", "700");
+    expect(screen.getByTestId("bank")).toHaveProperty("value", "1800");
+    await set("cash", "3000");
+    expect(screen.getByTestId("findings").textContent).toContain("Cash must be between");
+    await fireEvent.change(screen.getByTestId("setting-select"), { target: { value: "SL" } });
+    expect(screen.queryByTestId("cash")).toBeNull();
+    expect(screen.getByTestId("no-grant").textContent).toContain("No automatic new $2,500 grant");
+  });
+
+  it("shows the load against STR and warns, never blocks", async () => {
+    await open();
+    await set("attr-STR", "15"); // reference 15 x 0.5 x 2.2046 = 16.5 lb; the PI kit is 4.4 lb: normal
+    expect(screen.getByTestId("load-band").textContent).toContain("16.5 lb");
+    expect(screen.getByTestId("load-band").textContent).toContain("normal");
+  });
+
+  it("shows the no-cash, no-weapons and no-vehicle rules from the source", async () => {
+    await open();
+    const t = document.body.textContent!;
+    expect(t).toContain("No starting cash comes from the occupation");
+    expect(t).toContain("No weapons are issued by occupation");
+    expect(t).toContain("A vehicle is not a kit item");
+  });
+
+  it("ignores junk when loading saved equipment", () => {
+    const c = normalizeCharacter({ tier: "rich", omitted: ["EQ-005", "nope", 4], extraItems: ["EQ-001", "EQ-999"], cash: -5 });
+    expect(c.tier).toBe("ordinary");
+    expect(c.omitted).toEqual(["EQ-005"]);
+    expect(c.extraItems).toEqual(["EQ-001"]);
+    expect(c.cash).toBe(0);
+  });
+});
+
+describe("weapons and armor on the sheet", () => {
+  const open = async () => {
+    render(App);
+    await fireEvent.click(screen.getByTestId("nav-characters"));
+    await fireEvent.click(screen.getByTestId("character-add"));
+    await fireEvent.change(screen.getByTestId("occupation-select"), { target: { value: "O-001" } });
+  };
+  const add = async (query: string, id: string) => {
+    await fireEvent.input(screen.getByLabelText("Find equipment"), { target: { value: query } });
+    await fireEvent.change(screen.getByTestId("gear-select"), { target: { value: id } });
+    await fireEvent.click(screen.getByTestId("gear-add"));
+  };
+
+  it("a handgun is High profile, needs GM approval, and shows HP lost per hit", async () => {
+    await open();
+    await add("Handgun", "EQ-103");
+    const row = screen.getByTestId("weapon-EQ-103");
+    expect(row.textContent).toContain("high (+2)");
+    expect(row.textContent).toContain("3–6");
+    expect(screen.getByTestId("findings").textContent).toContain("Handgun is a weapon and needs GM approval");
+    await fireEvent.click(screen.getByRole("checkbox", { name: "GM approved Handgun" }));
+    expect(screen.getByTestId("findings").textContent).not.toContain("Handgun is a weapon");
+  });
+
+  it("knives are in the catalogue with their approved profile", async () => {
+    await open();
+    await add("Campcleaver", "KN-008");
+    expect(screen.getByTestId("weapon-KN-008").textContent).toContain("high (+2)");
+    await add("Trailpoint", "KN-001");
+    expect(screen.getByTestId("weapon-KN-001").textContent).toContain("moderate (+1)");
+  });
+
+  it("armor value reduces HP lost, applied once, and is capped at 3", async () => {
+    await open();
+    await add("Handgun", "EQ-103");
+    await set("armor-value", "2");
+    expect(screen.getByTestId("weapon-EQ-103").textContent).toContain("1–4");
+    await set("armor-value", "9");
+    expect(characters.list[0].armor).toBe(3);
+  });
+
+  it("worn armor pieces add together, capped at 3", async () => {
+    await open();
+    await add("Protective vest", "EQ-095");
+    await add("Rigid helmet", "EQ-096");
+    await fireEvent.click(screen.getByTestId("worn-EQ-095"));
+    await fireEvent.click(screen.getByTestId("worn-EQ-096"));
+    const t = screen.getByTestId("armor-stack").textContent ?? "";
+    expect(t).toMatch(/capped at 3/);
+    await set("armor-value", "3");
+    expect(screen.getByTestId("findings").textContent).not.toContain("do not say how");
+    expect(screen.getByTestId("findings").textContent).not.toContain("higher than the worn pieces");
   });
 });

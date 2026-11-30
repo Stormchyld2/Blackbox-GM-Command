@@ -51,6 +51,45 @@ export interface Reference {
   occupations: OccupationEntry[];
   /** The 550 named competencies (notes/SKILL-NOTES.md). */
   competencies: CompetencyEntry[];
+  /** The 145 catalogue items plus the 16 knives (notes/EQUIPMENT-CATALOGUE.md). */
+  equipment: EquipmentEntry[];
+  /** Status line of the proposed kits file. */
+  kitsStatus: string;
+  /** Proposed starting kit per occupation ID (notes/STARTING-INVENTORIES.json). */
+  kits: Record<string, KitEntry>;
+}
+
+export interface EquipmentEntry {
+  id: string;
+  name: string;
+  notes: string;
+  /** C common, R restricted, Ra rare, U unavailable, per setting. */
+  availability: Record<SettingId, string>;
+  weightOz: number;
+  priceMinCents: number;
+  priceMaxCents: number;
+  /** Catalogue section ("Protection", "Weapons (generic categories)", "Knives", ...). */
+  category: string;
+  /** Harm profile(s) when the item can be used as a weapon (low, moderate, high, extreme); two for the improvised weapon. */
+  harm?: string[];
+  /** Armor value range (0–3), a single value when both ends are equal. */
+  armor?: [number, number];
+}
+
+export interface KitEntry {
+  /** Ordinary kit (setting base, family package, lead-skill items). */
+  items: string[];
+  /** Added at the well-supported tier. */
+  extras: string[];
+  /** Shared-access candidates [item ID, reason]; not owned. */
+  access: [string, string][];
+  /** Items that need GM approval. */
+  restricted: string[];
+  /** Items unavailable in the occupation's setting (dropped; GM may substitute). */
+  unavailable: string[];
+  guidance: string;
+  /** One of the six flexible status-only profiles. */
+  flexible: boolean;
 }
 
 export interface CompetencyEntry {

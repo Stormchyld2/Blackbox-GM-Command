@@ -9,7 +9,8 @@
     "packages/dice-tray",
     "packages/engines",
     "packages/rules",
-    "packages/shared-ui"
+    "packages/shared-ui",
+    "packages/sheet-ui"
   ],
   "scripts": {
     "dev": "npm run dev -w @blackbox/gm-command",

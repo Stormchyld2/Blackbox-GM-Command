@@ -156,3 +156,36 @@ describe("competencies (notes/SKILL-NOTES.md, F07 fixture B)", () => {
     expect(f.some((x) => x.severity === "error" && x.message.includes("not a competency"))).toBe(true);
   });
 });
+
+import { BASE_SLOTS, RETRAINING_LIMIT, SLOT_THRESHOLDS, capacityFor } from "./character";
+
+describe("competency capacity (CCDD-12, F07 fixture C)", () => {
+  it("base slots 2/3/4, retraining limits 1/1/2, seven thresholds", () => {
+    expect(BASE_SLOTS).toEqual({ BP: 2, SL: 3, DZ: 4 });
+    expect(RETRAINING_LIMIT).toEqual({ BP: 1, SL: 1, DZ: 2 });
+    expect(SLOT_THRESHOLDS.map(([t]) => t)).toEqual([0, 10000, 25000, 50000, 100000, 200000, 400000]);
+    expect(SLOT_THRESHOLDS.map(([, k]) => k)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+  });
+  it("fixture C: CDR 25000 gives 2 extra slots, BP 4 and DZ 6; 24999 gives 1", () => {
+    expect(capacityFor(25000, "BP")).toMatchObject({ extra: 2, capacity: 4 });
+    expect(capacityFor(25000, "DZ")).toMatchObject({ extra: 2, capacity: 6 });
+    expect(capacityFor(24999, "BP")).toMatchObject({ extra: 1, capacity: 3 });
+  });
+  it("police officer example: CDR 13700 gives K=1, BP 3, SL 4, DZ 5, next 25000, 11300 remaining", () => {
+    const c = capacityFor(13700, "BP");
+    expect(c).toMatchObject({ extra: 1, capacity: 3, next: 25000, remaining: 11300 });
+    expect(capacityFor(13700, "SL").capacity).toBe(4);
+    expect(capacityFor(13700, "DZ").capacity).toBe(5);
+    expect(c.progress).toBeCloseTo(((13700 - 10000) / 15000) * 100, 5);
+    expect(capacityFor(15300, "BP").capacity).toBe(3);
+  });
+  it("at 400000 or above: BP 8, SL 9, DZ 10, no next threshold", () => {
+    expect([capacityFor(400000, "BP").capacity, capacityFor(400000, "SL").capacity, capacityFor(400000, "DZ").capacity]).toEqual([8, 9, 10]);
+    expect(capacityFor(999999, "BP")).toMatchObject({ next: null, remaining: 0, progress: 100 });
+  });
+  it("nothing at zero CDR", () => expect(capacityFor(0, "BP")).toMatchObject({ extra: 0, capacity: 2, next: 10000 }));
+  it("the police officer's CDR from the table equals the sum of 100 x c x (2^L - 1)", () => {
+    const rows: [number, number][] = [[3, 3], [4, 3], [2, 3], [3, 2], [4, 2], [4, 2], [3, 3], [2, 3], [2, 2]];
+    expect(rows.reduce((n, [c, l]) => n + competencyCdr(c, l), 0)).toBe(13700);
+  });
+});
