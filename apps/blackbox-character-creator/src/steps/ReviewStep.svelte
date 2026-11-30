@@ -8,6 +8,7 @@
 
   const c = $derived(characters.selected);
   const findings = $derived(c ? reviewFindings(c) : []);
+  let confirmStart = $state(false);
   const errors = $derived(findings.filter((f) => f.severity === "error"));
 </script>
 
@@ -25,6 +26,17 @@
     <button type="button" class="plain" data-testid="print" onclick={() => window.print()}><Printer size={16} aria-hidden="true" /> Print or save as PDF</button>
     <span class="hint">Saved on this device automatically. The exported file imports into GM Command's Party.</span>
   </div>
+  {#if !c.playStarted}
+    <div class="start no-print" data-testid="start-play">
+      {#if !confirmStart}
+        <button type="button" class="plain" data-testid="start-play-btn" onclick={() => (confirmStart = true)}>Start play with this character</button>
+      {:else}
+        <span>Creation choices lock when play starts, and only the GM can fix them afterwards (with a logged note). Start play?</span>
+        <button type="button" class="primary" data-testid="start-play-confirm" onclick={() => { characters.startPlay(c.id); confirmStart = false; }}>Yes, start play</button>
+        <button type="button" class="plain" onclick={() => (confirmStart = false)}>Not yet</button>
+      {/if}
+    </div>
+  {/if}
   <CheckPanel {c} />
   <PrintSheet {c} />
 {/if}
@@ -35,5 +47,6 @@
   .checklist .warning { color: var(--ink-muted); }
   .ok { margin: 0; color: #2f6b3b; font-weight: 600; }
   .actions { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+  .start { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; font-size: var(--text-sm); }
   .hint { color: var(--ink-muted); font-size: var(--text-sm); }
 </style>

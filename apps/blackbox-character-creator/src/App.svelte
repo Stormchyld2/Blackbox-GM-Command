@@ -2,7 +2,9 @@
   import { Plus, Trash2 } from "lucide-svelte";
   import DiceDock from "./components/DiceDock.svelte";
   import emblem from "./assets/bp-emblem-128.png";
-  import { characters, wizard } from "./lib/creator.svelte";
+  import { characters, session, wizard } from "./lib/creator.svelte";
+  import { ImportCharacter } from "@blackbox/sheet-ui";
+  import TrainingView from "./components/TrainingView.svelte";
   import { STEPS, stepIndex, stepIssues, stepState } from "./lib/wizard";
   import SummarySheet from "./components/SummarySheet.svelte";
   import SettingStep from "./steps/SettingStep.svelte";
@@ -17,6 +19,10 @@
   const c = $derived(characters.selected);
   const info = $derived(STEPS[stepIndex(wizard.step)]);
   const issues = $derived(c ? stepIssues(c, wizard.step) : []);
+  let fixNote = $state("");
+  let fixErrors = $state<string[]>([]);
+  const fixChanges = $derived(session.fix ? session.changes() : []);
+  const locked = $derived(!!c && c.playStarted && !session.editable);
   const last = $derived(stepIndex(wizard.step) === STEPS.length - 1);
 </script>
 
@@ -32,6 +38,8 @@
         </select>
       {/if}
       <button type="button" class="plain" data-testid="new-character" onclick={() => { characters.add(); wizard.go("setting"); }}><Plus size={16} aria-hidden="true" /> New</button>
+      <ImportCharacter store={characters} />
+      <label class="gm"><input type="checkbox" data-testid="gm-mode" checked={session.gm} onchange={(e) => session.setGm(e.currentTarget.checked)} /> GM mode</label>
       {#if c}<button type="button" class="plain" data-testid="delete-character" onclick={() => characters.remove(c.id)}><Trash2 size={16} aria-hidden="true" /> Delete</button>{/if}
     </div>
   </header>
@@ -43,6 +51,29 @@
       <button type="button" class="primary" data-testid="start" onclick={() => { characters.add(); wizard.go("setting"); }}>Start a new character</button>
     </main>
   {:else}
+    <div class="modes no-print" role="tablist" aria-label="Mode">
+      <button type="button" role="tab" data-testid="mode-build" aria-selected={session.view === "build"} onclick={() => (session.view = "build")}>Build</button>
+      <button type="button" role="tab" data-testid="mode-play" aria-selected={session.view === "play"} disabled={!c.playStarted} title={c.playStarted ? "" : "Start play from the Review step first"} onclick={() => (session.view = "play")}>Play edits</button>
+      {#if c.playStarted}<span class="started" data-testid="play-started">Play has started{session.gm ? "" : ": creation choices are locked; only the GM can fix them"}.</span>{/if}
+    </div>
+    {#if c.playStarted && session.view === "build" && session.gm}
+      <div class="fix no-print" data-testid="fix-panel">
+        {#if !session.fix}
+          <button type="button" class="plain" data-testid="fix-begin" onclick={() => { fixNote = ""; fixErrors = []; session.beginFix(); }}>Fix a creation choice (GM)</button>
+          <span class="hint">Every fix is saved in the history with a note.</span>
+        {:else}
+          <strong>GM fix open.</strong> Change what needs fixing, then save it with a note.
+          <span data-testid="fix-changes" class="hint">{fixChanges.length ? `Changed: ${fixChanges.join(", ")}.` : "Nothing changed yet."}</span>
+          <input data-testid="fix-note" placeholder="What changed and why (required)" bind:value={fixNote} />
+          <button type="button" class="primary" data-testid="fix-save" onclick={() => { fixErrors = session.saveFix(fixNote); }}>Save fix</button>
+          <button type="button" class="plain" data-testid="fix-cancel" onclick={() => session.cancelFix()}>Cancel (undo changes)</button>
+          {#if fixErrors.length}<ul class="issues" data-testid="fix-errors">{#each fixErrors as m (m)}<li>{m}</li>{/each}</ul>{/if}
+        {/if}
+      </div>
+    {/if}
+    {#if session.view === "play" && c.playStarted}
+      <main class="step" data-testid="play-panel"><TrainingView {c} /></main>
+    {:else}
     <div class="layout">
       <nav class="steps no-print" aria-label="Steps">
         <ol>
@@ -59,7 +90,7 @@
         </ol>
       </nav>
 
-      <main class="step" data-testid="step-panel">
+      <main class="step" data-testid="step-panel" data-locked={locked ? "true" : "false"} inert={locked}>
         <h2>{stepIndex(wizard.step) + 1}. {info.title}</h2>
         <p class="hint">{info.hint}</p>
         {#if wizard.step === "setting"}<SettingStep />
@@ -89,6 +120,7 @@
         </details>
       </aside>
     </div>
+    {/if}
   {/if}
 </div>
 
@@ -112,6 +144,15 @@
   .soon { padding: var(--space-4); border: 1px dashed var(--rule); color: var(--ink-muted); }
   .issues { margin: 0; padding-left: 18px; color: var(--accent); font-size: var(--text-sm); }
   .nav { display: flex; justify-content: space-between; position: sticky; bottom: 0; padding: var(--space-3) 0 0; background: var(--paper-raised); }
+  .gm { display: flex; gap: 6px; align-items: center; font-size: var(--text-sm); }
+  .modes { display: flex; gap: var(--space-2); align-items: center; padding: var(--space-2) var(--space-4); flex-wrap: wrap; border-bottom: 1px solid var(--rule); }
+  .modes button { padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--ink); font: inherit; }
+  .modes button[aria-selected="true"] { border-color: var(--ink); background: var(--paper-raised); font-weight: 700; }
+  .modes button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .started { font-size: var(--text-sm); color: var(--accent); }
+  .fix { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; padding: var(--space-2) var(--space-4); background: var(--accent-soft); font-size: var(--text-sm); }
+  .fix input { padding: 6px; font: inherit; min-width: 260px; border: 1px solid var(--rule); background: var(--paper-raised); }
+  .fix .issues { margin: 0; padding-left: 18px; color: var(--accent); }
   .summary details > summary { cursor: pointer; font-weight: 700; margin-bottom: var(--space-2); }
   @media (max-width: 1000px) {
     .layout { grid-template-columns: 1fr; }

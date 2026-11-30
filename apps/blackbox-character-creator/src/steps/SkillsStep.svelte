@@ -1,6 +1,7 @@
 <script lang="ts">
   import { SKILL_RULES, occupationById, secondaryRemaining, skillLines } from "@blackbox/engines";
   import { characters } from "../lib/creator.svelte";
+  import { cardLabels } from "../lib/cards";
 
   const c = $derived(characters.selected);
   const lines = $derived(c ? skillLines(c.attributes, c.skills) : []);
@@ -21,7 +22,7 @@
       {#if secondary > 0}{secondary} occupational points are still free for documented secondary backgrounds.{/if}</p>
   {/if}
   <div class="scroll">
-    <table class="skills">
+    <table class="skills cards" use:cardLabels>
       <thead><tr><th>Skill</th><th>Attr</th><th class="r">Base</th><th class="r">Occ.</th><th class="r">Pers.</th><th class="r">Total</th></tr></thead>
       <tbody>
         {#each lines as l (l.skill.name)}

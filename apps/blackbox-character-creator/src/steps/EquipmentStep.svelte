@@ -5,6 +5,7 @@
     type HarmProfile, type Tier,
   } from "@blackbox/engines";
   import { characters } from "../lib/creator.svelte";
+  import { cardLabels } from "../lib/cards";
 
   const c = $derived(characters.selected);
   const kit = $derived(kitFor(c?.occupationId ?? ""));
@@ -40,7 +41,7 @@
     <p class="hint">Choose an occupation to see its starting kit.</p>
   {:else}
     <div class="scroll">
-      <table class="t" data-testid="kit-table">
+      <table class="t cards" data-testid="kit-table" use:cardLabels>
         <thead><tr><th>Item</th><th class="r">Mass</th><th class="r">Price</th><th>{c.setting}</th><th>{c.tier === "constrained" ? "Leave out" : ""}</th><th>GM OK</th></tr></thead>
         <tbody>
           {#each [...kit.items, ...(c.tier === "well-supported" ? kit.extras : []), ...c.extraItems] as id (id)}
@@ -100,7 +101,7 @@
   <h3>Weapons and armor</h3>
   {#if harmful.length}
     <div class="scroll">
-      <table class="t" data-testid="weapons-table">
+      <table class="t cards" data-testid="weapons-table" use:cardLabels>
         <thead><tr><th>Weapon or tool</th><th>Harm profile</th><th class="r">HP lost per standard hit</th></tr></thead>
         <tbody>
           {#each harmful as w (w.id)}

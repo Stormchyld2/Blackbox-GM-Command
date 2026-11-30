@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CharacterSheet, type PartyLink } from "@blackbox/sheet-ui";
+  import { CharacterSheet, ImportCharacter, type PartyLink } from "@blackbox/sheet-ui";
   import { campaign } from "../lib/campaign.svelte";
   import { characters } from "../lib/characters.svelte";
 
@@ -11,4 +11,9 @@
   };
 </script>
 
+<div class="import-bar no-print"><ImportCharacter store={characters} /> <small>Characters exported from the Blackbox Character Creator.</small></div>
 <CharacterSheet store={characters} {party} />
+
+<style>
+  .import-bar { padding: var(--space-3) var(--space-4) 0; display: flex; gap: var(--space-2); align-items: center; color: var(--color-text-muted); }
+</style>

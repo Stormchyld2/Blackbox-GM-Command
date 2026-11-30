@@ -47,6 +47,17 @@
 <style>
   .dock-btn kbd { font-size: 10px; margin-left: 4px; color: var(--ink-muted); }
   .dock { --z-overlay: 60; }
+  /* On a phone the tray is a fixed bottom sheet instead of a free-floating window. */
+  @media (max-width: 700px) {
+    .dock :global(.dice-tray.dice-tray--expanded) {
+      left: 0 !important; right: 0 !important; top: auto !important; bottom: 0 !important;
+      width: 100% !important; height: min(68dvh, 560px) !important; transform: none !important;
+      border-radius: 14px 14px 0 0 !important;
+    }
+    .dock :global(.dice-tray__resize), .dock :global([data-testid="dice-compact"]) { display: none; }
+    .dock :global(.dice-tray__grip) { cursor: default; }
+    .offer { bottom: calc(min(68dvh, 560px) + 12px); }
+  }
   .offer { position: fixed; left: 12px; bottom: 12px; z-index: 70; display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; max-width: calc(100vw - 24px); padding: 8px 12px; border: 2px solid var(--ink); background: var(--paper-raised); font-size: var(--text-sm); }
   .hint { color: var(--ink-muted); }
 </style>

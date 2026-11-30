@@ -494,6 +494,7 @@ export const MODALS = [
 
 const F07B = "docs/rules/characters/F07.2-F07.12-Character-Creation-Requirements.md";
 const NOTES = "notes/DESIGN-NOTES.md";
+const COMPETENCIES_SOURCE_PATH = "notes/SKILL-NOTES.md";
 
 /**
  * Engine inputs for the character sheet. Same shape as MODALS, but never shown
@@ -536,6 +537,25 @@ export const DATA = [
           "K(CDR)=largest extra-slot value whose threshold<=CDR.",
           "Capacity=S(E)+K.",
           "Career retraining projects are a subset of active projects, not extra slots (implementation clarification); active total<=capacity and active career retraining<=R(E).",
+        ],
+      },
+    ],
+  },
+  {
+    id: "training",
+    title: "Training hours and credit modes",
+    source: COMPETENCIES_SOURCE_PATH,
+    sections: [
+      {
+        id: "hours", title: "Training hours by complexity and level", rule: "Training progression revision 2026-11-26",
+        heading: "Approved training progression and active days (2026-11-26)", tables: [0], lists: [],
+        notes: [
+          "Credit per actual qualifying hour: independent or structured study 1.00×; supervised practical 1.25×; documented relevant field application including independent practice 1.50×; qualified mentored practical with feedback 1.75×; exceptional preapproved intensive supervised learning 2.00×.",
+          "Modes never stack; overlapping hours cannot be double-booked or credited to multiple projects.",
+          "The 2.00× mode requires qualified supervision, appropriate resources, measurable objectives, evidence and GM approval.",
+          "Paused projects and failed assessments retain earned credit; failed assessments require corrective practice.",
+          "Hours allow an assessment attempt, not proficiency or legal authority.",
+          "**There is no global character-CDR eligibility threshold for competency advancement.**",
         ],
       },
     ],
