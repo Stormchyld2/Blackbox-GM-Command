@@ -19,6 +19,7 @@ Decisions from Jason (2026-11-29):
 | Scope | **Create and edit** existing characters in v1. |
 | Dice | **Include the standalone dice tray build**, as a movable modal, tied to the wizard so a roll fills in the active step's field. |
 | Flow | The guided creation wizard is the main flow. Edit mode is in addition to it. |
+| Mistakes after play starts | Only the GM can fix a character mistake once play has started, and every fix is logged with a note. |
 | NPCs | Quick NPCs stay in GM Command. |
 
 The era is chosen inside the app, so one name covers Blackbox Protocol, Signal Lost and Dead Zone.
@@ -107,6 +108,7 @@ v1 supports both creating a character and editing an existing one (a file made i
 - **Edit mode:** open a character and jump to any step from a left-hand step list, instead of walking Next from step 1. Creation and editing share the same step screens.
 - **Data model:** a character file stores its choices plus a history, not just final numbers: creation choices, later changes, and the current state (Health, Stamina, Stress, injury, per F07.7 in PR #5). Each save stamps a version so GM Command can tell which copy is newer.
 - **Locked versus free:** after play starts, some choices are no longer free. The rules for what can change and how (training and progression, point spending, correcting a mistake) must be defined and extracted. The progression notes exist in Blackbox-Protocol (`TRAINING-PROGRESSION-REVISION-2026-11-26.md` and related), but the engine in PR #5 only handles creation budgets and current state. Edit mode therefore needs new engine work in `packages/engines` for advancement, with tests, before the UI.
+- **Fixing mistakes (decided):** once play has started, only the GM can fix a character mistake. Players can build and, within the advancement rules, advance their character, but not correct creation errors. Each GM fix is saved in the character's history with a required note (what changed, why, who, when) and shows on the sheet's history view. In the app this means a GM mode (a simple GM toggle or a GM-marked file, since there are no accounts), a required note before a fix saves, and a locked state for creation choices when a player opens a character that has started play.
 - **Two modes in the UI:** "Build" (budgets free, as now) and "Play edits" (advancement rules enforced, changes logged). A GM override can bypass enforcement with a logged note.
 - **Merge with GM Command:** both apps can edit the same character, so import should compare versions and ask which to keep, never overwrite silently.
 - Re-validation: every edit re-runs all budget and prerequisite checks and shows what no longer fits, as steps do now.
@@ -183,9 +185,9 @@ Compared with the earlier plan, scope grows by: the sheet-faithful layout and pr
 
 1. **Advancement rules for edit mode:** which rules apply to editing a character in play (training progression, spending, corrections), and are they final? The engine only has creation rules so far.
 2. **Rolled creation:** the rules use points, so a tray roll can only fill things the rules define. Should it stay that way, with random picks (occupation, competencies, a number in a range the player sets) as convenience only? Or do you want rolled creation rules (for example rolled attributes or background tables)? Those would be new rules written in Blackbox-Protocol first, not invented in the app.
-3. **Mistakes after play starts:** may a player freely correct a creation mistake, or only the GM (logged override)? Recommend GM only, with a logged note.
-4. **Shared campaign file:** what does the GM share (resource tier only, or also era and optional rules)? Recommend a small campaign file with era, resource tier and optional rules.
-5. **Random-pick convenience:** is a "random occupation" or "random competency" pick wanted at all, or should the tray stay off steps 2 and 5?
-6. **Tray position:** should the tray remember where the player left it between sessions? Recommend yes.
+3. **Shared campaign file:** what does the GM share (resource tier only, or also era and optional rules)? Recommend a small campaign file with era, resource tier and optional rules.
+4. **Random-pick convenience:** is a "random occupation" or "random competency" pick wanted at all, or should the tray stay off steps 2 and 5?
+5. **Tray position:** should the tray remember where the player left it between sessions? Recommend yes.
 
 Answered: printed sheet is final (2026-11-29).
+Answered: mistakes after play starts are fixed by the GM only, with a logged note.
