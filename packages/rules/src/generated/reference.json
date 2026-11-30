@@ -2579,6 +2579,127 @@
       ]
     },
     {
+      "id": "training",
+      "title": "Training hours and credit modes",
+      "source": {
+        "path": "notes/SKILL-NOTES.md",
+        "title": "Blackbox Protocol — Skill Notes"
+      },
+      "sections": [
+        {
+          "id": "hours",
+          "title": "Training hours by complexity and level",
+          "rule": "Training progression revision 2026-11-26",
+          "heading": "Approved training progression and active days (2026-11-26)",
+          "tables": [
+            {
+              "columns": [
+                "Complexity",
+                "I",
+                "II",
+                "III",
+                "IV",
+                "V",
+                "Total effective hours",
+                "Active days to V (2×)"
+              ],
+              "align": [
+                "left",
+                "right",
+                "right",
+                "right",
+                "right",
+                "right",
+                "right",
+                "right"
+              ],
+              "rows": [
+                [
+                  "1",
+                  "4",
+                  "8",
+                  "16",
+                  "32",
+                  "64",
+                  "124",
+                  "8"
+                ],
+                [
+                  "2",
+                  "8",
+                  "16",
+                  "32",
+                  "64",
+                  "128",
+                  "248",
+                  "16"
+                ],
+                [
+                  "3",
+                  "16",
+                  "32",
+                  "64",
+                  "128",
+                  "256",
+                  "496",
+                  "31"
+                ],
+                [
+                  "4",
+                  "40",
+                  "80",
+                  "160",
+                  "320",
+                  "640",
+                  "1240",
+                  "78"
+                ],
+                [
+                  "5",
+                  "80",
+                  "160",
+                  "320",
+                  "640",
+                  "1280",
+                  "2480",
+                  "155"
+                ],
+                [
+                  "6",
+                  "50",
+                  "100",
+                  "200",
+                  "400",
+                  "1600",
+                  "2350",
+                  "147"
+                ],
+                [
+                  "7",
+                  "90",
+                  "180",
+                  "360",
+                  "720",
+                  "2880",
+                  "4230",
+                  "265"
+                ]
+              ]
+            }
+          ],
+          "lists": [],
+          "notes": [
+            "Credit per actual qualifying hour: independent or structured study 1.00×; supervised practical 1.25×; documented relevant field application including independent practice 1.50×; qualified mentored practical with feedback 1.75×; exceptional preapproved intensive supervised learning 2.00×.",
+            "Modes never stack; overlapping hours cannot be double-booked or credited to multiple projects.",
+            "The 2.00× mode requires qualified supervision, appropriate resources, measurable objectives, evidence and GM approval.",
+            "Paused projects and failed assessments retain earned credit; failed assessments require corrective practice.",
+            "Hours allow an assessment attempt, not proficiency or legal authority.",
+            "There is no global character-CDR eligibility threshold for competency advancement."
+          ]
+        }
+      ]
+    },
+    {
       "id": "equipment",
       "title": "Starting equipment and resources data",
       "source": {
