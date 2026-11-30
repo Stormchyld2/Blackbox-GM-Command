@@ -78,13 +78,41 @@
     <button type="button" class="fs__add" data-testid="add-faction" onclick={() => (opened = campaign.addFaction())}><Plus size={15} aria-hidden="true" /> Add faction</button>
   </div>
 
+  {#if campaign.value.factions.length >= 2 && !filter}
+    {@const all = campaign.value.factions}
+    <details class="rel" data-testid="faction-relations" open={!compact}>
+      <summary>Faction relations (row toward column)</summary>
+      <div class="rel__scroll">
+        <table>
+          <thead><tr><th></th>{#each all as col (col.id)}<th>{col.name || "Unnamed"}</th>{/each}</tr></thead>
+          <tbody>
+            {#each all as row (row.id)}
+              <tr>
+                <th>{row.name || "Unnamed"}</th>
+                {#each all as col (col.id)}
+                  {@const st = row.standings.filter((x) => x.audienceFactionId === col.id)}
+                  <td data-testid="relation-{row.id}-{col.id}">
+                    {#if row.id === col.id}<span class="rel__none">·</span>
+                    {:else if st.length === 0}<span class="rel__none">–</span>
+                    {:else}{#each st as x (x.id)}<span class="rel__cell" data-band={standingBand(x.value).label} title="{standingBand(x.value).label}{x.visibility === 'gm' ? ', GM only' : ', public'}">{signed(x.value)}{x.visibility === "gm" ? " GM" : ""}</span>{/each}{/if}
+                  </td>
+                {/each}
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+      <p class="note">One way: a faction's standing toward another. A dash means none recorded. GM marks standings players do not see. Scale and bands are the same as everywhere else (F16).</p>
+    </details>
+  {/if}
+
   {#each factions as f (f.id)}
     <details class="rec" id="rec-{f.id}" data-testid="faction-row" open={!compact || opened === f.id}>
       <summary>
         <span class="rec__title">{f.name || "Unnamed faction"}</span>
         {#if f.clockTarget > 0}<span class="rec__badge">Clock {f.clockSteps}/{f.clockTarget}</span>{/if}
         {#each f.standings.slice(0, 3) as s (s.id)}
-          <span class="rec__badge rec__badge--meter">{s.audience || "?"}: {standingBand(s.value).label} {signed(s.value)} <StandingMeter value={s.value} small /></span>
+          <span class="rec__badge rec__badge--meter">{campaign.audienceName(s) || "?"}: {standingBand(s.value).label} {signed(s.value)} <StandingMeter value={s.value} small /></span>
         {/each}
         <span class="rec__badge">{f.visibility === "players" ? "Players know" : "GM only"}</span>
       </summary>
@@ -117,12 +145,23 @@
         {@const form = formFor(s)}
         <div class="st" data-testid="standing-row">
           <div class="st__head">
-            <input class="st__audience" data-testid="standing-audience" aria-label="Audience" placeholder="Audience (required): the party, a character, a settlement…" value={s.audience} oninput={(e) => campaign.editStanding(f.id, s.id, { audience: e.currentTarget.value })} />
+            {#if s.audienceFactionId}
+              <span class="st__audience st__audience--faction" data-testid="standing-audience-faction">Toward faction: <strong>{campaign.audienceName(s)}</strong></span>
+            {:else}
+              <input class="st__audience" data-testid="standing-audience" aria-label="Audience" placeholder="Audience (required): the party, a character, a settlement…" value={s.audience} oninput={(e) => campaign.editStanding(f.id, s.id, { audience: e.currentTarget.value })} />
+            {/if}
             <strong class="st__value" data-testid="standing-value">{signed(s.value)} {standingBand(s.value).label}</strong>
             <StandingMeter value={s.value} />
             <button type="button" class="icon" aria-label="Remove standing" onclick={() => campaign.removeStanding(f.id, s.id)}><Trash2 size={14} aria-hidden="true" /></button>
           </div>
-          {#if !isValidStanding(s.audience)}<p class="note" role="note">A standing with no audience is invalid (F16). Name one before recording events.</p>{/if}
+          {#if !isValidStanding(campaign.audienceName(s))}<p class="note" role="note">A standing with no audience is invalid (F16). Name one before recording events.</p>{/if}
+          <label class="st__kind">Audience is
+            <select data-testid="standing-audience-kind" aria-label="Audience is a faction" value={s.audienceFactionId} onchange={(e) => { const err = campaign.setAudienceFaction(f.id, s.id, e.currentTarget.value); form.error = err ?? ""; }}>
+              <option value="">A named audience (the party, a character, a settlement…)</option>
+              {#each campaign.value.factions.filter((o) => o.id !== f.id) as o (o.id)}<option value={o.id}>Faction: {o.name || "Unnamed faction"}</option>{/each}
+            </select>
+          </label>
+          {#if s.audienceFactionId}<p class="note" data-testid="faction-pair-note">Faction-to-faction standing is GM-only unless the effects are observable (F23). It points one way: {f.name || "this faction"} toward {campaign.audienceName(s)}.</p>{/if}
           <div class="st__meta">
             <input aria-label="Place or topic" placeholder="Place or topic (scope)" value={s.scope} oninput={(e) => campaign.editStanding(f.id, s.id, { scope: e.currentTarget.value })} />
             <select aria-label="Verified or rumor" value={s.verified} onchange={(e) => campaign.editStanding(f.id, s.id, { verified: e.currentTarget.value === "Rumor" ? "Rumor" : "Verified" })}>
@@ -214,6 +253,15 @@
     margin-right: auto;
     font-weight: 700;
   }
+  .rel { padding: 8px 10px; border: 1px solid var(--color-line); border-radius: var(--radius-s); }
+  .rel__scroll { overflow-x: auto; }
+  .rel table { border-collapse: collapse; font-size: var(--text-xs); }
+  .rel th, .rel td { padding: 3px 8px; border: 1px solid var(--color-line); text-align: center; white-space: nowrap; }
+  .rel tbody th { text-align: left; }
+  .rel__none { color: var(--color-text-muted); }
+  .rel__cell { font-weight: 700; }
+  .st__kind { grid-column: 1 / -1; }
+  .st__audience--faction { flex: 1; font-size: var(--text-sm); }
   .rec__badge--meter { display: inline-flex; align-items: center; gap: 6px; }
   .rec__badge {
     padding: 0 6px;

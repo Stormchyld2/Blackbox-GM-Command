@@ -72,7 +72,10 @@ export interface StandingEvent {
 /** A faction's standing toward ONE named audience (F16, F23). */
 export interface Standing {
   id: string;
+  /** The audience's name. When `audienceFactionId` is set this is a snapshot of that faction's name. */
   audience: string;
+  /** Faction-to-faction standing (F23): the id of the faction that is the audience, or "" for any other audience. */
+  audienceFactionId: string;
   scope: string;
   verified: "Verified" | "Rumor";
   visibility: "gm" | "players";
@@ -196,6 +199,7 @@ function normalizeStanding(raw: unknown): Standing {
   return {
     id: str(r.id) || uid(),
     audience: str(r.audience),
+    audienceFactionId: str(r.audienceFactionId),
     scope: str(r.scope),
     verified: r.verified === "Rumor" ? "Rumor" : "Verified",
     visibility: vis(r.visibility),
@@ -332,7 +336,31 @@ class CampaignStore {
     });
   }
   removeFaction(id: string) {
-    this.update({ factions: this.value.factions.filter((f) => f.id !== id) });
+    // A standing toward a removed faction keeps its audience name but stops pointing at the faction.
+    this.update({
+      factions: this.value.factions
+        .filter((f) => f.id !== id)
+        .map((f) => (f.standings.some((s) => s.audienceFactionId === id) ? { ...f, standings: f.standings.map((s) => (s.audienceFactionId === id ? { ...s, audienceFactionId: "" } : s)) } : f)),
+    });
+  }
+  /** The audience as shown: another faction's current name when linked, else the typed audience. */
+  audienceName(s: Standing): string {
+    const linked = s.audienceFactionId ? this.value.factions.find((f) => f.id === s.audienceFactionId) : undefined;
+    return linked ? linked.name.trim() || "Unnamed faction" : s.audience;
+  }
+  /** Aim a standing at another faction (or back at a typed audience with "" ). A faction cannot hold a standing toward itself. */
+  setAudienceFaction(factionId: string, standingId: string, targetId: string): string | null {
+    if (targetId === factionId) return "A faction cannot hold a standing toward itself.";
+    const target = targetId ? this.value.factions.find((f) => f.id === targetId) : undefined;
+    if (targetId && !target) return "That faction no longer exists.";
+    this.mapStanding(factionId, standingId, (s) => ({
+      ...s,
+      audienceFactionId: targetId,
+      audience: target ? target.name.trim() || "Unnamed faction" : s.audience,
+      // Faction-to-faction standing is GM-only unless observable (F23): linking defaults it to GM-only.
+      visibility: target ? "gm" : s.visibility,
+    }));
+    return null;
   }
   addStanding(factionId: string): string {
     const st = normalizeStanding({});
@@ -360,7 +388,7 @@ class CampaignStore {
     const faction = this.value.factions.find((f) => f.id === factionId);
     const st = faction?.standings.find((s) => s.id === standingId);
     if (!st) return "That standing no longer exists.";
-    if (!isValidStanding(st.audience)) return "Name the audience first. A standing with no audience is invalid (F16).";
+    if (!isValidStanding(this.audienceName(st))) return "Name the audience first. A standing with no audience is invalid (F16).";
     if (!e.source.trim()) return "An event needs its evidence: enter the source.";
     const id = e.id.trim();
     if (!id) return "Give the event an ID.";
