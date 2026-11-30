@@ -41,10 +41,12 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - uses: android-actions/setup-android@v3
-
+      # The runner image already has the Android SDK (ANDROID_HOME); add the NDK and platform we need.
       - name: Install the NDK
-        run: sdkmanager "ndk;${NDK_VERSION}" "platforms;android-34" "build-tools;34.0.0"
+        shell: bash
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;${NDK_VERSION}" "platforms;android-34" "build-tools;34.0.0"
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -59,15 +61,17 @@ jobs:
 
       - name: Initialise the Android project
         working-directory: apps/blackbox-character-creator
-        env:
-          NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/${{ env.NDK_VERSION }}
-        run: npx tauri android init --ci
+        shell: bash
+        run: |
+          export NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          npx tauri android init --ci
 
       - name: Build the APK
         working-directory: apps/blackbox-character-creator
-        env:
-          NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/${{ env.NDK_VERSION }}
-        run: npx tauri android build --apk --target aarch64 --ci
+        shell: bash
+        run: |
+          export NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          npx tauri android build --apk --target aarch64 --ci
 
       - name: Find the APK
         id: apk
