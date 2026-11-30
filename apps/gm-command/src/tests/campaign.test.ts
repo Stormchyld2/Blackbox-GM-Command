@@ -253,6 +253,53 @@ describe("faction standing (F16, F23, GM-07)", () => {
     expect(meters().some((m) => m.className.includes("meter--small") && m.getAttribute("aria-valuenow") === "3")).toBe(true);
   });
 
+  it("faction-to-faction: aim a standing at another faction, GM-only by default, shown in the relations table", async () => {
+    render(App);
+    await openSection("factions");
+    await fireEvent.click(screen.getByTestId("add-faction"));
+    await fireEvent.click(screen.getByTestId("add-faction"));
+    const [a, b] = campaign.value.factions;
+    campaign.editFaction(a.id, { name: "Harbor Guild" });
+    campaign.editFaction(b.id, { name: "Ridge Wardens" });
+    await tick();
+    const stId = campaign.addStanding(a.id);
+    await tick();
+    // The faction itself is never offered as its own audience; the other one is.
+    const kind = screen.getAllByTestId("standing-audience-kind")[0] as HTMLSelectElement;
+    expect([...kind.options].map((o) => o.textContent)).toEqual(expect.arrayContaining(["Faction: Ridge Wardens"]));
+    expect([...kind.options].some((o) => /Harbor Guild/.test(o.textContent ?? ""))).toBe(false);
+    campaign.editStanding(a.id, stId, { visibility: "players" });
+    expect(campaign.setAudienceFaction(a.id, stId, a.id)).toContain("itself");
+    expect(campaign.setAudienceFaction(a.id, stId, b.id)).toBeNull();
+    await tick();
+    let st = campaign.value.factions[0].standings[0];
+    expect(st.audienceFactionId).toBe(b.id);
+    expect(st.visibility).toBe("gm");
+    expect(st.value).toBe(0);
+    expect(screen.getByTestId("standing-audience-faction").textContent).toContain("Ridge Wardens");
+    // Events work against a faction audience with no typed name, and move by the verified steps.
+    expect(campaign.recordStandingEvent(a.id, stId, { id: "S-90", tier: "significant", direction: -1, source: "Seized a cargo", date: "d1", note: "" })).toBeNull();
+    await tick();
+    st = campaign.value.factions[0].standings[0];
+    expect(st.value).toBe(-STANDING_STEPS.significant);
+    // The relations table reads row toward column, with the GM marker.
+    const cell = screen.getByTestId(`relation-${a.id}-${b.id}`);
+    expect(cell.textContent).toContain(`${-STANDING_STEPS.significant}`);
+    expect(cell.textContent).toContain("GM");
+    expect(screen.getByTestId(`relation-${b.id}-${a.id}`).textContent).toContain("–");
+    // Renaming the target faction renames the audience everywhere.
+    campaign.editFaction(b.id, { name: "Ridge Guard" });
+    await tick();
+    expect(screen.getByTestId("standing-audience-faction").textContent).toContain("Ridge Guard");
+    // Removing the target keeps the audience name but stops pointing at it.
+    campaign.removeFaction(b.id);
+    await tick();
+    st = campaign.value.factions[0].standings[0];
+    expect(st.audienceFactionId).toBe("");
+    expect(st.audience).toBe("Ridge Wardens");
+    expect(st.value).toBe(-STANDING_STEPS.significant);
+  });
+
   it("one event moves a standing once, and undo reverts the last event", async () => {
     const { faction, standing } = await setup();
     campaign.editStanding(faction.id, standing.id, { audience: "The party" });
