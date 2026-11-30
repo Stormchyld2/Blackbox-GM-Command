@@ -19,6 +19,7 @@ Decisions from Jason (2026-11-29):
 | Scope | **Create and edit** existing characters in v1. |
 | Dice | **Include the standalone dice tray build**, as a movable modal, tied to the wizard so a roll fills in the active step's field. |
 | Flow | The guided creation wizard is the main flow. Edit mode is in addition to it. |
+| Random picks | Offer random occupation and competency picks as a convenience. Creation stays point-based; no rolled creation rules. |
 | Tray position | The dice tray remembers where the player last left it. |
 | Shared campaign file | The GM's file carries **era, resource tier and optional rules**. |
 | Mistakes after play starts | Only the GM can fix a character mistake once play has started, and every fix is logged with a note. |
@@ -132,10 +133,10 @@ What a roll can fill, step by step (the creation rules are point-based, so most 
 | Step | What the rules use | What a roll could fill without inventing rules |
 |---|---|---|
 | 1 Setting | Choice | Nothing needed. |
-| 2 Occupation | Choice | A D100 "pick a random one" over the currently filtered list. It is a convenience for choosing among existing entries, not a rule. |
+| 2 Occupation | Choice | **Yes (decided):** a "random occupation" button picks from the currently filtered list, using the tray's D100. It is a convenience for choosing among existing entries, not a rule. The player can accept or reroll, and the pick fills the choice but changes no points. |
 | 3 Attributes | Point budget (350) | Nothing in the rules. Rolled attributes would be a new rule. |
 | 4 Skills | Point pools | Nothing in the rules. |
-| 5 Competencies | Setting budget | A random pick among eligible competencies, same kind of convenience as occupation. |
+| 5 Competencies | Setting budget | **Yes (decided):** a "random competency" button picks one among the competencies the character can afford and is eligible for, same convenience as occupation. Cost and budget still follow the normal rules. |
 | 6 Equipment | Fixed kits, tier | Nothing. Kits are fixed by the rules. |
 | 7 Background | Free text | Name, age and similar need tables the rules don't define. A roll can fill a number the player chose the range for (for example a D100 into an age range the player enters), but no tables exist. |
 | 8 Review / sheet | D100 checks (R01 to R06) | Yes: skill and competency checks use the character's own target value, and damage uses the D20 rules. This is the main use of the tray. |
@@ -186,10 +187,9 @@ Compared with the earlier plan, scope grows by: the sheet-faithful layout and pr
 ## Open questions for Jason
 
 1. **Advancement rules for edit mode:** which rules apply to editing a character in play (training progression, spending, corrections), and are they final? The engine only has creation rules so far.
-2. **Rolled creation:** the rules use points, so a tray roll can only fill things the rules define. Should it stay that way, with random picks (occupation, competencies, a number in a range the player sets) as convenience only? Or do you want rolled creation rules (for example rolled attributes or background tables)? Those would be new rules written in Blackbox-Protocol first, not invented in the app.
-3. **Random-pick convenience:** is a "random occupation" or "random competency" pick wanted at all, or should the tray stay off steps 2 and 5?
 
 Answered: printed sheet is final (2026-11-29).
 Answered: mistakes after play starts are fixed by the GM only, with a logged note.
 Answered: the shared campaign file carries era, resource tier and optional rules.
 Answered: the dice tray remembers where the player last left it.
+Answered: random occupation and competency picks are offered as a convenience, and creation stays point-based, so there are no rolled creation rules.
