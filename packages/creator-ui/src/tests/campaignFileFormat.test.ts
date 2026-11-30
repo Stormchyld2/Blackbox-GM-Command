@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+import { CAMPAIGN_FILE_FORMAT, CAMPAIGN_FILE_VERSION, campaignFileJson, campaignFileName, parseCampaignShareFile, seedFromCampaign, type CampaignFile } from "@blackbox/sheet-ui";
+import { normalizeCharacter } from "@blackbox/sheet-ui";
+
+const file: CampaignFile = { id: "camp-1", name: "Cold Harbor", era: "dead-zone", tier: "constrained", optionalRules: "Slow healing", issuedAt: "2026-11-30T10:00:00.000Z" };
+
+describe("campaign file", () => {
+  it("round-trips era, tier and optional rules, and seeds a character from them", () => {
+    const parsed = parseCampaignShareFile(campaignFileJson(file));
+    expect(parsed).toEqual({ ok: true, file });
+    expect(seedFromCampaign(file)).toEqual({ setting: "DZ", tier: "constrained", tierSource: "campaign", campaignId: "camp-1", campaignName: "Cold Harbor" });
+    expect(campaignFileName(file)).toBe("cold-harbor.blackbox-campaign-file.json");
+  });
+  it("says why a file is refused", () => {
+    const bad = (o: object) => parseCampaignShareFile(JSON.stringify({ format: CAMPAIGN_FILE_FORMAT, version: CAMPAIGN_FILE_VERSION, ...file, ...o }));
+    expect(parseCampaignShareFile("nope")).toMatchObject({ ok: false, error: expect.stringContaining("not a campaign file") });
+    expect(parseCampaignShareFile(JSON.stringify({ format: "blackbox-character" }))).toMatchObject({ ok: false, error: expect.stringContaining("not a Blackbox campaign file") });
+    expect(bad({ version: 2 })).toMatchObject({ ok: false, error: expect.stringContaining("newer version") });
+    expect(bad({ id: "" })).toMatchObject({ ok: false, error: expect.stringContaining("no campaign id") });
+    expect(bad({ era: "mars" })).toMatchObject({ ok: false, error: expect.stringContaining("era") });
+    expect(bad({ tier: "rich" })).toMatchObject({ ok: false, error: expect.stringContaining("tier") });
+  });
+  it("a character keeps where its tier came from, and a stray campaign source falls back to the player", () => {
+    const c = normalizeCharacter({ ...seedFromCampaign(file) });
+    expect(c).toMatchObject({ tier: "constrained", tierSource: "campaign", campaignId: "camp-1", campaignName: "Cold Harbor" });
+    expect(normalizeCharacter({ tierSource: "campaign" }).tierSource).toBe("player");
+    expect(normalizeCharacter({}).tierSource).toBe("player");
+  });
+});

@@ -123,7 +123,8 @@ describe("campaign builder", () => {
     expect(c.era).toBe("core");
     expect(c.pcs).toHaveLength(1);
     expect(c.pcs[0].hp).toBe(99);
-    expect(normalizeCampaign(null)).toEqual(emptyCampaign());
+    // Each new campaign gets its own id; everything else is the empty campaign.
+    expect({ ...normalizeCampaign(null), id: "" }).toEqual({ ...emptyCampaign(), id: "" });
   });
 });
 

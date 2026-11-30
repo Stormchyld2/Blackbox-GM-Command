@@ -1,4 +1,4 @@
-import { createCharacterStore, type CharacterStore } from "@blackbox/sheet-ui";
+import { createCharacterStore, parseCampaignShareFile, seedFromCampaign, type CampaignFile, type CharacterStore } from "@blackbox/sheet-ui";
 import { readJson, writeJson } from "@blackbox/shared-ui";
 import { STEPS, stepIndex, stepIssues, type StepId } from "./wizard";
 
@@ -58,7 +58,7 @@ const FIELD_LABELS: Record<string, string> = {
   armorWorn: "worn armor", armor: "armor value", cash: "cash", contact: "contact", access: "access", effects: "personal effects", concept: "concept",
   background: "background", notes: "notes", health: "current Health", stamina: "current Stamina", stress: "stress", injury: "injury",
 };
-const SKIP = new Set(["version", "updatedAt", "history", "id", "ledger", "assessments", "advanced", "playStarted", "partyId"]);
+const SKIP = new Set(["tierSource", "campaignId", "campaignName", "version", "updatedAt", "history", "id", "ledger", "assessments", "advanced", "playStarted", "partyId"]);
 
 class Session {
   gm = $state(readJson<boolean>(GM_KEY) === true);
@@ -113,3 +113,53 @@ class Session {
   }
 }
 export const session = new Session();
+
+/**
+ * The GM's campaign file (era, resource tier, optional rules). A player imports
+ * it once; GM Command's tab supplies the GM's own campaign instead, so there
+ * `managed` is true and nothing is stored or removable here. A character is only
+ * seeded from it when created, or when the person applies it, never silently.
+ */
+const CAMPAIGN_KEY = "blackbox-character-creator:campaign-file";
+class CampaignContext {
+  file = $state.raw<CampaignFile | null>(null);
+  managed = $state(false);
+
+  constructor() {
+    const saved = readJson<unknown>(CAMPAIGN_KEY);
+    const parsed = saved ? parseCampaignShareFile(JSON.stringify(saved)) : null;
+    if (parsed?.ok) this.file = parsed.file;
+  }
+  /** Import the text of a campaign file. Returns an error message, or null on success. */
+  importText(text: string): string | null {
+    const parsed = parseCampaignShareFile(text);
+    if (!parsed.ok) return parsed.error;
+    const cur = this.file;
+    if (cur && cur.id === parsed.file.id && cur.issuedAt && parsed.file.issuedAt && parsed.file.issuedAt < cur.issuedAt) {
+      return "That campaign file is older than the one already imported. Ask the GM for the latest one.";
+    }
+    this.file = parsed.file;
+    writeJson(CAMPAIGN_KEY, { format: "blackbox-campaign-file", version: 1, ...parsed.file });
+    return null;
+  }
+  clear() {
+    this.file = null;
+    try { localStorage.removeItem(CAMPAIGN_KEY); } catch { /* storage may be blocked */ }
+  }
+  /** The host app (GM Command) supplies the campaign directly. */
+  host(file: CampaignFile | null) {
+    this.managed = true;
+    this.file = file;
+  }
+  /** What a new character takes from the file, if there is one. */
+  seed() {
+    return this.file ? seedFromCampaign(this.file) : {};
+  }
+}
+export const campaignContext = new CampaignContext();
+
+/** Create a character and open the wizard at the first step, taking era and tier from the campaign file if there is one. */
+export function newCharacter() {
+  characters.add(campaignContext.seed());
+  wizard.go("setting");
+}

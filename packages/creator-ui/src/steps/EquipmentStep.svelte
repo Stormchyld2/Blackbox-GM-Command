@@ -4,7 +4,7 @@
     accessIn, armorText, carryReferenceLb, equipmentById, formatMass, formatMoney, hitRange, isArmor, isWeapon, kitFor, kitItems, loadBand, stackedArmor, totals, validateEquipment,
     type HarmProfile, type Tier,
   } from "@blackbox/engines";
-  import { characters } from "../lib/creator.svelte";
+  import { campaignContext, characters, session } from "../lib/creator.svelte";
   import { cardLabels } from "../lib/cards";
 
   const c = $derived(characters.selected);
@@ -28,9 +28,23 @@
 </script>
 
 {#if c}
-  <p class="hint" data-testid="tier-source">Resource tier chosen by the player. A GM campaign file can set it (coming with import).</p>
+  {@const camp = campaignContext.file}
+  <p class="hint" data-testid="tier-source">
+    {#if c.tierSource === "campaign"}
+      Resource tier set by the campaign “{c.campaignName || "Unnamed campaign"}”.{camp && camp.id === c.campaignId && camp.tier !== c.tier ? ` A GM changed it from the campaign's ${camp.tier}.` : ""}
+      {session.gm ? "GM mode: you can change it." : "Only the GM can change it."}
+    {:else}
+      Resource tier chosen by the player{camp ? "" : ". A GM's campaign file can set it: import one from the header"}.
+    {/if}
+  </p>
+  {#if camp && (c.tierSource !== "campaign" || c.campaignId !== camp.id || c.tier !== camp.tier)}
+    <p class="hint" data-testid="tier-offer">
+      The campaign “{camp.name || "Unnamed campaign"}” sets the tier to {camp.tier}.
+      <button type="button" class="plain" data-testid="tier-apply" onclick={() => characters.edit(c.id, { tier: camp.tier, tierSource: "campaign", campaignId: camp.id, campaignName: camp.name })}>Use the campaign's tier</button>
+    </p>
+  {/if}
   <div class="row">
-    <select aria-label="Resource tier" data-testid="tier-select" value={c.tier} onchange={(e) => characters.edit(c.id, { tier: TIERS.find((t) => t === e.currentTarget.value) ?? "ordinary" })}>
+    <select aria-label="Resource tier" data-testid="tier-select" disabled={c.tierSource === "campaign" && !session.gm} value={c.tier} onchange={(e) => characters.edit(c.id, { tier: TIERS.find((t) => t === e.currentTarget.value) ?? "ordinary" })}>
       {#each TIERS as t (t)}<option value={t}>{TIER_LABEL[t]}</option>{/each}
     </select>
     <span class="hint">{c.tier === "constrained" ? `Leave out exactly ${CONSTRAINED_OMIT} kit items.` : c.tier === "well-supported" ? "Kit plus the occupation's extras, or authorized shared access." : "The occupation's kit."}</span>

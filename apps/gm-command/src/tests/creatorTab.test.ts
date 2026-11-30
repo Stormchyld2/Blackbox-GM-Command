@@ -70,3 +70,52 @@ describe("Character Creator tab", () => {
     spy.mockRestore();
   });
 });
+
+describe("Campaign file and the GM's own campaign", () => {
+  it("the Overview sets the resource tier and saves a campaign file with only era, tier and optional rules", async () => {
+    campaign.update({ name: "Cold Harbor", era: "dead-zone", optionalRules: "Slow healing" });
+    nav.go("campaign");
+    nav.campaignSection = "overview";
+    render(App);
+    await fireEvent.change(screen.getByTestId("campaign-tier"), { target: { value: "constrained" } });
+    expect(campaign.value.resourceTier).toBe("constrained");
+    let blob: Blob | null = null;
+    const orig = URL.createObjectURL;
+    URL.createObjectURL = ((b: Blob) => { blob = b; return "blob:x"; }) as typeof URL.createObjectURL;
+    try {
+      await fireEvent.click(screen.getByTestId("campaign-share"));
+    } finally {
+      URL.createObjectURL = orig;
+    }
+    const json = JSON.parse(await (blob as unknown as Blob).text());
+    expect(json).toMatchObject({ format: "blackbox-campaign-file", version: 1, id: campaign.value.id, name: "Cold Harbor", era: "dead-zone", tier: "constrained", optionalRules: "Slow healing" });
+    // Nothing else from the campaign leaves with the file.
+    expect(Object.keys(json).sort()).toEqual(["era", "format", "id", "issuedAt", "name", "optionalRules", "tier", "version"]);
+  });
+
+  it("an older campaign without a tier or id loads with ordinary and a fresh id", () => {
+    campaign.replace({ name: "Old", era: "core" });
+    expect(campaign.value.resourceTier).toBe("ordinary");
+    expect(campaign.value.id).toBeTruthy();
+    campaign.replace({ name: "Bad", resourceTier: "rich" });
+    expect(campaign.value.resourceTier).toBe("ordinary");
+  });
+
+  it("the Character Creator tab uses the GM's own campaign, with no file to import", async () => {
+    campaign.update({ name: "Cold Harbor", era: "signal-lost", resourceTier: "well-supported", optionalRules: "No luck points" });
+    render(App);
+    await fireEvent.click(screen.getByTestId("nav-creator"));
+    await tick();
+    expect(screen.getByTestId("campaign-chip").textContent).toContain("Cold Harbor");
+    expect(screen.getByTestId("campaign-chip").textContent).toContain("Signal Lost");
+    expect(screen.queryByTestId("campaign-file-input")).toBeNull();
+    expect(screen.queryByTestId("campaign-file-clear")).toBeNull();
+    await fireEvent.click(screen.getByTestId("start"));
+    await tick();
+    expect(characters.list[0]).toMatchObject({ setting: "SL", tier: "well-supported", tierSource: "campaign", campaignId: campaign.value.id, campaignName: "Cold Harbor" });
+    // Changing the campaign changes what the tab offers next.
+    campaign.update({ resourceTier: "constrained" });
+    await tick();
+    expect(screen.getByTestId("campaign-chip").textContent).toContain("constrained");
+  });
+});

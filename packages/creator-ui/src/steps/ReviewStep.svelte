@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Download, Printer } from "lucide-svelte";
-  import { characters } from "../lib/creator.svelte";
+  import { campaignContext, characters } from "../lib/creator.svelte";
   import { reviewFindings } from "../lib/wizard";
   import { characterFile, fileName, saveTextFile } from "../lib/files";
   import PrintSheet from "../components/PrintSheet.svelte";
@@ -23,6 +23,9 @@
       <ul>{#each findings as f (f.step + f.message)}<li class={f.severity}><b>{f.step}:</b> {f.message}</li>{/each}</ul>
     {/if}
   </div>
+  {#if campaignContext.file?.optionalRules.trim()}
+    <div class="rules no-print" data-testid="review-campaign-rules"><strong>Optional rules in “{campaignContext.file.name || "this campaign"}”</strong>: the app does not apply these. Check them with the GM.<pre>{campaignContext.file.optionalRules}</pre></div>
+  {/if}
   <div class="actions no-print">
     <button type="button" class="primary" data-testid="export" onclick={() => saveTextFile(fileName(c), characterFile(c))}><Download size={16} aria-hidden="true" /> Export character file</button>
     <button type="button" class="plain" data-testid="print" onclick={() => sheet && printOnly(sheet)}><Printer size={16} aria-hidden="true" /> Print or save as PDF</button>
@@ -47,6 +50,8 @@
   .checklist ul { margin: 0; padding-left: 18px; font-size: var(--text-sm); }
   .checklist .error { color: var(--accent); }
   .checklist .warning { color: var(--ink-muted); }
+  .rules { padding: 8px 10px; border: 1px solid var(--rule); background: var(--paper); font-size: var(--text-sm); }
+  .rules pre { margin: 4px 0 0; white-space: pre-wrap; font: inherit; }
   .ok { margin: 0; color: #2f6b3b; font-weight: 600; }
   .actions { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
   .start { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; font-size: var(--text-sm); }
