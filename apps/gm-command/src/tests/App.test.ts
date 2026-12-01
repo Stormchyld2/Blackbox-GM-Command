@@ -167,14 +167,14 @@ describe("settings dialog", () => {
     expect(screen.queryByTestId("shortcut-list")).toBeNull();
   });
 
-  it("backs up now and lists the backup", async () => {
+  it("reports unavailable persistent backup storage instead of claiming success", async () => {
     render(App);
     await fireEvent.click(screen.getByTestId("open-settings"));
     await fireEvent.click(screen.getByTestId("settings-tab-backup"));
     expect(screen.getByTestId("backup-empty")).toBeTruthy();
     await fireEvent.click(screen.getByTestId("backup-now"));
-    expect(screen.getAllByTestId("backup-restore")).toHaveLength(1);
-    expect(screen.getByTestId("backup-note").textContent).toBe("Backed up.");
+    expect(await screen.findByText(/Backup storage unavailable|Full backup storage is unavailable/)).toBeTruthy();
+    expect(screen.queryByTestId("backup-restore")).toBeNull();
   });
 
   it("highlight stays 3 seconds by default and can be set to 5, 8 or 10", async () => {
