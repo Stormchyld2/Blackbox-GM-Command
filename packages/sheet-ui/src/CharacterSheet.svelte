@@ -12,6 +12,7 @@
   import { INJURIES, type Character, type CharacterStore } from "./characters.svelte";
   import type { PartyLink } from "./party";
 
+  import ConditionsPanel from "./ConditionsPanel.svelte";
   let { store: characters, party: partyLink }: { store: CharacterStore; party: PartyLink } = $props();
 
   const c = $derived(characters.selected);
@@ -341,6 +342,7 @@
           </select>
         </label>
       </div>
+      <ConditionsPanel {c} store={characters} />
       <div class="no-print">
         <button type="button" data-testid="to-party" onclick={() => toParty(c)}>{party ? "Update Party entry from this sheet" : "Add to Party at a glance"}</button>
         <span class="hint">{party ? "Linked to the Party entry; the encounter tracker uses this sheet's DEX, PER and Initiative." : "Copies name, HP, stress and injury to the Campaign tab."}</span>
