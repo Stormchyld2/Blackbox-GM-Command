@@ -125,6 +125,7 @@ Internal design (unchanged by the split):
   the NSIS and MSI installers as artifacts; then a plain exe plus SHA-256 on a
   **private draft release** (same convention as the other apps, avoiding the
   browser "virus" warning on zips).
+- Art (supplied by Jason, 2026-12-01): main logo `images/logos/cindrix-cartographer-logo.png` (compass badge with the "Cindrix Cartographer" wordmark) and program icon `images/icons/cindrix-cartographer-icon.png` (the same badge without text). Both are 1254 x 1254 RGBA PNGs. The Tauri icon set (`.ico`, sizes down to 16 px) is generated from the icon in phase 0; at small sizes the thin ring lines will need checking. The badge is silver, black and red, so red appears here as part of the Cindrix mark.
 - Names: window title "Cindrix Cartographer"; Cargo/binary `cindrix-cartographer`; release files `CindrixCartographer-portable-x64.exe` and its `.sha256`; artifacts `CindrixCartographer-windows-x64-portable` and `-installers`; npm scope `@blackbox/cindrix-cartographer`.
 - Unsigned, like the others, until there is a code-signing certificate;
   Windows SmartScreen may warn.
@@ -325,7 +326,7 @@ reading cannot predict.
 4. **Export size**: default WebP and a higher size cap for editor-made maps?
 5. **Order**: phases 0 to 4 do not depend on PR #20, so they can start at once; only phase 4b (the GM Command import button) waits for #20. Is 4096 the right default size?
 6. **Generation**: skip Azgaar embedding and defer any generator (recommended)?
-7. **Icon and window branding**: the name is settled (Cindrix Cartographer, Jason 2026-12-01). It is an in-world Cindrix tool, so should it get a Cindrix wordmark and icon (needs art), or a plain placeholder icon for now? Logos for Blackbox stay red per GUARDRAILS 12; a Cindrix mark would need its own colour rule.
+7. **Icon and window branding** (answered 2026-12-01: Jason supplied both, see below; kept for the record): : the name is settled (Cindrix Cartographer, Jason 2026-12-01). It is an in-world Cindrix tool, so should it get a Cindrix wordmark and icon (needs art), or a plain placeholder icon for now? Logos for Blackbox stay red per GUARDRAILS 12; a Cindrix mark would need its own colour rule.
 
 ## Not checked in this session
 
