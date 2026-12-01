@@ -1,0 +1,294 @@
+<script lang="ts">
+  /**
+   * The Maps workspace, used full size in the Maps nav section and compact in
+   * the GM Screen modal. One map at a time: its image with numbered pins on
+   * top, a pin editor, and a list of maps (child maps nested under parents).
+   * Pins and their notes are GM-only and drawn here only; casting sends the
+   * clean image (see lib/maps.svelte.ts).
+   */
+  import { ArrowLeft, Eye, EyeOff, ImagePlus, MapPin as PinIcon, MonitorPlay, Plus, Trash2 } from "lucide-svelte";
+  import { campaign } from "../lib/campaign.svelte";
+  import { cast } from "../lib/cast.svelte";
+  import { COLLECTION_BY_KEY } from "../lib/collections";
+  import { imageUrl } from "../lib/handoutImages";
+  import { jumpTo } from "../lib/jump";
+  import { PIN_KINDS, PIN_KIND_LABEL, castMap, castProblem, maps, type MapPin, type PinKind, type MapRecord } from "../lib/maps.svelte";
+  import { ui } from "../lib/ui.svelte";
+
+  let { compact = false }: { compact?: boolean } = $props();
+
+  const current = $derived(maps.current);
+  let url = $state<string | null>(null);
+  let placing = $state(false);
+  let showGm = $state(true);
+  let confirmDelete = $state(false);
+  let selectedPin = $state<string | null>(null);
+  let stage = $state<HTMLElement>();
+  let drag = $state<{ id: string; x: number; y: number } | null>(null);
+
+  // Show the first map when none is chosen yet (or the chosen one is gone).
+  $effect(() => {
+    if (!maps.current) maps.select(maps.roots[0]?.id ?? maps.list[0]?.id ?? null);
+  });
+  // Load the image for the current map.
+  const imageId = $derived(current?.imageId);
+  const mapId = $derived(current?.id);
+  $effect(() => {
+    const id = imageId;
+    void mapId;
+    url = null;
+    selectedPin = null;
+    placing = false;
+    confirmDelete = false;
+    if (id) void imageUrl(id).then((u) => (url = u));
+  });
+
+  const pins = $derived((current?.pins ?? []).filter((p) => showGm || !p.gmOnly));
+  const pin = $derived(current?.pins.find((p) => p.id === selectedPin));
+  const problem = $derived(castProblem(current));
+  const pos = (p: MapPin) => (drag?.id === p.id ? drag : p);
+
+  /** Records a pin can point at. Read from the campaign; never changed here. */
+  function targets(kind: PinKind): { id: string; label: string }[] {
+    const c = campaign.value;
+    if (kind === "npc") return c.npcs.map((i) => ({ id: i.id, label: COLLECTION_BY_KEY.npcs.summary(i) }));
+    if (kind === "location") return c.locations.map((i) => ({ id: i.id, label: COLLECTION_BY_KEY.locations.summary(i) }));
+    if (kind === "faction") return c.factions.map((f) => ({ id: f.id, label: f.name || "Unnamed faction" }));
+    if (kind === "map") return maps.list.filter((m) => m.id !== current?.id).map((m) => ({ id: m.id, label: m.name || "Untitled map" }));
+    return [];
+  }
+  const targetLabel = (p: MapPin) => (p.kind === "note" ? "" : (targets(p.kind).find((t) => t.id === p.targetId)?.label ?? ""));
+  const pinTitle = (p: MapPin) => p.label || targetLabel(p) || `Pin ${p.n}`;
+
+  function fraction(event: { clientX: number; clientY: number }) {
+    const r = stage!.getBoundingClientRect();
+    return { x: Math.min(1, Math.max(0, (event.clientX - r.left) / (r.width || 1))), y: Math.min(1, Math.max(0, (event.clientY - r.top) / (r.height || 1))) };
+  }
+  function onStageClick(event: MouseEvent) {
+    if (!placing || !current || !stage) return;
+    const { x, y } = fraction(event);
+    const id = maps.addPin(current.id, x, y);
+    if (id) selectedPin = id;
+    placing = false;
+  }
+  function startDrag(event: PointerEvent, p: MapPin) {
+    selectedPin = p.id;
+    if (placing) return;
+    drag = { id: p.id, x: p.x, y: p.y };
+    (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+  }
+  function moveDrag(event: PointerEvent) {
+    if (drag && stage) drag = { id: drag.id, ...fraction(event) };
+  }
+  function endDrag() {
+    if (drag && current) maps.editPin(current.id, drag.id, { x: drag.x, y: drag.y });
+    drag = null;
+  }
+  function nudge(event: KeyboardEvent, p: MapPin) {
+    const d = event.shiftKey ? 0.05 : 0.01;
+    const move: Record<string, [number, number]> = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] };
+    const m = move[event.key];
+    if (!m || !current) return;
+    event.preventDefault();
+    maps.editPin(current.id, p.id, { x: Math.min(1, Math.max(0, p.x + m[0])), y: Math.min(1, Math.max(0, p.y + m[1])) });
+  }
+
+  /** Follow a pin: open the child map, or jump to the linked record. */
+  async function follow(p: MapPin) {
+    if (p.kind === "map") {
+      if (maps.byId(p.targetId)) maps.open(p.targetId);
+    } else if (p.kind !== "note" && p.targetId) {
+      const section = p.kind === "npc" ? "npcs" : p.kind === "location" ? "locations" : "factions";
+      // The jump reuses the campaign's own landing highlight. It closes this modal on the GM Screen.
+      ui.mapsOpen = false;
+      await jumpTo(`c:${section}`, p.targetId);
+    }
+  }
+
+  async function chooseImage(files: FileList | null | undefined) {
+    const f = files?.[0];
+    if (f && current) await maps.setImage(current.id, f);
+  }
+  async function castIt(m: MapRecord) {
+    await castMap(m.id);
+  }
+</script>
+
+{#snippet row(m: MapRecord, level: number, seen: string[])}
+  <li>
+    <button type="button" class="ml__item" class:ml__item--on={m.id === current?.id} style:padding-left="{8 + level * 14}px" aria-current={m.id === current?.id ? "true" : undefined} data-testid="map-row" onclick={() => maps.select(m.id)}>
+      <span class="ml__name">{m.name || "Untitled map"}</span>
+      <span class="ml__badge" class:ml__badge--on={m.revealed}>{m.revealed ? "Revealed" : "Hidden"}</span>
+    </button>
+    {#if level < 6}
+      {@const kids = maps.childrenOf(m.id).filter((k) => !seen.includes(k.id))}
+      {#if kids.length}
+        <ul>{#each kids as k (k.id)}{@render row(k, level + 1, [...seen, m.id])}{/each}</ul>
+      {/if}
+    {/if}
+  </li>
+{/snippet}
+
+<div class="mp" class:mp--compact={compact} data-testid="maps-panel">
+  <aside class="ml" aria-label="Maps">
+    <button type="button" class="mp__btn" data-testid="map-add" onclick={() => maps.add()}><Plus size={15} aria-hidden="true" /> Add map</button>
+    {#if maps.list.length}
+      <ul class="ml__list">{#each maps.roots as m (m.id)}{@render row(m, 0, [])}{/each}</ul>
+    {:else}
+      <p class="mp__hint" data-testid="maps-empty">No maps yet. Add one, then import an image for it.</p>
+    {/if}
+  </aside>
+
+  <section class="mw">
+    {#if maps.error}<p class="mp__err" role="alert" data-testid="map-error">{maps.error}</p>{/if}
+    {#if current}
+      <div class="mw__head">
+        {#if maps.trail.length}
+          <button type="button" class="mp__btn" data-testid="map-back" onclick={() => maps.back()}><ArrowLeft size={15} aria-hidden="true" /> Back to {maps.byId(maps.trail.at(-1)!)?.name || "previous map"}</button>
+        {/if}
+        <label class="mw__name">Name<input data-testid="map-name" value={current.name} oninput={(e) => maps.edit(current.id, { name: e.currentTarget.value })} /></label>
+        <label class="mw__src">Source and licence<input data-testid="map-source" placeholder="e.g. OpenStreetMap contributors (ODbL), or drawn by me" value={current.source} oninput={(e) => maps.edit(current.id, { source: e.currentTarget.value })} /></label>
+      </div>
+
+      <div class="mw__bar">
+        <label class="mp__btn mp__file"><ImagePlus size={15} aria-hidden="true" /> {current.imageId ? "Replace image" : "Import image"}
+          <input type="file" hidden accept="image/png,image/jpeg,image/webp" data-testid="map-image-input" onchange={(e) => { void chooseImage(e.currentTarget.files); e.currentTarget.value = ""; }} />
+        </label>
+        <button type="button" class="mp__btn" aria-pressed={placing} disabled={!url} data-testid="map-place" onclick={() => (placing = !placing)}><PinIcon size={15} aria-hidden="true" /> {placing ? "Click the map…" : "Add pin"}</button>
+        <button type="button" class="mp__btn" aria-pressed={!showGm} data-testid="map-toggle-gm" onclick={() => (showGm = !showGm)}>{#if showGm}<Eye size={15} aria-hidden="true" /> GM-only pins shown{:else}<EyeOff size={15} aria-hidden="true" /> GM-only pins hidden{/if}</button>
+        <button type="button" class="mp__btn" aria-pressed={current.revealed} data-testid="map-reveal" onclick={() => maps.edit(current.id, { revealed: !current.revealed })}>{current.revealed ? "Revealed to players: hide it" : "Hidden: reveal to players"}</button>
+        <button type="button" class="mp__btn" disabled={!!problem} title={problem ?? "Show the clean map (no pins or notes) on the cast display"} data-testid="map-cast" onclick={() => castIt(current)}><MonitorPlay size={15} aria-hidden="true" /> Cast</button>
+        {#if confirmDelete}
+          <button type="button" class="mp__btn mp__btn--danger" data-testid="map-delete-confirm" onclick={() => { confirmDelete = false; void maps.remove(current.id); }}><Trash2 size={15} aria-hidden="true" /> Really delete map and image</button>
+          <button type="button" class="mp__btn" onclick={() => (confirmDelete = false)}>Keep it</button>
+        {:else}
+          <button type="button" class="mp__btn mp__btn--danger" data-testid="map-delete" onclick={() => (confirmDelete = true)}><Trash2 size={15} aria-hidden="true" /> Delete map</button>
+        {/if}
+      </div>
+      <p class="mp__hint" data-testid="map-cast-note">
+        {#if problem && current.imageId}{problem}{:else if cast.error}{cast.error}{:else}Casting shows only the image. Pins and notes stay on this screen.{/if}
+        {#if current.revealedAt} Revealed {current.revealedAt}.{/if}
+      </p>
+
+      {#if url}
+        <div class="stage no-scrollbar">
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+          <div class="stage__inner" class:stage__inner--place={placing} bind:this={stage} data-testid="map-stage" onclick={onStageClick}>
+            <img src={url} alt={current.name || "Map"} draggable="false" data-testid="map-image" />
+            {#each pins as p (p.id)}
+              <button
+                type="button"
+                class="pin"
+                class:pin--gm={p.gmOnly}
+                class:pin--on={p.id === selectedPin}
+                style:left="{pos(p).x * 100}%"
+                style:top="{pos(p).y * 100}%"
+                aria-label="Pin {p.n}: {pinTitle(p)}{p.gmOnly ? ' (GM only)' : ''}"
+                data-testid="map-pin"
+                onpointerdown={(e) => startDrag(e, p)}
+                onpointermove={moveDrag}
+                onpointerup={endDrag}
+                onkeydown={(e) => nudge(e, p)}
+                onclick={(e) => { e.stopPropagation(); selectedPin = p.id; }}
+                ondblclick={() => follow(p)}>{p.n}</button>
+            {/each}
+          </div>
+        </div>
+      {:else if current.imageId}
+        <p class="mp__hint">Loading the image… If it never appears, the image is missing from this device: import it again.</p>
+      {:else}
+        <p class="mp__hint" data-testid="map-no-image">This map has no image yet. Import a PNG, JPEG or WebP (up to 8 MB). It is kept on this device and included in a campaign export.</p>
+      {/if}
+
+      <div class="pe" data-testid="pin-editor">
+        {#if pin}
+          <div class="pe__row">
+            <strong>Pin {pin.n}</strong>
+            <label>Label<input data-testid="pin-label" value={pin.label} oninput={(e) => maps.editPin(current.id, pin.id, { label: e.currentTarget.value })} /></label>
+            <label>Links to
+              <select data-testid="pin-kind" value={pin.kind} onchange={(e) => maps.editPin(current.id, pin.id, { kind: PIN_KINDS.find((k) => k === e.currentTarget.value) ?? "note" })}>
+                {#each PIN_KINDS as k (k)}<option value={k}>{PIN_KIND_LABEL[k]}</option>{/each}
+              </select>
+            </label>
+            {#if pin.kind !== "note"}
+              <label>Which
+                <select data-testid="pin-target" value={pin.targetId} onchange={(e) => maps.editPin(current.id, pin.id, { targetId: e.currentTarget.value })}>
+                  <option value="">(choose)</option>
+                  {#each targets(pin.kind) as t (t.id)}<option value={t.id}>{t.label}</option>{/each}
+                </select>
+              </label>
+              <button type="button" class="mp__btn" disabled={!pin.targetId} data-testid="pin-follow" onclick={() => follow(pin)}>{pin.kind === "map" ? "Open map" : "Open record"}</button>
+            {/if}
+          </div>
+          <label class="pe__note">GM-only note<textarea rows="3" data-testid="pin-note" value={pin.note} oninput={(e) => maps.editPin(current.id, pin.id, { note: e.currentTarget.value })}></textarea></label>
+          <div class="pe__row">
+            <label class="pe__check"><input type="checkbox" data-testid="pin-gm" checked={pin.gmOnly} onchange={(e) => maps.editPin(current.id, pin.id, { gmOnly: e.currentTarget.checked })} /> GM-only pin (can be hidden from the screen)</label>
+            <button type="button" class="mp__btn mp__btn--danger" data-testid="pin-delete" onclick={() => { maps.removePin(current.id, pin.id); selectedPin = null; }}><Trash2 size={15} aria-hidden="true" /> Delete pin</button>
+          </div>
+        {:else if current.pins.length}
+          <p class="mp__hint">Select a pin to edit it. Drag a pin to move it, or use the arrow keys (Shift for bigger steps). Double-click a pin to follow its link.</p>
+        {:else}
+          <p class="mp__hint">No pins yet. Use Add pin, then click the map.</p>
+        {/if}
+        {#if current.pins.length}
+          <ol class="pe__list" aria-label="Pins on this map">
+            {#each current.pins as p (p.id)}
+              <li>
+                <button type="button" class:on={p.id === selectedPin} data-testid="pin-row" onclick={() => (selectedPin = p.id)}>
+                  <span class="pe__n">{p.n}</span> {pinTitle(p)} <span class="ml__badge">{PIN_KIND_LABEL[p.kind]}{p.gmOnly ? ", GM only" : ""}</span>
+                </button>
+              </li>
+            {/each}
+          </ol>
+        {/if}
+      </div>
+    {:else}
+      <p class="mp__hint">Add a map to get started.</p>
+    {/if}
+  </section>
+</div>
+
+<style>
+  .mp { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: var(--space-3); align-items: start; }
+  .mp--compact { grid-template-columns: 160px minmax(0, 1fr); }
+  @media (max-width: 760px) { .mp { grid-template-columns: 1fr; } }
+  .ml { display: grid; gap: 8px; }
+  .ml ul { margin: 0; padding: 0; list-style: none; }
+  .ml__list { display: grid; gap: 2px; }
+  .ml__item { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px; border: 1px solid transparent; border-radius: var(--radius-s); background: transparent; color: var(--color-text); font-size: var(--text-sm); text-align: left; cursor: pointer; }
+  .ml__item:hover { background: var(--color-panel-raised); }
+  .ml__item--on { border-color: var(--accent); background: var(--accent-soft); }
+  .ml__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ml__badge { flex: none; padding: 0 6px; border: 1px solid var(--color-line); border-radius: 999px; color: var(--color-text-muted); font-size: var(--text-xs); }
+  .ml__badge--on { color: var(--color-text); border-color: var(--accent); }
+  .mw { display: grid; gap: 8px; min-width: 0; }
+  .mw__head { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+  .mw__head label { display: grid; gap: 2px; font-size: var(--text-xs); color: var(--color-text-muted); }
+  .mw__name { flex: 1 1 180px; }
+  .mw__src { flex: 2 1 260px; }
+  .mw__head input { padding: 5px 8px; border: 1px solid var(--color-line); border-radius: var(--radius-s); background: var(--color-bg); color: var(--color-text); font-size: var(--text-sm); }
+  .mw__bar { display: flex; flex-wrap: wrap; gap: 6px; }
+  .mp__btn { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--color-line); border-radius: var(--radius-s); background: var(--color-panel); color: var(--color-text); font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
+  .mp__btn:disabled { opacity: 0.5; cursor: default; }
+  .mp__btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+  .mp__btn--danger:hover { border-color: var(--accent); }
+  .mp__hint { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
+  .mp__err { margin: 0; padding-left: 8px; border-left: 3px solid var(--accent); font-size: var(--text-sm); }
+  .stage { max-height: min(62vh, 720px); overflow: auto; border: 1px solid var(--color-line); border-radius: var(--radius-s); background: var(--color-panel); text-align: center; }
+  .stage__inner { position: relative; display: inline-block; line-height: 0; touch-action: none; }
+  .stage__inner--place { cursor: crosshair; }
+  .stage__inner img { display: block; max-width: 100%; max-height: min(62vh, 720px); width: auto; height: auto; user-select: none; }
+  .pin { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 2px solid var(--color-bg); border-radius: 50%; background: var(--color-text); color: var(--color-bg); font-size: var(--text-xs); font-weight: 800; line-height: 1; cursor: grab; box-shadow: 0 1px 3px rgb(0 0 0 / 0.5); }
+  .pin--gm { border-radius: 4px; background: var(--color-panel-raised); color: var(--color-text); border-color: var(--color-text); border-style: dashed; }
+  .pin--on { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .pe { display: grid; gap: 8px; padding: 8px; border: 1px dashed var(--color-line); border-radius: var(--radius-s); }
+  .pe__row { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+  .pe label { display: grid; gap: 2px; font-size: var(--text-xs); color: var(--color-text-muted); }
+  .pe input:not([type="checkbox"]), .pe select, .pe textarea { padding: 5px 8px; border: 1px solid var(--color-line); border-radius: var(--radius-s); background: var(--color-bg); color: var(--color-text); font: inherit; font-size: var(--text-sm); }
+  .pe__check { display: flex !important; align-items: center; gap: 6px; }
+  .pe__note { display: grid; }
+  .pe__list { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+  .pe__list button { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border: 1px solid var(--color-line); border-radius: var(--radius-s); background: transparent; color: var(--color-text); font-size: var(--text-sm); cursor: pointer; }
+  .pe__list button.on { border-color: var(--accent); background: var(--accent-soft); }
+  .pe__n { display: inline-grid; place-items: center; min-width: 18px; height: 18px; border-radius: 50%; background: var(--color-text); color: var(--color-bg); font-size: var(--text-xs); font-weight: 800; }
+</style>

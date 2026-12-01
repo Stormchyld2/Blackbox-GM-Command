@@ -73,3 +73,13 @@ anything, and [ROADMAP.md](ROADMAP.md) for what comes next.
 - `images/icons/` — app and toolbar icons
 - `images/backgrounds/` — backgrounds and textures
 - `images/mockups/` — design mockups and references
+
+## Getting maps
+
+GM Command imports map images; it does not draw them. Fully offline, so download or export the image first, then import it in Maps. Fill in the map's Source and licence field.
+
+- **Real places (best fit for Blackbox):** OpenStreetMap exports (ODbL, credit "OpenStreetMap contributors"), QGIS (free, GPL) with Natural Earth or OpenStreetMap data, public-domain government maps such as USGS.
+- **Invented regions and cities:** Azgaar's Fantasy Map Generator (MIT, exports PNG), or any generator whose terms allow table use.
+- **Drawn yourself:** Krita, GIMP, Inkscape, diagrams.net for floor plans. Export PNG.
+
+Check each source's licence before using it in a published product.

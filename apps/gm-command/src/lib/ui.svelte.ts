@@ -10,6 +10,7 @@ class Ui {
   searchOpen = $state(false);
   notesOpen = $state(false);
   castOpen = $state(false);
+  mapsOpen = $state(false);
   settingsOpen = $state(false);
   settingsTab = $state("appearance");
   /** Id of the open reference modal (GM-05 to GM-10), or null. */
@@ -18,11 +19,11 @@ class Ui {
   campaignId = $state<string | null>(null);
 
   get anyOpen() {
-    return this.searchOpen || this.notesOpen || this.castOpen || this.settingsOpen || this.referenceId !== null || this.campaignId !== null;
+    return this.searchOpen || this.notesOpen || this.castOpen || this.mapsOpen || this.settingsOpen || this.referenceId !== null || this.campaignId !== null;
   }
 
   closeAll() {
-    this.searchOpen = this.notesOpen = this.settingsOpen = this.castOpen = false;
+    this.searchOpen = this.notesOpen = this.settingsOpen = this.castOpen = this.mapsOpen = false;
     this.referenceId = null;
     this.campaignId = null;
   }
@@ -42,6 +43,10 @@ class Ui {
   openCast() {
     this.only();
     this.castOpen = true;
+  }
+  openMaps() {
+    this.only();
+    this.mapsOpen = true;
   }
   openSettings(tab = "appearance") {
     this.only();
