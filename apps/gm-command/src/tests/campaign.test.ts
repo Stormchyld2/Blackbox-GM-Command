@@ -29,6 +29,16 @@ const chord = (key: string) => fireEvent.keyDown(window, { key, ctrlKey: true, s
 const openSection = (id: string) => fireEvent.click(screen.getByTestId(`section-${id}`));
 
 describe("Campaign tab", () => {
+  it("keeps linked NPC affiliations synchronized and retains text when unlinked", () => {
+    const fid = campaign.addFaction();
+    campaign.editFaction(fid, { name: "Old name" });
+    const npc = campaign.add("npcs", { faction: "Old name", factionId: fid });
+    campaign.editFaction(fid, { name: "New name" });
+    expect(campaign.value.npcs.find(n => n.id === npc)?.faction).toBe("New name");
+    campaign.removeFaction(fid);
+    expect(campaign.value.npcs.find(n => n.id === npc)).toMatchObject({ faction: "New name", factionId: "" });
+  });
+
   it("retains unsaved edits and does not advance savedAt on quota failure", () => {
     campaign.update({ name: "Saved" });
     const savedAt = campaign.savedAt;
