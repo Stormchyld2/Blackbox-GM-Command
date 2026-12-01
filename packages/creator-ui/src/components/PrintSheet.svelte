@@ -1,7 +1,7 @@
 <script lang="ts">
   /** The finished sheet, in printed-sheet order. Print renders this directly. */
   import {
-    ATTRIBUTES, competencyBonus, competencyById, competencyCdr, COMPETENCY_BUDGET, DERIVED_FORMULAS, ROMAN_LEVELS, SETTING_NAMES, SKILL_RULES, competencyLines, competencyTotals, derive, equipmentById, formatMass, formatMoney, kitItems, occupationById, totals, armorText, stackedArmor,
+    ATTRIBUTES, competencyBonus, competencyById, competencyCdr, COMPETENCY_BUDGET, DERIVED_FORMULAS, ROMAN_LEVELS, SETTING_NAMES, SKILL_RULES, competencyLines, competencyTotals, derive, initiativeModifier, equipmentById, formatMass, formatMoney, kitItems, occupationById, totals, armorText, stackedArmor,
   } from "@blackbox/engines";
   import { currentSkillLines, effectiveAttributesOf, levelsOf, type Character } from "@blackbox/sheet-ui";
 
@@ -18,6 +18,7 @@
   const gear = $derived(totals(ids));
   const items = $derived([...new Set(ids)].map((id) => equipmentById(id)).filter((e): e is NonNullable<ReturnType<typeof equipmentById>> => !!e));
   const stack = $derived(stackedArmor(c.armorWorn));
+  const imText = (n: number) => { const m = initiativeModifier(n); return m > 0 ? `+${m}` : `${m}`; };
   const DERIVED = [["health", "Health"], ["stamina", "Stamina"], ["resilience", "Resilience"], ["initiative", "Initiative"], ["movementIndex", "Movement index"], ["recovery", "Recovery index"]] as const;
 </script>
 
@@ -37,7 +38,7 @@
   <div class="attrs">{#each ATTRIBUTES as a (a)}<div><span>{a}</span><strong>{attrs[a]}</strong></div>{/each}</div>
 
   <h3>Derived</h3>
-  <div class="derived">{#each DERIVED as [k, label] (k)}<div title={DERIVED_FORMULAS[k]}><span>{label}</span><strong>{stats[k]}</strong></div>{/each}</div>
+  <div class="derived">{#each DERIVED as [k, label] (k)}<div title={DERIVED_FORMULAS[k]}><span>{label}</span><strong>{stats[k]}</strong>{#if k === "initiative"}<small data-testid="ps-initiative-mod">D20 {imText(stats.initiative)}</small>{/if}</div>{/each}</div>
 
   <h3>Skills <small>{skills.reduce((n, l) => n + l.occupational, 0)}/{SKILL_RULES.occupationalTotal} occupational · {skills.reduce((n, l) => n + l.personal, 0)}/{SKILL_RULES.personalPool} personal</small></h3>
   <table>
