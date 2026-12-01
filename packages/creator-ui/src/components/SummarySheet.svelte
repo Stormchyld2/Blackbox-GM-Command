@@ -1,12 +1,13 @@
 <script lang="ts">
   /** Live summary laid out in the order of the printed sheet: identity, attributes, derived statistics. */
-  import { ATTRIBUTES, COMPETENCY_BUDGET, CREATION, SETTING_NAMES, SKILL_RULES, attributeTotal, competencyLines, competencyTotals, derive, occupationById, skillLines } from "@blackbox/engines";
-  import type { Character } from "@blackbox/sheet-ui";
+  import { ATTRIBUTES, COMPETENCY_BUDGET, CREATION, SETTING_NAMES, SKILL_RULES, attributeTotal, competencyLines, competencyTotals, derive, occupationById } from "@blackbox/engines";
+  import { currentSkillLines, effectiveAttributesOf, type Character } from "@blackbox/sheet-ui";
 
   let { c }: { c: Character } = $props();
-  const stats = $derived(derive(c.attributes));
+  const attrs = $derived(effectiveAttributesOf(c));
+  const stats = $derived(derive(attrs));
   const total = $derived(attributeTotal(c.attributes));
-  const skills = $derived(skillLines(c.attributes, c.skills));
+  const skills = $derived(currentSkillLines(c));
   const topSkills = $derived(skills.filter((l) => l.occupational + l.personal > 0).sort((a, b) => b.total - a.total).slice(0, 6));
   const occSpent = $derived(skills.reduce((n, l) => n + l.occupational, 0));
   const perSpent = $derived(skills.reduce((n, l) => n + l.personal, 0));
@@ -22,7 +23,7 @@
   </dl>
   <h3>Attributes <small class:bad={total !== CREATION.total}>{total}/{CREATION.total}</small></h3>
   <div class="attrs">
-    {#each ATTRIBUTES as a (a)}<div><span>{a}</span><strong data-testid="sum-{a}">{c.attributes[a]}</strong></div>{/each}
+    {#each ATTRIBUTES as a (a)}<div><span>{a}</span><strong data-testid="sum-{a}">{attrs[a]}</strong></div>{/each}
   </div>
   <h3>Derived</h3>
   <dl class="derived">

@@ -8,6 +8,7 @@
   import { ERA_LABEL } from "@blackbox/sheet-ui";
   import { ImportCharacter } from "@blackbox/sheet-ui";
   import TrainingView from "./components/TrainingView.svelte";
+  import CheckpointsView from "./components/CheckpointsView.svelte";
   import { STEPS, stepIndex, stepIssues, stepState } from "./lib/wizard";
   import SummarySheet from "./components/SummarySheet.svelte";
   import SettingStep from "./steps/SettingStep.svelte";
@@ -99,7 +100,7 @@
       </div>
     {/if}
     {#if session.view === "play" && c.playStarted}
-      <main class="step" data-testid="play-panel"><TrainingView {c} /></main>
+      <main class="step" data-testid="play-panel"><TrainingView {c} /><CheckpointsView {c} /></main>
     {:else}
     <div class="layout">
       <nav class="steps no-print" aria-label="Steps">

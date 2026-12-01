@@ -1,11 +1,11 @@
 <script lang="ts">
   /** Roll a D100 check from this character's own numbers (R01 to R06), using the tray. */
-  import { DIFFICULTY, OUTCOME_LABELS, competencyBonus, finalTarget, resolveD100, skillLines, competencyLines, occupationById, type DifficultyId } from "@blackbox/engines";
+  import { DIFFICULTY, OUTCOME_LABELS, competencyBonus, finalTarget, resolveD100, competencyLines, occupationById, type DifficultyId } from "@blackbox/engines";
   import { diceTray } from "@blackbox/dice-tray";
-  import type { Character } from "@blackbox/sheet-ui";
+  import { currentSkillLines, type Character } from "@blackbox/sheet-ui";
 
   let { c }: { c: Character } = $props();
-  const lines = $derived(skillLines(c.attributes, c.skills));
+  const lines = $derived(currentSkillLines(c));
   const comps = $derived(competencyLines({ grants: occupationById(c.occupationId)?.grants ?? [], excluded: c.excluded, personal: c.competencies }));
   let skill = $state("");
   let competency = $state("");
