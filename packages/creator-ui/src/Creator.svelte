@@ -28,7 +28,7 @@
    * `embedded` is the GM Command tab: the host provides the title, the dice tray
    * and Ctrl+D, so the creator keeps only the roll offer ("Use for <field>").
    */
-  let { embedded = false, onAddToCampaign }: { embedded?: boolean; onAddToCampaign?: (npc: { name: string; notes: string }) => void } = $props();
+  let { embedded = false, onAddToCampaign }: { embedded?: boolean; onAddToCampaign?: (npc: { name: string; notes: string; archetype: string; tier: string; location: string }) => void } = $props();
   const c = $derived(characters.selected);
   const info = $derived(STEPS[stepIndex(wizard.step)]);
   const issues = $derived(c ? stepIssues(c, wizard.step) : []);

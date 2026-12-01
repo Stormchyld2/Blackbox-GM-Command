@@ -21,7 +21,7 @@
 </script>
 
 <div class="creator-tab" data-testid="creator-tab">
-  <Creator embedded onAddToCampaign={(npc) => campaign.add("npcs", { name: npc.name, notes: npc.notes })} />
+  <Creator embedded onAddToCampaign={(npc) => campaign.add("npcs", { name: npc.name, notes: npc.notes, archetype: npc.archetype, tier: npc.tier, location: npc.location })} />
 </div>
 
 <style>

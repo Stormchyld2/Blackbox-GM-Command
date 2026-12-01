@@ -3,21 +3,33 @@
   import { campaignContext, characters, wizard } from "../lib/creator.svelte";
   import { QUICK_NPC_OCCUPATIONS, generateNpc, type QuickNpc } from "../lib/quickNpc";
   import { ATTRIBUTES } from "@blackbox/engines";
+  import { reference } from "@blackbox/rules";
+  const npcSections = reference.modals.find(m => m.id === "npcs")!.sections;
+  const archetypes = npcSections.find(s => s.id === "archetypes")!.tables[0].rows;
+  const tiers = npcSections.find(s => s.id === "tiers")!.tables[0].rows;
 
   /** The host (GM Command) can offer "Add to campaign"; it receives the NPC's name and a notes block. */
-  let { onAddToCampaign }: { onAddToCampaign?: (npc: { name: string; notes: string }) => void } = $props();
+  let { onAddToCampaign }: { onAddToCampaign?: (npc: { name: string; notes: string; archetype: string; tier: string; location: string }) => void } = $props();
 
   let open = $state(false);
   let find = $state("");
   let occupationId = $state("");
   let npc = $state<QuickNpc | undefined>();
   let message = $state("");
+  let added = $state(false);
+  let archetype = $state("");
+  let tier = $state("Competent");
+  let location = $state("");
   const matches = $derived(QUICK_NPC_OCCUPATIONS.filter((o) => !find || `${o.name} ${o.family}`.toLowerCase().includes(find.toLowerCase())).slice(0, 80));
 
   function roll(id = occupationId) {
     occupationId = id;
     npc = generateNpc(id);
     message = "";
+    added = false;
+    archetype = "";
+    tier = "Competent";
+    location = "";
   }
   const notesFor = (n: QuickNpc) => {
     const a = n.seed.attributes!;
@@ -32,8 +44,9 @@
     if (print) setTimeout(() => document.querySelector<HTMLButtonElement>('[data-testid="print"]')?.click(), 50);
   }
   function addToCampaign() {
-    if (!npc || !onAddToCampaign) return;
-    onAddToCampaign({ name: String(npc.seed.name), notes: notesFor(npc) });
+    if (!npc || !onAddToCampaign || added) return;
+    onAddToCampaign({ name: String(npc.seed.name), notes: notesFor(npc), archetype, tier, location });
+    added = true;
     message = `${npc.seed.name} is on the campaign's NPC roster.`;
   }
 </script>
@@ -57,11 +70,16 @@
         <strong>{npc.seed.name}</strong> <span class="hint">{npc.seed.occupation}</span>
         <p>{npc.hook}</p>
         <p class="hint">{ATTRIBUTES.map((k) => `${k} ${npc!.seed.attributes![k]}`).join(" · ")} · Best: {npc.topSkills.map(([s, v]) => `${s} ${v}`).join(", ")}</p>
+        {#if onAddToCampaign}
+          <label>Roster archetype <select bind:value={archetype}><option value="">None (full character)</option>{#each archetypes as a}<option value={a[0]}>{a[0]} {a[1]}</option>{/each}</select></label>
+          <label>Roster skill tier <select bind:value={tier}>{#each tiers as t}<option value={t[0]}>{t[0]}</option>{/each}</select></label>
+          <label>Roster location <input bind:value={location} /></label>
+        {/if}
         <div class="qnpc__actions">
           <button type="button" class="plain" data-testid="quick-npc-reroll" onclick={() => roll()}>Reroll</button>
           <button type="button" class="primary" data-testid="quick-npc-sheet" onclick={() => saveSheet(false)}>Open sheet</button>
           <button type="button" class="plain" data-testid="quick-npc-print" onclick={() => saveSheet(true)}><Printer size={16} aria-hidden="true" /> Print</button>
-          {#if onAddToCampaign}<button type="button" class="plain" data-testid="quick-npc-campaign" onclick={addToCampaign}>Add to campaign</button>{/if}
+          {#if onAddToCampaign}<button type="button" class="plain" data-testid="quick-npc-campaign" disabled={added} onclick={addToCampaign}>{added ? "Added to campaign" : "Add to campaign"}</button>{/if}
         </div>
         {#if message}<p class="ok" data-testid="quick-npc-message">{message}</p>{/if}
       </div>
