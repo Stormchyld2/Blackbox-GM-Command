@@ -7,6 +7,7 @@ A map is one imported image plus numbered pins. Decisions from Jason, 2026-12-01
 - **Fields**: name, source and licence text (for credits such as OpenStreetMap contributors, ODbL), revealed or hidden.
 - **Pins**: numbered, draggable (arrow keys nudge). A pin links to an NPC, location or faction (read from the Campaign tab, never changed by Maps), a free note, or a child map. Double-click or "Open" follows the link; opening a child map adds Back.
 - **Nesting**: a pin that opens a child map makes that map a child; the list shows children under their parent. Deleting a map turns pins that pointed at it into notes.
+- **Categories**: each pin has a category (general, location, danger, clue, shop, objective), separate from what it links to. A category is a colour and a distinct shape. A filter row above the map switches categories on or off in the GM window only; it changes nothing stored.
 - **GM-only**: pins and pin notes are drawn in the GM window only. A "GM-only pin" can also be hidden from the screen with one toggle. Neither kind is ever cast.
 - **Casting**: the cast sends the raw image bytes, so it is always the clean map. A hidden map cannot be cast (the button is off and the Cast window lists only revealed maps). Casting a revealed map records the reveal date.
 - **Storage and export**: map records are in their own local-storage key (`blackbox-gm-command:maps`), separate from the campaign record. A campaign export embeds `maps` and their images; importing a file with `maps` replaces the maps, a file without them leaves maps alone.

@@ -64,7 +64,40 @@ describe("map records", () => {
   it("drops unknown junk when normalising", () => {
     const [m] = normalizeMaps([{ id: "x", name: 5, imageId: "../evil", revealed: "yes", pins: [{ kind: "bogus", x: "a" }] }]);
     expect(m).toMatchObject({ id: "x", name: "", imageId: "", revealed: false });
-    expect(m.pins[0]).toMatchObject({ kind: "note", x: 0.5, y: 0.5, gmOnly: false });
+    expect(m.pins[0]).toMatchObject({ kind: "note", category: "general", x: 0.5, y: 0.5, gmOnly: false });
+  });
+});
+
+describe("pin categories", () => {
+  it("defaults to general, keeps a valid category and drops unknown ones", () => {
+    const id = maps.add("A")!;
+    const pin = maps.addPin(id, 0.5, 0.5)!;
+    expect(maps.byId(id)!.pins[0].category).toBe("general");
+    maps.editPin(id, pin, { category: "danger" });
+    expect(maps.byId(id)!.pins[0].category).toBe("danger");
+    expect(normalizeMaps([{ pins: [{ category: "bogus" }] }])[0].pins[0].category).toBe("general");
+  });
+
+  it("filters pins by category and hides GM-only pins, without changing the map", async () => {
+    const id = maps.add("Harbour")!;
+    const a = maps.addPin(id, 0.2, 0.2)!;
+    const b = maps.addPin(id, 0.6, 0.6)!;
+    const c = maps.addPin(id, 0.8, 0.8)!;
+    maps.editPin(id, a, { category: "danger" });
+    maps.editPin(id, b, { category: "shop" });
+    maps.editPin(id, c, { category: "shop", gmOnly: true });
+    await maps.setImage(id, png());
+    render(App);
+    await fireEvent.click(screen.getByTestId("nav-maps"));
+    await screen.findByTestId("map-stage");
+    expect(screen.getAllByTestId("map-pin")).toHaveLength(3);
+    await fireEvent.click(screen.getByTestId("pin-filter-shop"));
+    expect(screen.getAllByTestId("map-pin")).toHaveLength(1);
+    expect(screen.getByTestId("map-pin").getAttribute("aria-label")).toMatch(/Danger/);
+    await fireEvent.click(screen.getByTestId("pin-filter-all"));
+    await fireEvent.click(screen.getByTestId("map-toggle-gm"));
+    expect(screen.getAllByTestId("map-pin")).toHaveLength(2);
+    expect(maps.byId(id)!.pins).toHaveLength(3);
   });
 });
 

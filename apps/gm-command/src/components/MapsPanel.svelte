@@ -12,7 +12,7 @@
   import { COLLECTION_BY_KEY } from "../lib/collections";
   import { imageUrl } from "../lib/handoutImages";
   import { jumpTo } from "../lib/jump";
-  import { PIN_KINDS, PIN_KIND_LABEL, castMap, castProblem, maps, type MapPin, type PinKind, type MapRecord } from "../lib/maps.svelte";
+  import { PIN_CATEGORIES, PIN_CATEGORY_LABEL, PIN_KINDS, PIN_KIND_LABEL, castMap, castProblem, maps, type MapPin, type PinCategory, type PinKind, type MapRecord } from "../lib/maps.svelte";
   import { ui } from "../lib/ui.svelte";
 
   let { compact = false }: { compact?: boolean } = $props();
@@ -22,6 +22,8 @@
   let placing = $state(false);
   let showGm = $state(true);
   let confirmDelete = $state(false);
+  /** Categories switched off in the filter. A view setting only: nothing is changed on the map. */
+  let hiddenCats = $state<PinCategory[]>([]);
   let selectedPin = $state<string | null>(null);
   let stage = $state<HTMLElement>();
   let drag = $state<{ id: string; x: number; y: number } | null>(null);
@@ -43,7 +45,10 @@
     if (id) void imageUrl(id).then((u) => (url = u));
   });
 
-  const pins = $derived((current?.pins ?? []).filter((p) => showGm || !p.gmOnly));
+  const catShown = (p: MapPin) => !hiddenCats.includes(p.category);
+  const pins = $derived((current?.pins ?? []).filter((p) => (showGm || !p.gmOnly) && catShown(p)));
+  const catCount = (c: PinCategory) => (current?.pins ?? []).filter((p) => p.category === c).length;
+  const toggleCat = (c: PinCategory) => (hiddenCats = hiddenCats.includes(c) ? hiddenCats.filter((x) => x !== c) : [...hiddenCats, c]);
   const pin = $derived(current?.pins.find((p) => p.id === selectedPin));
   const problem = $derived(castProblem(current));
   const pos = (p: MapPin) => (drag?.id === p.id ? drag : p);
@@ -170,6 +175,17 @@
         {#if current.revealedAt} Revealed {current.revealedAt}.{/if}
       </p>
 
+      {#if current.pins.length}
+        <div class="cf" role="group" aria-label="Filter pins by category" data-testid="pin-filter">
+          {#each PIN_CATEGORIES as c (c)}
+            <button type="button" class="cf__chip" aria-pressed={!hiddenCats.includes(c)} data-testid="pin-filter-{c}" onclick={() => toggleCat(c)}>
+              <span class="shape shape--{c}" aria-hidden="true"></span>{PIN_CATEGORY_LABEL[c]} <span class="cf__n">{catCount(c)}</span>
+            </button>
+          {/each}
+          {#if hiddenCats.length}<button type="button" class="cf__chip cf__all" data-testid="pin-filter-all" onclick={() => (hiddenCats = [])}>Show all</button>{/if}
+        </div>
+      {/if}
+
       {#if url}
         <div class="stage no-scrollbar">
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
@@ -181,16 +197,17 @@
                 class="pin"
                 class:pin--gm={p.gmOnly}
                 class:pin--on={p.id === selectedPin}
+                data-category={p.category}
                 style:left="{pos(p).x * 100}%"
                 style:top="{pos(p).y * 100}%"
-                aria-label="Pin {p.n}: {pinTitle(p)}{p.gmOnly ? ' (GM only)' : ''}"
+                aria-label="Pin {p.n}: {pinTitle(p)} ({PIN_CATEGORY_LABEL[p.category]}){p.gmOnly ? ' (GM only)' : ''}"
                 data-testid="map-pin"
                 onpointerdown={(e) => startDrag(e, p)}
                 onpointermove={moveDrag}
                 onpointerup={endDrag}
                 onkeydown={(e) => nudge(e, p)}
                 onclick={(e) => { e.stopPropagation(); selectedPin = p.id; }}
-                ondblclick={() => follow(p)}>{p.n}</button>
+                ondblclick={() => follow(p)}><span class="shape shape--{p.category}">{p.n}</span></button>
             {/each}
           </div>
         </div>
@@ -205,6 +222,11 @@
           <div class="pe__row">
             <strong>Pin {pin.n}</strong>
             <label>Label<input data-testid="pin-label" value={pin.label} oninput={(e) => maps.editPin(current.id, pin.id, { label: e.currentTarget.value })} /></label>
+            <label>Category
+              <select data-testid="pin-category" value={pin.category} onchange={(e) => maps.editPin(current.id, pin.id, { category: PIN_CATEGORIES.find((c) => c === e.currentTarget.value) ?? "general" })}>
+                {#each PIN_CATEGORIES as c (c)}<option value={c}>{PIN_CATEGORY_LABEL[c]}</option>{/each}
+              </select>
+            </label>
             <label>Links to
               <select data-testid="pin-kind" value={pin.kind} onchange={(e) => maps.editPin(current.id, pin.id, { kind: PIN_KINDS.find((k) => k === e.currentTarget.value) ?? "note" })}>
                 {#each PIN_KINDS as k (k)}<option value={k}>{PIN_KIND_LABEL[k]}</option>{/each}
@@ -232,10 +254,10 @@
         {/if}
         {#if current.pins.length}
           <ol class="pe__list" aria-label="Pins on this map">
-            {#each current.pins as p (p.id)}
+            {#each current.pins.filter(catShown) as p (p.id)}
               <li>
                 <button type="button" class:on={p.id === selectedPin} data-testid="pin-row" onclick={() => (selectedPin = p.id)}>
-                  <span class="pe__n">{p.n}</span> {pinTitle(p)} <span class="ml__badge">{PIN_KIND_LABEL[p.kind]}{p.gmOnly ? ", GM only" : ""}</span>
+                  <span class="shape shape--{p.category} shape--s">{p.n}</span> {pinTitle(p)} <span class="ml__badge">{PIN_CATEGORY_LABEL[p.category]}, {PIN_KIND_LABEL[p.kind]}{p.gmOnly ? ", GM only" : ""}</span>
                 </button>
               </li>
             {/each}
@@ -278,9 +300,23 @@
   .stage__inner { position: relative; display: inline-block; line-height: 0; touch-action: none; }
   .stage__inner--place { cursor: crosshair; }
   .stage__inner img { display: block; max-width: 100%; max-height: min(62vh, 720px); width: auto; height: auto; user-select: none; }
-  .pin { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 2px solid var(--color-bg); border-radius: 50%; background: var(--color-text); color: var(--color-bg); font-size: var(--text-xs); font-weight: 800; line-height: 1; cursor: grab; box-shadow: 0 1px 3px rgb(0 0 0 / 0.5); }
-  .pin--gm { border-radius: 4px; background: var(--color-panel-raised); color: var(--color-text); border-color: var(--color-text); border-style: dashed; }
+  .pin { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; background: transparent; cursor: grab; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.6)); }
+  .pin--gm { opacity: 0.8; outline: 1px dashed var(--color-text); outline-offset: 1px; }
   .pin--on { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* Category shapes: each has its own outline as well as a colour. */
+  .shape { --c: #d7dade; display: grid; place-items: center; width: 100%; height: 100%; background: var(--c); color: #14171a; font-size: var(--text-xs); font-weight: 800; line-height: 1; }
+  .shape--s { display: inline-grid; flex: none; width: 20px; height: 20px; }
+  .cf .shape { display: inline-block; width: 12px; height: 12px; }
+  .shape--general { border-radius: 50%; }
+  .shape--location { --c: #8fb3cf; border-radius: 3px; }
+  .shape--danger { --c: #d98b6a; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+  .shape--clue { --c: #d6c36b; clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0 50%); }
+  .shape--shop { --c: #8fc39a; clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); }
+  .shape--objective { --c: #b69bd1; clip-path: polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%); }
+  .cf { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .cf__chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border: 1px solid var(--color-line); border-radius: 999px; background: transparent; color: var(--color-text-muted); font-size: var(--text-sm); cursor: pointer; }
+  .cf__chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--color-text); }
+  .cf__n { color: var(--color-text-muted); font-size: var(--text-xs); }
   .pe { display: grid; gap: 8px; padding: 8px; border: 1px dashed var(--color-line); border-radius: var(--radius-s); }
   .pe__row { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
   .pe label { display: grid; gap: 2px; font-size: var(--text-xs); color: var(--color-text-muted); }
@@ -290,5 +326,4 @@
   .pe__list { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
   .pe__list button { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border: 1px solid var(--color-line); border-radius: var(--radius-s); background: transparent; color: var(--color-text); font-size: var(--text-sm); cursor: pointer; }
   .pe__list button.on { border-color: var(--accent); background: var(--accent-soft); }
-  .pe__n { display: inline-grid; place-items: center; min-width: 18px; height: 18px; border-radius: 50%; background: var(--color-text); color: var(--color-bg); font-size: var(--text-xs); font-weight: 800; }
 </style>
