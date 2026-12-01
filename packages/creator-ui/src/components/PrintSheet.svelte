@@ -6,6 +6,9 @@
   } from "@blackbox/engines";
   import { currentSkillLines, effectiveAttributesOf, levelsOf, type Character } from "@blackbox/sheet-ui";
 
+  import PortraitFrame from "./PortraitFrame.svelte";
+  import SheetBanner from "./SheetBanner.svelte";
+
   let { c }: { c: Character } = $props();
   const attrs = $derived(effectiveAttributesOf(c));
   const stats = $derived(derive(attrs));
@@ -27,7 +30,8 @@
 
 <article class="paper" data-testid="print-sheet">
   <header>
-    <h2>Blackbox Character Sheet</h2>
+    <SheetBanner title="Character Sheet" />
+    <div class="idrow">
     <dl class="id">
       <div><dt>Name</dt><dd data-testid="ps-name">{c.name || "—"}</dd></div>
       <div><dt>Player</dt><dd>{c.player || "—"}</dd></div>
@@ -36,6 +40,8 @@
       <div><dt>Occupation</dt><dd>{c.occupation || "—"}</dd></div>
       <div class="wide"><dt>Concept</dt><dd>{c.concept || "—"}</dd></div>
     </dl>
+    <PortraitFrame src={c.portrait} width="104px" />
+    </div>
   </header>
 
   <h3>Attributes</h3>
@@ -80,10 +86,11 @@
 
 <style>
   .paper { border: 2px solid var(--ink); padding: var(--space-4); background: var(--paper-raised); display: grid; gap: var(--space-2); }
-  h2 { margin: 0; text-transform: uppercase; letter-spacing: 0.14em; font-size: 1.1rem; }
   h3 { margin: var(--space-2) 0 0; font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.12em; border-bottom: 2px solid var(--ink); }
   h3 small { font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ink-muted); }
   dl { margin: 0; }
+  .idrow { display: flex; gap: var(--space-3); align-items: flex-start; }
+  .idrow .id { flex: 1; }
   .id { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 6px; margin-top: var(--space-2); }
   .id .wide { grid-column: 1 / -1; }
   dt { font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--ink-muted); }

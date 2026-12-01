@@ -2,6 +2,7 @@
   import { IDENTITY_PROMPTS, standingBand } from "@blackbox/engines";
   import { optionalRuleValue } from "@blackbox/rules";
   import { characters } from "../lib/creator.svelte";
+  import PortraitPicker from "../components/PortraitPicker.svelte";
   const c = $derived(characters.selected);
 </script>
 
@@ -11,6 +12,7 @@
     <label>Player<input data-testid="char-player" value={c.player} oninput={(e) => characters.edit(c.id, { player: e.currentTarget.value })} /></label>
     <label>Concept (one line)<input data-testid="char-concept" value={c.concept} oninput={(e) => characters.edit(c.id, { concept: e.currentTarget.value })} /></label>
   </div>
+  <PortraitPicker />
   <label class="block">Background and history<textarea rows="6" data-testid="char-background" value={c.background} oninput={(e) => characters.edit(c.id, { background: e.currentTarget.value })}></textarea></label>
   <label class="block">Notes and connections<textarea rows="4" value={c.notes} oninput={(e) => characters.edit(c.id, { notes: e.currentTarget.value })}></textarea></label>
   {#if optionalRuleValue(c.campaignRules, "identity-prompts") === "on"}
