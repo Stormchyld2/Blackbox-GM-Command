@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { CREATION, OCCUPATIONS } from "@blackbox/engines";
 import App from "../Creator.svelte";
-import { characters, wizard } from "../lib/creator.svelte";
+import { characters, session, wizard } from "../lib/creator.svelte";
 import { rollContext } from "../lib/rollContext.svelte";
 
 const setNum = async (id: string, v: number) => {
@@ -204,6 +204,28 @@ describe("equipment, background and review", () => {
     for (const item of kit.items.slice(0, CONSTRAINED_OMIT)) characters.toggle(id, "omitted", item);
     await tick();
     expect((screen.getByTestId("next") as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("GM build is a GM-only switch that lifts the constrained omission block", async () => {
+    const { kitFor, CONSTRAINED_OMIT } = await import("@blackbox/engines");
+    render(App);
+    await fireEvent.click(screen.getByTestId("start"));
+    const bp = OCCUPATIONS.find((o) => o.setting === "BP" && (kitFor(o.id)?.items.length ?? 0) > CONSTRAINED_OMIT)!;
+    const id = characters.list[0].id;
+    characters.setOccupation(id, bp.id, bp.name, {}, "BP");
+    characters.edit(id, { tier: "constrained" });
+    session.setGm(false);
+    await fireEvent.click(screen.getByTestId("step-equipment"));
+    await tick();
+    expect((screen.getByTestId("gm-build") as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByTestId("next") as HTMLButtonElement).disabled).toBe(true);
+    session.setGm(true);
+    await tick();
+    await fireEvent.click(screen.getByTestId("gm-build"));
+    await tick();
+    expect(characters.list[0].gmBuild).toBe(true);
+    expect((screen.getByTestId("next") as HTMLButtonElement).disabled).toBe(false);
+    session.setGm(false);
   });
 });
 

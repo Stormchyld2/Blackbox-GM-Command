@@ -19,7 +19,7 @@
   const load = $derived(c ? loadBand(gear.weightOz, c.attributes.STR) : undefined);
   const profileText = (p: string[]) => p.map((x) => `${x} (+${PROFILE_BONUS[x as HarmProfile]})`).join(" to ");
   const TIER_LABEL: Record<Tier, string> = { constrained: "Constrained", ordinary: "Ordinary", "well-supported": "Well-supported" };
-  const findings = $derived(c ? validateEquipment({ occupationId: c.occupationId, setting: c.setting, tier: c.tier, omitted: c.omitted, extraItems: c.extraItems, approved: c.approved, cash: c.cash, armorWorn: c.armorWorn, armor: c.armor }, c.attributes.STR).filter((f) => f.severity === "warning") : []);
+  const findings = $derived(c ? validateEquipment({ occupationId: c.occupationId, setting: c.setting, tier: c.tier, omitted: c.omitted, extraItems: c.extraItems, approved: c.approved, gmBuild: c.gmBuild, cash: c.cash, armorWorn: c.armorWorn, armor: c.armor }, c.attributes.STR).filter((f) => f.severity === "warning") : []);
 
   let text = $state("");
   const matches = $derived(EQUIPMENT.filter((e) => (!text || `${e.name} ${e.notes}`.toLowerCase().includes(text.toLowerCase())) && !ownedIds.includes(e.id)));
@@ -49,6 +49,11 @@
     </select>
     <span class="hint">{c.tier === "constrained" ? `Leave out exactly ${CONSTRAINED_OMIT} kit items.` : c.tier === "well-supported" ? "Kit plus the occupation's extras, or authorized shared access." : "The occupation's kit."}</span>
   </div>
+  <label class="check" data-testid="gm-build-row">
+    <input type="checkbox" data-testid="gm-build" checked={c.gmBuild} disabled={!session.gm} onchange={(e) => characters.edit(c.id, { gmBuild: e.currentTarget.checked })} />
+    GM build: this character may take restricted or rare gear and special-authority weapons without the tier limits.
+    {session.gm ? "" : "Only the GM can change this."}
+  </label>
   <p class="hint" data-testid="kits-status">{KITS_STATUS} Masses and prices are approved representative estimates, provisional until playtest.</p>
 
   {#if !kit}

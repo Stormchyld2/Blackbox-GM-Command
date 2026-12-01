@@ -80,6 +80,18 @@ describe("validation (F07.8)", () => {
     expect(validateEquipment({ ...base, tier: "constrained", omitted: [k[0], k[1]] }, 50).some((f) => f.severity === "error")).toBe(false);
     expect(validateEquipment({ ...base, tier: "constrained", omitted: [k[0], "EQ-999"] }, 50).some((f) => f.severity === "error")).toBe(true);
   });
+  it("GM build lifts per-item approval warnings and the constrained omission count, nothing else", () => {
+    const k = KITS["O-001"].items;
+    const plain = validateEquipment({ ...base, tier: "constrained", extraItems: [k[0]] }, 50);
+    expect(plain.some((f) => f.severity === "error")).toBe(true);
+    const gm = validateEquipment({ ...base, tier: "constrained", gmBuild: true }, 50);
+    expect(gm.some((f) => f.severity === "error" && f.message.includes("exactly 2"))).toBe(false);
+    const w = validateEquipment({ ...base, tier: "well-supported" }, 50).filter((f) => f.message.includes("needs GM approval"));
+    expect(w.length).toBeGreaterThan(0);
+    expect(validateEquipment({ ...base, tier: "well-supported", gmBuild: true }, 50).filter((f) => f.message.includes("needs GM approval"))).toHaveLength(0);
+    // cash cap still applies
+    expect(validateEquipment({ ...base, cash: 2501, gmBuild: true }, 50).some((f) => f.severity === "error")).toBe(true);
+  });
   it("cash within the $2,500 starting funds in Blackbox Protocol", () => {
     expect(validateEquipment({ ...base, cash: 2501 }, 50).some((f) => f.severity === "error")).toBe(true);
     expect(validateEquipment({ ...base, cash: 2500 }, 50).some((f) => f.severity === "error")).toBe(false);

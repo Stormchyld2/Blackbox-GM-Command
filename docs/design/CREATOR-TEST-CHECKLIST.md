@@ -13,6 +13,7 @@ One page. Tick each box; write down anything that looks wrong and what you click
 - [ ] **3 Attributes:** seven attributes (STR CON DEX INT PER WIL PRE). Total must hit exactly 350, each 15 to 80. Check Health, Stamina and Initiative change live (Initiative = floor((DEX+PER)/2)).
 - [ ] **4 Skills:** occupation points pre-filled; add personal points. Over a cap shows an error; unspent points only warn.
 - [ ] **5 Competencies:** grants arrive free (omit one, restore it); add one by search; budget is 10 for BP; CDR shows.
+- [ ] **6 Equipment:** (GM mode on: tick **GM build**; Next unlocks on a constrained kit without omissions, the sheet shows a GM build line, and it prints.)
 - [ ] **6 Equipment:** kit shows; change tier to constrained (omit two items) and well-supported; add a catalogue item; armor stack caps at 3; carried weight vs STR shows a warning only.
 - [ ] **7 Background:** name and notes. Faction standing is not set here (by design).
 - [ ] **8 Review:** checklist says what is left; the sheet looks like the printed sheet; Roll a check (pick a skill, Roll D100) gives an outcome band.
@@ -39,4 +40,4 @@ One page. Tick each box; write down anything that looks wrong and what you click
 - [ ] Dice: Ctrl+D opens the tray; D100 and D20 roll one die each; "Use for" fills the field only after you click it.
 
 ## Known not-built (do not report as bugs)
-GM build flag, Android-specific work beyond the existing APK workflow, faction standing at creation, Sleepless/condition tracking, shopping with funds.
+Android-specific work beyond the existing APK workflow, faction standing at creation, Sleepless/condition tracking, shopping with funds.
