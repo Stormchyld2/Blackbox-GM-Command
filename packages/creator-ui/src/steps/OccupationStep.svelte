@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { OCCUPATIONS, PRIMARY_BUDGET, SETTING_NAMES, SKILL_RULES, applyOccupation, occupationById, secondaryRemaining } from "@blackbox/engines";
-  import { characters } from "../lib/creator.svelte";
+  import { ATTRIBUTES, CREATION, OCCUPATIONS, PRIMARY_BUDGET, SETTING_NAMES, SKILL_RULES, applyOccupation, occupationById, quickStartPoints, secondaryRemaining } from "@blackbox/engines";
+  import { characters, wizard } from "../lib/creator.svelte";
   import { pickIndex, rollContext, type RollFill } from "../lib/rollContext.svelte";
 
   const c = $derived(characters.selected);
@@ -16,6 +16,22 @@
   function choose(id: string) {
     const o = occupationById(id);
     if (c && o) characters.setOccupation(c.id, o.id, o.name, applyOccupation(c.skills, o), o.setting);
+  }
+
+  const untouched = $derived(c ? ATTRIBUTES.every((a) => c.attributes[a] === CREATION.start) : false);
+
+  /**
+   * Quick start: with an occupation chosen, spread the attribute total evenly (a legal, neutral
+   * default, never a rule) unless attributes were already set by hand, place the personal skill
+   * points and competency points still unspent from the occupation's profile (see quickStartPoints),
+   * and open the Review step. Nothing the player already set is removed.
+   */
+  function quickStart() {
+    if (!c || !occ) return;
+    const attributes = untouched ? (Object.fromEntries(ATTRIBUTES.map((a) => [a, CREATION.total / ATTRIBUTES.length])) as typeof c.attributes) : c.attributes;
+    const placed = quickStartPoints({ occupation: occ, setting: c.setting, attributes, skills: c.skills, competencies: c.competencies, excluded: c.excluded });
+    characters.edit(c.id, { attributes, skills: placed.skills, competencies: placed.competencies });
+    wizard.go("review");
   }
 
   // A D100 may pick among the occupations currently listed: a convenience, not a rule. Points do not change beyond the usual occupation allocation.
@@ -61,10 +77,16 @@
         {#if secondary > 0}{secondary} remain for documented secondary backgrounds.{/if}
       {:else}custom background: choose five distinct skills from prior experience.{/if}
     </p>
+    <p class="quick no-print">
+      <button type="button" class="primary" data-testid="quick-start" onclick={quickStart}>Quick start with {occ.name}</button>
+      <small>{untouched ? `Sets every attribute to ${CREATION.total / ATTRIBUTES.length} (an even spread of the ${CREATION.total}), then` : "Keeps your attributes, then"} places your unspent personal skill points (the occupation's skills first, then breadth) and competency points (general competencies that fit the occupation, prerequisites met), keeps the occupation's grants and kit, and opens Review. Nothing you already set is removed; change anything from the step list.</small>
+    </p>
   {/if}
 {/if}
 
 <style>
+  .quick { display: grid; gap: 4px; justify-items: start; }
+  .quick small { color: var(--ink-muted); }
   .filters { display: flex; gap: var(--space-2); flex-wrap: wrap; }
   .filters input { flex: 1; min-width: 180px; }
   input, select { padding: 8px; font: inherit; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); }

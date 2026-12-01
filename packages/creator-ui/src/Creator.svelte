@@ -6,7 +6,9 @@
   import emblem from "./assets/bp-emblem-128.png";
   import { campaignContext, characters, newCharacter, session, wizard } from "./lib/creator.svelte";
   import { ERA_LABEL } from "@blackbox/sheet-ui";
+  import PlayRolls from "./components/PlayRolls.svelte";
   import { ConditionsPanel, ImportCharacter, ResolvePanel } from "@blackbox/sheet-ui";
+  import PregenPicker from "./components/PregenPicker.svelte";
   import AgingPanel from "./components/AgingPanel.svelte";
   import TrainingView from "./components/TrainingView.svelte";
   import CheckpointsView from "./components/CheckpointsView.svelte";
@@ -52,6 +54,7 @@
         </select>
       {/if}
       <button type="button" class="plain" data-testid="new-character" onclick={newCharacter}><Plus size={16} aria-hidden="true" /> New</button>
+      <PregenPicker />
       <ImportCharacter store={characters} />
       {#if !campaignContext.managed}
         <label class="plain campaign-import no-print"><Upload size={16} aria-hidden="true" /> Campaign file
@@ -101,7 +104,7 @@
       </div>
     {/if}
     {#if session.view === "play" && c.playStarted}
-      <main class="step" data-testid="play-panel"><ConditionsPanel {c} store={characters} /><ResolvePanel {c} store={characters} /><AgingPanel {c} /><TrainingView {c} /><CheckpointsView {c} /></main>
+      <main class="step" data-testid="play-panel"><ConditionsPanel {c} store={characters} /><PlayRolls {c} /><ResolvePanel {c} store={characters} /><AgingPanel {c} /><TrainingView {c} /><CheckpointsView {c} /></main>
     {:else}
     <div class="layout">
       <nav class="steps no-print" aria-label="Steps">

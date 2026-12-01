@@ -1,7 +1,8 @@
-import { DATA, MODALS, COMPETENCIES_SOURCE, EQUIPMENT_SOURCE, KITS_SOURCE, OCCUPATIONS_SOURCE, PANELS, SOURCE_REPO } from "./sources.mjs";
+import { DATA, MODALS, COMPETENCIES_SOURCE, EQUIPMENT_SOURCE, KITS_SOURCE, OCCUPATIONS_SOURCE, PREGENS_SOURCE, PANELS, SOURCE_REPO } from "./sources.mjs";
 import { lists, plain, section, tables } from "./markdown.mjs";
 import { buildOccupations } from "./occupations.mjs";
 import { buildCompetencies } from "./competencies.mjs";
+import { buildPregens } from "./pregens.mjs";
 import { buildEquipment, buildKits } from "./equipment.mjs";
 
 /**
@@ -62,6 +63,7 @@ export function buildReference(read, commit) {
   const occupations = buildOccupations(read(OCCUPATIONS_SOURCE), skills, competencies);
   const equipment = buildEquipment(read(EQUIPMENT_SOURCE));
   const { status: kitsStatus, kits } = buildKits(read(KITS_SOURCE), equipment, occupations);
+  const pregens = buildPregens(read(PREGENS_SOURCE), skills, occupations, competencies, kits);
   return {
     source: { repo: SOURCE_REPO, commit },
     panels: PANELS.map(buildPanel),
@@ -72,5 +74,6 @@ export function buildReference(read, commit) {
     equipment,
     kitsStatus,
     kits,
+    pregens,
   };
 }

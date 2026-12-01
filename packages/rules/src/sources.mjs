@@ -684,3 +684,5 @@ export const COMPETENCIES_SOURCE = "notes/SKILL-NOTES.md";
 /** Equipment catalogue (145 items) and proposed starting kits (352 occupations). */
 export const EQUIPMENT_SOURCE = "notes/EQUIPMENT-CATALOGUE.md";
 export const KITS_SOURCE = "notes/STARTING-INVENTORIES.json";
+/** Pregenerated characters (ten sheets). */
+export const PREGENS_SOURCE = "notes/PREGENERATED-CHARACTERS.md";

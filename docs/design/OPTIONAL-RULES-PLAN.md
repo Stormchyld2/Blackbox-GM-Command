@@ -1,6 +1,6 @@
 # Optional rules: catalogue and plan
 
-Status: proposal, 2026-12-01. Jason approved tracking the campaign's optional rules (items 1 to 4 below). Nothing is built yet beyond this list.
+Status: proposal, 2026-12-01. Jason approved tracking the campaign's optional rules (items 1 to 4 below). Refreshed 2026-12-01 from the merged pull requests: the campaign-file switches, the Campaign rules card and sheet/print display went in with PR #31, and the Resolve box and long-campaign aging review with PR #32. This file below is the original plan, so read it with those in mind and check ROADMAP.md and the code for what each switch actually does.
 
 Today the campaign file carries `optionalRules` as free text. Optional rules the app does not know are shown as notes and never applied (CHARACTER-CREATOR-PLAN). This plan keeps that text and adds real on/off switches for the rules that exist in Blackbox-Protocol.
 

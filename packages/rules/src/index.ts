@@ -57,6 +57,31 @@ export interface Reference {
   kitsStatus: string;
   /** Proposed starting kit per occupation ID (notes/STARTING-INVENTORIES.json). */
   kits: Record<string, KitEntry>;
+  /** Pregenerated characters (notes/PREGENERATED-CHARACTERS.md). */
+  pregens: PregenEntry[];
+}
+
+export interface PregenEntry {
+  id: string;
+  name: string;
+  occupationId: string;
+  occupation: string;
+  family: string;
+  concept: string;
+  attributes: Record<"STR" | "CON" | "DEX" | "INT" | "PER" | "WIL" | "PRE", number>;
+  /** Occupational and personal general allocations as [skill, points]. */
+  occupational: [string, number][];
+  personal: [string, number][];
+  /** Final competency levels as [competency ID, level]; the occupation grants are free, the rest use the personal budget. */
+  competencies: [string, number][];
+  /** Ordinary-tier kit item IDs. */
+  kit: string[];
+  background: string;
+  relationship: string;
+  contact: string;
+  access: string;
+  finances: string;
+  goal: string;
 }
 
 export interface EquipmentEntry {
