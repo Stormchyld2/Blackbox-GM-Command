@@ -86,7 +86,7 @@
     </main>
   {:else}
     <div class="modes no-print" role="tablist" aria-label="Mode">
-      <button type="button" role="tab" data-testid="mode-build" aria-selected={session.view === "build"} onclick={() => (session.view = "build")}>Build</button>
+      <button type="button" role="tab" data-testid="mode-build" aria-selected={session.view === "build"} onclick={() => { session.view = "build"; const next = STEPS.find((s) => stepState(c, s.id) === "todo"); if (next) wizard.go(next.id); }} title="Back to building: opens the first step that still needs attention">Build</button>
       <button type="button" role="tab" data-testid="mode-play" aria-selected={session.view === "play"} disabled={!c.playStarted} title={c.playStarted ? "" : "Start play from the Review step first"} onclick={() => (session.view = "play")}>Play edits</button>
       {#if !c.playStarted}<span class="hint" data-testid="play-locked">Play edits unlock after you start play on the Review step.</span>{/if}
       {#if c.playStarted}<span class="started" data-testid="play-started">Play has started{session.gm ? "" : ": creation choices are locked; only the GM can fix them"}.</span>{/if}

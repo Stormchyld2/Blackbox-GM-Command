@@ -1,7 +1,7 @@
 <script lang="ts">
   import {
     ARMOR_MAX, CONSTRAINED_OMIT, EQUIPMENT, KITS_STATUS, NO_STARTING_CASH, NO_VEHICLE, NO_WEAPONS, PROFILE_BONUS, STARTING_FUNDS_BP, TIERS, fundsTotal,
-    accessIn, armorText, equipmentById, formatMass, formatMoney, hitRange, isArmor, isWeapon, kitFor, kitItems, encumbrance, skillLines, stackedArmor, totals, validateEquipment,
+    accessIn, armorText, equipmentById, formatMass, formatMoney, hitRange, isArmor, isWeapon, kitFor, kitItems, encumbrance, fundsLeft, gearSpend, skillLines, stackedArmor, totals, validateEquipment,
     type HarmProfile, type Tier,
   } from "@blackbox/engines";
   import { campaignContext, characters, session } from "../lib/creator.svelte";
@@ -21,6 +21,11 @@
   /** Players stop at 100% of capacity; GM mode (or a GM build) may go past it with the warning. */
   const mayOverload = $derived(session.gm || !!c?.gmBuild);
   const overloads = (weightOz: number) => !!c && encumbrance(gear.weightOz + weightOz, c.attributes.STR, athletics).percent !== null && (gear.weightOz + weightOz) > encumbrance(0, c.attributes.STR, athletics).capacityOz;
+  const bp = $derived(c?.setting === "BP");
+  const left = $derived(c ? fundsLeft(c.startingFunds, c.extraItems) : 0);
+  /** Added gear is paid from the starting funds (the kit is free); only a GM build may go past the balance. */
+  const unaffordable = (priceMaxCents: number) => !!c && bp && !c.gmBuild && Math.ceil(priceMaxCents / 100) > left;
+  $effect(() => { if (c && bp && c.cash > left) characters.edit(c.id, { cash: left }); });
   const profileText = (p: string[]) => p.map((x) => `${x} (+${PROFILE_BONUS[x as HarmProfile]})`).join(" to ");
   const TIER_LABEL: Record<Tier, string> = { constrained: "Constrained", ordinary: "Ordinary", "well-supported": "Well-supported" };
   /** The default total is stored as 0 ("no override"), so a campaign that never changed it keeps following the rules. */
@@ -98,7 +103,7 @@
   <input aria-label="Find equipment" placeholder="Find a catalogue item…" data-testid="gear-find" bind:value={text} />
   <ul class="list">
     {#each shown as e (e.id)}
-      <li><button type="button" data-testid="gear-add-{e.id}" disabled={!mayOverload && overloads(e.weightOz)} title={!mayOverload && overloads(e.weightOz) ? "Too heavy: your load would pass 100% of your carrying capacity" : ""} onclick={() => characters.toggle(c.id, "extraItems", e.id)}><strong>{e.name}</strong><small>{e.availability[c.setting]}</small></button></li>
+      <li><button type="button" data-testid="gear-add-{e.id}" disabled={(!mayOverload && overloads(e.weightOz)) || unaffordable(e.priceMaxCents)} title={unaffordable(e.priceMaxCents) ? "You cannot afford this from your remaining starting funds" : !mayOverload && overloads(e.weightOz) ? "Too heavy: your load would pass 100% of your carrying capacity" : ""} onclick={() => characters.toggle(c.id, "extraItems", e.id)}><strong>{e.name}</strong><small>{e.availability[c.setting]} · {formatMoney(e.priceMinCents)}–{formatMoney(e.priceMaxCents)}</small></button></li>
     {/each}
   </ul>
 
@@ -109,11 +114,11 @@
   <h3>Funds and contacts</h3>
   {#if c.setting === "BP"}
     <div class="grid2">
-      <label>Cash ($)<input type="number" min="0" max={fundsTotal(c.startingFunds)} data-testid="cash" value={c.cash} oninput={(e) => { const v = Math.min(fundsTotal(c.startingFunds), Math.max(0, Math.round(n(e)) || 0)); characters.edit(c.id, { cash: v }); e.currentTarget.value = String(v); }} /></label>
-      <label>Bank deposits ($)<input type="number" readonly data-testid="bank" value={Math.max(0, fundsTotal(c.startingFunds) - c.cash)} /></label>
+      <label>Cash ($)<input type="number" min="0" max={left} data-testid="cash" value={c.cash} oninput={(e) => { const v = Math.min(left, Math.max(0, Math.round(n(e)) || 0)); characters.edit(c.id, { cash: v }); e.currentTarget.value = String(v); }} /></label>
+      <label>Bank deposits ($)<input type="number" readonly data-testid="bank" value={Math.max(0, left - c.cash)} /></label>
       <label>Total starting funds ($)<input type="number" min="0" data-testid="funds-total" disabled={!session.gm} value={fundsTotal(c.startingFunds)} oninput={(e) => setFunds(c.id, n(e))} /></label>
     </div>
-    <p class="hint">${STARTING_FUNDS_BP.toLocaleString("en-US")} total accessible funds by default, split between cash and bank; the GM may override the total ({session.gm ? "GM mode: you can change it" : "turn on GM mode to change it"}). Kits are never converted to cash.</p>
+    <p class="hint">${STARTING_FUNDS_BP.toLocaleString("en-US")} total accessible funds by default, to spend. The occupation kit is free; items you add cost their top price from it (spent: ${gearSpend(c.extraItems).toLocaleString("en-US")}, left: ${left.toLocaleString("en-US")}). What is left is split between cash and bank; the GM may override the total ({session.gm ? "GM mode: you can change it" : "turn on GM mode to change it"}). Kits are never converted to cash.</p>
   {:else}
     <p class="hint" data-testid="no-grant">No automatic new ${STARTING_FUNDS_BP.toLocaleString("en-US")} grant in Signal Lost or Dead Zone: only surviving resources and access persist.</p>
   {/if}
