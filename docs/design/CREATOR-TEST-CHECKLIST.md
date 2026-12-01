@@ -44,6 +44,9 @@ Tick each box; write down anything that looks wrong and what you clicked. Use th
 ## 4. Export, import, print
 - [ ] **Export character file** saves a file. **New**, then **Import** that file: character returns (conditions and everything else included); importing a newer/older copy asks which to keep.
 - [ ] **Print or save as PDF** on Review: the preview shows only the sheet (no step list, buttons or summary) across pages.
+- [ ] **Five-page sheet:** Review shows pages 1 to 5 (Character Sheet, Competencies & Advancement, Equipment & Combat, Finances & Resources, Character Dossier), each with the banner. The page picker on Review limits what shows and prints; pregens and Quick NPCs default to page 1 only. Print preview is Letter size, one page per sheet.
+- [ ] **Sheet details (step 7):** the collapsed groups (dossier, languages/relationships/contacts/goals, ammunition/gear/vehicles, finances) fill pages 3 to 5 as you type. Export, then Import: they return.
+- [ ] **Starting funds:** Equipment step shows $2,500 total; the total box is editable only in GM mode; page 4 shows total, cash and bank.
 
 ## 5. Campaign file, optional rules, standing
 - [ ] In GM Command, **Campaign > Overview**: open the **Campaign rules** card. Set Tone to Harrowing, Resolve to Individual pool, Aging review On, Personal identity prompts On. Choosing Lethality Forgiving alone should flip Resolve to Individual pool until you set Resolve yourself.

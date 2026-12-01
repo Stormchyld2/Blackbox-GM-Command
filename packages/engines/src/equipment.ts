@@ -42,6 +42,9 @@ export const NO_WEAPONS = need(rules.find((i) => i.startsWith("No weapons are is
 export const NO_VEHICLE = need(rules.find((i) => i.startsWith("A vehicle is not a kit item")), "vehicle rule");
 
 const funds = section("funds").notes.join(" ");
+/** The starting funds total: the campaign's override when set (above 0), else the rules' default. */
+export const fundsTotal = (override = 0) => (override > 0 ? override : STARTING_FUNDS_BP);
+
 /** Contemporary (Blackbox Protocol) starting funds in dollars, split by the player between cash and bank. */
 export const STARTING_FUNDS_BP = Number(need(/\$([\d,]+) total accessible funds/.exec(funds), "starting funds")[1].replace(/,/g, ""));
 
@@ -159,6 +162,8 @@ export interface EquipmentState {
   gmBuild?: boolean;
   /** Cash in dollars; bank deposits are the rest of the starting funds. */
   cash: number;
+  /** The GM's override of the starting funds total (0 or missing: the rules' default). */
+  funds?: number;
   /** Armor pieces worn, and the single armor value (0–3) the GM applies once per hit (F12). */
   armorWorn?: string[];
   armor?: number;
@@ -191,7 +196,7 @@ export function validateEquipment(s: EquipmentState, str: number): Finding[] {
   }
   for (const id of s.extraItems) if (kit && kit.items.includes(id)) out.push({ severity: "warning", message: `${equipmentById(id)?.name ?? id} is already in the kit; no duplicate.` });
   if (s.setting === "BP") {
-    if (s.cash < 0 || s.cash > STARTING_FUNDS_BP) out.push({ severity: "error", message: `Cash must be between $0 and $${STARTING_FUNDS_BP.toLocaleString("en-US")}; the rest is bank deposits.` });
+    if (s.cash < 0 || s.cash > fundsTotal(s.funds)) out.push({ severity: "error", message: `Cash must be between $0 and $${fundsTotal(s.funds).toLocaleString("en-US")}; the rest is bank deposits.` });
   }
   if (s.armor !== undefined) {
     if (!Number.isInteger(s.armor) || s.armor < ARMOR_MIN || s.armor > ARMOR_MAX) out.push({ severity: "error", message: `Armor must be a whole number from ${ARMOR_MIN} to ${ARMOR_MAX}; it applies once per hit.` });

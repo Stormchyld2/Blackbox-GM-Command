@@ -66,7 +66,7 @@ describe("GM campaign file in the creator", () => {
     wizard.go("review");
     await tick();
     expect(screen.getByTestId("ps-rules").textContent).toContain("Tone dial: Harrowing");
-    expect(screen.getByTestId("ps-prompts").textContent).toContain("Quiet, watches doors");
+    expect(screen.getByTestId("p5-prompts").textContent).toContain("Quiet, watches doors");
   });
 
   it("shows no prompts and no rules line for a default campaign", async () => {
