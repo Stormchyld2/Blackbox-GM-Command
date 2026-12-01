@@ -4,7 +4,7 @@ import { MODAL_SECTIONS } from "./sections";
  * Keyboard shortcuts. Every one needs Ctrl (Cmd on a Mac) first, so typing in
  * a field or the notes editor never triggers one by accident.
  */
-export type ShortcutAction = "dice" | "search" | "notes" | "cast" | "fullscreen" | "index" | "side" | `modal:${string}` | `campaign:${string}`;
+export type ShortcutAction = "dice" | "search" | "notes" | "cast" | "maps" | "fullscreen" | "index" | "side" | `modal:${string}` | `campaign:${string}`;
 
 /** Ctrl+number opens a reference modal (Ctrl+1 is kept for combat extras). */
 export const MODAL_KEYS: Record<string, string> = {
@@ -28,6 +28,7 @@ export const SHORTCUTS: ShortcutInfo[] = [
   { action: "dice", keys: "Ctrl+D", label: "Dice tray" },
   { action: "notes", keys: "Ctrl+M", label: "Session notes" },
   { action: "cast", keys: "Ctrl+Shift+W", label: "Cast to a second display" },
+  { action: "maps", keys: "Ctrl+Shift+M", label: "Maps" },
   { action: "fullscreen", keys: "Ctrl+Shift+F", label: "Fullscreen on or off" },
   { action: "index", keys: "Ctrl+[", label: "Show or hide the Reference index" },
   { action: "side", keys: "Ctrl+]", label: "Show or hide the Check panel" },
@@ -48,6 +49,7 @@ export function shortcutFor(event: KeyboardEvent): ShortcutAction | null {
   if (event.shiftKey) {
     if (key === "f") return "fullscreen";
     if (key === "w") return "cast";
+    if (key === "m") return "maps";
     const section = MODAL_SECTIONS.find((m) => m.key === key);
     return section ? `campaign:${section.id}` : null;
   }

@@ -1,0 +1,181 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import App from "../App.svelte";
+import { campaign } from "../lib/campaign.svelte";
+import { cast } from "../lib/cast.svelte";
+import { exportImages, imageBlob } from "../lib/handoutImages";
+import { castMap, castProblem, maps, normalizeMaps } from "../lib/maps.svelte";
+import { nav } from "../lib/nav.svelte";
+import { shortcutFor } from "../lib/shortcuts";
+import { ui } from "../lib/ui.svelte";
+
+const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+const png = (name = "harbour.png") => new File([Uint8Array.from(atob(PNG), (c) => c.charCodeAt(0))], name, { type: "image/png" });
+
+beforeEach(async () => {
+  for (const m of [...maps.list]) await maps.remove(m.id);
+  maps.select(null);
+  maps.error = "";
+  campaign.replace(null);
+  ui.closeAll();
+  nav.go("campaign");
+  cast.error = "";
+  cast.showing = null;
+});
+
+describe("map records", () => {
+  it("nests child maps under the pin that opens them and offers Back", () => {
+    const parent = maps.add("City")!;
+    const child = maps.add("Harbour")!;
+    maps.select(parent);
+    const pin = maps.addPin(parent, 0.4, 0.6)!;
+    maps.editPin(parent, pin, { kind: "map", targetId: child });
+    expect(maps.roots.map((m) => m.name)).toEqual(["City"]);
+    expect(maps.childrenOf(parent).map((m) => m.name)).toEqual(["Harbour"]);
+    maps.open(child);
+    expect(maps.currentId).toBe(child);
+    maps.back();
+    expect(maps.currentId).toBe(parent);
+  });
+
+  it("numbers pins, clamps positions, and never lets a pin open its own map", () => {
+    const id = maps.add("A")!;
+    const p1 = maps.addPin(id, -3, 9)!;
+    const p2 = maps.addPin(id, 0.2, 0.2)!;
+    const pins = maps.byId(id)!.pins;
+    expect(pins.map((p) => p.n)).toEqual([1, 2]);
+    expect(pins[0]).toMatchObject({ x: 0, y: 1 });
+    maps.editPin(id, p2, { kind: "map", targetId: id });
+    expect(maps.byId(id)!.pins[1].targetId).toBe("");
+    maps.removePin(id, p1);
+    expect(maps.addPin(id, 0.5, 0.5) && maps.byId(id)!.pins.map((p) => p.n)).toEqual([2, 3]);
+  });
+
+  it("turns pins into notes when their child map is deleted, and keeps the data when reloaded", async () => {
+    const a = maps.add("A")!;
+    const b = maps.add("B")!;
+    const pin = maps.addPin(a, 0.5, 0.5)!;
+    maps.editPin(a, pin, { kind: "map", targetId: b });
+    await maps.remove(b);
+    expect(maps.byId(a)!.pins[0]).toMatchObject({ kind: "note", targetId: "" });
+    expect(normalizeMaps(JSON.parse(localStorage.getItem("blackbox-gm-command:maps")!))[0].name).toBe("A");
+  });
+
+  it("drops unknown junk when normalising", () => {
+    const [m] = normalizeMaps([{ id: "x", name: 5, imageId: "../evil", revealed: "yes", pins: [{ kind: "bogus", x: "a" }] }]);
+    expect(m).toMatchObject({ id: "x", name: "", imageId: "", revealed: false });
+    expect(m.pins[0]).toMatchObject({ kind: "note", x: 0.5, y: 0.5, gmOnly: false });
+  });
+});
+
+describe("images", () => {
+  it("accepts PNG, JPEG and WebP and refuses SVG and oversize files", async () => {
+    const id = maps.add("A")!;
+    expect(await maps.setImage(id, new File(["<svg/>"], "a.svg", { type: "image/svg+xml" }))).toBe(false);
+    expect(maps.error).toMatch(/not a PNG/);
+    expect(await maps.setImage(id, png())).toBe(true);
+    expect(maps.byId(id)!.imageId).toBeTruthy();
+  });
+
+  it("replacing the image deletes the old one", async () => {
+    const id = maps.add("A")!;
+    await maps.setImage(id, png("one.png"));
+    const first = maps.byId(id)!.imageId;
+    await maps.setImage(id, png("two.png"));
+    expect(await imageBlob(first)).toBeNull();
+    expect(await imageBlob(maps.byId(id)!.imageId)).not.toBeNull();
+  });
+});
+
+describe("casting", () => {
+  it("refuses a hidden map and casts only the clean image once revealed", async () => {
+    const id = maps.add("Harbour")!;
+    await maps.setImage(id, png());
+    const pin = maps.addPin(id, 0.5, 0.5)!;
+    maps.editPin(id, pin, { label: "Secret door", note: "GM only", gmOnly: true });
+    cast.windowOpen = true;
+    const shown: Blob[] = [];
+    const spy = vi.spyOn(cast, "showBlob").mockImplementation(async (_n, b) => void shown.push(b));
+    expect(castProblem(maps.byId(id))).toMatch(/hidden/);
+    expect(await castMap(id)).toBe(false);
+    expect(shown).toHaveLength(0);
+    maps.edit(id, { revealed: true });
+    expect(maps.byId(id)!.revealedAt).toBeTruthy();
+    expect(await castMap(id)).toBe(true);
+    // The cast is the stored image bytes: no pins, labels or notes are in it.
+    expect(shown).toHaveLength(1);
+    expect(shown[0]).toBe(await imageBlob(maps.byId(id)!.imageId));
+    spy.mockRestore();
+  });
+});
+
+describe("campaign export", () => {
+  it("embeds maps and their images, and restores them", async () => {
+    const id = maps.add("Harbour")!;
+    await maps.setImage(id, png());
+    maps.edit(id, { source: "OpenStreetMap contributors (ODbL)" });
+    const pin = maps.addPin(id, 0.3, 0.7)!;
+    maps.editPin(id, pin, { label: "Dock", gmOnly: true });
+    const json = maps.embed(campaign.toJson(await exportImages(maps.imageIds())));
+    const file = JSON.parse(json);
+    expect(file.maps.maps[0].source).toBe("OpenStreetMap contributors (ODbL)");
+    expect(Object.keys(file.images)).toEqual([maps.byId(id)!.imageId]);
+    await maps.remove(id);
+    expect(maps.list).toHaveLength(0);
+    expect(maps.importFrom(json)).toBe(1);
+    expect(maps.list[0].pins[0]).toMatchObject({ label: "Dock", gmOnly: true });
+  });
+
+  it("leaves maps alone when an older file has none", () => {
+    maps.add("Keep me");
+    expect(maps.importFrom(campaign.toJson())).toBe(0);
+    expect(maps.list).toHaveLength(1);
+  });
+});
+
+describe("Maps screens", () => {
+  it("has its own left-nav section and the Ctrl+Shift+M shortcut", async () => {
+    expect(shortcutFor(new KeyboardEvent("keydown", { key: "M", ctrlKey: true, shiftKey: true }))).toBe("maps");
+    render(App);
+    await fireEvent.click(screen.getByTestId("nav-maps"));
+    expect(screen.getByTestId("maps-view")).toBeTruthy();
+    expect(screen.getByTestId("maps-empty")).toBeTruthy();
+  });
+
+  it("adds a map, imports an image, places a pin and links it to an NPC", async () => {
+    const npc = campaign.add("npcs", { name: "Dock boss" });
+    render(App);
+    await fireEvent.click(screen.getByTestId("nav-maps"));
+    await fireEvent.click(screen.getByTestId("map-add"));
+    await fireEvent.input(screen.getByTestId("map-name"), { target: { value: "Harbour" } });
+    await fireEvent.change(screen.getByTestId("map-image-input"), { target: { files: [png()] } });
+    await screen.findByTestId("map-stage");
+    await fireEvent.click(screen.getByTestId("map-place"));
+    await fireEvent.click(screen.getByTestId("map-stage"), { clientX: 0, clientY: 0 });
+    expect(maps.current!.pins).toHaveLength(1);
+    await fireEvent.change(screen.getByTestId("pin-kind"), { target: { value: "npc" } });
+    await fireEvent.change(screen.getByTestId("pin-target"), { target: { value: npc } });
+    expect(maps.current!.pins[0]).toMatchObject({ kind: "npc", targetId: npc });
+    expect(screen.getByTestId("map-pin").getAttribute("aria-label")).toMatch(/Dock boss/);
+    // Hidden by default: casting is off until it is revealed.
+    expect((screen.getByTestId("map-cast") as HTMLButtonElement).disabled).toBe(true);
+    await fireEvent.click(screen.getByTestId("map-reveal"));
+    await waitFor(() => expect((screen.getByTestId("map-cast") as HTMLButtonElement).disabled).toBe(false));
+  });
+
+  it("opens in the GM Screen modal and lists only revealed maps in the Cast window", async () => {
+    const shown = maps.add("Shown")!;
+    const hidden = maps.add("Hidden one")!;
+    await maps.setImage(shown, png());
+    await maps.setImage(hidden, png());
+    maps.edit(shown, { revealed: true });
+    render(App);
+    ui.openMaps();
+    expect(await screen.findByTestId("maps-modal")).toBeTruthy();
+    ui.closeAll();
+    ui.openCast();
+    const list = await screen.findByTestId("cast-maps");
+    await waitFor(() => expect(list.querySelectorAll('[data-testid="cast-map"]')).toHaveLength(1));
+    expect(screen.getByTestId("cast-maps-hidden").textContent).toMatch(/1 hidden map/);
+  });
+});

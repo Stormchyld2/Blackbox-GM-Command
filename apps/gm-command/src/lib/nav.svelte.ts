@@ -1,5 +1,5 @@
 /** Which main view is showing. The GM Screen is a full-window mode with no left nav. */
-export type View = "campaign" | "characters" | "creator" | "gm-screen";
+export type View = "campaign" | "maps" | "characters" | "creator" | "gm-screen";
 
 class Nav {
   view = $state<View>("campaign");

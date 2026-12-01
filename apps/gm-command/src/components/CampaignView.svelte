@@ -5,6 +5,7 @@
   import { campaignFileJson, campaignFileName } from "@blackbox/sheet-ui";
   import { campaign, parseCampaignFile } from "../lib/campaign.svelte";
   import { exportImages, importImages } from "../lib/handoutImages";
+  import { maps } from "../lib/maps.svelte";
   import { ERAS, isEra } from "../lib/era";
   import { nav } from "../lib/nav.svelte";
   import { SECTIONS } from "../lib/sections";
@@ -19,7 +20,7 @@
   const slug = () => (c.name || "campaign").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "campaign";
 
   async function exportFile() {
-    const url = URL.createObjectURL(new Blob([campaign.toJson(await exportImages(campaign.handoutImageIds()))], { type: "application/json" }));
+    const url = URL.createObjectURL(new Blob([maps.embed(campaign.toJson(await exportImages([...campaign.handoutImageIds(), ...maps.imageIds()])))], { type: "application/json" }));
     const a = document.createElement("a");
     a.href = url;
     a.download = `${slug()}.blackbox-campaign.json`;
@@ -50,12 +51,14 @@
     input.value = "";
     if (!file) return;
     try {
-      const { campaign: next, images } = parseCampaignFile(await file.text());
+      const text = await file.text();
+      const { campaign: next, images } = parseCampaignFile(text);
       const restored = await importImages(images);
       // The current campaign is backed up on this device before it is replaced.
       campaign.replace(next, { backup: true });
+      const mapCount = maps.importFrom(text);
       settings.update({ era: next.era });
-      message = `Imported “${next.name || "unnamed campaign"}”. The previous campaign was backed up on this device.${restored ? ` ${restored} handout image${restored === 1 ? "" : "s"} restored.` : ""}`;
+      message = `Imported “${next.name || "unnamed campaign"}”. The previous campaign was backed up on this device.${restored ? ` ${restored} handout image${restored === 1 ? "" : "s"} restored.` : ""}${mapCount ? ` ${mapCount} map${mapCount === 1 ? "" : "s"} restored.` : ""}`;
     } catch (e) {
       message = e instanceof Error ? e.message : "Could not import that file.";
     }

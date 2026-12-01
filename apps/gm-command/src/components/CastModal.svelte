@@ -8,6 +8,7 @@
   import { Modal } from "@blackbox/shared-ui";
   import { campaign } from "../lib/campaign.svelte";
   import { cast, isDesktop } from "../lib/cast.svelte";
+  import { castMap, maps } from "../lib/maps.svelte";
   import { addImageBlobProblem, imageIds, imageInfo, imageUrl } from "../lib/handoutImages";
 
   let { onClose }: { onClose: () => void } = $props();
@@ -21,6 +22,14 @@
     void Promise.all(
       wanted.map(async (w) => ({ ...w, name: (await imageInfo(w.id))?.name ?? "image", url: await imageUrl(w.id) })),
     ).then((list) => (entries = list));
+  });
+
+  // Only revealed maps are offered. A hidden map cannot be cast; reveal it in Maps first.
+  const castable = $derived(maps.list.filter((m) => m.imageId && m.revealed));
+  const hiddenCount = $derived(maps.list.filter((m) => m.imageId && !m.revealed).length);
+  let mapUrls = $state<Record<string, string | null>>({});
+  $effect(() => {
+    for (const m of castable) if (!(m.imageId in mapUrls)) void imageUrl(m.imageId).then((u) => (mapUrls = { ...mapUrls, [m.imageId]: u }));
   });
 
   onMount(() => {
@@ -103,6 +112,21 @@
       {#if cast.showing}Showing: {cast.showing}{cast.tvId ? " (also on the TV)" : ""}{:else if cast.windowOpen}Cast window open, screen blank.{:else}Cast window closed.{/if}
     </p>
     {#if cast.error}<p class="cast__err" role="alert" data-testid="cast-error">{cast.error}</p>{/if}
+
+    {#if castable.length || hiddenCount}
+      <h3>Maps</h3>
+      <ul class="cast__list" data-testid="cast-maps">
+        {#each castable as m (m.id)}
+          <li>
+            <button type="button" class="cast__thumb" data-testid="cast-map" aria-label="Show map {m.name || 'Untitled map'}" onclick={() => castMap(m.id)}>
+              {#if mapUrls[m.imageId]}<img src={mapUrls[m.imageId]} alt="" />{:else}<span>…</span>{/if}
+            </button>
+            <span class="cast__cap">{m.name || "Untitled map"}</span>
+          </li>
+        {/each}
+      </ul>
+      {#if hiddenCount}<p class="cast__help" data-testid="cast-maps-hidden">{hiddenCount} hidden map{hiddenCount === 1 ? "" : "s"} not listed. Reveal a map in Maps to cast it. Only the clean image is cast, never pins or notes.</p>{/if}
+    {/if}
 
     {#if entries.length}
       <h3>Handout images</h3>

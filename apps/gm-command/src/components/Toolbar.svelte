@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ArrowLeft, ChevronDown, ChevronRight, Dices, Maximize, Minimize, MonitorPlay, NotebookPen, Search, Settings } from "lucide-svelte";
+  import { ArrowLeft, ChevronDown, ChevronRight, Dices, Map as MapIcon, Maximize, Minimize, MonitorPlay, NotebookPen, Search, Settings } from "lucide-svelte";
   import emblem from "../assets/bp-emblem-128.png";
   import { ui } from "../lib/ui.svelte";
   import EraSelect from "./EraSelect.svelte";
@@ -85,6 +85,10 @@
       <NotebookPen size={18} aria-hidden="true" />
       <span class="lbl lbl-1">Notes</span>
       {@render kbdHint("notes")}
+    </button>
+    <button type="button" class="tb-button" title={tip("Maps", "maps")} aria-label="Maps" data-testid="open-maps" onclick={() => ui.openMaps()}>
+      <MapIcon size={18} aria-hidden="true" />
+      <span class="lbl lbl-1">Maps</span>
     </button>
     <button type="button" class="tb-button" title={tip("Cast to a second display", "cast")} aria-label="Cast" data-testid="open-cast" onclick={() => ui.openCast()}>
       <MonitorPlay size={18} aria-hidden="true" />

@@ -4,6 +4,7 @@
   import { ui } from "../lib/ui.svelte";
   import DiceTrayModal from "./DiceTrayModal.svelte";
   import CastModal from "./CastModal.svelte";
+  import MapsModal from "./MapsModal.svelte";
   import NotesModal from "./NotesModal.svelte";
   import CampaignModal from "./CampaignModal.svelte";
   import ReferenceModal from "./ReferenceModal.svelte";
@@ -21,6 +22,10 @@
 
 {#if ui.castOpen}
   <CastModal onClose={() => (ui.castOpen = false)} />
+{/if}
+
+{#if ui.mapsOpen}
+  <MapsModal onClose={() => (ui.mapsOpen = false)} />
 {/if}
 
 {#if ui.settingsOpen}

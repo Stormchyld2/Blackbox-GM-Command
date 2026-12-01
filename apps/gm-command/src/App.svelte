@@ -44,6 +44,7 @@
     else if (action === "search") ui.openSearch();
     else if (action === "notes") ui.openNotes();
     else if (action === "cast") ui.openCast();
+    else if (action === "maps") ui.openMaps();
     else if (action === "dice") ui.toggleDice();
     else if (action === "fullscreen") fullscreen.toggle();
     else if (action === "index") settings.update({ showIndex: !s.showIndex });
