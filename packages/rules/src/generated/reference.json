@@ -1,7 +1,7 @@
 {
   "source": {
     "repo": "Stormchyld2/Blackbox-Protocol",
-    "commit": "fe827375aa0fdd40ebe441fb981464c3e320ced2"
+    "commit": "ac4fa8d0fea57b7f354e4ef741375036fb80e3e4"
   },
   "panels": [
     {
@@ -2695,6 +2695,131 @@
             "Paused projects and failed assessments retain earned credit; failed assessments require corrective practice.",
             "Hours allow an assessment attempt, not proficiency or legal authority.",
             "There is no global character-CDR eligibility threshold for competency advancement."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "advancement",
+      "title": "Advancement checkpoints (F10B, Proposed)",
+      "source": {
+        "path": "docs/rules/characters/F10B-Advancement-Checkpoints.md",
+        "title": "F10B — Advancement Checkpoints (skill checkpoint rolls and attribute advancement)"
+      },
+      "sections": [
+        {
+          "id": "checkpoints",
+          "title": "Three checkpoints",
+          "rule": "F10B section 1 (F10 sections 1 and 2)",
+          "heading": "1. Three checkpoints",
+          "tables": [
+            {
+              "columns": [
+                "Checkpoint",
+                "When it happens",
+                "What it can produce"
+              ],
+              "align": [
+                "left",
+                "left",
+                "left"
+              ],
+              "rows": [
+                [
+                  "Scenario checkpoint",
+                  "At the end of a meaningful scenario. The GM may combine sessions into one scenario.",
+                  "One mark per general skill that was used with stakes or feedback."
+                ],
+                [
+                  "Downtime checkpoint",
+                  "At the end of a downtime block, or when a character's downtime is summarized.",
+                  "One mark per completed 40 active hours of nonroutine practice in a skill (F10 section 1). Partial hours carry forward."
+                ],
+                [
+                  "Attribute checkpoint",
+                  "At most once per character per in-world month (at least 30 days since that character's last attribute checkpoint).",
+                  "One check for one nominated attribute."
+                ]
+              ]
+            }
+          ],
+          "lists": [],
+          "notes": [
+            "Each mark still needs its own distinct activity; the same hours or the same scene never earn two marks (F10 section 5)."
+          ]
+        },
+        {
+          "id": "skill",
+          "title": "Skill checkpoint roll",
+          "rule": "F10B section 2 (restated from F10 section 1)",
+          "heading": "2. Skill checkpoint roll (restated from F10)",
+          "tables": [],
+          "lists": [],
+          "notes": [
+            "A result strictly above it succeeds. A skill at 99 needs no roll.",
+            "On success roll D20 for the increase: 1-5 gives +1, 6-10 gives +2, 11-15 gives +3, 16-20 gives +4. The skill cannot pass 99.",
+            "On failure the mark is spent. No modifiers apply, and competency bonuses are not part of the roll."
+          ]
+        },
+        {
+          "id": "attribute",
+          "title": "Attribute advancement",
+          "rule": "F10B section 3 (F10 section 2)",
+          "heading": "3. Attribute advancement",
+          "tables": [],
+          "lists": [],
+          "notes": [
+            "The record shows at least 20 active hours of that work in the period",
+            "D100 strictly above the attribute's current underlying value gives +1, ceiling 100.",
+            "A failed check uses up that month's attribute checkpoint."
+          ]
+        },
+        {
+          "id": "order",
+          "title": "Order at a close",
+          "rule": "F10B section 4 (Proposed)",
+          "heading": "4. Order at a close (P)",
+          "tables": [],
+          "lists": [],
+          "notes": [
+            "Skill marks, oldest first, each against the value left by the previous one.",
+            "Because the attribute check comes after the skill checks, an attribute rise at this close never changes the targets of marks being resolved at the same close."
+          ]
+        },
+        {
+          "id": "records",
+          "title": "Ledger records",
+          "rule": "F10B section 5",
+          "heading": "5. Records for the shared development ledger",
+          "tables": [
+            {
+              "columns": [
+                "Entry",
+                "Fields"
+              ],
+              "align": [
+                "left",
+                "left"
+              ],
+              "rows": [
+                [
+                  "`skill-mark`",
+                  "ID, character, skill, source (scenario or downtime), evidence or hours, date, state (open or spent)."
+                ],
+                [
+                  "`skill-check`",
+                  "ID, mark ID, skill, value before, D100 roll, D20 roll (only if the D100 succeeded), increase, value after, date. The increase and value after are derived from the rolls."
+                ],
+                [
+                  "`attribute-check`",
+                  "ID, character, attribute, month (YYYY-MM), evidence note, active hours, GM approval, value before, D100 roll, value after, date. One per character per month."
+                ]
+              ]
+            }
+          ],
+          "lists": [],
+          "notes": [
+            "A program should refuse an entry with a missing field, and should compute the result rather than accept it typed in."
           ]
         }
       ]

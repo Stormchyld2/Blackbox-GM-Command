@@ -1,13 +1,14 @@
 <script lang="ts">
   /** The finished sheet, in printed-sheet order. Print renders this directly. */
   import {
-    ATTRIBUTES, competencyBonus, competencyById, competencyCdr, COMPETENCY_BUDGET, DERIVED_FORMULAS, ROMAN_LEVELS, SETTING_NAMES, SKILL_RULES, competencyLines, competencyTotals, derive, equipmentById, formatMass, formatMoney, kitItems, occupationById, skillLines, totals, armorText, stackedArmor,
+    ATTRIBUTES, competencyBonus, competencyById, competencyCdr, COMPETENCY_BUDGET, DERIVED_FORMULAS, ROMAN_LEVELS, SETTING_NAMES, SKILL_RULES, competencyLines, competencyTotals, derive, equipmentById, formatMass, formatMoney, kitItems, occupationById, totals, armorText, stackedArmor,
   } from "@blackbox/engines";
-  import { levelsOf, type Character } from "@blackbox/sheet-ui";
+  import { currentSkillLines, effectiveAttributesOf, levelsOf, type Character } from "@blackbox/sheet-ui";
 
   let { c }: { c: Character } = $props();
-  const stats = $derived(derive(c.attributes));
-  const skills = $derived(skillLines(c.attributes, c.skills));
+  const attrs = $derived(effectiveAttributesOf(c));
+  const stats = $derived(derive(attrs));
+  const skills = $derived(currentSkillLines(c));
   const comps = $derived(competencyLines({ grants: occupationById(c.occupationId)?.grants ?? [], excluded: c.excluded, personal: c.competencies }));
   const compTotals = $derived(competencyTotals(comps));
   const levels = $derived(levelsOf(c));
@@ -33,15 +34,15 @@
   </header>
 
   <h3>Attributes</h3>
-  <div class="attrs">{#each ATTRIBUTES as a (a)}<div><span>{a}</span><strong>{c.attributes[a]}</strong></div>{/each}</div>
+  <div class="attrs">{#each ATTRIBUTES as a (a)}<div><span>{a}</span><strong>{attrs[a]}</strong></div>{/each}</div>
 
   <h3>Derived</h3>
   <div class="derived">{#each DERIVED as [k, label] (k)}<div title={DERIVED_FORMULAS[k]}><span>{label}</span><strong>{stats[k]}</strong></div>{/each}</div>
 
   <h3>Skills <small>{skills.reduce((n, l) => n + l.occupational, 0)}/{SKILL_RULES.occupationalTotal} occupational · {skills.reduce((n, l) => n + l.personal, 0)}/{SKILL_RULES.personalPool} personal</small></h3>
   <table>
-    <thead><tr><th>Skill</th><th>Attr</th><th class="r">Base</th><th class="r">Occ.</th><th class="r">Pers.</th><th class="r">Total</th></tr></thead>
-    <tbody>{#each skills as l (l.skill.name)}<tr><td>{l.skill.name}</td><td>{l.skill.attribute}</td><td class="r">{l.base}</td><td class="r">{l.occupational || ""}</td><td class="r">{l.personal || ""}</td><td class="r"><strong>{l.total}</strong></td></tr>{/each}</tbody>
+    <thead><tr><th>Skill</th><th>Attr</th><th class="r">Base</th><th class="r">Occ.</th><th class="r">Pers.</th><th class="r">Play</th><th class="r">Total</th></tr></thead>
+    <tbody>{#each skills as l (l.skill.name)}<tr><td>{l.skill.name}</td><td>{l.skill.attribute}</td><td class="r">{l.base}</td><td class="r">{l.occupational || ""}</td><td class="r">{l.personal || ""}</td><td class="r">{l.gained ? `+${l.gained}` : ""}</td><td class="r"><strong>{l.total}</strong></td></tr>{/each}</tbody>
   </table>
 
   <h3>Competencies <small>{compTotals.spent}/{COMPETENCY_BUDGET[c.setting]} points · CDR {cdrTotal}</small></h3>

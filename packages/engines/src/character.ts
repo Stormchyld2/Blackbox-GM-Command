@@ -135,14 +135,22 @@ export interface SkillLine {
   base: number;
   occupational: number;
   personal: number;
+  /** Points earned in play from skill checkpoints (F10B); zero for a character still being created. */
+  gained: number;
   total: number;
 }
 
-export function skillLines(a: Attributes, alloc: Record<string, SkillAllocation | undefined>): SkillLine[] {
+/**
+ * The 30 skill lines. `gains` are points earned from skill checkpoints (F10B); they sit on top of the creation
+ * total, which keeps the creation caps. A skill never passes 99 once it has gained. Leave `gains` out while creating.
+ */
+export function skillLines(a: Attributes, alloc: Record<string, SkillAllocation | undefined>, gains: Record<string, number> = {}): SkillLine[] {
   return SKILLS.map((skill) => {
     const x = alloc[skill.name] ?? { occupational: 0, personal: 0 };
     const base = skillBase(a, skill);
-    return { skill, base, occupational: x.occupational, personal: x.personal, total: base + x.occupational + x.personal };
+    const gained = gains[skill.name] ?? 0;
+    const created = base + x.occupational + x.personal;
+    return { skill, base, occupational: x.occupational, personal: x.personal, gained, total: gained > 0 ? Math.min(99, created + gained) : created };
   });
 }
 

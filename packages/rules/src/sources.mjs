@@ -25,6 +25,7 @@ const GM08 = "docs/gm-support/GM-08-TRAVEL-AND-EXERTION-REFERENCE.md";
 const GM09 = "docs/gm-support/GM-09-SURVIVAL-AND-RESOURCES-REFERENCE.md";
 const F11 = "docs/rules/core-rules/F11-Time-and-Action-Economy.md";
 const F17 = "docs/rules/world-systems/F17-Equipment-and-Inventory.md";
+const F10B = "docs/rules/characters/F10B-Advancement-Checkpoints.md";
 const KITS_MD = "notes/STARTING-INVENTORIES.md";
 const F16 = "docs/rules/world-systems/F16-Social-Interaction-and-Reputation.md";
 const F23 = "docs/rules/world-systems/F23-Factions-and-Organizations.md";
@@ -557,6 +558,49 @@ export const DATA = [
           "Hours allow an assessment attempt, not proficiency or legal authority.",
           "**There is no global character-CDR eligibility threshold for competency advancement.**",
         ],
+      },
+    ],
+  },
+  {
+    id: "advancement",
+    title: "Advancement checkpoints (F10B, Proposed)",
+    source: F10B,
+    sections: [
+      {
+        id: "checkpoints", title: "Three checkpoints", rule: "F10B section 1 (F10 sections 1 and 2)",
+        heading: "1. Three checkpoints", tables: [0], lists: [],
+        notes: ["Each mark still needs its own distinct activity; the same hours or the same scene never earn two marks (F10 section 5)."],
+      },
+      {
+        id: "skill", title: "Skill checkpoint roll", rule: "F10B section 2 (restated from F10 section 1)",
+        heading: "2. Skill checkpoint roll (restated from F10)", tables: [], lists: [],
+        notes: [
+          "A result **strictly above** it succeeds. A skill at 99 needs no roll.",
+          "On success roll D20 for the increase: 1-5 gives +1, 6-10 gives +2, 11-15 gives +3, 16-20 gives +4. The skill cannot pass 99.",
+          "On failure the mark is spent. No modifiers apply, and competency bonuses are not part of the roll.",
+        ],
+      },
+      {
+        id: "attribute", title: "Attribute advancement", rule: "F10B section 3 (F10 section 2)",
+        heading: "3. Attribute advancement", tables: [], lists: [],
+        notes: [
+          "The record shows **at least 20 active hours** of that work in the period",
+          "D100 strictly above the attribute's current underlying value gives +1, ceiling 100.",
+          "A failed check uses up that month's attribute checkpoint.",
+        ],
+      },
+      {
+        id: "order", title: "Order at a close", rule: "F10B section 4 (Proposed)",
+        heading: "4. Order at a close (P)", tables: [], lists: [],
+        notes: [
+          "Skill marks, oldest first, each against the value left by the previous one.",
+          "Because the attribute check comes after the skill checks, an attribute rise at this close never changes the targets of marks being resolved at the same close.",
+        ],
+      },
+      {
+        id: "records", title: "Ledger records", rule: "F10B section 5",
+        heading: "5. Records for the shared development ledger", tables: [0], lists: [],
+        notes: ["A program should refuse an entry with a missing field, and should compute the result rather than accept it typed in."],
       },
     ],
   },

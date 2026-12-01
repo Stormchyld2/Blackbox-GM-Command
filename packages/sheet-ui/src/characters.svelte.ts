@@ -3,7 +3,7 @@
  * The numbers come from @blackbox/engines; the sheet stores only what the
  * player chose (attributes and skill points), never a derived value.
  */
-import { ATTRIBUTES, CREDIT_MODES, MAX_LEVEL, SKILLS, TIERS, blankAttributes, competencyById, equipmentById, advanceIssues, competencyLines, effectiveLevels, occupationById, validateEntry, type Assessment, type Attributes, type Issue, type LedgerEntry, type SettingId, type SkillAllocation, type Tier } from "@blackbox/engines";
+import { ATTRIBUTES, ATTRIBUTE_CAP, CREDIT_MODES, attributeCheckIssues, marksFromHours, resolveAttributeCheck, resolveSkillCheck, skillLines, MAX_LEVEL, SKILLS, TIERS, blankAttributes, competencyById, equipmentById, advanceIssues, competencyLines, effectiveLevels, occupationById, validateEntry, type Assessment, type Attribute, type Attributes, type Issue, type SkillLine, type LedgerEntry, type SettingId, type SkillAllocation, type Tier } from "@blackbox/engines";
 import { readJson, writeJson } from "@blackbox/shared-ui";
 
 /** Worst-injury scale (F13). */
@@ -13,7 +13,7 @@ export const INJURIES = ["none", "minor", "moderate", "severe", "critical"] as c
 export interface HistoryEntry {
   id: string;
   date: string;
-  kind: "start-play" | "gm-fix" | "assessment";
+  kind: "start-play" | "gm-fix" | "assessment" | "skill-check" | "attribute-check";
   /** Who: the GM for fixes and assessments. */
   by: string;
   note: string;
@@ -21,6 +21,43 @@ export interface HistoryEntry {
   changes: string[];
   /** Version of the character after this change. */
   version: number;
+}
+
+/** A skill mark (F10B): one chance to advance a general skill, earned by a scenario or by 40 hours of practice. */
+export interface SkillMark {
+  id: string;
+  skill: string;
+  source: "scenario" | "downtime";
+  /** What happened (stakes or feedback), or the practice behind it. */
+  evidence: string;
+  date: string;
+  state: "open" | "spent";
+}
+/** The result of resolving one mark. The increase and value after are computed from the rolls, never typed in. */
+export interface SkillCheck {
+  id: string;
+  markId: string;
+  skill: string;
+  before: number;
+  /** Null when the skill was already at the cap and needed no roll. */
+  d100: number | null;
+  d20: number | null;
+  increase: number;
+  after: number;
+  date: string;
+}
+/** One attribute checkpoint (F10B): at most one per character per in-world month. */
+export interface AttributeCheck {
+  id: string;
+  attribute: Attribute;
+  month: string;
+  evidence: string;
+  hours: number;
+  approval: string;
+  before: number;
+  d100: number;
+  after: number;
+  date: string;
 }
 
 export interface Character {
@@ -34,6 +71,11 @@ export interface Character {
   setting: SettingId;
   /** Occupation grants left out for lack of documented history (competency IDs). */
   excluded: string[];
+  /** F10B advancement in play: skill marks and their results, attribute checkpoints, and total downtime practice hours per skill. */
+  marks: SkillMark[];
+  skillChecks: SkillCheck[];
+  attributeChecks: AttributeCheck[];
+  practice: Record<string, number>;
   /** Personally acquired competency level per ID (1–5). */
   competencies: Record<string, number>;
   /** Resource tier (GM sets it per campaign), kit items left out (constrained), extra catalogue items, GM-approved items. */
@@ -87,7 +129,7 @@ const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is str
 const num = (v: unknown, fallback = 0) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : fallback);
 
 export function blankCharacter(seed: Partial<Character> = {}): Character {
-  return { id: uid(), name: "", player: "", occupation: "", occupationId: "", tier: "ordinary", tierSource: "player", campaignId: "", campaignName: "", omitted: [], extraItems: [], approved: [], armorWorn: [], armor: 0, cash: 0, contact: "", access: "", effects: "", setting: "BP", excluded: [], competencies: {}, concept: "", background: "", attributes: blankAttributes(), skills: {}, notes: "", health: -1, stamina: -1, stress: 0, injury: "none", partyId: "", playStarted: false, ledger: [], assessments: [], advanced: {}, history: [], version: 1, updatedAt: new Date().toISOString(), ...seed };
+  return { id: uid(), name: "", player: "", occupation: "", occupationId: "", tier: "ordinary", tierSource: "player", campaignId: "", campaignName: "", omitted: [], extraItems: [], approved: [], armorWorn: [], armor: 0, cash: 0, contact: "", access: "", effects: "", setting: "BP", excluded: [], competencies: {}, concept: "", background: "", attributes: blankAttributes(), skills: {}, notes: "", health: -1, stamina: -1, stress: 0, injury: "none", partyId: "", playStarted: false, ledger: [], assessments: [], advanced: {}, marks: [], skillChecks: [], attributeChecks: [], practice: {}, history: [], version: 1, updatedAt: new Date().toISOString(), ...seed };
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object";
@@ -95,8 +137,16 @@ const isEntry = (v: unknown): v is LedgerEntry =>
   isObj(v) && typeof v.id === "string" && typeof v.date === "string" && typeof v.source === "string" && !!competencyById(String(v.competencyId)) && typeof v.level === "number" && typeof v.actualHours === "number" && CREDIT_MODES.some((m) => m.id === v.mode) && typeof v.evidence === "string" && typeof v.approver === "string" && typeof v.gmApproved === "boolean";
 const isAssessment = (v: unknown): v is Assessment =>
   isObj(v) && typeof v.id === "string" && !!competencyById(String(v.competencyId)) && typeof v.level === "number" && typeof v.date === "string" && (v.result === "pass" || v.result === "fail") && typeof v.note === "string" && typeof v.override === "boolean";
+const dateOk = (v: unknown) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+const skillNames = new Set(SKILLS.map((s) => s.name));
+const isMark = (v: unknown): v is SkillMark =>
+  isObj(v) && typeof v.id === "string" && skillNames.has(String(v.skill)) && (v.source === "scenario" || v.source === "downtime") && typeof v.evidence === "string" && dateOk(v.date) && (v.state === "open" || v.state === "spent");
+const isSkillCheck = (v: unknown): v is SkillCheck =>
+  isObj(v) && typeof v.id === "string" && typeof v.markId === "string" && skillNames.has(String(v.skill)) && typeof v.before === "number" && (v.d100 === null || typeof v.d100 === "number") && (v.d20 === null || typeof v.d20 === "number") && typeof v.increase === "number" && typeof v.after === "number" && dateOk(v.date);
+const isAttributeCheck = (v: unknown): v is AttributeCheck =>
+  isObj(v) && typeof v.id === "string" && (ATTRIBUTES as readonly string[]).includes(String(v.attribute)) && typeof v.month === "string" && typeof v.evidence === "string" && typeof v.hours === "number" && typeof v.approval === "string" && typeof v.before === "number" && typeof v.d100 === "number" && typeof v.after === "number" && dateOk(v.date);
 const isHistory = (v: unknown): v is HistoryEntry =>
-  isObj(v) && typeof v.id === "string" && typeof v.date === "string" && (v.kind === "start-play" || v.kind === "gm-fix" || v.kind === "assessment") && typeof v.by === "string" && typeof v.note === "string" && typeof v.version === "number";
+  isObj(v) && typeof v.id === "string" && typeof v.date === "string" && (v.kind === "start-play" || v.kind === "gm-fix" || v.kind === "assessment" || v.kind === "skill-check" || v.kind === "attribute-check") && typeof v.by === "string" && typeof v.note === "string" && typeof v.version === "number";
 
 /** Accept anything saved, keeping only known fields. */
 export function normalizeCharacter(raw: unknown): Character {
@@ -131,6 +181,10 @@ export function normalizeCharacter(raw: unknown): Character {
     ledger: Array.isArray(r.ledger) ? r.ledger.filter(isEntry).map((e: LedgerEntry) => ({ ...e })) : [],
     assessments: Array.isArray(r.assessments) ? r.assessments.filter(isAssessment).map((a: Assessment) => ({ ...a })) : [],
     advanced: Object.fromEntries(Object.entries((r.advanced && typeof r.advanced === "object" ? r.advanced : {}) as Record<string, unknown>).filter(([id, lv]) => competencyById(id) && typeof lv === "number" && lv >= 1 && lv <= MAX_LEVEL).map(([id, lv]) => [id, Math.round(lv as number)])),
+    marks: Array.isArray(r.marks) ? r.marks.filter(isMark).map((m: SkillMark) => ({ ...m })) : [],
+    skillChecks: Array.isArray(r.skillChecks) ? r.skillChecks.filter(isSkillCheck).map((x: SkillCheck) => ({ ...x })) : [],
+    attributeChecks: Array.isArray(r.attributeChecks) ? r.attributeChecks.filter(isAttributeCheck).map((x: AttributeCheck) => ({ ...x })) : [],
+    practice: Object.fromEntries(Object.entries((r.practice && typeof r.practice === "object" ? r.practice : {}) as Record<string, unknown>).filter(([s, h]) => skillNames.has(s) && typeof h === "number" && h > 0).map(([s, h]) => [s, Math.floor(h as number)])),
     history: Array.isArray(r.history) ? r.history.filter(isHistory).map((h: HistoryEntry) => ({ ...h, changes: Array.isArray(h.changes) ? h.changes.filter((x) => typeof x === "string") : [] })) : [],
     version: Math.max(1, num(r.version, 1)), updatedAt: str(r.updatedAt) || new Date(0).toISOString(),
   };
@@ -143,6 +197,34 @@ export function levelsOf(c: Character): Record<string, number> {
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
+
+/** Points earned in play per skill, from the results of skill checkpoints (F10B). */
+export function skillGainsOf(c: Character): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const k of c.skillChecks) if (k.increase > 0) out[k.skill] = (out[k.skill] ?? 0) + k.increase;
+  return out;
+}
+/** Attribute points earned in play: one per successful attribute checkpoint. */
+export function attributeGainsOf(c: Character): Partial<Record<Attribute, number>> {
+  const out: Partial<Record<Attribute, number>> = {};
+  for (const k of c.attributeChecks) if (k.after > k.before) out[k.attribute] = (out[k.attribute] ?? 0) + (k.after - k.before);
+  return out;
+}
+/** The attributes as they stand now: the creation scores plus what checkpoints earned (ceiling 100). Skill bases and derived statistics follow these. */
+export function effectiveAttributesOf(c: Character): Attributes {
+  const gains = attributeGainsOf(c);
+  const out = { ...c.attributes };
+  for (const a of ATTRIBUTES) out[a] = Math.min(ATTRIBUTE_CAP, c.attributes[a] + (gains[a] ?? 0));
+  return out;
+}
+/** The skill lines as they stand now (creation points, attribute rises and checkpoint gains). */
+export function currentSkillLines(c: Character): SkillLine[] {
+  return skillLines(effectiveAttributesOf(c), c.skills, skillGainsOf(c));
+}
+/** Open marks in the order they must be resolved: oldest first (F10B section 2). */
+export function openMarks(c: Character): SkillMark[] {
+  return c.marks.map((m, i) => ({ m, i })).filter(({ m }) => m.state === "open").sort((a, b) => (a.m.date < b.m.date ? -1 : a.m.date > b.m.date ? 1 : a.i - b.i)).map(({ m }) => m);
+}
 
 export class CharacterStore {
   list = $state<Character[]>([]);
@@ -249,6 +331,80 @@ export class CharacterStore {
       history: this.log(c, "assessment", record.note, changes),
     });
     return [];
+  }
+  /** Add a scenario mark: one chance to advance a skill used with stakes or feedback. Returns what blocked it. */
+  addMark(id: string, m: { skill: string; evidence: string; date: string }): string[] {
+    const c = this.list.find((x) => x.id === id);
+    if (!c) return ["No such character."];
+    if (!c.playStarted) return ["Advancement starts when play starts."];
+    const problems = this.markProblems(m);
+    if (problems.length) return problems;
+    this.edit(id, { marks: [...c.marks, { id: uid(), skill: m.skill, source: "scenario", evidence: m.evidence.trim(), date: m.date, state: "open" }] });
+    return [];
+  }
+  private markProblems(m: { skill: string; evidence: string; date: string }): string[] {
+    const out: string[] = [];
+    if (!skillNames.has(m.skill)) out.push("Pick one of the 30 skills.");
+    if (!m.evidence.trim()) out.push("A mark needs what happened: the stakes or feedback.");
+    if (!dateOk(m.date)) out.push("The date must look like 2026-11-30.");
+    return out;
+  }
+  /**
+   * Log hours of nonroutine practice in one skill. Every completed 40 hours of the total earns one downtime mark; the
+   * rest carries forward. Returns what blocked it, how many marks it earned, and the hours carried.
+   */
+  addPractice(id: string, p: { skill: string; hours: number; evidence: string; date: string }): { errors: string[]; marks: number; carry: number } {
+    const c = this.list.find((x) => x.id === id);
+    if (!c) return { errors: ["No such character."], marks: 0, carry: 0 };
+    if (!c.playStarted) return { errors: ["Advancement starts when play starts."], marks: 0, carry: 0 };
+    const errors = this.markProblems(p);
+    if (!Number.isFinite(p.hours) || p.hours <= 0) errors.push("Enter the active hours practiced.");
+    if (errors.length) return { errors, marks: 0, carry: c.practice[p.skill] ?? 0 };
+    const total = (c.practice[p.skill] ?? 0) + Math.floor(p.hours);
+    const earned = marksFromHours(total).marks - c.marks.filter((m) => m.skill === p.skill && m.source === "downtime").length;
+    const added: SkillMark[] = Array.from({ length: Math.max(0, earned) }, () => ({ id: uid(), skill: p.skill, source: "downtime" as const, evidence: `${p.evidence.trim()} (${Math.floor(p.hours)} active hours; ${total} in all)`, date: p.date, state: "open" as const }));
+    this.edit(id, { practice: { ...c.practice, [p.skill]: total }, marks: [...c.marks, ...added] });
+    return { errors: [], marks: added.length, carry: marksFromHours(total).carry };
+  }
+  /**
+   * Resolve the oldest open mark with the rolls (F10B section 2). The increase and the value after come from the rolls.
+   * Marks resolve in order, each against the value the last one left. Returns what blocked it, or the result in words.
+   */
+  resolveMark(id: string, markId: string, d100: number | null, d20: number | null): { errors: string[]; summary?: string } {
+    const c = this.list.find((x) => x.id === id);
+    if (!c) return { errors: ["No such character."] };
+    const open = openMarks(c);
+    const mark = open.find((m) => m.id === markId);
+    if (!mark) return { errors: ["That mark is not open."] };
+    if (open[0].id !== markId) return { errors: [`Resolve marks oldest first: ${open[0].skill} (${open[0].date}) comes first.`] };
+    const before = currentSkillLines(c).find((l) => l.skill.name === mark.skill)?.total ?? 0;
+    const r = resolveSkillCheck({ before, d100, d20 });
+    if (r.status === "invalid") return { errors: [r.error] };
+    if (r.status === "pending") return { errors: [r.need === "d100" ? "Enter the D100 roll." : `The D100 beat ${before}: enter the D20 roll for the increase.`] };
+    const check: SkillCheck = { id: uid(), markId, skill: mark.skill, before, d100: r.status === "no-roll" ? null : r.d100, d20: r.status === "advanced" ? r.d20 : null, increase: r.after - before, after: r.after, date: today() };
+    const summary = r.status === "no-roll" ? `${mark.skill} is at ${before}: no roll needed, mark spent.` : r.status === "failed" ? `${mark.skill} ${before}: D100 ${r.d100} did not beat it. Mark spent, no change.` : `${mark.skill} ${before} to ${r.after}: D100 ${r.d100}, D20 ${r.d20} gives +${r.increase}.`;
+    this.edit(id, { marks: c.marks.map((m) => (m.id === markId ? { ...m, state: "spent" as const } : m)), skillChecks: [...c.skillChecks, check], history: this.log(c, "skill-check", mark.evidence, [summary]) });
+    return { errors: [], summary };
+  }
+  /**
+   * The monthly attribute checkpoint (F10B section 3). Needs GM approval, evidence, enough hours, one a month and 30 days
+   * since the last. A failure uses up the month. Returns what blocked it, or the result in words.
+   */
+  checkAttribute(id: string, req: { attribute: string; month: string; date: string; hours: number; evidence: string; approval: string; d100: number | null }): { errors: string[]; summary?: string } {
+    const c = this.list.find((x) => x.id === id);
+    if (!c) return { errors: ["No such character."] };
+    if (!c.playStarted) return { errors: ["Advancement starts when play starts."] };
+    const errors = attributeCheckIssues(req, c.attributeChecks);
+    if (errors.length) return { errors };
+    const attribute = req.attribute as Attribute;
+    const before = effectiveAttributesOf(c)[attribute];
+    const r = resolveAttributeCheck(before, req.d100);
+    if (r.status === "invalid") return { errors: [r.error] };
+    if (r.status === "pending") return { errors: ["Enter the D100 roll."] };
+    const check: AttributeCheck = { id: uid(), attribute, month: req.month, evidence: req.evidence.trim(), hours: Math.round(req.hours), approval: req.approval.trim(), before, d100: r.d100, after: r.after, date: req.date };
+    const summary = r.status === "advanced" ? `${attribute} ${before} to ${r.after}: D100 ${r.d100} beat ${before}. Skill bases and derived statistics follow; current Health, Stamina and stress are not refilled.` : `${attribute} stays ${before}: D100 ${r.d100} did not beat it. The month's checkpoint is used and this evidence cannot be reused.`;
+    this.edit(id, { attributeChecks: [...c.attributeChecks, check], history: this.log(c, "attribute-check", `${check.evidence} (${check.hours} h, approved by ${check.approval})`, [summary]) });
+    return { errors: [], summary };
   }
   /** A GM fix after play started: any change to the character, with a required note and a record of what changed. */
   gmFix(id: string, note: string, patch: Partial<Character>, changes: string[]): string[] {
