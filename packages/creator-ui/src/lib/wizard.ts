@@ -1,5 +1,5 @@
 /** The creation wizard: its steps, and what each one needs before Next unlocks. */
-import { attributeTotal, validateAttributes, validateSkills, skillLines, validateCompetencies, competencyLines, occupationById, validateEquipment, prerequisiteFindings, type Finding, type SettingId } from "@blackbox/engines";
+import { ageSkillCap, validateAge, attributeTotal, validateAttributes, validateSkills, skillLines, validateCompetencies, competencyLines, occupationById, validateEquipment, prerequisiteFindings, type Finding, type SettingId } from "@blackbox/engines";
 import type { Character } from "@blackbox/sheet-ui";
 
 export type StepId = "setting" | "occupation" | "attributes" | "skills" | "competencies" | "equipment" | "background" | "review";
@@ -36,9 +36,9 @@ export function stepIssues(c: Character, id: StepId): string[] {
       return o.setting === c.setting ? [] : [`${o.name} belongs to another setting.`];
     }
     case "attributes":
-      return validateAttributes(c.attributes).filter((f) => f.severity === "error").map((f) => f.message);
+      return [...validateAttributes(c.attributes), ...validateAge(c.startingAge, c.ageTrade)].filter((f) => f.severity === "error").map((f) => f.message);
     case "skills":
-      return validateSkills(skillLines(c.attributes, c.skills)).filter((f) => f.severity === "error").map((f) => f.message);
+      return validateSkills(skillLines(c.attributes, c.skills), ageSkillCap(c.startingAge)).filter((f) => f.severity === "error").map((f) => f.message);
     case "competencies":
       return competencyFindings(c).filter((f) => f.severity === "error").map((f) => f.message);
     case "equipment":
@@ -62,8 +62,8 @@ const equipmentFindings = (c: Character): Finding[] =>
 export function reviewFindings(c: Character): { step: string; severity: "error" | "warning"; message: string }[] {
   const sets: [string, Finding[]][] = [
     ["Occupation", stepIssues(c, "occupation").map((message) => ({ severity: "error" as const, message }))],
-    ["Attributes", validateAttributes(c.attributes)],
-    ["Skills", validateSkills(skillLines(c.attributes, c.skills))],
+    ["Attributes", [...validateAttributes(c.attributes), ...validateAge(c.startingAge, c.ageTrade)]],
+    ["Skills", validateSkills(skillLines(c.attributes, c.skills), ageSkillCap(c.startingAge))],
     ["Competencies", competencyFindings(c)],
     ["Equipment", equipmentFindings(c)],
   ];

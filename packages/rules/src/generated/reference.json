@@ -1,7 +1,7 @@
 {
   "source": {
     "repo": "Stormchyld2/Blackbox-Protocol",
-    "commit": "60ec04d5cc1786280007c09ef018827b05599a6a"
+    "commit": "6d17c8ff6affe6c396105135de7adc5a5ba168d2"
   },
   "panels": [
     {
@@ -474,7 +474,6 @@
           ],
           "lists": [],
           "notes": [
-            "Provisional values, require playtest (F36).",
             "Convert it to a modifier on the D20 scale: Initiative modifier IM = floor((Initiative − 50) / 10).",
             "When an encounter begins, every participant (PCs and NPCs alike) rolls one D20 and adds IM; the total is the participant's initiative score.",
             "The die is rolled once per encounter and is not re-rolled each round.",
@@ -2197,6 +2196,53 @@
           ]
         },
         {
+          "id": "age",
+          "title": "Starting age bands",
+          "rule": "F07A section 2.4",
+          "heading": "2.4 Starting age bands (standard, approved by Jason 2026-12-01)",
+          "tables": [
+            {
+              "columns": [
+                "Starting age",
+                "Age trade (up to 5 points)",
+                "Experience tweak"
+              ],
+              "align": [
+                "left",
+                "left",
+                "left"
+              ],
+              "rows": [
+                [
+                  "18 to 29",
+                  "Move up to 5 points from INT, PER, WIL or PRE into STR, CON or DEX",
+                  "None. Youth has fewer completed competency levels already (2.2)"
+                ],
+                [
+                  "30 to 49",
+                  "None",
+                  "None. This is the baseline the rest of the creation numbers were built on"
+                ],
+                [
+                  "50 to 69",
+                  "Move up to 5 points from STR, CON or DEX into INT, PER, WIL or PRE",
+                  "One personal-pool skill may take up to 25 points instead of 20 (pool still 100, creation ceiling still 85)"
+                ],
+                [
+                  "70 and over",
+                  "As 50 to 69, up to 5 points",
+                  "As 50 to 69"
+                ]
+              ]
+            }
+          ],
+          "lists": [],
+          "notes": [
+            "the player records the character's starting age and may make one age trade for that band. The total stays 350, every attribute stays within 15 to 80",
+            "The player may take less than the maximum or none."
+          ]
+        },
+        {
           "id": "prompts",
           "title": "Prompts",
           "rule": "F07A section 1",
@@ -2329,7 +2375,7 @@
                 "General skills: 30 canonical skills; base floor(underlying governing attribute/2). Occupational total 100: BP primary 100 (30/25/20/15/10); SL primary 80 (25/20/15/10/10) and secondary 20; DZ primary 60 (20/15/10/10/5) and two secondary 20 each. Secondary distribution 10/5/5. Combined occupational cap 30 per skill; redistribute excess in relevant skills in increments of five. Personal general pool 100, maximum 20 per skill; underlying creation cap 85. Reallocate excess, do not convert pools. Custom occupations and unemployed characters use documented campaign-approved background allocation, not an automatic full professional package.",
                 "Occupations are backgrounds, not classes. Support documented prior careers and campaign-approved experience tiers (trainee through executive leadership where applicable). Secondary general-skill backgrounds do not automatically grant full credentials, advantages or equipment. Grant actual documented occupational competencies without an artificial competency count ceiling. Merge duplicate canonical competency IDs by highest justified level, not addition; validate prerequisite closure or documented equivalent prior learning. Record credentials and actual appointment separately.",
                 "Competencies: complexity c=1–7; acquired level L=0–5; occupational level O<=L. Personal cost c×[M(L)-M(O)], M(0)=0, M(L)=2^(L-1) otherwise. Budget BP10/SL15/DZ20; unspent competency points expire. Validate access, prerequisites and applicable CDR entry thresholds using validated grants and earlier eligible purchases, never the target's own award. Personal IV/V require documented history and GM approval. Occupational history grants are not retroactively CDR-gated. No independent legacy specialization track; contextual bonus B(L)=5×max(0,L−1), highest applicable only. CDR=sum(100×c×(2^L−1)) over unique acquired IDs; non-spendable. Slots use current era base 2/3/4 plus highest threshold bonus from CCDD-12; career retraining subset 1/1/2. No CDR conversion to skill points.",
-                "Derived statistics use effective attributes: health max=max(1,floor((STR+CON)/10)) for living characters; stamina=floor((CON+WIL)/2); resilience=floor((WIL+CON)/2); initiative=floor((DEX+PER)/2); movement index=floor((STR+DEX+CON)/3); carrying reference=STR×0.5 kg; recovery index=floor((2×CON+WIL)/3). Stamina and resilience are distinct; resilience is not spendable. Recalculation never restores current pools; clamp to reduced maxima. Stress starts at zero unless agreed history.",
+                "Derived statistics use effective attributes: health max=max(1,floor((STR+CON)/10)) for living characters; stamina=floor((CON+WIL)/2); resilience=floor((WIL+CON)/2); initiative=floor((DEX+PER)/2) (the Initiative stat; in an encounter each participant rolls a D20 and adds IM=floor((Initiative−50)/10), so the roll sets the turn order, F11 4.1, approved 2026-12-01); movement index=floor((STR+DEX+CON)/3); carrying reference=STR×0.5 kg; recovery index=floor((2×CON+WIL)/3). Stamina and resilience are distinct; resilience is not spendable. Recalculation never restores current pools; clamp to reduced maxima. Stress starts at zero unless agreed history.",
                 "Native creation uses origin-era budgets. Transitional characters retain history, attributes, skills, competencies, CDR and actual surviving possessions; never receive a second creation budget. Document chronological training, adaptation and advancement with actual in-world time and evidence. Current era determines active slot capacity. No automatic skill loss or free later-era knowledge.",
                 "No mandatory alignment, party composition or future occupation skill locks. Player controls identity and goals. Pregens follow the same rules. Manual tabletop and digital creation must agree."
               ]
