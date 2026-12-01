@@ -60,6 +60,12 @@
             <span>{f.label}</span>
             {#if f.type === "long"}
               <textarea rows="3" value={String(item[f.key] ?? "")} oninput={(e) => set(item, f, e.currentTarget.value)}></textarea>
+            {:else if collection === "npcs" && f.key === "faction"}
+              <select aria-label="Linked faction" value={String(item.factionId ?? "")} onchange={(e) => { const id = e.currentTarget.value; const faction = campaign.value.factions.find(x => x.id === id); campaign.edit("npcs", item.id, { factionId: id, faction: faction?.name ?? String(item.faction ?? "") }); }}>
+                <option value="">Unlinked / free text</option>
+                {#each campaign.value.factions as faction (faction.id)}<option value={faction.id}>{faction.name || "Unnamed faction"}</option>{/each}
+              </select>
+              {#if !item.factionId}<input aria-label="Unlinked faction name" value={String(item.faction ?? "")} oninput={(e) => set(item, f, e.currentTarget.value)} />{/if}
             {:else if f.type === "select"}
               <select value={String(item[f.key] ?? "")} onchange={(e) => set(item, f, e.currentTarget.value)}>
                 {#each f.options ?? [] as o (o.value)}<option value={o.value}>{o.label}</option>{/each}
