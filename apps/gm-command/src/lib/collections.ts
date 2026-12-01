@@ -154,6 +154,7 @@ export const COLLECTIONS: CollectionSpec[] = [
       { key: "attitude", label: "Attitude", type: "select", options: opts(ATTITUDES), default: "Neutral" },
       { key: "location", label: "Where", type: "text" },
       { key: "faction", label: "Faction", type: "text" },
+      { key: "factionId", label: "Linked faction", type: "text", hidden: true },
       { key: "toward", label: "Standing toward (audience)", type: "text", placeholder: "The party, a character, a place…" },
       { key: "standing", label: `Standing (${STANDING_MIN} to +${STANDING_MAX})`, type: "number", min: STANDING_MIN, max: STANDING_MAX, default: STANDING_START },
       { key: "visibility", label: "Who knows", type: "select", options: VISIBILITY, default: "gm" },
