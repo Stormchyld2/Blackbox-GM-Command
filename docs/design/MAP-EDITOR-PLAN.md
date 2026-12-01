@@ -1,8 +1,13 @@
 # Map editor plan
 
 Status: **plan only, nothing implemented.** Requested by Jason, 2026-12-01: a
-built-in map editor, as close to Inkarnate as is realistic with open-source
-parts, whose output lands in the Maps section (PR #20, `docs/design/MAPS-PLAN.md`).
+map editor, as close to Inkarnate as is realistic with open-source parts, whose
+output lands in the Maps section (PR #20, `docs/design/MAPS-PLAN.md`).
+
+**Decision (Jason, 2026-12-01): the map editor is a separate standalone
+program**, built like the Blackbox Character Creator (its own app plus shared
+packages in this monorepo), not a tab inside GM Command. Maps move between the
+editor and GM Command through a file and an import button (section 7).
 
 Constraints that shape everything below: fully offline (GUARDRAILS 8), Windows
 first with no Android work, calm palette (GUARDRAILS 11/12), portable code, and
@@ -39,8 +44,8 @@ In scope for v1 (Windows, offline):
 | Layers | Fixed named layers: Terrain, Water, Paths, Stamps, Shapes, Labels, Overlay. Per-layer show/hide, lock, opacity | Not arbitrary user layers in v1 (keeps memory predictable) |
 | Undo/redo | Full command stack, 100 steps, Ctrl+Z / Ctrl+Y | Brush strokes stored as strokes, not bitmaps |
 | Grid | Optional square/hex overlay, measure scale label | Overlay layer; never baked in unless chosen |
-| Save | Editable project file (`.bbmap` JSON) inside the app's image store, plus export/import of the file | Re-open and keep editing |
-| Export | PNG/WebP into Maps in one click, with auto-filled source and licence text | Section 7 |
+| Save | Editable project file (`.bbmap`) saved and opened as a normal file, recent list, autosave recovery | Re-open and keep editing |
+| Export | PNG/WebP image and a map package file for GM Command, with auto-filled source and licence text | Section 7 |
 | Look | Calm palette UI, bundled fonts, keyboard shortcuts, accessible labels | Per GUARDRAILS 13/14 |
 
 Deferred (not v1): arbitrary layers and blend modes, procedural generation
@@ -72,35 +77,62 @@ strokes, `simplex-noise` 4.0.3 for subtle texture variation, `polygon-clipping`
 procedural generation is added. Each would be audited under GUARDRAILS 16 and
 recorded in `docs/decisions` when adopted.
 
-## 4. Architecture (portable, Campaign-tab-free)
+## 4. Repo and app layout (standalone program, Windows first)
 
-- **`packages/map-editor`** (new workspace, pure TypeScript + Konva): document
-  model, tools, command stack, renderer, export. No Tauri API calls and no
-  Svelte inside, so it is testable in Vitest and could later run in a browser or
-  Android WebView unchanged.
-- **`apps/gm-command/src/components/MapEditor*.svelte`**: a thin Svelte shell
-  (toolbar, palettes, properties) mounted from the Maps section only. It touches
-  only the Maps files from PR #20 and the nav, never Campaign tab code.
+It follows the Character Creator pattern already in this repo
+(`apps/blackbox-character-creator`, `packages/creator-ui`,
+`.github/workflows/character-creator-windows.yml`).
+
+| Piece | Path | What it is |
+|---|---|---|
+| App | `apps/blackbox-map-editor` | Svelte 5 + Vite + TS shell and a Tauri 2 `src-tauri` (offline CSP, same stack as GM Command). Window with toolbar, tool and stamp palettes, layer panel, properties. Windows target; no Android work. |
+| Editor module | `packages/map-editor` | The editor itself: document model, tools, command stack, Konva renderer, export, file format. Pure TypeScript + Konva with **no Tauri calls and no Svelte**, so it is testable in Vitest and portable to a browser or later Android WebView. |
+| UI module (optional, phase 4+) | `packages/map-editor-ui` | The Svelte `MapEditor` component, split out only if GM Command ever wants to embed it as a tab, as `creator-ui` was for the Character Creator (Block 9). Not built in v1; the app can hold the component directly until then. |
+| Map file | `packages/map-file` (small) | Shared schema, validator and (de)serialiser for the exchange file (section 7). Used by both the editor and GM Command so neither reimplements the format. Pure TS, no UI. |
+| Art | `packages/map-assets` | Bundled stamps, textures, fonts and `CREDITS.json`, imported by the editor only. Keeps big binary art out of GM Command's bundle. |
+| CI | `.github/workflows/map-editor-windows.yml` | Copy of the Character Creator Windows workflow, below. |
+
+Add all new workspaces to the root `package.json` `workspaces` list; root
+`npm test` and `npm run check` already run every workspace.
+
+Internal design (unchanged by the split):
+
 - **Document model**: a JSON document of ordered layers; terrain is a list of
   strokes (`brush id, points, size, opacity, erase`), stamps and shapes are
-  objects with transform. Strokes (not bitmaps) are what make undo cheap and the
-  file small; the terrain mask is re-rendered from strokes and cached.
+  objects with transform. Strokes (not bitmaps) make undo cheap and files small;
+  the terrain mask is re-rendered from strokes and cached.
 - **Terrain rendering**: per terrain type, one mask canvas; fill = tiling
   texture drawn through the mask (`globalCompositeOperation = "source-in"`),
-  then layered. This is the standard way to get Inkarnate-style textured paint
-  on a 2D canvas **[U]**.
-- **Storage**: documents and stamp assets in the existing on-device image store
-  (`lib/handoutImages.ts` pattern), a map record gains an optional
-  `editorDocId`. Campaign exports embed the `.bbmap` so an exported campaign
-  can still be edited. Image import rules (no SVG import from users) stay.
-- **Bundled art SVG**: our own vector stamps are rasterised through `Image` from
-  a data URL (SVG in `<img>` cannot run script). This is separate from the
-  user-import rule and needs a test and a line in the decisions doc.
-- **Offline**: no CDN, no remote tiles or fonts. All textures, stamps and fonts
-  ship in the app bundle. The existing offline test (`offline.test.ts`) must
-  pass unchanged, and a new test will reject any remote URL in map-editor
-  sources. The current CSP already allows `blob:` and `data:` images and
-  `blob:` workers, so no loosening is needed **[V, tauri.conf.json]**.
+  then layered. The standard way to get Inkarnate-style textured paint on a 2D
+  canvas **[U]**.
+- **Storage inside the editor**: projects are normal files the person saves and
+  opens (`.bbmap`), with a "recent maps" list in local storage. Autosave to a
+  recovery slot so a crash does not lose work.
+- **Bundled SVG art**: our own vector stamps are rasterised through `Image` from
+  a data URL (SVG in `<img>` cannot run script). User-imported images stay
+  raster-only (PNG/WebP/JPEG), no SVG. Needs a test and a decisions-doc line.
+- **Offline**: no CDN, remote tiles or fonts. All textures, stamps and fonts ship
+  in the bundle. The editor gets its own `offline.test.ts` modelled on the one
+  in GM Command and the Character Creator, and its Tauri CSP allows local origins
+  only, with `blob:` and `data:` images (same CSP shape as GM Command, which is
+  already known to permit that **[V, GM Command tauri.conf.json]**).
+
+### Build and release setup
+- `map-editor-windows.yml` mirrors the Character Creator workflow **[V, read
+  from the repo]**: trigger on changes under `apps/blackbox-map-editor/**`,
+  `packages/**`, root `package.json`/lockfile; steps `npm ci`, `npm run check`,
+  `npm test`, `npx tauri build` in the app folder; upload the portable exe and
+  the NSIS and MSI installers as artifacts; then a plain exe plus SHA-256 on a
+  **private draft release** (same convention as the other apps, avoiding the
+  browser "virus" warning on zips).
+- Unsigned, like the others, until there is a code-signing certificate;
+  Windows SmartScreen may warn.
+- The Linux sandbox cannot compile Tauri (no GTK), so, as with the other apps,
+  the first Windows run on GitHub is the real build check. **[V, ROADMAP notes]**
+- Extend `ci.yml` to build the editor's web build too, as it does for the
+  Character Creator.
+- Versioning: its own version in `apps/blackbox-map-editor/package.json` and
+  `tauri.conf.json`; the map file has its own format version (section 7).
 
 ## 5. The look, and where the art comes from
 
@@ -192,16 +224,49 @@ Konva behave like Chrome. Budget **[U], to be measured in phase 1**:
 default, and/or let editor-made maps bypass the import limit with a larger cap
 (for example 40 MB), since the editor's own output is trusted. Decision needed.
 
-## 7. Export into Maps
+## 7. How maps move between the editor and GM Command
 
-"Export to Maps" renders the stage (layers chosen, grid on/off, pin-free,
-GM-only overlays excluded) at the chosen pixel size to PNG or WebP, stores it
-through the existing image store and creates or updates a `MapRecord` using the
-same functions PR #20 exposes. Editing an existing editor-made map overwrites
-its image and keeps pins by their fractional positions (this works because
-pins are stored as 0..1 of the image, so keep the aspect ratio when re-exporting
-or warn on change). GM-only notes drawn in the editor live on an Overlay layer
-that is never exported to cast.
+Two programs, no shared storage, so the link is **files**, plus one import
+button. This mirrors how the character file and campaign file already work.
+
+**What the editor writes**
+1. **Map image**: `Name.png` or `Name.webp`, the finished map (layers chosen,
+   grid on/off, no GM-only overlay), straight into GM Command's existing Maps
+   importer. This alone already works with PR #20 and needs no GM Command
+   changes.
+2. **Map package**: `Name.blackbox-map.json` (format `blackbox-map-file`,
+   version 1), carrying the image bytes (base64, as campaign exports already do
+   for handouts), name, a **source and licence string auto-built from the
+   assets used** (editable), the image size, and optionally the editable `.bbmap`
+   project embedded so a map imported into GM Command can be opened again in the
+   editor. Pins are **not** in this file: they are GM Command's data.
+
+**What GM Command gets (small change, after PR #20 merges)**
+- A "Import map file" button in the Maps section that reads the package with
+  the shared `packages/map-file` validator, creates a `MapRecord` with the image
+  in the existing image store and the source/licence text filled in. Same 8 MB
+  cap question applies (decision 4).
+- Re-importing an updated file for a map that came from the editor (matched by a
+  stable `mapId` in the file) **updates the image and keeps the pins**, after a
+  confirmation, never silently. Pins are fractional (0..1) positions, so a
+  changed aspect ratio is warned about.
+- That is the only GM Command touch point. It lives in the Maps files from
+  PR #20, never in Campaign tab code.
+
+**"Open in the editor" from GM Command (optional, later)**
+Let GM Command's Maps section save the embedded `.bbmap` to a file and show
+"Open this in Blackbox Map Editor". Launching the other program directly from
+the app (a Tauri shell open or a `blackbox-map://` link) depends on how the
+installer registers the app and needs a Windows test **[U]**; v1 just uses file
+open (double-click the `.bbmap`/package file, with the editor registered as its
+handler by the installer, **[U]** to confirm in Tauri 2 bundling).
+
+**Safety and privacy**
+- The package is validated like the other imports (format name, version,
+  size limits, image type check, no SVG) and refused with a readable reason.
+- GM-only drawings (notes, markers on an overlay layer) are never rendered into
+  the exported image, so casting stays clean (GUARDRAILS 6, 7).
+- Either program works without the other.
 
 ## 8. Effort estimate by phase
 
@@ -212,14 +277,15 @@ separated from art and from review waiting time, which are the real long poles.
 
 | Phase | Content | Claude build time | Review/test gate |
 |---|---|---|---|
-| 0 | `packages/map-editor` skeleton, Konva audit, benchmark page at 4096/8192 | 1 to 2 hours | Jason runs the benchmark on his Windows PC (about 10 minutes) |
-| 1 | Document model, canvas, pan/zoom, textured terrain brush, eraser, undo/redo, save/open `.bbmap`, export into Maps | 4 to 8 hours (1 to 2 sessions) | Hands-on feel check: does painting feel right? |
+| 0 | New workspaces (`apps/blackbox-map-editor`, `packages/map-editor`, `map-file`, `map-assets`), Tauri shell, Windows workflow copied from the Character Creator, Konva audit, benchmark page at 4096/8192 | 2 to 3 hours | Windows workflow goes green; Jason runs the benchmark exe on his PC (about 10 minutes) |
+| 1 | Document model, canvas, pan/zoom, textured terrain brush, eraser, undo/redo, save/open `.bbmap`, export image and map package (section 7) | 4 to 8 hours (1 to 2 sessions) | Hands-on feel check: does painting feel right? |
 | 2 | Stamps: palette, transform, z-order, snap, CREDITS pipeline, loader for the first art set | 3 to 5 hours of code | Art set review (below) |
 | 3 | Paths, shapes and walls, grid and scale overlay | 3 to 5 hours | Floor-plan test on a real map |
 | 4 | Labels, layer panel polish, shoreline effect, blueprint style, keyboard/accessibility pass | 3 to 5 hours | Final usability pass |
+| 4b | GM Command side: "Import map file" button and update-keeps-pins, `packages/map-file` tests (needs PR #20 merged) | 2 to 3 hours | Round-trip test on a real map |
 | 5 (optional) | Custom stamp import, more art packs, noise-based region generator | 3 to 6 hours | Per feature |
 
-Total code for v1 (phases 0 to 4): roughly **15 to 25 hours of build time,
+Total code for v1 (phases 0 to 4b): roughly **17 to 28 hours of build time,
 about 3 to 5 working days if each phase is its own PR and reviewed in turn.**
 It could be faster if phases are merged with light review, slower if
 benchmarks force a PixiJS switch (add roughly a day).
@@ -242,7 +308,9 @@ reading cannot predict.
 | Canvas memory/performance at 8192 | Slowdowns or crashes in WebView2 | Stroke-based model, capped layers, 4096 default, early benchmark, PixiJS escape hatch |
 | 8 MB image limit vs export size | Exports rejected | WebP default and/or raised cap for editor output (decision) |
 | Scope creep toward "Inkarnate clone" | Never finishes | v1 table above is the contract; generators, fog, animation are explicitly deferred |
-| Collision with Campaign tab work and PR #20 | Merge pain | Editor lives in its own package, touches only Maps files after #20 merges |
+| Collision with Campaign tab work and PR #20 | Merge pain | Editor is its own app; GM Command change is one import button in the Maps files after #20 merges |
+| Two programs drift on the file format | Imports fail | One shared `packages/map-file` schema, versioned, with round-trip tests |
+| Launching the editor from GM Command and file association are unverified on Windows | "Open in editor" may not work | v1 uses plain files; deep link is optional and tested on a real PC |
 | SVG handling and CSP | Security regression | Bundled SVG only, rasterised via `<img>`, user imports remain raster-only, tests added |
 | Unverified facts in this doc | Wrong assumptions | Marked [U]; phase 0 spike confirms performance and library behaviour |
 
@@ -254,8 +322,9 @@ reading cannot predict.
    recommendation), supplemented only by CC0 packs?
 3. **Library**: Konva (recommended) or PixiJS from the start?
 4. **Export size**: default WebP and a higher size cap for editor-made maps?
-5. **Order**: start after PR #20 merges, and is 4096 as the default size right?
+5. **Order**: phases 0 to 4 do not depend on PR #20, so they can start at once; only phase 4b (the GM Command import button) waits for #20. Is 4096 the right default size?
 6. **Generation**: skip Azgaar embedding and defer any generator (recommended)?
+7. **Program name**: "Blackbox Map Editor" (used in this plan), or another name?
 
 ## Not checked in this session
 
