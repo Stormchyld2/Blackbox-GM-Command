@@ -2145,6 +2145,65 @@
   ],
   "data": [
     {
+      "id": "conditions",
+      "title": "Illness effects (conditions a character can have)",
+      "source": {
+        "path": "docs/rules/world-systems/F20A-Disease-Catalogue.md",
+        "title": "F20A — Disease Catalogue"
+      },
+      "sections": [
+        {
+          "id": "effects",
+          "title": "Effects",
+          "rule": "F20A section 2",
+          "heading": "2. Effects (P)",
+          "tables": [
+            {
+              "columns": [
+                "Effect type",
+                "What it does",
+                "Size"
+              ],
+              "align": [
+                "left",
+                "left",
+                "left"
+              ],
+              "rows": [
+                [
+                  "Harm",
+                  "One D20 environmental harm roll per interval at the entry's profile, no degree bonus; armor only if it genuinely protects (it usually does not)",
+                  "F13"
+                ],
+                [
+                  "Unwell",
+                  "−10 on physical and concentration tasks the illness plausibly affects",
+                  "Moderate injury penalty size"
+                ],
+                [
+                  "Ill",
+                  "−20 on those tasks; the character cannot do strenuous activity",
+                  "Severe injury penalty size"
+                ],
+                [
+                  "Weakened",
+                  "Stamina recovery per hour is reduced by 1 (minimum 1)",
+                  ""
+                ],
+                [
+                  "Sleepless",
+                  "An adequate eight-hour sleep restores only half the usual stress and stamina: the F14 full-sleep stress reduction becomes 10 instead of 20, and eight-hour stamina recovery is halved. Stress stays fully recoverable, only slower: quiet-hour recovery (5 per hour) and support (5 per day) are unchanged, and the character can still reach 0 stress over more rest.",
+                  "F14"
+                ]
+              ]
+            }
+          ],
+          "lists": [],
+          "notes": []
+        }
+      ]
+    },
+    {
       "id": "character",
       "title": "Character creation data",
       "source": {

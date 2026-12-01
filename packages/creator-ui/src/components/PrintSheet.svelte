@@ -61,6 +61,7 @@
 
   <h3>Current state</h3>
   <div class="state"><div><span>Health</span><b>{c.health < 0 ? stats.health : c.health} / {stats.health}</b></div><div><span>Stamina</span><b>{c.stamina < 0 ? stats.stamina : c.stamina} / {stats.stamina}</b></div><div><span>Stress</span><b>{c.stress}</b></div><div><span>Injury</span><b>{c.injury}</b></div></div>
+  <p class="line" data-testid="ps-conditions">Conditions: {c.conditions.length ? c.conditions.join(", ") : "none"}</p>
 
   {#if c.background}<h3>Background</h3><p class="text">{c.background}</p>{/if}
   {#if c.notes}<h3>Notes</h3><p class="text">{c.notes}</p>{/if}
