@@ -69,4 +69,34 @@ describe("casting", () => {
     await waitFor(() => expect(campaign.value.handouts.find((h) => h.id === id)?.revealed).toBe(true));
     expect(campaign.value.handouts[0].revealedAt).toBeTruthy();
   });
+
+  it("finds DLNA TVs and pushes each shown image to the chosen one", async () => {
+    const calls: [string, unknown][] = [];
+    const invoke = vi.fn(async (cmd: string, args?: unknown) => {
+      calls.push([cmd, args]);
+      if (cmd === "dlna_discover") return [{ id: "uuid:tv", name: "Living Room TV" }];
+      if (cmd === "lan_cast_start") return { urls: ["http://192.168.1.2:8787/?k=a"] };
+      return undefined;
+    });
+    vi.stubGlobal("__TAURI_INTERNALS__", { invoke });
+    try {
+      cast.lanOn = false;
+      await cast.findTvs();
+      expect(cast.tvs).toEqual([{ id: "uuid:tv", name: "Living Room TV" }]);
+      await cast.useTv("uuid:tv");
+      expect(cast.lanOn).toBe(true); // choosing a TV starts Wi-Fi sharing
+      await cast.showBlob("map.png", png());
+      expect(calls.some(([c, a]) => c === "dlna_push" && (a as { id: string }).id === "uuid:tv")).toBe(true);
+      cast.blank();
+      await waitFor(() => expect(calls.some(([c]) => c === "dlna_stop")).toBe(true));
+      await cast.stopLan();
+      expect(cast.tvId).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+      vi.stubGlobal("BroadcastChannel", FakeChannel);
+      cast.lanOn = false;
+      cast.tvs = [];
+      cast.tvId = null;
+    }
+  });
 });

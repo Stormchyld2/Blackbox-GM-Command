@@ -7,6 +7,7 @@
 //! page with `?cast=1`, so it needs no network.
 
 mod cast_server;
+mod dlna;
 
 use serde::Serialize;
 use std::sync::Mutex;
@@ -130,11 +131,52 @@ fn lan_cast_blank(state: tauri::State<'_, LanCast>) -> Result<(), String> {
     Ok(())
 }
 
+/// TVs found by the last search. The webview picks one by id, so it can never
+/// aim the app at an address of its own choosing.
+#[derive(Default)]
+struct Dlna(Mutex<Vec<dlna::Renderer>>);
+
+#[tauri::command]
+async fn dlna_discover(state: tauri::State<'_, Dlna>) -> Result<Vec<dlna::Renderer>, String> {
+    let found = tauri::async_runtime::spawn_blocking(|| dlna::discover(std::time::Duration::from_secs(4)))
+        .await
+        .map_err(|e| e.to_string())??;
+    *state.0.lock().map_err(|e| e.to_string())? = found.clone();
+    Ok(found)
+}
+
+fn renderer(state: &Dlna, id: &str) -> Result<dlna::Renderer, String> {
+    state.0.lock().map_err(|e| e.to_string())?.iter().find(|r| r.id == id).cloned().ok_or_else(|| "That TV was not found. Search again.".to_string())
+}
+
+/// Ask the TV to show the picture now on the cast display. Needs Wi-Fi sharing on,
+/// because the TV fetches the image from this PC.
+#[tauri::command]
+async fn dlna_push(lan: tauri::State<'_, LanCast>, dlna_state: tauri::State<'_, Dlna>, id: String) -> Result<(), String> {
+    let r = renderer(&dlna_state, &id)?;
+    let (url, mime) = {
+        let slot = lan.0.lock().map_err(|e| e.to_string())?;
+        let server = slot.as_ref().ok_or("Start sharing on Wi-Fi first: the TV loads the image from this PC.")?;
+        let (seq, mime) = server.current().ok_or("Show an image first.")?;
+        let ip = cast_server::lan_ip().ok_or("Could not find this PC's Wi-Fi address.")?;
+        let ext = match mime.as_str() { "image/png" => "png", "image/jpeg" => "jpg", "image/webp" => "webp", _ => "gif" };
+        (format!("http://{}:{}/image.{}?k={}&s={}", ip, server.port, ext, server.key, seq), mime)
+    };
+    tauri::async_runtime::spawn_blocking(move || dlna::push(&r, &url, &mime)).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn dlna_stop(state: tauri::State<'_, Dlna>, id: String) -> Result<(), String> {
+    let r = renderer(&state, &id)?;
+    tauri::async_runtime::spawn_blocking(move || dlna::stop(&r)).await.map_err(|e| e.to_string())?
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .manage(LanCast::default())
-        .invoke_handler(tauri::generate_handler![list_monitors, open_cast_window, close_cast_window, lan_cast_start, lan_cast_stop, lan_cast_show, lan_cast_blank])
+        .manage(Dlna::default())
+        .invoke_handler(tauri::generate_handler![list_monitors, open_cast_window, close_cast_window, lan_cast_start, lan_cast_stop, lan_cast_show, lan_cast_blank, dlna_discover, dlna_push, dlna_stop])
         .run(tauri::generate_context!())
         .expect("error while running Blackbox GM Command");
 }

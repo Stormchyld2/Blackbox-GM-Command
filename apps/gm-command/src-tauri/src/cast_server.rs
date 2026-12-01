@@ -93,6 +93,12 @@ impl Server {
         Ok(())
     }
 
+    /// Mime type and sequence number of the picture on show, or None when blank.
+    pub fn current(&self) -> Option<(u64, String)> {
+        let s = self.shown.lock().ok()?;
+        (!s.bytes.is_empty()).then(|| (s.seq, s.mime.clone()))
+    }
+
     pub fn blank(&self) {
         if let Ok(mut s) = self.shown.lock() {
             s.seq += 1;
@@ -112,12 +118,19 @@ impl Drop for Server {
 }
 
 fn respond(conn: &mut TcpStream, status: &str, ctype: &str, body: &[u8]) {
+    respond_as(conn, status, ctype, body, false)
+}
+
+/// `head_only` answers a HEAD request: same headers, no body (TVs probe with HEAD).
+fn respond_as(conn: &mut TcpStream, status: &str, ctype: &str, body: &[u8], head_only: bool) {
     let head = format!(
         "HTTP/1.1 {status}\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n",
         body.len()
     );
     let _ = conn.write_all(head.as_bytes());
-    let _ = conn.write_all(body);
+    if !head_only {
+        let _ = conn.write_all(body);
+    }
 }
 
 /// Value of query parameter `name` in a request target like `/x?k=1&s=2`.
@@ -144,9 +157,10 @@ fn handle(mut conn: TcpStream, key: &str, shown: &Mutex<Shown>) {
     let text = String::from_utf8_lossy(&buf[..n]);
     let mut parts = text.lines().next().unwrap_or("").split(' ');
     let (method, target) = (parts.next().unwrap_or(""), parts.next().unwrap_or(""));
-    if method != "GET" {
+    if method != "GET" && method != "HEAD" {
         return respond(&mut conn, "405 Method Not Allowed", "text/plain", b"GET only");
     }
+    let head = method == "HEAD";
     if param(target, "k") != Some(key) {
         return respond(&mut conn, "403 Forbidden", "text/plain", b"Open the address shown in Blackbox GM Command.");
     }
@@ -157,12 +171,13 @@ fn handle(mut conn: TcpStream, key: &str, shown: &Mutex<Shown>) {
             let (seq, blank) = shown.lock().map(|s| (s.seq, s.bytes.is_empty())).unwrap_or((0, true));
             respond(&mut conn, "200 OK", "application/json", format!("{{\"seq\":{seq},\"blank\":{blank}}}").as_bytes());
         }
-        "/image" => {
+        // `/image.png` etc. too: some TVs decide how to show a file from its extension.
+        p if p == "/image" || (p.starts_with("/image.") && p.len() <= 12) => {
             let (mime, bytes) = shown.lock().map(|s| (s.mime.clone(), s.bytes.clone())).unwrap_or_default();
             if bytes.is_empty() {
                 respond(&mut conn, "404 Not Found", "text/plain", b"blank");
             } else {
-                respond(&mut conn, "200 OK", &mime, &bytes);
+                respond_as(&mut conn, "200 OK", &mime, &bytes, head);
             }
         }
         _ => respond(&mut conn, "404 Not Found", "text/plain", b"Not found"),
@@ -210,6 +225,15 @@ mod tests {
         s.blank();
         assert_eq!(get(s.port, &format!("/state?k={k}")).1, b"{\"seq\":2,\"blank\":true}");
         assert!(get(s.port, &format!("/other?k={k}")).0.starts_with("HTTP/1.1 404"));
+        s.show("image/png", vec![1, 2, 3]).unwrap();
+        assert_eq!(s.current().map(|c| c.1), Some("image/png".to_string()));
+        // extension alias and HEAD (what a DLNA TV does)
+        assert_eq!(get(s.port, &format!("/image.png?k={k}&s=1")).1, vec![1, 2, 3]);
+        let mut c = TcpStream::connect(SocketAddr::from(([127, 0, 0, 1], s.port))).unwrap();
+        write!(c, "HEAD /image.png?k={k} HTTP/1.1\r\nHost: x\r\n\r\n").unwrap();
+        let mut out = String::new();
+        c.read_to_string(&mut out).unwrap();
+        assert!(out.contains("Content-Length: 3") && out.ends_with("\r\n\r\n"));
     }
 
     #[test]
