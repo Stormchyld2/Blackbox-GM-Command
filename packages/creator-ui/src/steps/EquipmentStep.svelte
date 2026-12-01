@@ -40,7 +40,7 @@
   {#if camp && (c.tierSource !== "campaign" || c.campaignId !== camp.id || c.tier !== camp.tier)}
     <p class="hint" data-testid="tier-offer">
       The campaign “{camp.name || "Unnamed campaign"}” sets the tier to {camp.tier}.
-      <button type="button" class="plain" data-testid="tier-apply" onclick={() => characters.edit(c.id, { tier: camp.tier, tierSource: "campaign", campaignId: camp.id, campaignName: camp.name, startingStanding: (camp.startingStanding ?? []).map((x) => ({ ...x })) })}>Use the campaign's tier</button>
+      <button type="button" class="plain" data-testid="tier-apply" onclick={() => characters.edit(c.id, { tier: camp.tier, tierSource: "campaign", campaignId: camp.id, campaignName: camp.name, startingStanding: (camp.startingStanding ?? []).map((x) => ({ ...x })), campaignRules: { ...(camp.optionalRuleSwitches ?? {}) } })}>Use the campaign's tier</button>
     </p>
   {/if}
   <div class="row">

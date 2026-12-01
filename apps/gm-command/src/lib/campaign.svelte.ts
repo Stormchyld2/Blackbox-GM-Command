@@ -6,6 +6,7 @@
  */
 import { TIERS as RESOURCE_TIERS, type Tier } from "@blackbox/engines";
 import type { CampaignFile } from "@blackbox/sheet-ui";
+import { parseOptionalRuleSwitches, type OptionalRuleSwitches } from "@blackbox/rules";
 import { imageIds, removeImage } from "./handoutImages";
 import { STANDING_MAX, STANDING_MIN, STANDING_START, STANDING_STEPS, isValidStanding, moveStanding, type StandingTier } from "@blackbox/engines";
 import { COLLECTIONS, COLLECTION_BY_KEY, blankItem, normalizeItem, type CollectionKey, type Item } from "./collections";
@@ -109,6 +110,8 @@ export interface Campaign extends Record<CollectionKey, Item[]> {
   location: string;
   premise: string;
   optionalRules: string;
+  /** Optional rule switches (rule id to choice id); empty means every default. Shared in the campaign file. */
+  optionalRuleSwitches: OptionalRuleSwitches;
   /** The GM's in-world date and day count. F11 owns elapsed time; this only records it. */
   calendar: { date: string; day: number };
   encounters: Encounter[];
@@ -131,6 +134,7 @@ export function emptyCampaign(): Campaign {
     location: "",
     premise: "",
     optionalRules: "",
+    optionalRuleSwitches: {} as OptionalRuleSwitches,
     calendar: { date: "", day: 1 },
     encounters: [] as Encounter[],
     factions: [] as Faction[],
@@ -248,6 +252,7 @@ export function normalizeCampaign(raw: unknown): Campaign {
     location: str(r.location),
     premise: str(r.premise),
     optionalRules: str(r.optionalRules),
+    optionalRuleSwitches: parseOptionalRuleSwitches(r.optionalRuleSwitches),
   };
   const cal = (r.calendar && typeof r.calendar === "object" ? r.calendar : {}) as Record<string, unknown>;
   c.calendar = { date: str(cal.date), day: int(cal.day, 1, 99999, 1) };
@@ -448,7 +453,7 @@ class CampaignStore {
   shareFile(): CampaignFile {
     const v = this.value;
     const startingStanding = this.startingStanding();
-    return { id: v.id, name: v.name, era: v.era, tier: v.resourceTier, optionalRules: v.optionalRules, ...(startingStanding.length ? { startingStanding } : {}), issuedAt: new Date().toISOString() };
+    return { id: v.id, name: v.name, era: v.era, tier: v.resourceTier, optionalRules: v.optionalRules, ...(startingStanding.length ? { startingStanding } : {}), ...(Object.keys(v.optionalRuleSwitches).length ? { optionalRuleSwitches: { ...v.optionalRuleSwitches } } : {}), issuedAt: new Date().toISOString() };
   }
   /** Standings the GM marked player-visible and verified, shared as the campaign's starting standing. GM-only and rumor standings never go in the file. */
   startingStanding(): { faction: string; audience: string; value: number }[] {

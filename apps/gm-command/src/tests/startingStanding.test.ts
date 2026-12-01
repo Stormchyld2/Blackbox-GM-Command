@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { campaign } from "../lib/campaign.svelte";
+import { campaign, parseCampaignFile } from "../lib/campaign.svelte";
 
 beforeEach(() => campaign.replace(null));
 
@@ -21,5 +21,17 @@ describe("starting faction standing in the shared campaign file", () => {
   });
   it("is empty when the campaign has no factions", () => {
     expect(campaign.shareFile().startingStanding).toBeUndefined();
+  });
+});
+
+describe("optional rule switches in the shared campaign file", () => {
+  it("lists only non-default switches, and nothing for a default campaign", () => {
+    expect(campaign.shareFile().optionalRuleSwitches).toBeUndefined();
+    campaign.update({ optionalRuleSwitches: { tone: "harrowing" } });
+    expect(campaign.shareFile().optionalRuleSwitches).toEqual({ tone: "harrowing" });
+  });
+  it("drops unknown ids and choices when a campaign file is loaded", () => {
+    const next = parseCampaignFile(JSON.stringify({ app: "blackbox-gm-command", campaign: { optionalRuleSwitches: { tone: "grim", resolve: "team", nope: "on" } } })).campaign;
+    expect(next.optionalRuleSwitches).toEqual({ resolve: "team" });
   });
 });

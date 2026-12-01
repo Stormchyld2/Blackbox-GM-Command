@@ -1,7 +1,8 @@
 <script lang="ts">
   /** The finished sheet, in printed-sheet order. Print renders this directly. */
+  import { activeOptionalRules } from "@blackbox/rules";
   import {
-    ATTRIBUTES, competencyBonus, competencyById, competencyCdr, COMPETENCY_BUDGET, DERIVED_FORMULAS, ROMAN_LEVELS, SETTING_NAMES, SKILL_RULES, competencyLines, competencyTotals, derive, initiativeModifier, equipmentById, formatMass, formatMoney, kitItems, occupationById, totals, armorText, stackedArmor,
+    ATTRIBUTES, competencyBonus, competencyById, competencyCdr, COMPETENCY_BUDGET, DERIVED_FORMULAS, ROMAN_LEVELS, SETTING_NAMES, SKILL_RULES, competencyLines, competencyTotals, derive, initiativeModifier, IDENTITY_PROMPTS, equipmentById, formatMass, formatMoney, kitItems, occupationById, totals, armorText, stackedArmor,
   } from "@blackbox/engines";
   import { currentSkillLines, effectiveAttributesOf, levelsOf, type Character } from "@blackbox/sheet-ui";
 
@@ -18,6 +19,8 @@
   const gear = $derived(totals(ids));
   const items = $derived([...new Set(ids)].map((id) => equipmentById(id)).filter((e): e is NonNullable<ReturnType<typeof equipmentById>> => !!e));
   const stack = $derived(stackedArmor(c.armorWorn));
+  const rules = $derived(activeOptionalRules(c.campaignRules));
+  const prompts = $derived(IDENTITY_PROMPTS.filter((p) => c.identityPrompts[p.name]?.trim()));
   const imText = (n: number) => { const m = initiativeModifier(n); return m > 0 ? `+${m}` : `${m}`; };
   const DERIVED = [["health", "Health"], ["stamina", "Stamina"], ["resilience", "Resilience"], ["initiative", "Initiative"], ["movementIndex", "Movement index"], ["recovery", "Recovery index"]] as const;
 </script>
@@ -63,6 +66,8 @@
 
   <h3>Current state</h3>
   <div class="state"><div><span>Health</span><b>{c.health < 0 ? stats.health : c.health} / {stats.health}</b></div><div><span>Stamina</span><b>{c.stamina < 0 ? stats.stamina : c.stamina} / {stats.stamina}</b></div><div><span>Stress</span><b>{c.stress}</b></div><div><span>Injury</span><b>{c.injury}</b></div></div>
+  {#if rules.length}<p class="line" data-testid="ps-rules">Campaign rules: {rules.map((r) => `${r.name}: ${r.label}`).join("; ")}.</p>{/if}
+  {#if prompts.length}<h3>Who they are</h3><ul class="gear" data-testid="ps-prompts">{#each prompts as p (p.name)}<li><strong>{p.name}:</strong> {c.identityPrompts[p.name]}</li>{/each}</ul>{/if}
   <p class="line" data-testid="ps-conditions">Conditions: {c.conditions.length ? c.conditions.join(", ") : "none"}</p>
 
   {#if c.background}<h3>Background</h3><p class="text">{c.background}</p>{/if}

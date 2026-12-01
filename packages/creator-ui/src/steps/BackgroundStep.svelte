@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { standingBand } from "@blackbox/engines";
+  import { IDENTITY_PROMPTS, standingBand } from "@blackbox/engines";
+  import { optionalRuleValue } from "@blackbox/rules";
   import { characters } from "../lib/creator.svelte";
   const c = $derived(characters.selected);
 </script>
@@ -12,6 +13,15 @@
   </div>
   <label class="block">Background and history<textarea rows="6" data-testid="char-background" value={c.background} oninput={(e) => characters.edit(c.id, { background: e.currentTarget.value })}></textarea></label>
   <label class="block">Notes and connections<textarea rows="4" value={c.notes} oninput={(e) => characters.edit(c.id, { notes: e.currentTarget.value })}></textarea></label>
+  {#if optionalRuleValue(c.campaignRules, "identity-prompts") === "on"}
+    <h3>Who they are (optional prompts)</h3>
+    <p class="hint">Answer as few or as many as help; two or three are enough. These have no mechanical effect.</p>
+    {#each IDENTITY_PROMPTS as p (p.name)}
+      <label class="block">{p.name}<small>{p.questions}</small>
+        <textarea rows="2" data-testid="prompt-{p.name}" value={c.identityPrompts[p.name] ?? ""} oninput={(e) => characters.edit(c.id, { identityPrompts: { ...c.identityPrompts, [p.name]: e.currentTarget.value } })}></textarea>
+      </label>
+    {/each}
+  {/if}
   {#if c.startingStanding.length}
     <h3>Starting faction standing</h3>
     <ul data-testid="start-standing">

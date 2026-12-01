@@ -2145,6 +2145,66 @@
   ],
   "data": [
     {
+      "id": "identity",
+      "title": "Personal identity prompts (optional, F07A)",
+      "source": {
+        "path": "docs/rules/characters/F07A-Personal-Identity-Age-and-Succession.md",
+        "title": "F07A — Personal Identity, Age and Succession"
+      },
+      "sections": [
+        {
+          "id": "prompts",
+          "title": "Prompts",
+          "rule": "F07A section 1",
+          "heading": "1. Personal identity prompts (optional)",
+          "tables": [
+            {
+              "columns": [
+                "Prompt",
+                "Questions to answer"
+              ],
+              "align": [
+                "left",
+                "left"
+              ],
+              "rows": [
+                [
+                  "Manner",
+                  "How does the character carry themselves? What do strangers notice first? What do they do when they are nervous, bored or certain?"
+                ],
+                [
+                  "Principles",
+                  "What does the character hold to even when it costs them? What will they refuse to do? What do they believe that others find odd?"
+                ],
+                [
+                  "Bonds",
+                  "Who or what is the character answerable to: a person, a place, a promise, a debt, a group? Who would the character walk into trouble for? Who would they walk away from?"
+                ],
+                [
+                  "History",
+                  "One thing the character is proud of. One they would change. One person who shaped them. One place they will not go back to."
+                ],
+                [
+                  "Complication",
+                  "Something unresolved that could cause trouble: an old rivalry, a debt, an obligation, a secret, a habit."
+                ],
+                [
+                  "Wants",
+                  "What does the character want in the next year? In ten years? What are they afraid to want?"
+                ],
+                [
+                  "Relationship to the group",
+                  "Why does this character work with these people? What do they get from it? What would make them leave?"
+                ]
+              ]
+            }
+          ],
+          "lists": [],
+          "notes": []
+        }
+      ]
+    },
+    {
       "id": "conditions",
       "title": "Illness effects (conditions a character can have)",
       "source": {

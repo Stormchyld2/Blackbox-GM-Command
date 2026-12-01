@@ -13,6 +13,7 @@
   import type { PartyLink } from "./party";
 
   import ConditionsPanel from "./ConditionsPanel.svelte";
+  import { activeOptionalRules } from "@blackbox/rules";
   let { store: characters, party: partyLink }: { store: CharacterStore; party: PartyLink } = $props();
 
   const c = $derived(characters.selected);
@@ -39,6 +40,7 @@
   const perSpent = $derived(lines.reduce((n, l) => n + l.personal, 0));
 
   /** F11 4.1: the D20 modifier for an Initiative stat, shown with a sign. */
+  const campaignRulesList = $derived(c ? activeOptionalRules(c.campaignRules) : []);
   const imText = (n: number) => { const m = initiativeModifier(n); return m > 0 ? `+${m}` : `${m}`; };
   const DERIVED: { key: keyof Derived; label: string; unit?: string }[] = [
     { key: "health", label: "Health" },
@@ -343,6 +345,7 @@
         </label>
       </div>
       <ConditionsPanel {c} store={characters} />
+      {#if campaignRulesList.length}<p class="hint" data-testid="campaign-rules-line">Campaign rules: {campaignRulesList.map((r) => `${r.name}: ${r.label}`).join("; ")}.</p>{/if}
       <div class="no-print">
         <button type="button" data-testid="to-party" onclick={() => toParty(c)}>{party ? "Update Party entry from this sheet" : "Add to Party at a glance"}</button>
         <span class="hint">{party ? "Linked to the Party entry; the encounter tracker uses this sheet's DEX, PER and Initiative." : "Copies name, HP, stress and injury to the Campaign tab."}</span>

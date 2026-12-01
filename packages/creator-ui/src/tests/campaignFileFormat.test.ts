@@ -8,7 +8,7 @@ describe("campaign file", () => {
   it("round-trips era, tier and optional rules, and seeds a character from them", () => {
     const parsed = parseCampaignShareFile(campaignFileJson(file));
     expect(parsed).toEqual({ ok: true, file });
-    expect(seedFromCampaign(file)).toEqual({ setting: "DZ", tier: "constrained", tierSource: "campaign", campaignId: "camp-1", campaignName: "Cold Harbor", startingStanding: [] });
+    expect(seedFromCampaign(file)).toEqual({ setting: "DZ", tier: "constrained", tierSource: "campaign", campaignId: "camp-1", campaignName: "Cold Harbor", startingStanding: [], campaignRules: {} });
     expect(campaignFileName(file)).toBe("cold-harbor.blackbox-campaign-file.json");
   });
   it("carries starting faction standing only when set, drops bad entries, clamps to the rules range, and seeds characters", () => {
@@ -19,6 +19,14 @@ describe("campaign file", () => {
     expect(messy).toMatchObject({ ok: true, file: { startingStanding: [{ faction: "A", audience: "B", value: 10 }] } });
     expect(normalizeCharacter({ ...seedFromCampaign(withStanding) }).startingStanding).toEqual(withStanding.startingStanding);
     expect(normalizeCharacter({}).startingStanding).toEqual([]);
+  });
+  it("carries optional rule switches, drops unknown ones, and seeds a character with them", () => {
+    const withRules: CampaignFile = { ...file, optionalRuleSwitches: { tone: "harrowing", resolve: "individual" } };
+    expect(parseCampaignShareFile(campaignFileJson(withRules))).toEqual({ ok: true, file: withRules });
+    const messy = parseCampaignShareFile(JSON.stringify({ format: CAMPAIGN_FILE_FORMAT, version: CAMPAIGN_FILE_VERSION, ...file, optionalRuleSwitches: { tone: "grim", nope: "on", anomalies: "on" } }));
+    expect(messy).toMatchObject({ ok: true, file: { optionalRuleSwitches: { anomalies: "on" } } });
+    expect(normalizeCharacter({ ...seedFromCampaign(withRules) }).campaignRules).toEqual({ tone: "harrowing", resolve: "individual" });
+    expect(normalizeCharacter({}).campaignRules).toEqual({});
   });
   it("says why a file is refused", () => {
     const bad = (o: object) => parseCampaignShareFile(JSON.stringify({ format: CAMPAIGN_FILE_FORMAT, version: CAMPAIGN_FILE_VERSION, ...file, ...o }));

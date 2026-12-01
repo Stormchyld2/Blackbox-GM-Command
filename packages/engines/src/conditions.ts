@@ -22,4 +22,11 @@ export const CONDITIONS: ConditionInfo[] = (() => {
   return rows.map(([name, text]) => ({ name, text }));
 })();
 
+/** The optional personal identity prompts (F07A section 1): a name and the questions it asks. No mechanical effect. */
+export const IDENTITY_PROMPTS: { name: string; questions: string }[] = (() => {
+  const table = dataSet("identity").sections.find((s) => s.id === "prompts")?.tables[0];
+  if (!table || table.rows.length !== 7) throw new Error("Identity prompt rules changed shape: expected 7 prompts");
+  return table.rows.map(([name, questions]) => ({ name, questions }));
+})();
+
 export const conditionNames = CONDITIONS.map((c) => c.name);

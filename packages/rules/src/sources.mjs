@@ -25,6 +25,7 @@ const GM08 = "docs/gm-support/GM-08-TRAVEL-AND-EXERTION-REFERENCE.md";
 const GM09 = "docs/gm-support/GM-09-SURVIVAL-AND-RESOURCES-REFERENCE.md";
 const F11 = "docs/rules/core-rules/F11-Time-and-Action-Economy.md";
 const F17 = "docs/rules/world-systems/F17-Equipment-and-Inventory.md";
+const F07A = "docs/rules/characters/F07A-Personal-Identity-Age-and-Succession.md";
 const F20A = "docs/rules/world-systems/F20A-Disease-Catalogue.md";
 const F10B = "docs/rules/characters/F10B-Advancement-Checkpoints.md";
 const KITS_MD = "notes/STARTING-INVENTORIES.md";
@@ -504,6 +505,14 @@ const COMPETENCIES_SOURCE_PATH = "notes/SKILL-NOTES.md";
  * rule or skill mapping is typed into the code.
  */
 export const DATA = [
+  {
+    id: "identity",
+    title: "Personal identity prompts (optional, F07A)",
+    source: F07A,
+    sections: [
+      { id: "prompts", title: "Prompts", rule: "F07A section 1", heading: "1. Personal identity prompts (optional)", tables: [0], lists: [], notes: [] },
+    ],
+  },
   {
     id: "conditions",
     title: "Illness effects (conditions a character can have)",
