@@ -139,7 +139,7 @@
   {#if c.history.length}
     <ul class="history" data-testid="history">
       {#each [...c.history].reverse() as h (h.id)}
-        <li><b>{h.date}</b> · {h.kind === "gm-fix" ? "GM fix" : h.kind === "assessment" ? "Assessment" : "Play started"} (version {h.version}){#if h.changes.length}: {h.changes.join("; ")}{/if}{#if h.note}. Note: {h.note}{/if}</li>
+        <li><b>{h.date}</b> · {h.kind === "gm-fix" ? "GM fix" : h.kind === "assessment" ? "Assessment" : h.kind === "aging-review" ? "Aging review" : h.kind === "skill-check" ? "Skill check" : h.kind === "attribute-check" ? "Attribute check" : "Play started"} (version {h.version}){#if h.changes.length}: {h.changes.join("; ")}{/if}{#if h.note}. Note: {h.note}{/if}</li>
       {/each}
     </ul>
   {:else}<p class="hint">Nothing yet.</p>{/if}

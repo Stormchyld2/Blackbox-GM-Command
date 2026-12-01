@@ -9,13 +9,15 @@ export function plain(text) {
     .trim();
 }
 
-/** The lines under `## heading`, up to the next `## ` heading. */
+/** The lines under a `## heading` (or `### heading`), up to the next heading of the same or a higher level. */
 export function section(markdown, heading) {
   const lines = markdown.split(/\r?\n/);
-  const start = lines.findIndex((line) => /^##\s/.test(line) && plain(line.replace(/^##\s+/, "")) === heading);
+  const head = (line) => /^(#{2,3})\s+(.*)$/.exec(line);
+  const start = lines.findIndex((line) => { const m = head(line); return !!m && plain(m[2]) === heading; });
   if (start < 0) throw new Error(`Heading not found: "${heading}"`);
+  const level = head(lines[start])[1].length;
   const rest = lines.slice(start + 1);
-  const end = rest.findIndex((line) => /^##?\s/.test(line));
+  const end = rest.findIndex((line) => new RegExp(`^#{1,${level}}\\s`).test(line));
   return end < 0 ? rest : rest.slice(0, end);
 }
 
