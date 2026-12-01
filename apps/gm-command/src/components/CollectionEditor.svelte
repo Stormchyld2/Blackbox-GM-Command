@@ -4,7 +4,8 @@
    * (collapsed rows) in GM Screen modals and pinned columns. Both edit the same
    * record in the campaign store.
    */
-  import { Plus, Trash2 } from "lucide-svelte";
+  import { PRINTABLE_COLLECTIONS, printCampaignRecords } from "../lib/campaignPrint";
+  import { Plus, Trash2, Printer } from "lucide-svelte";
   import { campaign } from "../lib/campaign.svelte";
   import HandoutImages from "./HandoutImages.svelte";
   import { COLLECTION_BY_KEY, type CollectionKey, type Field, type Item } from "../lib/collections";
@@ -13,6 +14,12 @@
   const spec = $derived(COLLECTION_BY_KEY[collection]);
   const items = $derived(campaign.value[collection] as Item[]);
   let filter = $state("");
+  let printError = $state("");
+  async function printRecords(records: Item[]) {
+    printError = "";
+    try { await printCampaignRecords(campaign.value.name, collection, records); }
+    catch (e) { printError = e instanceof Error ? e.message : "Printing failed."; }
+  }
   let opened = $state<string | null>(null);
 
   const shown = $derived(
@@ -39,7 +46,9 @@
   {#each warnings as w (w)}
     <p class="ce__warn" role="status" data-testid="collection-warning">{w}</p>
   {/each}
+  {#if printError}<p role="alert">{printError}</p>{/if}
   <div class="ce__bar">
+    {#if PRINTABLE_COLLECTIONS.includes(collection)}<button type="button" data-testid="print-collection" onclick={() => printRecords(shown)}><Printer size={15} aria-hidden="true" /> Print shown (GM)</button>{/if}
     {#if items.length > 4 || filter}
       <input type="search" class="ce__filter" placeholder="Filter" aria-label="Filter {spec.title}" bind:value={filter} />
     {/if}
@@ -82,6 +91,7 @@
         {#if collection === "handouts"}<HandoutImages {item} />{/if}
       </div>
       {#each spec.hints?.(item) ?? [] as h (h)}<p class="rec__hint">{h}</p>{/each}
+      {#if PRINTABLE_COLLECTIONS.includes(collection)}<button type="button" aria-label="Print {spec.summary(item)} (GM)" onclick={() => printRecords([item])}><Printer size={14} aria-hidden="true" /> Print record</button>{/if}
       <button type="button" class="rec__remove" aria-label="Remove {spec.singular}: {spec.summary(item) || 'Untitled'}" onclick={() => { if (confirm(`Remove ${spec.summary(item) || spec.singular}?`)) campaign.remove(collection, item.id); }}>
         <Trash2 size={14} aria-hidden="true" /> Remove
       </button>
