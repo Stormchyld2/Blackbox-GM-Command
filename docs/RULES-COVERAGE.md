@@ -28,7 +28,7 @@ Each `##` section of each aid, and where the GM Screen shows it.
 | Cover and attack modifiers | Combat panel |
 | Damage: D20 only | Combat panel |
 | Saving a fallen teammate — quick procedure | Combat panel |
-| Encounter record (one line per participant) | Not yet. Planned: Encounter tracker (Block 03); blank printable form |
+| Encounter record (one line per participant) | Not yet. Planned: blank printable form (v1 punch list); the Encounter tracker is built |
 | Simple encounter-scaling guidance (GM advice, not rules) | Combat panel |
 
 ### GM-03 — Injury, Dying and Recovery Reference
