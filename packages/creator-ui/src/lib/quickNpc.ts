@@ -1,4 +1,5 @@
-import { ATTRIBUTES, OCCUPATIONS, PRIMARY_BUDGET, SKILLS, competencyById, competencyLines, personalCost, prerequisiteFindings, validateCompetencies, skillBase, type Attribute, type OccupationEntry, type SkillAllocation } from "@blackbox/engines";
+import { ATTRIBUTES, OCCUPATIONS, PRIMARY_BUDGET, SKILLS, competencyById, competencyLines, personalCost, prerequisiteFindings, validateCompetencies, skillBase, type Attribute, type SkillAllocation } from "@blackbox/engines";
+import type { OccupationEntry } from "@blackbox/rules";
 import type { Character } from "@blackbox/sheet-ui";
 
 /**
@@ -85,7 +86,7 @@ export function generateNpc(occupationId: string, r: Rng = Math.random): QuickNp
   const personal: Record<string, number> = {};
   let budget = 10;
   for (let i = 0; i < 4; i++) {
-    const [id, level] = pick(r, o.grants.length ? o.grants : [["", 0] as [string, number]]);
+    const [id, level] = pick<[string, number]>(r, o.grants.length ? o.grants : [["", 0]]);
     const comp = id ? competencyById(id) : undefined;
     if (!comp || r() < 0.4) continue;
     const now = personal[id] ?? level;
