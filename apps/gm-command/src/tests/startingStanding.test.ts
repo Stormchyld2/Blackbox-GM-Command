@@ -6,7 +6,7 @@ beforeEach(() => campaign.replace(null));
 describe("starting faction standing in the shared campaign file", () => {
   it("shares only player-visible, verified standings; GM-only and rumor standings never leave", () => {
     const fid = campaign.addFaction();
-    campaign.editFaction(fid, { name: "Harbor Union" });
+    campaign.editFaction(fid, { name: "Harbor Union", visibility: "players" });
     const f = () => campaign.value.factions[0];
     const a = campaign.addStanding(fid);
     campaign.editStanding(fid, a, { audience: "The crew", visibility: "players", verified: "Verified" });
@@ -18,6 +18,19 @@ describe("starting faction standing in the shared campaign file", () => {
     campaign.editStanding(fid, c, { audience: "Dock rumor", visibility: "players", verified: "Rumor" });
     f().standings[2].value = -5;
     expect(campaign.shareFile().startingStanding).toEqual([{ faction: "Harbor Union", audience: "The crew", value: 3 }]);
+  });
+  it("never exports a hidden faction or a linked hidden audience", () => {
+    const hidden = campaign.addFaction();
+    campaign.editFaction(hidden, { name: "Secret organization" });
+    const publicId = campaign.addFaction();
+    campaign.editFaction(publicId, { name: "Public organization", visibility: "players" });
+    const a = campaign.addStanding(hidden);
+    campaign.editStanding(hidden, a, { audience: "Party", visibility: "players" });
+    const b = campaign.addStanding(publicId);
+    campaign.setAudienceFaction(publicId, b, hidden);
+    campaign.editStanding(publicId, b, { visibility: "players" });
+    expect(campaign.shareFile().startingStanding).toBeUndefined();
+    expect(JSON.stringify(campaign.shareFile())).not.toContain("Secret organization");
   });
   it("is empty when the campaign has no factions", () => {
     expect(campaign.shareFile().startingStanding).toBeUndefined();
