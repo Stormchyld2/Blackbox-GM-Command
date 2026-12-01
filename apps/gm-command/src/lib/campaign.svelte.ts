@@ -271,15 +271,41 @@ export function parseCampaign(text: string): Campaign {
 }
 /** The campaign plus any handout images embedded in the file (see lib/handoutImages.ts). */
 export function parseCampaignFile(text: string): { campaign: Campaign; images: unknown } {
+  if (text.length > 256 * 1024 * 1024) throw new Error("Campaign file exceeds the size limit.");
   let data: unknown;
   try {
     data = JSON.parse(text);
   } catch {
     throw new Error("That file is not a campaign file.");
   }
-  const d = data as { app?: unknown; campaign?: unknown; images?: unknown };
+  const d = data as { app?: unknown; version?: unknown; campaign?: unknown; images?: unknown };
   if (!d || d.app !== "blackbox-gm-command" || !d.campaign) throw new Error("That file is not a Blackbox GM Command campaign.");
-  return { campaign: normalizeCampaign(d.campaign), images: d.images };
+  if (d.version !== undefined && (typeof d.version !== "number" || !Number.isInteger(d.version) || d.version < 1 || d.version > SCHEMA_VERSION)) throw new Error("Unsupported campaign version. Open it with a compatible build.");
+  if (typeof d.campaign !== "object" || Array.isArray(d.campaign)) throw new Error("Invalid campaign record.");
+  const raw = d.campaign as Record<string, unknown>;
+  const unique = (items: unknown, label: string): Record<string, unknown>[] => {
+    if (items === undefined) return [];
+    if (!Array.isArray(items) || items.length > 10000) throw new Error("Invalid or oversized " + label);
+    const ids = new Set<string>();
+    for (const item of items) {
+      if (!item || typeof item !== "object" || Array.isArray(item)) throw new Error("Invalid " + label + " record");
+      if (typeof item.id === "string" && item.id) {
+        if (ids.has(item.id)) throw new Error("Duplicate ID in " + label);
+        ids.add(item.id);
+      }
+    }
+    return items;
+  };
+  for (const spec of COLLECTIONS) unique(raw[spec.key], spec.key);
+  const eventIds = new Set<string>();
+  for (const f of unique(raw.factions, "factions")) for (const s of unique(f.standings, "standings")) for (const e of unique(s.events, "standing events")) {
+    if (typeof e.id === "string" && e.id) {
+      if (eventIds.has(e.id)) throw new Error("Duplicate standing event ID");
+      eventIds.add(e.id);
+    }
+  }
+  for (const e of unique(raw.encounters, "encounters")) unique(e.combatants, "combatants");
+  return { campaign: normalizeCampaign(raw), images: d.images };
 }
 
 class CampaignStore {
