@@ -8,10 +8,15 @@ export function readJson<T>(key: string): T | null {
   }
 }
 
-export function writeJson(key: string, value: unknown): void {
+export function writeJson(key: string, value: unknown): boolean {
   try {
-    globalThis.localStorage?.setItem(key, JSON.stringify(value));
+    const storage = globalThis.localStorage;
+    if (!storage) return false;
+    const serialized = JSON.stringify(value);
+    if (serialized === undefined) return false;
+    storage.setItem(key, serialized);
+    return storage.getItem(key) === serialized;
   } catch {
-    /* storage unavailable: settings last for this session only */
+    return false;
   }
 }
