@@ -22,6 +22,11 @@ export const PIN_KINDS = ["npc", "location", "faction", "note", "map"] as const;
 export type PinKind = (typeof PIN_KINDS)[number];
 export const PIN_KIND_LABEL: Record<PinKind, string> = { npc: "NPC", location: "Location", faction: "Faction", note: "Note", map: "Child map" };
 
+/** What a pin is for. Drawn as a shape and a colour so it reads without relying on colour alone. Separate from the link kind. */
+export const PIN_CATEGORIES = ["general", "location", "danger", "clue", "shop", "objective"] as const;
+export type PinCategory = (typeof PIN_CATEGORIES)[number];
+export const PIN_CATEGORY_LABEL: Record<PinCategory, string> = { general: "General", location: "Location", danger: "Danger", clue: "Clue", shop: "Shop", objective: "Objective" };
+
 export interface MapPin {
   id: string;
   /** The number drawn on the pin. */
@@ -31,6 +36,7 @@ export interface MapPin {
   y: number;
   label: string;
   kind: PinKind;
+  category: PinCategory;
   /** Id of the NPC, location, faction or child map. Empty for a plain note. */
   targetId: string;
   /** GM-only text. Never leaves the GM's window. */
@@ -64,6 +70,7 @@ export function normalizePin(raw: unknown, fallbackN: number): MapPin {
     y: clamp01(r.y),
     label: str(r.label),
     kind,
+    category: PIN_CATEGORIES.find((c) => c === r.category) ?? "general",
     targetId: kind === "note" ? "" : str(r.targetId),
     note: str(r.note),
     gmOnly: r.gmOnly === true,
