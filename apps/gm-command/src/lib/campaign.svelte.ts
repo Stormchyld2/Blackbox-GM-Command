@@ -262,6 +262,12 @@ export function normalizeCampaign(raw: unknown): Campaign {
   }
   c.factions = (Array.isArray(r.factions) ? r.factions : []).filter((o) => o && typeof o === "object").map(normalizeFaction);
   c.encounters = (Array.isArray(r.encounters) ? r.encounters : []).filter((o) => o && typeof o === "object").map(normalizeEncounter);
+  c.npcs = c.npcs.map(n => {
+    const linked = c.factions.find(f => f.id === n.factionId);
+    if (linked) return { ...n, faction: linked.name };
+    const matches = c.factions.filter(f => f.name.trim() && f.name === n.faction);
+    return { ...n, factionId: !n.factionId && matches.length === 1 ? matches[0].id : "", faction: String(n.faction ?? "") };
+  });
   return c;
 }
 
@@ -375,6 +381,7 @@ class CampaignStore {
   }
   editFaction(id: string, patch: Partial<Omit<Faction, "standings">>) {
     this.update({
+      ...(typeof patch.name === "string" ? { npcs: this.value.npcs.map(n => n.factionId === id ? { ...n, faction: patch.name! } : n) } : {}),
       factions: this.value.factions.map((f) => {
         if (f.id !== id) return f;
         const next = { ...f, ...patch };
@@ -387,6 +394,7 @@ class CampaignStore {
   removeFaction(id: string) {
     // A standing toward a removed faction keeps its audience name but stops pointing at the faction.
     this.update({
+      npcs: this.value.npcs.map(n => n.factionId === id ? { ...n, factionId: "" } : n),
       factions: this.value.factions
         .filter((f) => f.id !== id)
         .map((f) => (f.standings.some((s) => s.audienceFactionId === id) ? { ...f, standings: f.standings.map((s) => (s.audienceFactionId === id ? { ...s, audienceFactionId: "" } : s)) } : f)),
