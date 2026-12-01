@@ -285,6 +285,7 @@ export function parseCampaignFile(text: string): { campaign: Campaign; images: u
 class CampaignStore {
   value = $state<Campaign>(normalizeCampaign(readJson(CAMPAIGN_KEY)));
   savedAt = $state<number | null>(null);
+  saveFailed = $state(false);
 
   update(patch: Partial<Campaign>) {
     this.value = { ...this.value, ...patch };
@@ -435,9 +436,15 @@ class CampaignStore {
   // ---- whole campaign -------------------------------------------------------
   /** Replace the campaign, first backing up the current one on this device. */
   replace(raw: unknown, { backup = false }: { backup?: boolean } = {}) {
-    if (backup) this.backup();
-    this.value = normalizeCampaign(raw);
-    this.save();
+    if (backup && !this.backup()) throw new Error("Backup failed. The current campaign was not replaced. Export it first.");
+    const next = normalizeCampaign(raw);
+    if (!writeJson(CAMPAIGN_KEY, next)) {
+      this.saveFailed = true;
+      throw new Error("Could not save replacement. The current campaign was not replaced.");
+    }
+    this.value = next;
+    this.saveFailed = false;
+    this.savedAt = Date.now();
   }
   clear() {
     this.replace(null);
@@ -447,16 +454,18 @@ class CampaignStore {
   }
   backup() {
     const list = [{ at: Date.now(), name: this.value.name || "Unnamed campaign", campaign: this.value }, ...this.backups()].slice(0, BACKUPS_KEPT);
-    writeJson(BACKUPS_KEY, list);
+    return writeJson(BACKUPS_KEY, list);
   }
   /** Restore a backup (by its timestamp). The current campaign is backed up first, so a restore can be undone. */
   restore(at: number): boolean {
     const found = this.backups().find((b) => b.at === at);
     if (!found) return false;
-    this.backup();
-    this.value = normalizeCampaign(found.campaign);
-    this.save();
-    return true;
+    try {
+      this.replace(found.campaign, { backup: true });
+      return true;
+    } catch {
+      return false;
+    }
   }
   /** The small file the GM shares with players: era, resource tier and optional rules (see sheet-ui campaignFile). */
   shareFile(): CampaignFile {
@@ -476,9 +485,11 @@ class CampaignStore {
   toJson(images?: Record<string, unknown>) {
     return JSON.stringify({ app: "blackbox-gm-command", version: SCHEMA_VERSION, campaign: this.value, ...(images && Object.keys(images).length ? { images } : {}) }, null, 2);
   }
-  private save() {
-    writeJson(CAMPAIGN_KEY, this.value);
-    this.savedAt = Date.now();
+  save(): boolean {
+    const ok = writeJson(CAMPAIGN_KEY, this.value);
+    this.saveFailed = !ok;
+    if (ok) this.savedAt = Date.now();
+    return ok;
   }
 }
 export const campaign = new CampaignStore();
