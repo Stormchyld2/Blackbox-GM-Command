@@ -48,3 +48,15 @@ describe("optional rule switches in the shared campaign file", () => {
     expect(next.optionalRuleSwitches).toEqual({ resolve: "team" });
   });
 });
+
+describe("campaign import validation", () => {
+  const file = (campaign: unknown, version = 2) => JSON.stringify({app:"blackbox-gm-command",version,campaign});
+  it("rejects future formats and malformed lists", () => {
+    expect(() => parseCampaignFile(file({}, 99))).toThrow("Unsupported campaign version");
+    expect(() => parseCampaignFile(file({npcs:[null]}))).toThrow("Invalid");
+  });
+  it("rejects duplicate record and standing-event ids", () => {
+    expect(() => parseCampaignFile(file({npcs:[{id:"x"},{id:"x"}]}))).toThrow("Duplicate ID");
+    expect(() => parseCampaignFile(file({factions:[{standings:[{events:[{id:"x"}]},{events:[{id:"x"}]}]}]}))).toThrow("Duplicate standing event ID");
+  });
+});
