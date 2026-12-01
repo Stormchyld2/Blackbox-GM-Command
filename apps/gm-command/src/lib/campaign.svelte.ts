@@ -314,8 +314,79 @@ export function parseCampaignFile(text: string): { campaign: Campaign; images: u
   return { campaign: normalizeCampaign(raw), images: d.images };
 }
 
-class CampaignStore {
-  value = $state<Campaign>(normalizeCampaign(readJson(CAMPAIGN_KEY)));
+export const LEGACY_CAMPAIGN_KEY = CAMPAIGN_KEY + ":legacy-before-migration";
+interface LocalCampaignEnvelope { schemaVersion: number; revision: number; updatedAt: string; campaign: Campaign }
+function localRaw(): string | null { return localStorage.getItem(CAMPAIGN_KEY); }
+function decodeLocal(raw: string | null): { campaign: Campaign; revision: number; legacy: boolean } {
+  if (raw === null) return { campaign: normalizeCampaign(null), revision: 0, legacy: false };
+  const data = JSON.parse(raw);
+  if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Invalid local campaign record.");
+  if (!Object.hasOwn(data, "schemaVersion")) return { campaign: normalizeCampaign(data), revision: 0, legacy: true };
+  if (data.schemaVersion !== SCHEMA_VERSION || !Number.isSafeInteger(data.revision) || data.revision < 1 || !data.campaign || typeof data.campaign !== "object") throw new Error("Unsupported or damaged local campaign. The original record is protected.");
+  return { campaign: parseCampaignFile(JSON.stringify({app:"blackbox-gm-command",version:data.schemaVersion,campaign:data.campaign})).campaign, revision: data.revision, legacy: false };
+}
+
+export class CampaignStore {
+  value = $state<Campaign>(normalizeCampaign(null));
+  persistenceError = $state("");
+  private baseline: string | null = null;
+  private revision = 0;
+  private legacy = false;
+  private blocked = false;
+  constructor() {
+    this.loadLocal();
+  }
+  private loadLocal() {
+    try {
+      const raw = localRaw();
+      const decoded = decodeLocal(raw);
+      this.baseline = raw;
+      this.revision = decoded.revision;
+      this.legacy = decoded.legacy;
+      this.value = decoded.campaign;
+      this.blocked = false;
+      this.persistenceError = "";
+    } catch (e) {
+      this.blocked = true;
+      this.saveFailed = true;
+      this.persistenceError = e instanceof Error ? e.message : "Local campaign cannot be opened.";
+    }
+  }
+  /** Detect stale writers even if a storage event has not arrived. Never overwrite another window's record. */
+  checkExternalChange(): boolean {
+    try {
+      if (this.blocked || localRaw() !== this.baseline) {
+        this.saveFailed = true;
+        this.persistenceError ||= "Campaign storage changed in another window. Export your edits, then reopen the app.";
+        return false;
+      }
+      return true;
+    } catch {
+      this.saveFailed = true;
+      this.persistenceError = "Campaign storage is unavailable.";
+      return false;
+    }
+  }
+  private persist(next: Campaign): boolean {
+    if (!this.checkExternalChange()) return false;
+    try {
+      if (this.legacy && this.baseline !== null) {
+        const old = localStorage.getItem(LEGACY_CAMPAIGN_KEY);
+        if (old === null) localStorage.setItem(LEGACY_CAMPAIGN_KEY, this.baseline);
+        if (localStorage.getItem(LEGACY_CAMPAIGN_KEY) !== this.baseline) throw new Error("Cannot verify the legacy migration backup.");
+      }
+      const envelope: LocalCampaignEnvelope = { schemaVersion: SCHEMA_VERSION, revision: this.revision + 1, updatedAt: new Date().toISOString(), campaign: next };
+      if (!writeJson(CAMPAIGN_KEY, envelope)) throw new Error("Campaign save failed.");
+      this.baseline = JSON.stringify(envelope);
+      this.revision = envelope.revision;
+      this.legacy = false;
+      this.persistenceError = "";
+      return true;
+    } catch (e) {
+      this.persistenceError = e instanceof Error ? e.message : "Campaign save failed.";
+      return false;
+    }
+  }
   savedAt = $state<number | null>(null);
   saveFailed = $state(false);
   undoAvailable = $state(false);
@@ -530,7 +601,7 @@ class CampaignStore {
   replace(raw: unknown, { backup = false }: { backup?: boolean } = {}) {
     if (backup && !this.backup()) throw new Error("Backup failed. The current campaign was not replaced. Export it first.");
     const next = normalizeCampaign(raw);
-    if (!writeJson(CAMPAIGN_KEY, next)) {
+    if (!this.persist(next)) {
       this.saveFailed = true;
       throw new Error("Could not save replacement. The current campaign was not replaced.");
     }
@@ -579,10 +650,11 @@ class CampaignStore {
     return JSON.stringify({ app: "blackbox-gm-command", version: SCHEMA_VERSION, campaign: this.value, ...(images && Object.keys(images).length ? { images } : {}) }, null, 2);
   }
   save(): boolean {
-    const ok = writeJson(CAMPAIGN_KEY, this.value);
+    const ok = this.persist(this.value);
     this.saveFailed = !ok;
     if (ok) this.savedAt = Date.now();
     return ok;
   }
 }
 export const campaign = new CampaignStore();
+if (typeof window !== "undefined") window.addEventListener("storage", event => { if (event.key === CAMPAIGN_KEY) campaign.checkExternalChange(); });
