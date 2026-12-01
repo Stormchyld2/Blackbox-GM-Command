@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { diceTray } from "@blackbox/dice-tray";
@@ -29,6 +29,22 @@ const chord = (key: string) => fireEvent.keyDown(window, { key, ctrlKey: true, s
 const openSection = (id: string) => fireEvent.click(screen.getByTestId(`section-${id}`));
 
 describe("Campaign tab", () => {
+  it("retains unsaved edits and does not advance savedAt on quota failure", () => {
+    campaign.update({ name: "Saved" });
+    const savedAt = campaign.savedAt;
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new DOMException("Full", "QuotaExceededError"); });
+    try {
+      campaign.update({ name: "Unsaved" });
+      expect(campaign.value.name).toBe("Unsaved");
+      expect(campaign.saveFailed).toBe(true);
+      expect(campaign.savedAt).toBe(savedAt);
+      expect(() => campaign.replace({ name: "Incoming" }, { backup: true })).toThrow("Backup failed");
+      expect(campaign.value.name).toBe("Unsaved");
+    } finally { spy.mockRestore(); }
+    expect(campaign.save()).toBe(true);
+    expect(campaign.saveFailed).toBe(false);
+  });
+
   it("has a section for every campaign tool, in the main program", () => {
     render(App);
     for (const id of ["overview", "prep", "sessions", "party", "npcs", "locations", "clues", "threads", "factions", "calendar", "handouts", "encounters"]) {
