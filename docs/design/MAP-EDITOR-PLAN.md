@@ -205,21 +205,33 @@ that is never exported to cast.
 
 ## 8. Effort estimate by phase
 
-Rough, for one developer working with Claude, calendar time depends on
-review turnaround. Each phase is its own PR and keeps tests/check/build green.
+Corrected 2026-12-01: the first draft quoted human-developer weeks. Build time
+for a Claude thread is much shorter. These are **estimates, not measurements**
+of one working session each (code, tests, check and build green, PR opened),
+separated from art and from review waiting time, which are the real long poles.
 
-| Phase | Content | Estimate |
-|---|---|---|
-| 0 | Wait for PR #20 to merge; add `packages/map-editor` skeleton, Konva dependency audit, performance benchmark spike at 4096/8192 | 1 to 2 days |
-| 1 | Document model, canvas, pan/zoom, textured terrain brush with mask, eraser, undo/redo, save/open `.bbmap`, export PNG/WebP into Maps | 5 to 8 days |
-| 2 | Stamps: palette, place/transform/z-order, snap, CREDITS pipeline and the first original stamp and texture set | 5 to 7 days (plus art time, which is the long pole) |
-| 3 | Paths (roads, rivers, borders), shapes and walls for floor plans, grid and scale overlay | 4 to 6 days |
-| 4 | Labels (including along-path), layer panel polish, shoreline effect, blueprint style, keyboard/accessibility pass | 4 to 6 days |
-| 5 | Custom stamp import (PNG/WebP only), more art packs, optional noise-based region generator | 4 to 8 days, optional |
+| Phase | Content | Claude build time | Review/test gate |
+|---|---|---|---|
+| 0 | `packages/map-editor` skeleton, Konva audit, benchmark page at 4096/8192 | 1 to 2 hours | Jason runs the benchmark on his Windows PC (about 10 minutes) |
+| 1 | Document model, canvas, pan/zoom, textured terrain brush, eraser, undo/redo, save/open `.bbmap`, export into Maps | 4 to 8 hours (1 to 2 sessions) | Hands-on feel check: does painting feel right? |
+| 2 | Stamps: palette, transform, z-order, snap, CREDITS pipeline, loader for the first art set | 3 to 5 hours of code | Art set review (below) |
+| 3 | Paths, shapes and walls, grid and scale overlay | 3 to 5 hours | Floor-plan test on a real map |
+| 4 | Labels, layer panel polish, shoreline effect, blueprint style, keyboard/accessibility pass | 3 to 5 hours | Final usability pass |
+| 5 (optional) | Custom stamp import, more art packs, noise-based region generator | 3 to 6 hours | Per feature |
 
-v1 (phases 0 to 4): roughly **3 to 4 weeks** of build, not counting new art,
-which could add 1 to 3 weeks depending on how many original stamps are drawn
-versus taken from CC0 packs.
+Total code for v1 (phases 0 to 4): roughly **15 to 25 hours of build time,
+about 3 to 5 working days if each phase is its own PR and reviewed in turn.**
+It could be faster if phases are merged with light review, slower if
+benchmarks force a PixiJS switch (add roughly a day).
+
+**Art is separate and is the bigger unknown.** About 150 original stamps and
+12 to 16 textures is a few hours of generation per batch, but the look has to
+be judged by eye and iterated, so plan on 2 to 4 review rounds spread over days.
+Using CC0 packs instead is faster but needs a human to pick packs that fit.
+
+**Not estimated here:** anything found only on a real Windows machine
+(WebView2 performance, mouse/tablet feel) can add fix-up rounds that code
+reading cannot predict.
 
 ## 9. Risks
 
