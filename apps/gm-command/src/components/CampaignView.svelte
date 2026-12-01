@@ -73,6 +73,11 @@
 </script>
 
 <div class="cv" data-testid="campaign-view">
+  {#if campaign.saveFailed}
+    <div role="alert" class="card">Not saved — changes may be lost on reload. Export your campaign or retry saving.
+      <div class="cv__actions"><button type="button" onclick={() => campaign.save()}>Retry save</button><button type="button" onclick={exportFile}>Emergency export</button></div>
+    </div>
+  {/if}
   <div class="cv__tabs" role="tablist" aria-label="Campaign sections">
     {#each SECTIONS as s (s.id)}
       <button
@@ -88,7 +93,7 @@
 
   {#if nav.campaignSection === "overview"}
     <div class="cv__bar">
-      <p class="cv__hint">Saved on this device as you type. Export a file to back it up or move it.</p>
+      <p class="cv__hint">{campaign.saveFailed ? "Not saved" : "Changes save on this device as you type."} Export a file to back it up or move it.</p>
       <div class="cv__actions">
         <button type="button" data-testid="campaign-export" onclick={exportFile}><Download size={16} aria-hidden="true" /> Export</button>
         <button type="button" data-testid="campaign-import" onclick={() => fileInput?.click()}><Upload size={16} aria-hidden="true" /> Import</button>
