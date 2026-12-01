@@ -1,5 +1,6 @@
 <script lang="ts">
   import "./theme.css";
+  import { rollContext } from "./lib/rollContext.svelte";
   import { Plus, Trash2, Upload, X } from "lucide-svelte";
   import DiceDock from "./components/DiceDock.svelte";
   import RollOffer from "./components/RollOffer.svelte";
@@ -39,6 +40,11 @@
   const fixChanges = $derived(session.fix ? session.changes() : []);
   const locked = $derived(!!c && c.playStarted && !session.editable);
   const last = $derived(stepIndex(wizard.step) === STEPS.length - 1);
+  // Only the Occupation and Competencies steps offer a dice fill; clear a stale offer left behind on any other step.
+  $effect(() => {
+    if (wizard.step !== "occupation" && wizard.step !== "competencies") rollContext.fill = null;
+    else if (session.view !== "build") rollContext.fill = null;
+  });
 </script>
 
 <div class="app creator-root" class:embedded data-testid="creator">

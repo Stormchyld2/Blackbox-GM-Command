@@ -45,7 +45,7 @@
 </section>
 
 <style>
-  .sheet { border: 2px solid var(--ink); padding: var(--space-3); background: var(--paper-raised); display: grid; gap: var(--space-2); }
+  .sheet { border: 1px solid var(--rule); border-radius: var(--radius-l, 12px); box-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 6px 18px rgb(0 0 0 / 0.18); padding: var(--space-4); background: var(--paper-raised); display: grid; gap: var(--space-2); }
   dl { margin: 0; display: grid; gap: 4px; }
   dt { font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--ink-muted); }
   dd { margin: 0; font-weight: 600; border-bottom: 1px solid var(--rule); min-height: 1.3em; }

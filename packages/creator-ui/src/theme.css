@@ -51,3 +51,77 @@
 
 /* Focus: a neutral light outline instead of the accent red, so the field you are typing in is not flagged as an error. */
 .creator-root :where(input, select, textarea, button, summary):focus-visible { outline: 2px solid var(--color-text-muted); outline-offset: 1px; }
+
+/*
+ * Polish: the same soft, rounded look as GM Command and the other Blackbox programs. Shared tokens only.
+ * Printed sheets are untouched (components/sheet keeps its own look).
+ */
+.creator-root {
+  --radius-l: 12px;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 6px 18px rgb(0 0 0 / 0.18);
+  --ease: 140ms ease;
+}
+
+/* Header bar */
+.creator-root.app .top { background: var(--color-panel); border-bottom: 1px solid var(--color-line); box-shadow: 0 1px 0 rgb(0 0 0 / 0.4); gap: var(--space-2); }
+.creator-root.app .top h1 { font-size: 1.05rem; letter-spacing: 0.14em; }
+
+/* Buttons */
+.creator-root.app button { border-radius: var(--radius-m); transition: background var(--ease), border-color var(--ease), transform var(--ease), box-shadow var(--ease); }
+.creator-root.app button.plain, .creator-root.app label.plain { border-color: var(--color-line); background: var(--color-panel-raised); border-radius: var(--radius-m); padding: 7px 12px; }
+.creator-root.app button.plain:hover:not(:disabled), .creator-root.app label.plain:hover { border-color: var(--color-text-muted); background: #2b3036; }
+.creator-root.app button.primary { padding: 8px 16px; font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / 0.4); }
+.creator-root.app button.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+.creator-root.app button:active:not(:disabled) { transform: translateY(1px); }
+
+/* Fields */
+.creator-root.app :where(input, select, textarea):not([type="checkbox"], [type="radio"], [type="file"]) {
+  border-radius: var(--radius-s);
+  border: 1px solid var(--color-line);
+  background: var(--color-bg);
+  color: var(--color-text);
+  transition: border-color var(--ease), background var(--ease);
+}
+.creator-root.app :where(input, select, textarea):not([type="checkbox"], [type="radio"], [type="file"]):hover { border-color: #41464e; }
+.creator-root.app :where(input, select, textarea):not([type="checkbox"], [type="radio"], [type="file"]):focus { border-color: var(--color-text-muted); }
+.creator-root.app :where(input[type="checkbox"], input[type="radio"]) { accent-color: var(--accent); }
+
+/* Cards and panels */
+.creator-root.app .step, .creator-root.app .rolls, .creator-root.app .check { border-radius: var(--radius-l); border-color: var(--color-line); box-shadow: var(--shadow-card); }
+.creator-root.app .step { padding: var(--space-5); background: var(--color-panel); }
+.creator-root.app .step h2 { font-size: 1rem; letter-spacing: 0.14em; padding-bottom: var(--space-2); border-bottom: 1px solid var(--color-line); }
+.creator-root.app .step h3 { border-bottom-color: var(--color-line); }
+.creator-root.app .campaign, .creator-root.app .fix { border-radius: 0; }
+.creator-root.app details { border-radius: var(--radius-m); border-color: var(--color-line); background: var(--color-panel-raised); }
+.creator-root.app details > summary { border-radius: var(--radius-s); }
+
+/* Step list: soft pills with an accent edge on the current step */
+.creator-root.app .steps button { border-radius: var(--radius-m); padding: 9px 10px; border-color: transparent; transition: background var(--ease), border-color var(--ease); }
+.creator-root.app .steps button:hover { background: var(--color-panel); }
+.creator-root.app .steps button[aria-current="step"] { background: var(--color-panel-raised); border-color: var(--color-line); box-shadow: inset 3px 0 0 var(--accent); }
+
+/* Build / Play edits: a segmented control */
+.creator-root.app .modes { border-bottom: 0; padding-top: var(--space-3); }
+.creator-root.app .modes button { border-radius: var(--radius-m); background: var(--color-panel); border-color: var(--color-line); padding: 6px 16px; }
+.creator-root.app .modes button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+
+/* Pick lists (occupations, competencies, equipment, pregens): tidy cards */
+.creator-root.app .list button { border-radius: var(--radius-m); border-color: var(--color-line); background: var(--color-panel-raised); transition: border-color var(--ease), background var(--ease); }
+.creator-root.app .list button:hover:not(:disabled) { border-color: var(--color-text-muted); background: #2b3036; }
+.creator-root.app .list button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.creator-root.app .list button:disabled { opacity: 0.45; }
+
+/* Tables */
+.creator-root.app .scroll { border-radius: var(--radius-m); }
+.creator-root.app table:not(.sheet-table) th { color: var(--color-text-muted); font-weight: 600; letter-spacing: 0.04em; }
+.creator-root.app table tbody tr:nth-child(even) { background: color-mix(in srgb, var(--color-row-alt) 60%, transparent); }
+
+/* Floating pickers and notices */
+.creator-root.app .pregens, .creator-root.app .qnpc { border-radius: var(--radius-l); box-shadow: 0 12px 40px rgb(0 0 0 / 0.55); border-color: var(--color-line); background: var(--color-panel); }
+.creator-root.app .campaign { border-bottom-color: var(--color-line); }
+
+/* Quiet, thin scrollbars */
+.creator-root.app *, .creator-root.app { scrollbar-width: thin; scrollbar-color: #41464e transparent; }
+
+.creator-root.app .summary > details { border: 0; background: transparent; padding: 0; }
+.creator-root.app .summary > details > summary { padding: 2px 4px 8px; }
