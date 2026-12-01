@@ -114,7 +114,7 @@
   <h3>Funds and contacts</h3>
   {#if c.setting === "BP"}
     <div class="grid2">
-      <label>Cash ($)<input type="number" min="0" max={left} data-testid="cash" value={c.cash} oninput={(e) => { const v = Math.min(left, Math.max(0, Math.round(n(e)) || 0)); characters.edit(c.id, { cash: v }); e.currentTarget.value = String(v); }} /></label>
+      <label>Cash ($)<input type="number" min="0" max={left} data-testid="cash" value={c.cash} oninput={(e) => { const typed = n(e); if (Number.isNaN(typed)) return; const v = Math.min(left, Math.max(0, Math.round(typed))); characters.edit(c.id, { cash: v }); if (v !== typed) e.currentTarget.value = String(v); }} onchange={(e) => { const v = Math.min(left, Math.max(0, Math.round(n(e)) || 0)); characters.edit(c.id, { cash: v }); e.currentTarget.value = String(v); }} /></label>
       <label>Bank deposits ($)<input type="number" readonly data-testid="bank" value={Math.max(0, left - c.cash)} /></label>
       <label>Total starting funds ($)<input type="number" min="0" data-testid="funds-total" disabled={!session.gm} value={fundsTotal(c.startingFunds)} oninput={(e) => setFunds(c.id, n(e))} /></label>
     </div>

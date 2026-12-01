@@ -16,6 +16,13 @@ describe("limits stop at the allotted points", () => {
     const tight = { ...a, STR: 80, CON: 80, DEX: 80, INT: 50, PER: 20, WIL: 20, PRE: 15 };
     expect(clampAttribute(tight, "PRE", 80)).toBe(20);
   });
+  it("attributes: a partly typed number is not pushed up to the minimum until typing ends", () => {
+    const a = blankAttributes();
+    expect(clampAttribute(a, "STR", 6, false)).toBe(6);
+    expect(clampAttribute(a, "STR", 65, false)).toBe(65);
+    expect(clampAttribute(a, "STR", 6, true)).toBe(15);
+    expect(clampAttribute(a, "STR", 650, false)).toBe(80);
+  });
   it("skills: 100 points in a pool, 20 personal on a skill, 85 total", () => {
     const c = blankCharacter({ name: "T" });
     expect(clampSkill(c, "Athletics", "personal", 50)).toBe(SKILL_RULES.personalMaxPerSkill);
