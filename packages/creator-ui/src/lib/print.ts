@@ -5,6 +5,30 @@
  * sheet is marked hidden, and the path itself is freed from fixed heights and
  * scrolling so the sheet flows across pages. The marks come off afterwards.
  */
+/** Letter with the 0.25 in page margin leaves 8 in by 10.5 in, in CSS pixels. */
+const PRINT_WIDTH = 768;
+const PRINT_HEIGHT = 990;
+
+/**
+ * Shrink every sheet page (an element with data-page) so that it prints on one Letter page instead of spilling
+ * onto a second. Each page is laid out at a width that, after zoom, fills the paper, and the zoom is lowered until
+ * the page is short enough. Returns a function that puts the page styles back.
+ */
+export function fitPages(root: Element): () => void {
+  const pages = Array.from(root.querySelectorAll<HTMLElement>("[data-page]"));
+  for (const el of pages) {
+    let z = 1;
+    for (let i = 0; i < 5; i++) {
+      el.style.width = `${PRINT_WIDTH / z}px`;
+      el.style.zoom = String(z);
+      const h = el.getBoundingClientRect().height;
+      if (h <= PRINT_HEIGHT || h === 0) break;
+      z = Math.max(0.5, z * (PRINT_HEIGHT / h) * 0.995);
+    }
+  }
+  return () => pages.forEach((el) => { el.style.width = ""; el.style.zoom = ""; });
+}
+
 export function printOnly(target: Element, print: () => void = () => window.print()): void {
   const marked: Element[] = [];
   for (let node: Element | null = target; node && node !== document.documentElement; node = node.parentElement) {
@@ -18,7 +42,9 @@ export function printOnly(target: Element, print: () => void = () => window.prin
       }
     }
   }
+  const unfit = fitPages(target);
   const clear = () => {
+    unfit();
     for (const el of marked) {
       el.removeAttribute("data-print-path");
       el.removeAttribute("data-print-hide");

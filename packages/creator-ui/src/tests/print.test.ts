@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { printOnly } from "../lib/print";
+import { fitPages, printOnly } from "../lib/print";
 
 const build = () => {
   document.body.innerHTML = `
@@ -43,5 +43,23 @@ describe("print only the sheet", () => {
     expect(css).toMatch(/@media print[\s\S]*\[data-print-hide\]\s*\{\s*display: none !important/);
     expect(css).toMatch(/\[data-print-path\][^}]*overflow: visible !important/);
     expect(css).toMatch(/\[data-print-path\][^}]*height: auto !important/);
+  });
+});
+
+describe("fit each sheet page on one paper page", () => {
+  it("zooms a page that is too tall and restores its styles", () => {
+    const host = document.createElement("div");
+    host.innerHTML = '<section data-page="1"></section>';
+    document.body.append(host);
+    const page = host.firstElementChild as HTMLElement;
+    // jsdom has no layout: report a height that scales with the zoom the way a real page does.
+    page.getBoundingClientRect = () => ({ height: 1400 * Number(page.style.zoom || 1) } as DOMRect);
+    const undo = fitPages(host);
+    expect(Number(page.style.zoom)).toBeLessThan(0.75);
+    expect(1400 * Number(page.style.zoom)).toBeLessThanOrEqual(990);
+    undo();
+    expect(page.style.zoom).toBe("");
+    expect(page.style.width).toBe("");
+    host.remove();
   });
 });

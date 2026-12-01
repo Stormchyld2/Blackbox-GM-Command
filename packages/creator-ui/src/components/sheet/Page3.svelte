@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { RESOLVE_MAX, carryReferenceLb, equipmentById, formatMass, isArmor, isWeapon, kitItems, loadBand, totals } from "@blackbox/engines";
+  import { RESOLVE_MAX, equipmentById, formatMass, isArmor, isWeapon, kitItems, encumbrance, ENCUMBRANCE_BANDS, totals } from "@blackbox/engines";
   import type { EquipmentEntry } from "@blackbox/rules";
   import { optionalRuleValue } from "@blackbox/rules";
   import type { Character } from "@blackbox/sheet-ui";
@@ -16,7 +16,9 @@
   const armor = $derived(items.filter(isArmor));
   const gear = $derived(items.filter((e) => !isWeapon(e) && !isArmor(e)));
   const gearTotals = $derived(totals(ids));
-  const load = $derived(loadBand(gearTotals.weightOz, m.attrs.STR));
+  const athletics = $derived(m.skills.find((l) => l.skill.name === "Athletics")?.total ?? 0);
+  const load = $derived(encumbrance(gearTotals.weightOz, m.attrs.STR, athletics));
+  const tracked = $derived(["advanced", "simulation"].includes(String(optionalRuleValue(c.campaignRules, "complexity"))));
   const resolveOn = $derived(optionalRuleValue(c.campaignRules, "resolve") === "individual");
   const pad = (n: number, min: number) => Array.from({ length: Math.max(0, min - n) });
   const mark = (id: string) => (c.approved.includes(id) ? " (GM approved)" : "");
@@ -26,8 +28,8 @@
   <div class="s12 top">
     <div class="f"><b>Character name:</b><span>{c.name}</span></div>
     <div class="f"><b>Occupation:</b><span>{c.occupation}</span></div>
-    <div class="f"><b>Weight class:</b><span></span></div>
-    <div class="f"><b>Carry capacity (STR):</b><span>{carryReferenceLb(m.attrs.STR).toFixed(1)} lb</span></div>
+    <div class="f"><b>Load class:</b><span data-testid="p3-loadclass">{load.percent === null ? "" : `${load.percent}% ${load.rule.band}`}</span></div>
+    <div class="f"><b>Total capacity:</b><span data-testid="p3-capacity">{formatMass(load.capacityOz)}</span></div>
   </div>
 
   <div class="s7 col">
@@ -58,7 +60,7 @@
           {#each pad(gear.length, 6) as _, i (i)}<tr><td class="r">{gear.length + i + 1}</td><td></td><td></td><td></td><td></td><td></td></tr>{/each}
         </tbody>
       </table>
-      <p class="muted">Resource tier: {c.tier}.{c.gmBuild ? " GM build: restricted and rare gear allowed by the GM." : ""} Items marked as GM approved were approved by the GM.</p>
+      <p class="muted">Resource tier: {c.tier}.{c.gmBuild ? " GM build: restricted and rare gear allowed by the GM." : ""} Items marked as GM approved were approved by the GM. Condition is usable, degraded or unusable, changed only by an explicit wear event (F17).</p>
     </SheetPanel>
   </div>
 
@@ -74,14 +76,16 @@
     </SheetPanel>
     <SheetPanel title="Combat notes"><div class="lines" data-testid="p3-combat-notes">{c.dossier.combatNotes ?? ""}</div></SheetPanel>
     <SheetPanel title="Carry and load">
-      <div class="f"><b>Carry capacity (STR):</b><span>{carryReferenceLb(m.attrs.STR).toFixed(1)} lb</span></div>
+      <div class="f"><b>Base capacity (STR):</b><span data-testid="p3-base">{formatMass(load.baseOz)}</span></div>
+      <div class="f"><b>Athletics bonus:</b><span data-testid="p3-athletics">Athletics {athletics}: +{load.bonusPct}%</span></div>
+      <div class="f"><b>Total capacity:</b><span>{formatMass(load.capacityOz)}</span></div>
       <div class="f"><b>Current load:</b><span data-testid="p3-load">{formatMass(gearTotals.weightOz)}</span></div>
-      <div class="row">
-        <span><span class="box" class:on={load.band === "normal"}></span>Normal</span>
-        <span><span class="box" class:on={load.band === "burdened"}></span>Burdened</span>
-        <span><span class="box" class:on={load.band === "heavily burdened"}></span>Heavily burdened</span>
+      <div class="f"><b>Load class:</b><span>{load.percent === null ? "" : `${load.percent}% ${load.rule.band}`}</span></div>
+      <div class="row" data-testid="p3-bands">
+        {#each ENCUMBRANCE_BANDS as b (b.band)}<span><span class="box" class:on={load.rule.band === b.band}></span>{b.band}</span>{/each}
       </div>
-      <p class="muted">Bands are the rules' load ratio: burdened above the reference, heavily burdened above 1.5 times it. The penalties are at the table.</p>
+      <div class="f"><b>Penalties:</b><span data-testid="p3-penalties">{load.rule.skills}; {load.rule.movement}{load.travelFactor < 1 ? `; foot travel x${load.travelFactor}` : ""}{load.immobile ? "; cannot move unaided" : ""}</span></div>
+      <p class="muted">Bands are shares of total capacity: up to 50%, 51 to 75%, 76 to 100%, over 100%. {tracked ? "Tracked in this campaign (Advanced or Simulation)." : "Encumbrance is an Advanced and Simulation rule; in other modes the GM calls a load heavy only when it is plainly beyond the character's capacity."}</p>
     </SheetPanel>
     <SheetPanel title="Specialized / mission gear"><SheetTable {c} name="missionGear" /></SheetPanel>
     <SheetPanel title="Vehicles and transport"><SheetTable {c} name="transport" /></SheetPanel>

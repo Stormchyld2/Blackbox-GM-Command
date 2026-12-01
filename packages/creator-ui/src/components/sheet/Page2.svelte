@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { COMPETENCY_BUDGET, ROMAN_LEVELS, competencyBonus, competencyCdr, competencyTotals } from "@blackbox/engines";
+  import { COMPETENCY_BUDGET, ROMAN_LEVELS, competencyBonus, competencyCdr, competencyTotals, CREDIT_MODES, TARGET_HOURS } from "@blackbox/engines";
   import type { Character } from "@blackbox/sheet-ui";
   import SheetPage from "./SheetPage.svelte";
   import SheetPanel from "./SheetPanel.svelte";
@@ -23,7 +23,7 @@
       <div class="f"><b>Total competencies:</b><span data-testid="p2-total">{rows.length}</span></div>
       <div class="f"><b>Competency points (unspent):</b><span data-testid="p2-unspent">{Math.max(0, COMPETENCY_BUDGET[c.setting] - spent)} of {COMPETENCY_BUDGET[c.setting]}</span></div>
       <div class="f"><b>Character CDR:</b><span data-testid="p2-cdr">{cdr}</span></div>
-      <div class="f"><b>Training modifier:</b><span></span></div>
+      <div class="f"><b>Training modifier (highest level bonus):</b><span data-testid="p2-modifier">{signed(competencyBonus(m.experience))}</span></div>
     </SheetPanel>
   </div>
   <div class="s6">
@@ -73,6 +73,23 @@
         <tbody>{#each [1, 2, 3, 4, 5] as l (l)}<tr><td>{ROMAN_LEVELS[l]}</td><td class="r">{signed(competencyBonus(l))}</td></tr>{/each}</tbody>
       </table>
       <p class="muted">CDR of a competency = 100 × complexity × (2<sup>level</sup> − 1).</p>
+    </SheetPanel>
+  </div>
+
+  <div class="s6">
+    <SheetPanel title="Training credit modes" note="Effective hours = actual hours x mode; modes never stack">
+      <table data-testid="p2-modes">
+        <thead><tr><th>Mode</th><th class="r">Credit</th></tr></thead>
+        <tbody>{#each CREDIT_MODES as m (m.id)}<tr><td>{m.label}{m.needsGm ? " (GM approval)" : ""}</td><td class="r">{m.multiplier.toFixed(2)}x</td></tr>{/each}</tbody>
+      </table>
+    </SheetPanel>
+  </div>
+  <div class="s6">
+    <SheetPanel title="Effective hours to reach each level" note="Hours only allow an assessment attempt">
+      <table data-testid="p2-hours">
+        <thead><tr><th>Complexity</th>{#each [1, 2, 3, 4, 5] as l (l)}<th class="r">{ROMAN_LEVELS[l]}</th>{/each}</tr></thead>
+        <tbody>{#each TARGET_HOURS as hrs, ci (ci)}<tr><td>{ci + 1}</td>{#each hrs as h, i (i)}<td class="r">{h.toLocaleString("en-US")}</td>{/each}</tr>{/each}</tbody>
+      </table>
     </SheetPanel>
   </div>
 
