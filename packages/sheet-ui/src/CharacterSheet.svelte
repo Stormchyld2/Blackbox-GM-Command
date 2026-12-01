@@ -2,7 +2,7 @@
   /** Digital character sheet: seven attributes, derived stats, 30 skills. Rules come from the verified data. */
   import { Plus, Printer, Trash2 } from "lucide-svelte";
   import {
-    ATTRIBUTES, CREATION, DERIVED_FORMULAS, OCCUPATIONS, PRIMARY_BUDGET, SETTING_NAMES, COMPETENCIES, COMPETENCY_BUDGET, ROMAN_LEVELS, SKILL_RULES, applyOccupation, competencyById, competencyLines, competencyTotals, capacityFor, validateCompetencies, attributeTotal, derive,
+    ATTRIBUTES, CREATION, DERIVED_FORMULAS, OCCUPATIONS, PRIMARY_BUDGET, SETTING_NAMES, COMPETENCIES, COMPETENCY_BUDGET, ROMAN_LEVELS, SKILL_RULES, applyOccupation, competencyById, competencyLines, competencyTotals, capacityFor, initiativeModifier, validateCompetencies, attributeTotal, derive,
     occupationById, resilience, secondaryRemaining, skillLines, stressBand, thresholds, validateAttributes, validateSkills, type Derived, type SettingId,
   } from "@blackbox/engines";
   import {
@@ -37,6 +37,8 @@
   const occSpent = $derived(lines.reduce((n, l) => n + l.occupational, 0));
   const perSpent = $derived(lines.reduce((n, l) => n + l.personal, 0));
 
+  /** F11 4.1: the D20 modifier for an Initiative stat, shown with a sign. */
+  const imText = (n: number) => { const m = initiativeModifier(n); return m > 0 ? `+${m}` : `${m}`; };
   const DERIVED: { key: keyof Derived; label: string; unit?: string }[] = [
     { key: "health", label: "Health" },
     { key: "stamina", label: "Stamina" },
@@ -140,6 +142,7 @@
             <strong data-testid="derived-{d.key}">{stats[d.key]}{d.unit ? ` ${d.unit}` : ""}</strong>
             <span>{d.label}</span>
             <small>{DERIVED_FORMULAS[d.key]}</small>
+            {#if d.key === "initiative"}<small data-testid="initiative-mod">D20 modifier {imText(stats.initiative)}</small>{/if}
           </div>
         {/each}
       </div>
