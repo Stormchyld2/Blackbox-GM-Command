@@ -466,7 +466,7 @@ class CampaignStore {
   }
   /** Standings the GM marked player-visible and verified, shared as the campaign's starting standing. GM-only and rumor standings never go in the file. */
   startingStanding(): { faction: string; audience: string; value: number }[] {
-    return this.value.factions.flatMap((f) => f.standings.filter((s) => s.visibility === "players" && s.verified === "Verified").map((s) => ({ faction: f.name, audience: s.audience, value: s.value })));
+    return this.value.factions.filter((f) => f.visibility === "players").flatMap((f) => f.standings.filter((s) => s.visibility === "players" && s.verified === "Verified" && (!s.audienceFactionId || this.value.factions.some((target) => target.id === s.audienceFactionId && target.visibility === "players"))).map((s) => ({ faction: f.name, audience: this.audienceName(s), value: s.value })));
   }
   /** Image ids a handout (or, with no id, every handout) lists. */
   handoutImageIds(handoutId?: string): string[] {
