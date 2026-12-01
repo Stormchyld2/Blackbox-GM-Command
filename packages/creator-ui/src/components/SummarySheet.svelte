@@ -51,7 +51,7 @@
   dd { margin: 0; font-weight: 600; border-bottom: 1px solid var(--rule); min-height: 1.3em; }
   h3 { margin: var(--space-2) 0 0; font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.12em; border-bottom: 2px solid var(--ink); }
   h3 small { font-weight: 500; letter-spacing: 0; }
-  h3 small.bad { color: var(--accent); font-weight: 700; }
+  h3 small.bad { color: var(--accent-text); font-weight: 700; }
   .attrs { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; border: 1px solid var(--rule); }
   .attrs div { display: grid; padding: 4px 0; border-right: 1px solid var(--rule-soft); }
   .attrs span { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; }

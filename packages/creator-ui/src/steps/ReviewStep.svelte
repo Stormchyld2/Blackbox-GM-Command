@@ -55,11 +55,11 @@
 <style>
   .pages { display: inline-flex; gap: 8px; align-items: center; font-size: var(--text-sm); }
   .checklist ul { margin: 0; padding-left: 18px; font-size: var(--text-sm); }
-  .checklist .error { color: var(--accent); }
+  .checklist .error { color: var(--accent-text); }
   .checklist .warning { color: var(--ink-muted); }
   .rules { padding: 8px 10px; border: 1px solid var(--rule); background: var(--paper); font-size: var(--text-sm); }
   .rules pre { margin: 4px 0 0; white-space: pre-wrap; font: inherit; }
-  .ok { margin: 0; color: #2f6b3b; font-weight: 600; }
+  .ok { margin: 0; color: var(--ok); font-weight: 600; }
   .actions { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
   .start { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; font-size: var(--text-sm); }
   .hint { color: var(--ink-muted); font-size: var(--text-sm); }

@@ -8,8 +8,8 @@
   let family = $state("");
   const inSetting = $derived(OCCUPATIONS.filter((o) => o.setting === c?.setting));
   const families = $derived([...new Set(inSetting.map((o) => o.family))].sort());
-  const matches = $derived(inSetting.filter((o) => (!family || o.family === family) && (!text || `${o.name} ${o.family}`.toLowerCase().includes(text.toLowerCase()))));
-  const shown = $derived(matches.slice(0, 60));
+  const matches = $derived([...inSetting].sort((a, b) => a.name.localeCompare(b.name)).filter((o) => (!family || o.family === family) && (!text || `${o.name} ${o.family}`.toLowerCase().includes(text.toLowerCase()))));
+  const shown = $derived(matches);
   const occ = $derived(c ? occupationById(c.occupationId) : undefined);
   const secondary = $derived(secondaryRemaining(c?.skills ?? {}));
 
@@ -60,7 +60,7 @@
       {#each families as f (f)}<option value={f}>{f}</option>{/each}
     </select>
   </div>
-  <p class="hint" data-testid="occ-count">{SETTING_NAMES[c.setting]}: {matches.length} occupation{matches.length === 1 ? "" : "s"}{matches.length > shown.length ? `, showing the first ${shown.length}; type to narrow` : ""}.</p>
+  <p class="hint" data-testid="occ-count">{SETTING_NAMES[c.setting]}: {matches.length} occupation{matches.length === 1 ? "" : "s"}{text || family ? ` matching your filter, out of ${inSetting.length}` : ", all listed (scroll, or type to narrow)"}.</p>
   <ul class="list" data-testid="occ-list">
     {#each shown as o (o.id)}
       <li>

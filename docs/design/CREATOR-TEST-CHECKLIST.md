@@ -8,6 +8,9 @@ Tick each box; write down anything that looks wrong and what you clicked. Use th
 
 ## 1. Make a character, start to finish
 - [ ] **Start a new character.** Step list on the left shows 8 steps; Next is locked until a step is valid.
+- [ ] **Dark theme:** the creator uses the same dark Blackbox palette as GM Command (standalone and inside GM Command). Text is readable everywhere, errors are a light red, and the printed sheets keep their own look.
+- [ ] **Pickers list everything:** Occupation shows every occupation of the era (BP 145, SL 86, DZ 121 as in the rules), alphabetically, including Teacher; Competencies and Equipment pickers are no longer cut off after 40 and 30.
+- [ ] **Build and Play edits tabs:** Build is the creation view (it is already selected when you open a character). Play edits is greyed out with a note until you press Start play on Review.
 - [ ] **1 Setting:** pick Blackbox Protocol. Summary on the right follows.
 - [ ] **2 Occupation:** search, pick one. Try the random pick (dice button, Use for occupation, then Undo).
 - [ ] **2 Occupation, quick start:** with an occupation chosen, **Quick start with ...** sets all seven attributes to 50 (only if you had not touched them), keeps the occupation's skills, grants and kit, places the 100 personal skill points (occupation skills first up to 10 each, then breadth, never over 20 on a skill or 85 total) and all the competency points on general competencies that fit the occupation with prerequisites met, and opens Review. The Review checklist should show nothing to fix and nothing unspent. Anything you had already set stays. For Signal Lost and Dead Zone the occupational points left for secondary backgrounds are still yours to place.

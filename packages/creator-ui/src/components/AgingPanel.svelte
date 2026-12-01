@@ -48,6 +48,6 @@
   .row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
   label { display: grid; gap: 2px; font-size: var(--text-sm); }
   .check { display: flex; gap: 6px; align-items: center; }
-  .issues { margin: 0; padding-left: 18px; color: var(--accent); font-size: var(--text-sm); }
+  .issues { margin: 0; padding-left: 18px; color: var(--accent-text); font-size: var(--text-sm); }
   input, select { padding: 6px; font: inherit; }
 </style>
