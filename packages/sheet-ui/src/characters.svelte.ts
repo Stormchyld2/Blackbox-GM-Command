@@ -3,7 +3,7 @@
  * The numbers come from @blackbox/engines; the sheet stores only what the
  * player chose (attributes and skill points), never a derived value.
  */
-import { ATTRIBUTES, ATTRIBUTE_CAP, CREDIT_MODES, attributeCheckIssues, marksFromHours, resolveAttributeCheck, resolveSkillCheck, skillLines, MAX_LEVEL, SKILLS, TIERS, blankAttributes, competencyById, equipmentById, advanceIssues, conditionNames, competencyLines, effectiveLevels, occupationById, validateEntry, type Assessment, type Attribute, type Attributes, type Issue, type SkillLine, type LedgerEntry, type SettingId, type SkillAllocation, type Tier } from "@blackbox/engines";
+import { RESOLVE_MAX, RESOLVE_REFRESH, agingReviewIssues, agingShifts, earnResolve, refreshResolve, spendResolve, type AgingReview, ATTRIBUTES, ATTRIBUTE_CAP, CREDIT_MODES, attributeCheckIssues, marksFromHours, resolveAttributeCheck, resolveSkillCheck, skillLines, MAX_LEVEL, SKILLS, TIERS, blankAttributes, competencyById, equipmentById, advanceIssues, conditionNames, competencyLines, effectiveLevels, occupationById, validateEntry, type Assessment, type Attribute, type Attributes, type Issue, type SkillLine, type LedgerEntry, type SettingId, type SkillAllocation, type Tier } from "@blackbox/engines";
 import { readJson, writeJson } from "@blackbox/shared-ui";
 import { parseOptionalRuleSwitches, type OptionalRuleSwitches } from "@blackbox/rules";
 import { parseStartingStanding, type StartingStanding } from "./campaignFile";
@@ -15,7 +15,7 @@ export const INJURIES = ["none", "minor", "moderate", "severe", "critical"] as c
 export interface HistoryEntry {
   id: string;
   date: string;
-  kind: "start-play" | "gm-fix" | "assessment" | "skill-check" | "attribute-check";
+  kind: "start-play" | "gm-fix" | "assessment" | "skill-check" | "attribute-check" | "aging-review";
   /** Who: the GM for fixes and assessments. */
   by: string;
   note: string;
@@ -90,6 +90,10 @@ export interface Character {
   startingStanding: StartingStanding[];
   /** The optional rule switches of the campaign file this character was built under (read only; empty means all defaults). */
   campaignRules: OptionalRuleSwitches;
+  /** Resolve (F28A, optional module): 0 to the maximum, a play resource. Only used when the campaign turns on the individual pool. */
+  resolve: number;
+  /** Logged long-campaign aging reviews (F07A 2.3, optional): attribute points moved, total unchanged. */
+  agingReviews: AgingReview[];
   /** Answers to the optional personal identity prompts (F07A), by prompt name. No mechanical effect. */
   identityPrompts: Record<string, string>;
   omitted: string[];
@@ -141,7 +145,7 @@ const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is str
 const num = (v: unknown, fallback = 0) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : fallback);
 
 export function blankCharacter(seed: Partial<Character> = {}): Character {
-  return { id: uid(), name: "", player: "", occupation: "", occupationId: "", tier: "ordinary", tierSource: "player", campaignId: "", campaignName: "", startingStanding: [], campaignRules: {}, identityPrompts: {}, omitted: [], extraItems: [], approved: [], gmBuild: false, armorWorn: [], armor: 0, cash: 0, contact: "", access: "", effects: "", setting: "BP", excluded: [], competencies: {}, concept: "", background: "", attributes: blankAttributes(), skills: {}, notes: "", health: -1, stamina: -1, stress: 0, injury: "none", conditions: [], partyId: "", playStarted: false, ledger: [], assessments: [], advanced: {}, marks: [], skillChecks: [], attributeChecks: [], practice: {}, history: [], version: 1, updatedAt: new Date().toISOString(), ...seed };
+  return { id: uid(), name: "", player: "", occupation: "", occupationId: "", tier: "ordinary", tierSource: "player", campaignId: "", campaignName: "", startingStanding: [], campaignRules: {}, resolve: RESOLVE_REFRESH, agingReviews: [], identityPrompts: {}, omitted: [], extraItems: [], approved: [], gmBuild: false, armorWorn: [], armor: 0, cash: 0, contact: "", access: "", effects: "", setting: "BP", excluded: [], competencies: {}, concept: "", background: "", attributes: blankAttributes(), skills: {}, notes: "", health: -1, stamina: -1, stress: 0, injury: "none", conditions: [], partyId: "", playStarted: false, ledger: [], assessments: [], advanced: {}, marks: [], skillChecks: [], attributeChecks: [], practice: {}, history: [], version: 1, updatedAt: new Date().toISOString(), ...seed };
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object";
@@ -158,7 +162,7 @@ const isSkillCheck = (v: unknown): v is SkillCheck =>
 const isAttributeCheck = (v: unknown): v is AttributeCheck =>
   isObj(v) && typeof v.id === "string" && (ATTRIBUTES as readonly string[]).includes(String(v.attribute)) && typeof v.month === "string" && typeof v.evidence === "string" && typeof v.hours === "number" && typeof v.approval === "string" && typeof v.before === "number" && typeof v.d100 === "number" && typeof v.after === "number" && dateOk(v.date);
 const isHistory = (v: unknown): v is HistoryEntry =>
-  isObj(v) && typeof v.id === "string" && typeof v.date === "string" && (v.kind === "start-play" || v.kind === "gm-fix" || v.kind === "assessment" || v.kind === "skill-check" || v.kind === "attribute-check") && typeof v.by === "string" && typeof v.note === "string" && typeof v.version === "number";
+  isObj(v) && typeof v.id === "string" && typeof v.date === "string" && (v.kind === "start-play" || v.kind === "gm-fix" || v.kind === "assessment" || v.kind === "skill-check" || v.kind === "attribute-check" || v.kind === "aging-review") && typeof v.by === "string" && typeof v.note === "string" && typeof v.version === "number";
 
 /** Accept anything saved, keeping only known fields. */
 export function normalizeCharacter(raw: unknown): Character {
@@ -184,6 +188,8 @@ export function normalizeCharacter(raw: unknown): Character {
     tier: TIERS.includes(r.tier) ? r.tier : "ordinary",
     tierSource: r.tierSource === "campaign" && str(r.campaignId) ? "campaign" : "player",
     campaignId: str(r.campaignId), campaignName: str(r.campaignName), startingStanding: parseStartingStanding(r.startingStanding), campaignRules: parseOptionalRuleSwitches(r.campaignRules),
+    resolve: typeof r.resolve === "number" && Number.isFinite(r.resolve) ? Math.min(RESOLVE_MAX, Math.max(0, Math.round(r.resolve))) : RESOLVE_REFRESH,
+    agingReviews: Array.isArray(r.agingReviews) ? r.agingReviews.filter((x: unknown) => isObj(x) && typeof x.id === "string" && typeof x.date === "string" && ATTRIBUTES.includes(x.from as Attribute) && ATTRIBUTES.includes(x.to as Attribute) && typeof x.points === "number" && typeof x.note === "string").map((x: AgingReview) => ({ id: x.id, date: x.date, from: x.from, to: x.to, points: Math.round(x.points), note: x.note })) : [],
     identityPrompts: Object.fromEntries(Object.entries((r.identityPrompts && typeof r.identityPrompts === "object" ? r.identityPrompts : {}) as Record<string, unknown>).filter(([k, v]) => typeof v === "string" && k.length < 60).map(([k, v]) => [k, (v as string).slice(0, 2000)])),
     omitted: ids(r.omitted), extraItems: ids(r.extraItems), approved: ids(r.approved), gmBuild: r.gmBuild === true,
     armorWorn: ids(r.armorWorn), armor: Math.min(3, Math.max(0, num(r.armor))),
@@ -228,7 +234,8 @@ export function attributeGainsOf(c: Character): Partial<Record<Attribute, number
 export function effectiveAttributesOf(c: Character): Attributes {
   const gains = attributeGainsOf(c);
   const out = { ...c.attributes };
-  for (const a of ATTRIBUTES) out[a] = Math.min(ATTRIBUTE_CAP, c.attributes[a] + (gains[a] ?? 0));
+  const shifts = agingShifts(c.agingReviews);
+  for (const a of ATTRIBUTES) out[a] = Math.min(ATTRIBUTE_CAP, Math.max(1, c.attributes[a] + (gains[a] ?? 0) + (shifts[a] ?? 0)));
   return out;
 }
 /** The skill lines as they stand now (creation points, attribute rises and checkpoint gains). */
@@ -295,6 +302,28 @@ export class CharacterStore {
   toggleCondition(id: string, name: string) {
     const c = this.list.find((x) => x.id === id);
     if (c && conditionNames.includes(name)) this.edit(id, { conditions: c.conditions.includes(name) ? c.conditions.filter((x) => x !== name) : conditionNames.filter((n) => n === name || c.conditions.includes(n)) });
+  }
+  /** Resolve (F28A): set directly (0 to the maximum), earn one, spend one, or the start-of-session refresh. */
+  setResolve(id: string, action: "earn" | "spend" | "refresh"): string | null {
+    const c = this.list.find((x) => x.id === id);
+    if (!c) return "No such character.";
+    if (action === "spend") {
+      const n = spendResolve(c.resolve);
+      if (n === null) return "No Resolve to spend.";
+      this.edit(id, { resolve: n });
+    } else this.edit(id, { resolve: action === "earn" ? earnResolve(c.resolve) : refreshResolve(c.resolve) });
+    return null;
+  }
+  /** Log a long-campaign aging review (F07A 2.3): moves attribute points, never changes the total, and is a history entry. */
+  logAgingReview(id: string, req: { date: string; from: Attribute; to: Attribute; points: number; note: string; ageConfirmed: boolean }): string[] {
+    const c = this.list.find((x) => x.id === id);
+    if (!c) return ["No such character."];
+    const errors = agingReviewIssues(req, effectiveAttributesOf(c), c.agingReviews, ATTRIBUTE_CAP);
+    if (errors.length) return errors;
+    const review: AgingReview = { id: uid(), date: req.date, from: req.from, to: req.to, points: Math.round(req.points), note: req.note.trim() };
+    const summary = `Aging review ${req.date}: ${review.points} from ${review.from} to ${review.to}. The attribute total does not change; skill bases and derived statistics follow.`;
+    this.edit(id, { agingReviews: [...c.agingReviews, review], history: this.log(c, "aging-review", review.note, [summary]) });
+    return [];
   }
   toggleGrant(id: string, competencyId: string) {
     const c = this.list.find((x) => x.id === id);

@@ -216,3 +216,58 @@ describe("conditions (F20A effects)", () => {
     expect(characters.list[0].conditions).toEqual([]);
   });
 });
+
+describe("Resolve and aging review (optional modules)", () => {
+  it("Resolve shows only when the campaign turns on the individual pool; earn, spend and refresh follow the rules", async () => {
+    await startedCharacter();
+    session.view = "play";
+    await tick();
+    expect(screen.queryByTestId("resolve-panel")).toBeNull();
+    characters.edit(characters.list[0].id, { campaignRules: { resolve: "individual" } });
+    await tick();
+    expect(screen.getByTestId("resolve-value").textContent).toContain("2 / 3");
+    await fireEvent.click(screen.getByTestId("resolve-earn"));
+    expect(characters.list[0].resolve).toBe(3);
+    await fireEvent.click(screen.getByTestId("resolve-earn"));
+    expect(characters.list[0].resolve).toBe(3);
+    for (let i = 0; i < 4; i++) await fireEvent.click(screen.getByTestId("resolve-spend"));
+    expect(characters.list[0].resolve).toBe(0);
+    await fireEvent.click(screen.getByTestId("resolve-refresh"));
+    expect(characters.list[0].resolve).toBe(2);
+  });
+  it("Team Resolve puts no box on the sheet", async () => {
+    await startedCharacter();
+    session.view = "play";
+    characters.edit(characters.list[0].id, { campaignRules: { resolve: "team" } });
+    await tick();
+    expect(screen.queryByTestId("resolve-panel")).toBeNull();
+    expect(screen.getByTestId("resolve-team")).toBeTruthy();
+  });
+  it("an aging review moves points, keeps the total, is logged, and is refused too soon", async () => {
+    await startedCharacter();
+    const id = characters.list[0].id;
+    characters.edit(id, { campaignRules: { "aging-review": "on" }, attributes: { STR: 60, CON: 50, DEX: 50, INT: 40, PER: 50, WIL: 50, PRE: 50 } });
+    session.view = "play";
+    await tick();
+    await input("aging-date", "2040-01-01");
+    await change("aging-from", "STR");
+    await change("aging-to", "INT");
+    await input("aging-points", "5");
+    await input("aging-note", "Years of desk work");
+    await fireEvent.click(screen.getByTestId("aging-age"));
+    await fireEvent.click(screen.getByTestId("aging-log"));
+    await tick();
+    expect(characters.list[0].agingReviews).toHaveLength(1);
+    expect(characters.list[0].history.at(-1)?.kind).toBe("aging-review");
+    const { effectiveAttributesOf } = await import("@blackbox/sheet-ui");
+    const a = effectiveAttributesOf(characters.list[0]);
+    expect([a.STR, a.INT, Object.values(a).reduce((n, v) => n + v, 0)]).toEqual([55, 45, 350]);
+    await input("aging-date", "2045-01-01");
+    await input("aging-note", "Again");
+    await fireEvent.click(screen.getByTestId("aging-age"));
+    await fireEvent.click(screen.getByTestId("aging-log"));
+    await tick();
+    expect(screen.getByTestId("aging-errors").textContent).toContain("10 full");
+    expect(characters.list[0].agingReviews).toHaveLength(1);
+  });
+});
