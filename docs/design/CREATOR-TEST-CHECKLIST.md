@@ -19,6 +19,7 @@ Tick each box; write down anything that looks wrong and what you clicked. Use th
 - [ ] **6 Equipment:** kit shows; change tier to constrained (omit two items) and well-supported; add a catalogue item; armor stack caps at 3; carried weight vs STR shows a warning only.
 - [ ] **6 GM build:** with **GM mode** off the **GM build** box is greyed out. Turn GM mode on, tick it: a constrained kit no longer needs two omissions and restricted or rare items stop warning. The per-item **GM OK** boxes still work.
 - [ ] **7 Background:** name and notes. With no campaign file, the faction standing line says standings start at 0.
+- [ ] **7 Background, portrait:** pick a silhouette: the frame preview fills. **Import a picture** (PNG, JPG or WebP): it is cropped to the frame and shown. A text file is refused with a message. **Remove** empties the frame. Export, then Import: the portrait returns. The Review and printed sheet show the banner with the logo and "CHARACTER SHEET" on its plate, and the portrait in the metal frame (an empty frame when there is none).
 - [ ] **8 Review:** checklist says what is left; the sheet looks like the printed sheet; Initiative shows a "D20 +n" line; Roll a check (pick a skill, Roll D100) gives an outcome band.
 
 ## 2. Edit
