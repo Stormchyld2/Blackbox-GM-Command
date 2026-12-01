@@ -11,3 +11,4 @@ export * from "./advancement";
 export * from "./conditions";
 export * from "./resolve";
 export * from "./age";
+export * from "./encumbrance";
