@@ -112,7 +112,7 @@ Net: we are **ahead** where our constraints help (offline, rules fidelity, campa
 ## Update after building (2026-12-01)
 
 - **Roll buttons:** built in the Play edits tab (skills, competencies, attributes, damage). Dice verdict moves from Behind to roughly Equal on sheet roll buttons; a shared roll log for the party is still absent, and GM Command's own Characters tab sheet has no buttons yet.
-- **Quick start:** built (even attributes, then Review). It does not place personal skill or competency points, so it is a start, not a finished character.
+- **Quick start:** built (even attributes, then Review). It places attributes, personal skill points and the whole competency budget from the occupation's profile (Jason asked for this), so Review shows a complete legal character; SL/DZ secondary-background points are still left to the player.
 - **Prerequisites:** now enforced at creation, a warning for a GM build. Rules verdict moves to Equal.
 - **Conditions:** rule text shown and Unwell/Ill penalties offered as ticks on rolls; stamina and stress effects still applied at the table.
 - **Docs:** checklist, plan and optional-rules status refreshed.
