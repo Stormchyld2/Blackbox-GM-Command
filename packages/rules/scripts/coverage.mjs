@@ -34,7 +34,7 @@ for (const p of MODALS)
 const planned = {};
 
 const plannedSection = {
-  "Encounter record (one line per participant)": "Encounter tracker (Block 03); blank printable form",
+  "Encounter record (one line per participant)": "blank printable form (v1 punch list); the Encounter tracker is built",
   "6. Fast GM record": "Character stress tracker (Block 03); blank printable form",
   "Local market card": "Market tracker (Block 03); blank printable form",
 };
