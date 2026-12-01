@@ -155,6 +155,8 @@ export interface EquipmentState {
   extraItems: string[];
   /** Items the GM has approved (restricted or rare gear, anything beyond the kit). */
   approved: string[];
+  /** GM build: the GM allows this character restricted or rare gear and weapons, and lifts the tier's omissions. No rules numbers change. */
+  gmBuild?: boolean;
   /** Cash in dollars; bank deposits are the rest of the starting funds. */
   cash: number;
   /** Armor pieces worn, and the single armor value (0–3) the GM applies once per hit (F12). */
@@ -166,7 +168,7 @@ export interface EquipmentState {
 export function validateEquipment(s: EquipmentState, str: number): Finding[] {
   const out: Finding[] = [];
   const kit = kitFor(s.occupationId);
-  if (kit && s.tier === "constrained") {
+  if (kit && s.tier === "constrained" && !s.gmBuild) {
     const valid = s.omitted.filter((id) => kit.items.includes(id));
     if (valid.length !== CONSTRAINED_OMIT) out.push({ severity: "error", message: `Constrained tier: leave out exactly ${CONSTRAINED_OMIT} kit items (${valid.length} chosen).` });
   }
@@ -178,12 +180,12 @@ export function validateEquipment(s: EquipmentState, str: number): Finding[] {
       continue;
     }
     const a = accessIn(item, s.setting);
-    if (isWeapon(item) && !s.approved.includes(id)) {
+    if (isWeapon(item) && !s.approved.includes(id) && !s.gmBuild) {
       out.push({ severity: "warning", message: `${item.name} is a weapon and needs GM approval: no weapons are issued by occupation, only where the occupation's authority gives access.` });
     } else if (a === "unavailable") {
       out.push({ severity: "warning", message: `${item.name} is unavailable in ${s.setting}: no equivalent; the GM may allow a substitution.` });
     }
-    else if ((a === "restricted" || a === "rare") && !s.approved.includes(id)) {
+    else if ((a === "restricted" || a === "rare") && !s.approved.includes(id) && !s.gmBuild) {
       out.push({ severity: "warning", message: `${item.name} is ${a} in ${s.setting}: needs GM approval${a === "rare" ? " (may be shared or borrowed)" : ""}.` });
     }
   }

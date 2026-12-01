@@ -1,6 +1,6 @@
 # Blackbox Character Creator: design plan
 
-Status: blocks 1 to 9 are built and merged (see ROADMAP.md); audited 2026-12-01 (see CREATOR-TEST-CHECKLIST.md). Skill checkpoints and attribute advancement (F10B) are built too, so the edit-mode paragraph below that defers them is out of date. Still unbuilt: the "GM build" flag in the Players and GM section, which waits for Jason.
+Status: blocks 1 to 9 are built and merged (see ROADMAP.md); audited 2026-12-01 (see CREATOR-TEST-CHECKLIST.md). Skill checkpoints and attribute advancement (F10B) are built too, so the edit-mode paragraph below that defers them is out of date. The "GM build" flag (Players and GM section) is built (2026-12-01): a GM-mode switch on the Equipment step, saved in the character file, shown on the sheet and in print; it lifts the tier omission count and the per-item approval warnings for that character, and the per-item "GM OK" boxes stay.
 
 Decisions from Jason (2026-11-29):
 - It is **Blackbox branded**, not Catalyst. (Catalyst code, such as the dice tray, may still be reused as before.)

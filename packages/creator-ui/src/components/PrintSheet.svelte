@@ -55,7 +55,7 @@
 
   <h3>Equipment <small>{formatMass(gear.weightOz)} · {formatMoney(gear.minCents)}–{formatMoney(gear.maxCents)}</small></h3>
   <ul class="gear" data-testid="ps-gear">{#each items as e (e.id)}<li>{e.name}{c.approved.includes(e.id) ? " (GM approved)" : ""}</li>{:else}<li class="none">No kit.</li>{/each}</ul>
-  <p class="line">Resource tier: {c.tier}. {c.setting === "BP" ? `Cash $${c.cash}, bank $${Math.max(0, 2500 - c.cash)}.` : "No new starting grant."} Armor {c.armor} (worn pieces {armorText([stack.min, stack.max])}).</p>
+  <p class="line">Resource tier: {c.tier}.{c.gmBuild ? " GM build: restricted and rare gear and weapons allowed by the GM." : ""} {c.setting === "BP" ? `Cash $${c.cash}, bank $${Math.max(0, 2500 - c.cash)}.` : "No new starting grant."} Armor {c.armor} (worn pieces {armorText([stack.min, stack.max])}).</p>
   {#if c.contact || c.access}<p class="line">Contact: {c.contact || "—"} · Access: {c.access || "—"}</p>{/if}
   {#if c.effects}<p class="line">Personal effects: {c.effects}</p>{/if}
 
