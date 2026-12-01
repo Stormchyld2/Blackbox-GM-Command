@@ -6,6 +6,7 @@
  * optional rules the app does not know are shown as notes, not applied.
  */
 import { STANDING_MAX, STANDING_MIN, TIERS, type Tier } from "@blackbox/engines";
+import { parseOptionalRuleSwitches, type OptionalRuleSwitches } from "@blackbox/rules";
 
 export const CAMPAIGN_FILE_FORMAT = "blackbox-campaign-file";
 export const CAMPAIGN_FILE_VERSION = 1;
@@ -32,6 +33,8 @@ export interface CampaignFile {
   optionalRules: string;
   /** Optional; players see only what the GM marked as player-visible and verified. */
   startingStanding?: StartingStanding[];
+  /** Optional rule switches the GM set (rule id to choice id). Only known ids and choices are kept; defaults are not listed. */
+  optionalRuleSwitches?: OptionalRuleSwitches;
   /** When the GM shared it (ISO). Later files from the same campaign replace earlier ones. */
   issuedAt: string;
 }
@@ -67,6 +70,7 @@ export function parseCampaignShareFile(text: string): ParsedCampaignFile {
       era: r.era as CampaignEra,
       tier: r.tier as Tier,
       optionalRules: typeof r.optionalRules === "string" ? r.optionalRules : "",
+      ...(Object.keys(parseOptionalRuleSwitches(r.optionalRuleSwitches)).length ? { optionalRuleSwitches: parseOptionalRuleSwitches(r.optionalRuleSwitches) } : {}),
       ...(parseStartingStanding(r.startingStanding).length ? { startingStanding: parseStartingStanding(r.startingStanding) } : {}),
       issuedAt: typeof r.issuedAt === "string" ? r.issuedAt : "",
     },
@@ -87,5 +91,5 @@ export function parseStartingStanding(raw: unknown): StartingStanding[] {
 
 /** What a new character takes from a campaign file. */
 export function seedFromCampaign(file: CampaignFile) {
-  return { setting: ERA_SETTING[file.era], tier: file.tier, tierSource: "campaign" as const, campaignId: file.id, campaignName: file.name, startingStanding: (file.startingStanding ?? []).map((s) => ({ ...s })) };
+  return { setting: ERA_SETTING[file.era], tier: file.tier, tierSource: "campaign" as const, campaignId: file.id, campaignName: file.name, startingStanding: (file.startingStanding ?? []).map((s) => ({ ...s })), campaignRules: { ...(file.optionalRuleSwitches ?? {}) } };
 }

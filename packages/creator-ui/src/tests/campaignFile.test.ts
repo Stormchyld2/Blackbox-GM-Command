@@ -53,6 +53,33 @@ describe("GM campaign file in the creator", () => {
     expect(screen.getByTestId("ps-standing").textContent).toContain("Harbor Union toward the crew +3");
   });
 
+  it("shows the identity prompts only when the campaign turns them on, and prints answers and the active rules", async () => {
+    render(Creator);
+    await importFile(campaignFileJson({ ...file, optionalRuleSwitches: { "identity-prompts": "on", tone: "harrowing" } }));
+    await waitFor(() => expect(screen.getByTestId("campaign-chip")).toBeTruthy());
+    await fireEvent.click(screen.getByTestId("start"));
+    await tick();
+    wizard.go("background");
+    await tick();
+    await fireEvent.input(screen.getByTestId("prompt-Manner"), { target: { value: "Quiet, watches doors" } });
+    expect(characters.list[0].identityPrompts.Manner).toBe("Quiet, watches doors");
+    wizard.go("review");
+    await tick();
+    expect(screen.getByTestId("ps-rules").textContent).toContain("Tone dial: Harrowing");
+    expect(screen.getByTestId("ps-prompts").textContent).toContain("Quiet, watches doors");
+  });
+
+  it("shows no prompts and no rules line for a default campaign", async () => {
+    render(Creator);
+    await fireEvent.click(screen.getByTestId("start"));
+    wizard.go("background");
+    await tick();
+    expect(screen.queryByTestId("prompt-Manner")).toBeNull();
+    wizard.go("review");
+    await tick();
+    expect(screen.queryByTestId("ps-rules")).toBeNull();
+  });
+
   it("keeps the file across a reload, and Remove forgets it", async () => {
     render(Creator);
     await importFile(campaignFileJson(file));

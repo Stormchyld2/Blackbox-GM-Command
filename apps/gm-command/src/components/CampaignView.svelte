@@ -3,6 +3,7 @@
   import { Download, Share2, Upload } from "lucide-svelte";
   import { TIERS } from "@blackbox/engines";
   import { campaignFileJson, campaignFileName } from "@blackbox/sheet-ui";
+  import CampaignRulesCard from "./CampaignRulesCard.svelte";
   import { campaign, parseCampaignFile } from "../lib/campaign.svelte";
   import { exportImages, importImages } from "../lib/handoutImages";
   import { maps } from "../lib/maps.svelte";
@@ -119,9 +120,10 @@
           </select>
         </label>
         <label>Optional rules in play<textarea rows="3" value={c.optionalRules} oninput={(e) => campaign.update({ optionalRules: e.currentTarget.value })}></textarea></label>
+        <CampaignRulesCard />
         <div class="row">
           <button type="button" data-testid="campaign-share" onclick={shareFile}><Share2 size={16} aria-hidden="true" /> Save campaign file for players</button>
-          <span class="cv__hint">Era, resource tier and optional rules only. Players import it in the Character Creator.</span>
+          <span class="cv__hint">Era, resource tier, optional rules and switches, and starting standing only. Players import it in the Character Creator.</span>
         </div>
       </section>
 
