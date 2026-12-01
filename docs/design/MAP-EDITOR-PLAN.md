@@ -1,10 +1,10 @@
-# Map editor plan
+# Cindrix Cartographer (map editor) plan
 
 Status: **plan only, nothing implemented.** Requested by Jason, 2026-12-01: a
-map editor, as close to Inkarnate as is realistic with open-source parts, whose
+map editor named **Cindrix Cartographer** (Jason, 2026-12-01), as close to Inkarnate as is realistic with open-source parts, whose
 output lands in the Maps section (PR #20, `docs/design/MAPS-PLAN.md`).
 
-**Decision (Jason, 2026-12-01): the map editor is a separate standalone
+**Decision (Jason, 2026-12-01): Cindrix Cartographer is a separate standalone
 program**, built like the Blackbox Character Creator (its own app plus shared
 packages in this monorepo), not a tab inside GM Command. Maps move between the
 editor and GM Command through a file and an import button (section 7).
@@ -85,12 +85,12 @@ It follows the Character Creator pattern already in this repo
 
 | Piece | Path | What it is |
 |---|---|---|
-| App | `apps/blackbox-map-editor` | Svelte 5 + Vite + TS shell and a Tauri 2 `src-tauri` (offline CSP, same stack as GM Command). Window with toolbar, tool and stamp palettes, layer panel, properties. Windows target; no Android work. |
-| Editor module | `packages/map-editor` | The editor itself: document model, tools, command stack, Konva renderer, export, file format. Pure TypeScript + Konva with **no Tauri calls and no Svelte**, so it is testable in Vitest and portable to a browser or later Android WebView. |
-| UI module (optional, phase 4+) | `packages/map-editor-ui` | The Svelte `MapEditor` component, split out only if GM Command ever wants to embed it as a tab, as `creator-ui` was for the Character Creator (Block 9). Not built in v1; the app can hold the component directly until then. |
+| App | `apps/cindrix-cartographer` | Svelte 5 + Vite + TS shell and a Tauri 2 `src-tauri` (offline CSP, same stack as GM Command). Window with toolbar, tool and stamp palettes, layer panel, properties. Windows target; no Android work. |
+| Editor module | `packages/cartographer` | The editor itself: document model, tools, command stack, Konva renderer, export, file format. Pure TypeScript + Konva with **no Tauri calls and no Svelte**, so it is testable in Vitest and portable to a browser or later Android WebView. |
+| UI module (optional, phase 4+) | `packages/cartographer-ui` | The Svelte `MapEditor` component, split out only if GM Command ever wants to embed it as a tab, as `creator-ui` was for the Character Creator (Block 9). Not built in v1; the app can hold the component directly until then. |
 | Map file | `packages/map-file` (small) | Shared schema, validator and (de)serialiser for the exchange file (section 7). Used by both the editor and GM Command so neither reimplements the format. Pure TS, no UI. |
-| Art | `packages/map-assets` | Bundled stamps, textures, fonts and `CREDITS.json`, imported by the editor only. Keeps big binary art out of GM Command's bundle. |
-| CI | `.github/workflows/map-editor-windows.yml` | Copy of the Character Creator Windows workflow, below. |
+| Art | `packages/cartographer-assets` | Bundled stamps, textures, fonts and `CREDITS.json`, imported by the editor only. Keeps big binary art out of GM Command's bundle. |
+| CI | `.github/workflows/cindrix-cartographer-windows.yml` | Copy of the Character Creator Windows workflow, below. |
 
 Add all new workspaces to the root `package.json` `workspaces` list; root
 `npm test` and `npm run check` already run every workspace.
@@ -118,20 +118,21 @@ Internal design (unchanged by the split):
   already known to permit that **[V, GM Command tauri.conf.json]**).
 
 ### Build and release setup
-- `map-editor-windows.yml` mirrors the Character Creator workflow **[V, read
-  from the repo]**: trigger on changes under `apps/blackbox-map-editor/**`,
+- `cindrix-cartographer-windows.yml` mirrors the Character Creator workflow **[V, read
+  from the repo]**: trigger on changes under `apps/cindrix-cartographer/**`,
   `packages/**`, root `package.json`/lockfile; steps `npm ci`, `npm run check`,
   `npm test`, `npx tauri build` in the app folder; upload the portable exe and
   the NSIS and MSI installers as artifacts; then a plain exe plus SHA-256 on a
   **private draft release** (same convention as the other apps, avoiding the
   browser "virus" warning on zips).
+- Names: window title "Cindrix Cartographer"; Cargo/binary `cindrix-cartographer`; release files `CindrixCartographer-portable-x64.exe` and its `.sha256`; artifacts `CindrixCartographer-windows-x64-portable` and `-installers`; npm scope `@blackbox/cindrix-cartographer`.
 - Unsigned, like the others, until there is a code-signing certificate;
   Windows SmartScreen may warn.
 - The Linux sandbox cannot compile Tauri (no GTK), so, as with the other apps,
   the first Windows run on GitHub is the real build check. **[V, ROADMAP notes]**
 - Extend `ci.yml` to build the editor's web build too, as it does for the
   Character Creator.
-- Versioning: its own version in `apps/blackbox-map-editor/package.json` and
+- Versioning: its own version in `apps/cindrix-cartographer/package.json` and
   `tauri.conf.json`; the map file has its own format version (section 7).
 
 ## 5. The look, and where the art comes from
@@ -171,7 +172,7 @@ origin recorded** (GUARDRAILS 10, 16). Priority order:
   `assets/CREDITS.json` that ships in the app.
 - The editor tracks which assets a map actually uses and, on export, **fills the
   map's existing "Source and licence" field** with an auto-built credit string
-  (e.g. "Made in Blackbox Map Editor. Stamps: Kenney (CC0). Textures:
+  (e.g. "Made in Cindrix Cartographer. Stamps: Kenney (CC0). Textures:
   Blackbox original."), which the GM can edit.
 - A "Credits" screen in Settings lists everything, regardless of whether a
   licence demands it.
@@ -255,7 +256,7 @@ button. This mirrors how the character file and campaign file already work.
 
 **"Open in the editor" from GM Command (optional, later)**
 Let GM Command's Maps section save the embedded `.bbmap` to a file and show
-"Open this in Blackbox Map Editor". Launching the other program directly from
+"Open this in Cindrix Cartographer". Launching the other program directly from
 the app (a Tauri shell open or a `blackbox-map://` link) depends on how the
 installer registers the app and needs a Windows test **[U]**; v1 just uses file
 open (double-click the `.bbmap`/package file, with the editor registered as its
@@ -277,7 +278,7 @@ separated from art and from review waiting time, which are the real long poles.
 
 | Phase | Content | Claude build time | Review/test gate |
 |---|---|---|---|
-| 0 | New workspaces (`apps/blackbox-map-editor`, `packages/map-editor`, `map-file`, `map-assets`), Tauri shell, Windows workflow copied from the Character Creator, Konva audit, benchmark page at 4096/8192 | 2 to 3 hours | Windows workflow goes green; Jason runs the benchmark exe on his PC (about 10 minutes) |
+| 0 | New workspaces (`apps/cindrix-cartographer`, `packages/cartographer`, `map-file`, `map-assets`), Tauri shell, Windows workflow copied from the Character Creator, Konva audit, benchmark page at 4096/8192 | 2 to 3 hours | Windows workflow goes green; Jason runs the benchmark exe on his PC (about 10 minutes) |
 | 1 | Document model, canvas, pan/zoom, textured terrain brush, eraser, undo/redo, save/open `.bbmap`, export image and map package (section 7) | 4 to 8 hours (1 to 2 sessions) | Hands-on feel check: does painting feel right? |
 | 2 | Stamps: palette, transform, z-order, snap, CREDITS pipeline, loader for the first art set | 3 to 5 hours of code | Art set review (below) |
 | 3 | Paths, shapes and walls, grid and scale overlay | 3 to 5 hours | Floor-plan test on a real map |
@@ -324,7 +325,7 @@ reading cannot predict.
 4. **Export size**: default WebP and a higher size cap for editor-made maps?
 5. **Order**: phases 0 to 4 do not depend on PR #20, so they can start at once; only phase 4b (the GM Command import button) waits for #20. Is 4096 the right default size?
 6. **Generation**: skip Azgaar embedding and defer any generator (recommended)?
-7. **Program name**: "Blackbox Map Editor" (used in this plan), or another name?
+7. **Icon and window branding**: the name is settled (Cindrix Cartographer, Jason 2026-12-01). It is an in-world Cindrix tool, so should it get a Cindrix wordmark and icon (needs art), or a plain placeholder icon for now? Logos for Blackbox stay red per GUARDRAILS 12; a Cindrix mark would need its own colour rule.
 
 ## Not checked in this session
 
