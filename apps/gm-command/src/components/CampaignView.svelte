@@ -52,8 +52,10 @@
     input.value = "";
     if (!file) return;
     try {
+      if (file.size > 256 * 1024 * 1024) throw new Error("Campaign file exceeds 256 MB.");
       const text = await file.text();
       const { campaign: next, images } = parseCampaignFile(text);
+      if (!confirm(`Replace "${c.name || "Unnamed campaign"}" with "${next.name || "Unnamed campaign"}"?`)) { message = "Import cancelled."; return; }
       const restored = await importImages(images);
       // The current campaign is backed up on this device before it is replaced.
       campaign.replace(next, { backup: true });
