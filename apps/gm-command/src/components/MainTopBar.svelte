@@ -4,6 +4,7 @@
   import { SHORTCUTS, shortcutLabel, type ShortcutAction } from "../lib/shortcuts";
   import { settings } from "../lib/settings.svelte";
   import { ui } from "../lib/ui.svelte";
+  import { campaign } from "../lib/campaign.svelte";
   import EraSelect from "./EraSelect.svelte";
   import ModalMenu from "./ModalMenu.svelte";
 
@@ -13,6 +14,8 @@
 
 <header class="top" data-testid="main-topbar">
   <h1>{title}</h1>
+  {#if campaign.undoAvailable}<button type="button" onclick={() => campaign.undoRemoval()}>Undo removal</button>{/if}
+  {#if campaign.saveFailed}<span role="alert">Campaign not saved</span>{/if}
   <div class="top__actions" role="toolbar" aria-label="Tools">
     <EraSelect />
     <ModalMenu />
