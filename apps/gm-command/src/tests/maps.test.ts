@@ -4,7 +4,7 @@ import App from "../App.svelte";
 import { campaign } from "../lib/campaign.svelte";
 import { cast } from "../lib/cast.svelte";
 import { exportImages, imageBlob } from "../lib/handoutImages";
-import { castMap, castProblem, maps, normalizeMaps } from "../lib/maps.svelte";
+import { castMap, castProblem, mapMatches, maps, normalizeMaps } from "../lib/maps.svelte";
 import { nav } from "../lib/nav.svelte";
 import { shortcutFor } from "../lib/shortcuts";
 import { ui } from "../lib/ui.svelte";
@@ -98,6 +98,52 @@ describe("pin categories", () => {
     await fireEvent.click(screen.getByTestId("map-toggle-gm"));
     expect(screen.getAllByTestId("map-pin")).toHaveLength(2);
     expect(maps.byId(id)!.pins).toHaveLength(3);
+  });
+});
+
+describe("map search and tags", () => {
+  it("cleans tags, caps them, and drops a bad era", () => {
+    const [m] = normalizeMaps([{ tags: ["  Docks ", "docks", "A,B", 5, ""], era: "future" }]);
+    expect(m.tags).toEqual(["docks", "a b"]);
+    expect(m.era).toBe("");
+    const id = maps.add("A")!;
+    maps.addTag(id, "Cindrix HQ");
+    maps.addTag(id, "cindrix hq");
+    expect(maps.byId(id)!.tags).toEqual(["cindrix hq"]);
+    maps.removeTag(id, "cindrix hq");
+    expect(maps.byId(id)!.tags).toEqual([]);
+  });
+
+  it("matches words in name, source and tags, requires every chosen tag, and ties to an era", () => {
+    const m = normalizeMaps([{ name: "Harbour district", source: "OpenStreetMap", tags: ["docks", "night"], era: "signal-lost" }])[0];
+    const f = { text: "", tags: [] as string[], era: "" as const };
+    expect(mapMatches(m, { ...f, text: "harbour canal" })).toBe(false);
+    expect(mapMatches(m, { ...f, text: "openstreet HARBOUR" })).toBe(true);
+    expect(mapMatches(m, { ...f, tags: ["docks", "night"] })).toBe(true);
+    expect(mapMatches(m, { ...f, tags: ["docks", "day"] })).toBe(false);
+    expect(mapMatches(m, { ...f, era: "core" })).toBe(false);
+    expect(mapMatches(m, { ...f, era: "signal-lost" })).toBe(true);
+    expect(mapMatches({ ...m, era: "" }, { ...f, era: "core" })).toBe(true);
+  });
+
+  it("finds maps from the list, and keeps tags and era in a campaign export", async () => {
+    const a = maps.add("Harbour")!;
+    const b = maps.add("Warehouse")!;
+    maps.addTag(a, "docks");
+    maps.edit(b, { era: "dead-zone" });
+    render(App);
+    await fireEvent.click(screen.getByTestId("nav-maps"));
+    expect(screen.getAllByTestId("map-row")).toHaveLength(2);
+    await fireEvent.input(screen.getByTestId("map-search"), { target: { value: "ware" } });
+    expect(screen.getAllByTestId("map-row").map((r) => r.textContent)).toEqual([expect.stringContaining("Warehouse")]);
+    await fireEvent.input(screen.getByTestId("map-search"), { target: { value: "zzz" } });
+    expect(screen.getByTestId("map-no-match")).toBeTruthy();
+    await fireEvent.input(screen.getByTestId("map-search"), { target: { value: "" } });
+    await fireEvent.click(screen.getByTestId("map-tag-chip"));
+    expect(screen.getAllByTestId("map-row")).toHaveLength(1);
+    const file = JSON.parse(maps.embed(campaign.toJson()));
+    expect(file.maps.maps.find((m: { id: string }) => m.id === b).era).toBe("dead-zone");
+    expect(file.maps.maps.find((m: { id: string }) => m.id === a).tags).toEqual(["docks"]);
   });
 });
 

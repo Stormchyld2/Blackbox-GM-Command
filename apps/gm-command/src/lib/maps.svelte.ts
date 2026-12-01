@@ -10,6 +10,7 @@
  * always the clean map, and a hidden map cannot be cast at all.
  */
 import { cast } from "./cast.svelte";
+import { isEra, type EraId } from "./era";
 import { addImage, removeImage } from "./handoutImages";
 import { readJson, writeJson } from "./storage";
 
@@ -17,6 +18,7 @@ export const MAPS_KEY = "blackbox-gm-command:maps";
 export const MAPS_VERSION = 1;
 export const MAX_MAPS = 100;
 export const MAX_PINS_PER_MAP = 200;
+export const MAX_TAGS_PER_MAP = 12;
 
 export const PIN_KINDS = ["npc", "location", "faction", "note", "map"] as const;
 export type PinKind = (typeof PIN_KINDS)[number];
@@ -51,6 +53,10 @@ export interface MapRecord {
   source: string;
   revealed: boolean;
   revealedAt: string;
+  /** Free tags for finding the map later. Lowercase, no commas. */
+  tags: string[];
+  /** The era this map belongs to, or "" for every era. */
+  era: EraId | "";
   /** Id of the image in the on-device image store. Empty until one is added. */
   imageId: string;
   pins: MapPin[];
@@ -76,6 +82,13 @@ export function normalizePin(raw: unknown, fallbackN: number): MapPin {
     gmOnly: r.gmOnly === true,
   };
 }
+/** Tidy a tag: lowercase, single spaces, no commas. Empty when nothing is left. */
+export const cleanTag = (t: unknown) => str(t).toLowerCase().replace(/[,\n]/g, " ").replace(/\s+/g, " ").trim().slice(0, 30);
+export function cleanTags(raw: unknown): string[] {
+  const list = Array.isArray(raw) ? raw : [];
+  return [...new Set(list.map(cleanTag).filter(Boolean))].slice(0, MAX_TAGS_PER_MAP);
+}
+
 export function normalizeMap(raw: unknown): MapRecord {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const pins = (Array.isArray(r.pins) ? r.pins : []).filter((p) => p && typeof p === "object").slice(0, MAX_PINS_PER_MAP);
@@ -86,6 +99,8 @@ export function normalizeMap(raw: unknown): MapRecord {
     source: str(r.source),
     revealed: r.revealed === true,
     revealedAt: str(r.revealedAt),
+    tags: cleanTags(r.tags),
+    era: isEra(r.era) ? r.era : "",
     imageId: /^[a-z0-9-]{1,64}$/i.test(imageId) ? imageId : "",
     pins: pins.map((p, i) => normalizePin(p, i + 1)),
   };
@@ -112,6 +127,12 @@ class MapStore {
   get roots(): MapRecord[] {
     const children = new Set(this.list.flatMap((m) => m.pins.filter((p) => p.kind === "map").map((p) => p.targetId)));
     return this.list.filter((m) => !children.has(m.id));
+  }
+  /** Every tag in use, most used first. */
+  get allTags(): string[] {
+    const n = new Map<string, number>();
+    for (const m of this.list) for (const t of m.tags) n.set(t, (n.get(t) ?? 0) + 1);
+    return [...n.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([t]) => t);
   }
   childrenOf(id: string): MapRecord[] {
     const seen = new Set<string>();
@@ -169,13 +190,21 @@ class MapStore {
     this.select(m.id);
     return m.id;
   }
-  edit(id: string, patch: Partial<Pick<MapRecord, "name" | "source" | "revealed">>) {
+  edit(id: string, patch: Partial<Pick<MapRecord, "name" | "source" | "revealed" | "era">>) {
     this.patch(id, (m) => {
       const next = { ...m, ...patch };
       if (patch.revealed === true && !m.revealedAt) next.revealedAt = new Date().toISOString().slice(0, 10);
       if (patch.revealed === false) next.revealedAt = "";
       return next;
     });
+  }
+  addTag(id: string, tag: string) {
+    const t = cleanTag(tag);
+    if (!t) return;
+    this.patch(id, (m) => ({ ...m, tags: cleanTags([...m.tags, t]) }));
+  }
+  removeTag(id: string, tag: string) {
+    this.patch(id, (m) => ({ ...m, tags: m.tags.filter((t) => t !== tag) }));
   }
   /** Put an image on a map, replacing (and deleting) the old one. */
   async setImage(id: string, file: File): Promise<boolean> {
@@ -258,6 +287,20 @@ class MapStore {
 }
 
 export const maps = new MapStore();
+
+export interface MapFilter {
+  text: string;
+  tags: string[];
+  /** Show only maps for this era, plus maps that belong to every era. */
+  era: EraId | "";
+}
+/** Does a map pass the list filter? Words must all appear in the name, source or tags; every chosen tag must be on the map. */
+export function mapMatches(m: MapRecord, f: MapFilter): boolean {
+  if (f.era && m.era && m.era !== f.era) return false;
+  if (f.tags.some((t) => !m.tags.includes(t))) return false;
+  const hay = [m.name, m.source, ...m.tags].join(" ").toLowerCase();
+  return f.text.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
+}
 
 /** Why a map cannot be cast right now, or null when it can. */
 export function castProblem(m: MapRecord | undefined): string | null {

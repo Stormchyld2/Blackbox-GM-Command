@@ -12,7 +12,9 @@
   import { COLLECTION_BY_KEY } from "../lib/collections";
   import { imageUrl } from "../lib/handoutImages";
   import { jumpTo } from "../lib/jump";
-  import { PIN_CATEGORIES, PIN_CATEGORY_LABEL, PIN_KINDS, PIN_KIND_LABEL, castMap, castProblem, maps, type MapPin, type PinCategory, type PinKind, type MapRecord } from "../lib/maps.svelte";
+  import { ERAS, eraInfo } from "../lib/era";
+  import { settings } from "../lib/settings.svelte";
+  import { PIN_CATEGORIES, PIN_CATEGORY_LABEL, PIN_KINDS, PIN_KIND_LABEL, castMap, mapMatches, castProblem, maps, type MapPin, type PinCategory, type PinKind, type MapRecord } from "../lib/maps.svelte";
   import { ui } from "../lib/ui.svelte";
 
   let { compact = false }: { compact?: boolean } = $props();
@@ -23,6 +25,19 @@
   let showGm = $state(true);
   let confirmDelete = $state(false);
   /** Categories switched off in the filter. A view setting only: nothing is changed on the map. */
+  // Find maps: search words, chosen tags, and (optionally) only the era chosen in the top bar. A view setting only.
+  let query = $state("");
+  let tagFilter = $state<string[]>([]);
+  let thisEra = $state(false);
+  let tagDraft = $state("");
+  const filter = $derived({ text: query, tags: tagFilter.filter((t) => maps.allTags.includes(t)), era: thisEra ? settings.value.era : ("" as const) });
+  const filtering = $derived(!!query.trim() || filter.tags.length > 0 || thisEra);
+  const found = $derived(maps.list.filter((m) => mapMatches(m, filter)));
+  const toggleTag = (t: string) => (tagFilter = tagFilter.includes(t) ? tagFilter.filter((x) => x !== t) : [...tagFilter, t]);
+  function addTag() {
+    if (current) maps.addTag(current.id, tagDraft);
+    tagDraft = "";
+  }
   let hiddenCats = $state<PinCategory[]>([]);
   let selectedPin = $state<string | null>(null);
   let stage = $state<HTMLElement>();
@@ -138,7 +153,20 @@
   <aside class="ml" aria-label="Maps">
     <button type="button" class="mp__btn" data-testid="map-add" onclick={() => maps.add()}><Plus size={15} aria-hidden="true" /> Add map</button>
     {#if maps.list.length}
-      <ul class="ml__list">{#each maps.roots as m (m.id)}{@render row(m, 0, [])}{/each}</ul>
+      <input type="search" class="ml__search" placeholder="Find a map" aria-label="Find a map" data-testid="map-search" bind:value={query} />
+      {#if maps.allTags.length}
+        <div class="cf" role="group" aria-label="Filter maps by tag" data-testid="map-tag-filter">
+          {#each maps.allTags as t (t)}<button type="button" class="cf__chip" aria-pressed={filter.tags.includes(t)} data-testid="map-tag-chip" onclick={() => toggleTag(t)}>{t}</button>{/each}
+        </div>
+      {/if}
+      <label class="ml__era"><input type="checkbox" data-testid="map-this-era" bind:checked={thisEra} /> Only {eraInfo(settings.value.era).label} and all-era maps</label>
+      {#if filtering}
+        <ul class="ml__list" data-testid="map-results">
+          {#each found as m (m.id)}{@render row(m, 0, [m.id])}{:else}<li class="mp__hint" data-testid="map-no-match">No map matches.</li>{/each}
+        </ul>
+      {:else}
+        <ul class="ml__list">{#each maps.roots as m (m.id)}{@render row(m, 0, [])}{/each}</ul>
+      {/if}
     {:else}
       <p class="mp__hint" data-testid="maps-empty">No maps yet. Add one, then import an image for it.</p>
     {/if}
@@ -153,6 +181,19 @@
         {/if}
         <label class="mw__name">Name<input data-testid="map-name" value={current.name} oninput={(e) => maps.edit(current.id, { name: e.currentTarget.value })} /></label>
         <label class="mw__src">Source and licence<input data-testid="map-source" placeholder="e.g. OpenStreetMap contributors (ODbL), or drawn by me" value={current.source} oninput={(e) => maps.edit(current.id, { source: e.currentTarget.value })} /></label>
+      </div>
+
+      <div class="mw__head">
+        <label class="mw__era">Era
+          <select data-testid="map-era" value={current.era} onchange={(e) => maps.edit(current.id, { era: ERAS.find((x) => x.id === e.currentTarget.value)?.id ?? "" })}>
+            <option value="">All eras</option>
+            {#each ERAS as e (e.id)}<option value={e.id}>{e.label}</option>{/each}
+          </select>
+        </label>
+        <div class="mw__tags" data-testid="map-tags">
+          {#each current.tags as t (t)}<span class="ml__badge">{t} <button type="button" class="tagx" aria-label="Remove tag {t}" data-testid="map-tag-remove" onclick={() => maps.removeTag(current.id, t)}>×</button></span>{/each}
+          <input class="tagin" placeholder="Add tag, then Enter" aria-label="Add a tag" data-testid="map-tag-input" bind:value={tagDraft} onkeydown={(e) => { if (e.key === "Enter") { e.preventDefault(); addTag(); } }} />
+        </div>
       </div>
 
       <div class="mw__bar">
@@ -283,6 +324,10 @@
   .ml__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ml__badge { flex: none; padding: 0 6px; border: 1px solid var(--color-line); border-radius: 999px; color: var(--color-text-muted); font-size: var(--text-xs); }
   .ml__badge--on { color: var(--color-text); border-color: var(--accent); }
+  .ml__search, .mw__head select, .tagin { padding: 5px 8px; border: 1px solid var(--color-line); border-radius: var(--radius-s); background: var(--color-bg); color: var(--color-text); font-size: var(--text-sm); }
+  .ml__era { display: flex; align-items: center; gap: 6px; color: var(--color-text-muted); font-size: var(--text-xs); }
+  .mw__tags { display: flex; flex: 1 1 220px; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .tagx { border: 0; background: transparent; color: var(--color-text-muted); cursor: pointer; padding: 0 2px; }
   .mw { display: grid; gap: 8px; min-width: 0; }
   .mw__head { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
   .mw__head label { display: grid; gap: 2px; font-size: var(--text-xs); color: var(--color-text-muted); }
