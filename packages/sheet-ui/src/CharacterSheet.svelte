@@ -26,7 +26,7 @@
   const compTotals = $derived(competencyTotals(compLines));
   const slots = $derived(c ? capacityFor(compTotals.cdr, c.setting) : null);
   const kit = $derived(kitFor(c?.occupationId ?? ""));
-  const equipmentState = $derived(c ? { occupationId: c.occupationId, setting: c.setting, tier: c.tier, omitted: c.omitted, extraItems: c.extraItems, approved: c.approved, gmBuild: c.gmBuild, cash: c.cash, armorWorn: c.armorWorn, armor: c.armor } : undefined);
+  const equipmentState = $derived(c ? { occupationId: c.occupationId, setting: c.setting, tier: c.tier, omitted: c.omitted, extraItems: c.extraItems, approved: c.approved, gmBuild: c.gmBuild, cash: c.cash, funds: c.startingFunds, armorWorn: c.armorWorn, armor: c.armor } : undefined);
   const kitIds = $derived(c ? kitItems(c.occupationId, { tier: c.tier, omitted: c.omitted }) : []);
   const ownedIds = $derived([...kitIds, ...(c?.extraItems ?? [])]);
   const gear = $derived(totals(ownedIds));

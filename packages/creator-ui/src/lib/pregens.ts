@@ -21,6 +21,7 @@ export function pregenSeed(p: PregenEntry, campaign: Partial<Character> = {}): P
   const competencies = Object.fromEntries(p.competencies.filter(([id, level]) => level > (grants.get(id) ?? 0)));
   return {
     ...(campaign.campaignId ? { campaignId: campaign.campaignId, campaignName: campaign.campaignName, startingStanding: campaign.startingStanding ?? [], campaignRules: campaign.campaignRules ?? {} } : {}),
+    origin: "pregen",
     name: p.name,
     player: "",
     occupation: p.occupation,

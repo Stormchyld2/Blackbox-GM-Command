@@ -1,6 +1,6 @@
 <script lang="ts">
   import {
-    ARMOR_MAX, CONSTRAINED_OMIT, EQUIPMENT, KITS_STATUS, LOAD_BANDS, NO_STARTING_CASH, NO_VEHICLE, NO_WEAPONS, PROFILE_BONUS, STARTING_FUNDS_BP, TIERS,
+    ARMOR_MAX, CONSTRAINED_OMIT, EQUIPMENT, KITS_STATUS, LOAD_BANDS, NO_STARTING_CASH, NO_VEHICLE, NO_WEAPONS, PROFILE_BONUS, STARTING_FUNDS_BP, TIERS, fundsTotal,
     accessIn, armorText, carryReferenceLb, equipmentById, formatMass, formatMoney, hitRange, isArmor, isWeapon, kitFor, kitItems, loadBand, stackedArmor, totals, validateEquipment,
     type HarmProfile, type Tier,
   } from "@blackbox/engines";
@@ -19,7 +19,9 @@
   const load = $derived(c ? loadBand(gear.weightOz, c.attributes.STR) : undefined);
   const profileText = (p: string[]) => p.map((x) => `${x} (+${PROFILE_BONUS[x as HarmProfile]})`).join(" to ");
   const TIER_LABEL: Record<Tier, string> = { constrained: "Constrained", ordinary: "Ordinary", "well-supported": "Well-supported" };
-  const findings = $derived(c ? validateEquipment({ occupationId: c.occupationId, setting: c.setting, tier: c.tier, omitted: c.omitted, extraItems: c.extraItems, approved: c.approved, gmBuild: c.gmBuild, cash: c.cash, armorWorn: c.armorWorn, armor: c.armor }, c.attributes.STR).filter((f) => f.severity === "warning") : []);
+  /** The default total is stored as 0 ("no override"), so a campaign that never changed it keeps following the rules. */
+  const setFunds = (id: string, v: number) => { const t = Math.max(0, Math.round(v || 0)); characters.edit(id, { startingFunds: t === STARTING_FUNDS_BP ? 0 : t }); };
+  const findings = $derived(c ? validateEquipment({ occupationId: c.occupationId, setting: c.setting, tier: c.tier, omitted: c.omitted, extraItems: c.extraItems, approved: c.approved, gmBuild: c.gmBuild, cash: c.cash, funds: c.startingFunds, armorWorn: c.armorWorn, armor: c.armor }, c.attributes.STR).filter((f) => f.severity === "warning") : []);
 
   let text = $state("");
   const matches = $derived(EQUIPMENT.filter((e) => (!text || `${e.name} ${e.notes}`.toLowerCase().includes(text.toLowerCase())) && !ownedIds.includes(e.id)));
@@ -103,10 +105,11 @@
   <h3>Funds and contacts</h3>
   {#if c.setting === "BP"}
     <div class="grid2">
-      <label>Cash ($)<input type="number" min="0" max={STARTING_FUNDS_BP} data-testid="cash" value={c.cash} oninput={(e) => characters.edit(c.id, { cash: Math.max(0, n(e) || 0) })} /></label>
-      <label>Bank deposits ($)<input type="number" readonly data-testid="bank" value={Math.max(0, STARTING_FUNDS_BP - c.cash)} /></label>
+      <label>Cash ($)<input type="number" min="0" max={fundsTotal(c.startingFunds)} data-testid="cash" value={c.cash} oninput={(e) => characters.edit(c.id, { cash: Math.max(0, n(e) || 0) })} /></label>
+      <label>Bank deposits ($)<input type="number" readonly data-testid="bank" value={Math.max(0, fundsTotal(c.startingFunds) - c.cash)} /></label>
+      <label>Total starting funds ($)<input type="number" min="0" data-testid="funds-total" disabled={!session.gm} value={fundsTotal(c.startingFunds)} oninput={(e) => setFunds(c.id, n(e))} /></label>
     </div>
-    <p class="hint">${STARTING_FUNDS_BP.toLocaleString("en-US")} total accessible funds, split between cash and bank. Kits are never converted to cash.</p>
+    <p class="hint">${STARTING_FUNDS_BP.toLocaleString("en-US")} total accessible funds by default, split between cash and bank; the GM may override the total ({session.gm ? "GM mode: you can change it" : "turn on GM mode to change it"}). Kits are never converted to cash.</p>
   {:else}
     <p class="hint" data-testid="no-grant">No automatic new ${STARTING_FUNDS_BP.toLocaleString("en-US")} grant in Signal Lost or Dead Zone: only surviving resources and access persist.</p>
   {/if}

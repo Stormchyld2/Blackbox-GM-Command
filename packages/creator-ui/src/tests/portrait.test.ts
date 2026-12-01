@@ -73,18 +73,18 @@ describe("portrait", () => {
 
   it("shows the picture in the sheet's frame, or an empty frame without one", () => {
     const { unmount } = render(PrintSheet, { props: { c: blankCharacter({ name: "A", portrait: SILHOUETTES[0].src }) } });
-    expect(screen.getByTestId("portrait-img").getAttribute("src")).toBe(SILHOUETTES[0].src);
+    expect(screen.getAllByTestId("portrait-img")[0].getAttribute("src")).toBe(SILHOUETTES[0].src);
     unmount();
     render(PrintSheet, { props: { c: blankCharacter({ name: "B" }) } });
-    expect(screen.getByTestId("portrait-empty")).toBeTruthy();
+    expect(screen.getAllByTestId("portrait-empty").length).toBeGreaterThan(0);
   });
 });
 
 describe("sheet banner", () => {
   it("heads the sheet with the banner, logo and the page title as live text", () => {
     render(PrintSheet, { props: { c: blankCharacter({ name: "A" }) } });
-    expect(screen.getByTestId("sheet-banner")).toBeTruthy();
-    expect(screen.getByTestId("sheet-title").textContent).toBe("Character Sheet");
-    expect(screen.getByAltText("Blackbox Protocol")).toBeTruthy();
+    expect(screen.getAllByTestId("sheet-banner")).toHaveLength(5);
+    expect(screen.getAllByTestId("sheet-title").map((e) => e.textContent)).toEqual(["Character Sheet", "Competencies & Advancement", "Equipment & Combat", "Finances & Resources", "Character Dossier"]);
+    expect(screen.getAllByAltText("Blackbox Protocol").length).toBe(5);
   });
 });

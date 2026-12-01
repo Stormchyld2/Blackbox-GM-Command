@@ -6,6 +6,7 @@
 import { withTrade, withoutTrade, validateAge, type AgeTrade, RESOLVE_MAX, RESOLVE_REFRESH, agingReviewIssues, agingShifts, earnResolve, refreshResolve, spendResolve, type AgingReview, ATTRIBUTES, ATTRIBUTE_CAP, CREDIT_MODES, attributeCheckIssues, marksFromHours, resolveAttributeCheck, resolveSkillCheck, skillLines, MAX_LEVEL, SKILLS, TIERS, blankAttributes, competencyById, equipmentById, advanceIssues, conditionNames, competencyLines, effectiveLevels, occupationById, validateEntry, type Assessment, type Attribute, type Attributes, type Issue, type SkillLine, type LedgerEntry, type SettingId, type SkillAllocation, type Tier } from "@blackbox/engines";
 import { readJson, writeJson } from "@blackbox/shared-ui";
 import { parseOptionalRuleSwitches, type OptionalRuleSwitches } from "@blackbox/rules";
+import { parseDossier, parseSheetTables, type SheetTables } from "./sheetData";
 import { parseStartingStanding, type StartingStanding } from "./campaignFile";
 
 /** Largest portrait kept with a character, in characters of its data URL (about 700 KB). */
@@ -131,6 +132,13 @@ export interface Character {
   startingAge: number;
   /** Portrait: a small picture as a data URL (imported or a built-in one), or "" for none (the frame prints empty). */
   portrait: string;
+  /** Where the character came from: made in the creator, a pregen, or a Quick NPC. Pregens and NPCs print page 1 only by default. */
+  origin: "pc" | "pregen" | "npc";
+  /** Total starting funds in dollars; 0 = the rules' default (the GM may override per campaign). */
+  startingFunds: number;
+  /** Free-text dossier fields and the sheet's tables (see sheetData). */
+  dossier: Record<string, string>;
+  sheetTables: SheetTables;
   ageTrade: AgeTrade | null;
   /** The Party at a glance entry this sheet was added to, or "". */
   partyId: string;
@@ -153,7 +161,7 @@ const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is str
 const num = (v: unknown, fallback = 0) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : fallback);
 
 export function blankCharacter(seed: Partial<Character> = {}): Character {
-  return { id: uid(), name: "", player: "", occupation: "", occupationId: "", tier: "ordinary", tierSource: "player", campaignId: "", campaignName: "", startingStanding: [], campaignRules: {}, resolve: RESOLVE_REFRESH, agingReviews: [], identityPrompts: {}, omitted: [], extraItems: [], approved: [], gmBuild: false, armorWorn: [], armor: 0, cash: 0, contact: "", access: "", effects: "", setting: "BP", excluded: [], competencies: {}, concept: "", background: "", attributes: blankAttributes(), skills: {}, notes: "", health: -1, stamina: -1, stress: 0, injury: "none", conditions: [], startingAge: 0, portrait: "", ageTrade: null, partyId: "", playStarted: false, ledger: [], assessments: [], advanced: {}, marks: [], skillChecks: [], attributeChecks: [], practice: {}, history: [], version: 1, updatedAt: new Date().toISOString(), ...seed };
+  return { id: uid(), name: "", player: "", occupation: "", occupationId: "", tier: "ordinary", tierSource: "player", campaignId: "", campaignName: "", startingStanding: [], campaignRules: {}, resolve: RESOLVE_REFRESH, agingReviews: [], identityPrompts: {}, omitted: [], extraItems: [], approved: [], gmBuild: false, armorWorn: [], armor: 0, cash: 0, contact: "", access: "", effects: "", setting: "BP", excluded: [], competencies: {}, concept: "", background: "", attributes: blankAttributes(), skills: {}, notes: "", health: -1, stamina: -1, stress: 0, injury: "none", conditions: [], startingAge: 0, portrait: "", origin: "pc", startingFunds: 0, dossier: {}, sheetTables: {}, ageTrade: null, partyId: "", playStarted: false, ledger: [], assessments: [], advanced: {}, marks: [], skillChecks: [], attributeChecks: [], practice: {}, history: [], version: 1, updatedAt: new Date().toISOString(), ...seed };
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object";
@@ -204,6 +212,10 @@ export function normalizeCharacter(raw: unknown): Character {
     cash: Math.max(0, num(r.cash)), contact: str(r.contact), access: str(r.access), effects: str(r.effects),
     health: num(r.health, -1), stamina: num(r.stamina, -1), stress: Math.min(100, Math.max(0, num(r.stress))),
     injury: (INJURIES as readonly string[]).includes(r.injury) ? r.injury : "none", partyId: str(r.partyId),
+    origin: r.origin === "pregen" || r.origin === "npc" ? r.origin : "pc",
+    startingFunds: typeof r.startingFunds === "number" && Number.isFinite(r.startingFunds) && r.startingFunds > 0 && r.startingFunds <= 10_000_000 ? Math.round(r.startingFunds) : 0,
+    dossier: parseDossier(r.dossier),
+    sheetTables: parseSheetTables(r.sheetTables),
     portrait: typeof r.portrait === "string" && /^data:image\/(png|jpeg|webp|svg\+xml)[;,]/.test(r.portrait) && r.portrait.length <= PORTRAIT_MAX_CHARS ? r.portrait : "",
     startingAge: typeof r.startingAge === "number" && Number.isInteger(r.startingAge) && r.startingAge >= 0 && r.startingAge < 200 ? r.startingAge : 0,
     ageTrade: isObj(r.ageTrade) && ATTRIBUTES.includes(r.ageTrade.from as Attribute) && ATTRIBUTES.includes(r.ageTrade.to as Attribute) && r.ageTrade.from !== r.ageTrade.to && typeof r.ageTrade.points === "number" && Number.isInteger(r.ageTrade.points) && r.ageTrade.points >= 1 && r.ageTrade.points <= 5 ? { from: r.ageTrade.from as Attribute, to: r.ageTrade.to as Attribute, points: r.ageTrade.points } : null,
@@ -285,6 +297,19 @@ export class CharacterStore {
   setAttribute(id: string, key: keyof Attributes, value: number) {
     const c = this.list.find((x) => x.id === id);
     if (c) this.edit(id, { attributes: { ...c.attributes, [key]: Math.round(value) } });
+  }
+  setDossier(id: string, key: string, value: string) {
+    const c = this.list.find((x) => x.id === id);
+    if (!c) return;
+    const next = { ...c.dossier };
+    if (value.trim()) next[key] = value.slice(0, 2000);
+    else delete next[key];
+    this.edit(id, { dossier: parseDossier(next) });
+  }
+  /** Replace one sheet table's rows (blank rows are dropped). */
+  setSheetTable(id: string, key: string, rows: string[][]) {
+    const c = this.list.find((x) => x.id === id);
+    if (c) this.edit(id, { sheetTables: parseSheetTables({ ...c.sheetTables, [key]: rows }) });
   }
   /** Set or clear (empty) the portrait. Anything that is not a small image data URL is refused. */
   setPortrait(id: string, dataUrl: string): boolean {

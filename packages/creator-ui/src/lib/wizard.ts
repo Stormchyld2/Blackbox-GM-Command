@@ -56,7 +56,7 @@ export function competencyFindings(c: Character): Finding[] {
 }
 
 const equipmentFindings = (c: Character): Finding[] =>
-  validateEquipment({ occupationId: c.occupationId, setting: c.setting, tier: c.tier, omitted: c.omitted, extraItems: c.extraItems, approved: c.approved, gmBuild: c.gmBuild, cash: c.cash, armorWorn: c.armorWorn, armor: c.armor }, c.attributes.STR);
+  validateEquipment({ occupationId: c.occupationId, setting: c.setting, tier: c.tier, omitted: c.omitted, extraItems: c.extraItems, approved: c.approved, gmBuild: c.gmBuild, cash: c.cash, funds: c.startingFunds, armorWorn: c.armorWorn, armor: c.armor }, c.attributes.STR);
 
 /** Everything still wrong or worth checking across all steps, for the Review checklist. */
 export function reviewFindings(c: Character): { step: string; severity: "error" | "warning"; message: string }[] {

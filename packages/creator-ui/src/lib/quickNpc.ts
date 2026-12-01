@@ -112,6 +112,7 @@ export function generateNpc(occupationId: string, r: Rng = Math.random): QuickNp
     hook,
     topSkills,
     seed: {
+      origin: "npc",
       name,
       player: "",
       occupation: o.name,

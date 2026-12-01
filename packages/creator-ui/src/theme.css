@@ -62,3 +62,5 @@
   [data-print-hide] { display: none !important; }
   [data-print-path] { display: block !important; position: static !important; overflow: visible !important; height: auto !important; max-height: none !important; min-height: 0 !important; width: auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: #fff !important; color: #000 !important; inset: auto !important; transform: none !important; }
 }
+
+@page { size: letter; margin: 0.25in; }

@@ -7,8 +7,13 @@
   import CheckPanel from "../components/CheckPanel.svelte";
   import { printOnly } from "../lib/print";
   let sheet = $state<HTMLElement | undefined>();
+  /** Pages shown and printed; pregens and Quick NPCs default to page 1 only. */
+  const ALL = [1, 2, 3, 4, 5];
+  let chosen = $state<Record<string, number[]>>({});
 
   const c = $derived(characters.selected);
+  const pages = $derived(c ? (chosen[c.id] ?? (c.origin === "pc" ? ALL : [1])) : ALL);
+  const togglePage = (n: number) => { if (c) chosen = { ...chosen, [c.id]: pages.includes(n) ? pages.filter((p) => p !== n) : [...pages, n].sort() }; };
   const findings = $derived(c ? reviewFindings(c) : []);
   let confirmStart = $state(false);
   const errors = $derived(findings.filter((f) => f.severity === "error"));
@@ -29,6 +34,7 @@
   <div class="actions no-print">
     <button type="button" class="primary" data-testid="export" onclick={() => saveTextFile(fileName(c), characterFile(c))}><Download size={16} aria-hidden="true" /> Export character file</button>
     <button type="button" class="plain" data-testid="print" onclick={() => sheet && printOnly(sheet)}><Printer size={16} aria-hidden="true" /> Print or save as PDF</button>
+    <span class="pages" data-testid="page-picker">Pages: {#each ALL as n (n)}<label><input type="checkbox" data-testid={`page-${n}`} checked={pages.includes(n)} onchange={() => togglePage(n)} /> {n}</label>{/each}</span>
     <span class="hint">Saved on this device automatically. The exported file imports into GM Command's Party.</span>
   </div>
   {#if !c.playStarted}
@@ -43,10 +49,11 @@
     </div>
   {/if}
   <CheckPanel {c} />
-  <div bind:this={sheet} class="print-target"><PrintSheet {c} /></div>
+  <div bind:this={sheet} class="print-target"><PrintSheet {c} {pages} /></div>
 {/if}
 
 <style>
+  .pages { display: inline-flex; gap: 8px; align-items: center; font-size: var(--text-sm); }
   .checklist ul { margin: 0; padding-left: 18px; font-size: var(--text-sm); }
   .checklist .error { color: var(--accent); }
   .checklist .warning { color: var(--ink-muted); }
