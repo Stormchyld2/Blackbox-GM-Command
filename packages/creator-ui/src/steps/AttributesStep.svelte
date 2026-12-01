@@ -33,7 +33,7 @@
     {#each ATTRIBUTES as a (a)}
       <label class="attr">
         <span>{a}</span>
-        <input type="number" min={CREATION.min} max={CREATION.max} data-testid="attr-{a}" value={c.attributes[a]} oninput={(e) => { const v = clampAttribute(c.attributes, a, n(e)); characters.setAttribute(c.id, a, v); e.currentTarget.value = String(v); }} />
+        <input type="number" min={CREATION.min} max={CREATION.max} data-testid="attr-{a}" value={c.attributes[a]} oninput={(e) => { const typed = n(e); if (Number.isNaN(typed)) return; const v = clampAttribute(c.attributes, a, typed, false); characters.setAttribute(c.id, a, v); if (v !== typed) e.currentTarget.value = String(v); }} onchange={(e) => { const v = clampAttribute(c.attributes, a, n(e), true); characters.setAttribute(c.id, a, v); e.currentTarget.value = String(v); }} />
       </label>
     {/each}
   </div>

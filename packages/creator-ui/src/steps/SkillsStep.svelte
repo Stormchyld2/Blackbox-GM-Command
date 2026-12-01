@@ -29,8 +29,8 @@
         {#each lines as l (l.skill.name)}
           <tr>
             <td>{l.skill.name}</td><td>{l.skill.attribute}</td><td class="r">{l.base}</td>
-            <td class="r"><input type="number" min="0" aria-label="{l.skill.name} occupational" value={l.occupational} oninput={(e) => { const v = clampSkill(c, l.skill.name, "occupational", n(e)); characters.setSkill(c.id, l.skill.name, "occupational", v); e.currentTarget.value = String(v); }} /></td>
-            <td class="r"><input type="number" min="0" aria-label="{l.skill.name} personal" value={l.personal} oninput={(e) => { const v = clampSkill(c, l.skill.name, "personal", n(e)); characters.setSkill(c.id, l.skill.name, "personal", v); e.currentTarget.value = String(v); }} /></td>
+            <td class="r"><input type="number" min="0" aria-label="{l.skill.name} occupational" value={l.occupational} oninput={(e) => { const typed = n(e); if (Number.isNaN(typed)) return; const v = clampSkill(c, l.skill.name, "occupational", typed); characters.setSkill(c.id, l.skill.name, "occupational", v); if (v !== typed) e.currentTarget.value = String(v); }} onchange={(e) => { const v = clampSkill(c, l.skill.name, "occupational", n(e)); characters.setSkill(c.id, l.skill.name, "occupational", v); e.currentTarget.value = String(v); }} /></td>
+            <td class="r"><input type="number" min="0" aria-label="{l.skill.name} personal" value={l.personal} oninput={(e) => { const typed = n(e); if (Number.isNaN(typed)) return; const v = clampSkill(c, l.skill.name, "personal", typed); characters.setSkill(c.id, l.skill.name, "personal", v); if (v !== typed) e.currentTarget.value = String(v); }} onchange={(e) => { const v = clampSkill(c, l.skill.name, "personal", n(e)); characters.setSkill(c.id, l.skill.name, "personal", v); e.currentTarget.value = String(v); }} /></td>
             <td class="r"><strong data-testid="skill-{l.skill.name}">{l.total}</strong></td>
           </tr>
         {/each}

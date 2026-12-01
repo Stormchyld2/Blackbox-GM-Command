@@ -7,11 +7,15 @@ import type { Character } from "@blackbox/sheet-ui";
 
 const whole = (n: number) => (Number.isFinite(n) ? Math.round(n) : 0);
 
-/** An attribute stays within 15 to 80 and the seven never add up to more than 350. */
-export function clampAttribute(attrs: Attributes, key: keyof Attributes, requested: number): number {
+/**
+ * An attribute stays within 15 to 80 and the seven never add up to more than 350. While the person is still typing
+ * (`final` false) only the upper limits apply, so a first digit such as "6" is not pushed up to 15; the 15 minimum is
+ * applied when they finish (blur or Enter).
+ */
+export function clampAttribute(attrs: Attributes, key: keyof Attributes, requested: number, final = true): number {
   const others = ATTRIBUTES.reduce((n, a) => (a === key ? n : n + attrs[a]), 0);
   const room = CREATION.total - others;
-  return Math.max(CREATION.min, Math.min(CREATION.max, room, whole(requested)));
+  return Math.max(final ? CREATION.min : 0, Math.min(CREATION.max, room, whole(requested)));
 }
 export const attributesLeft = (attrs: Attributes) => CREATION.total - attributeTotal(attrs);
 
