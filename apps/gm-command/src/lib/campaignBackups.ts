@@ -57,7 +57,9 @@ export async function backupCampaign(): Promise<FullBackup> {
 /** A verified full backup precedes any mutation. If a later write fails, keep the recovery file. */
 export async function replaceCampaignFile(text: string): Promise<{ restored: number; mapCount: number }> {
   const { campaign: next, images } = parseCampaignFile(text);
+  if (!campaign.checkExternalChange()) throw new Error(campaign.persistenceError);
   const recovery = await backupCampaign();
+  if (!campaign.checkExternalChange()) throw new Error(campaign.persistenceError);
   try {
     const restored = await importImages(images);
     campaign.replace(next);
