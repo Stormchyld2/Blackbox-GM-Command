@@ -1,6 +1,6 @@
 # Blackbox Character Creator: design plan
 
-Status: proposal, updated 2026-11-29 with Jason's answers to all open questions. Nothing is built.
+Status: blocks 1 to 9 are built and merged (see ROADMAP.md); audited 2026-12-01 (see CREATOR-TEST-CHECKLIST.md). Skill checkpoints and attribute advancement (F10B) are built too, so the edit-mode paragraph below that defers them is out of date. Still unbuilt: the "GM build" flag in the Players and GM section, which waits for Jason.
 
 Decisions from Jason (2026-11-29):
 - It is **Blackbox branded**, not Catalyst. (Catalyst code, such as the dice tray, may still be reused as before.)

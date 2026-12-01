@@ -1,7 +1,7 @@
 {
   "source": {
     "repo": "Stormchyld2/Blackbox-Protocol",
-    "commit": "ac4fa8d0fea57b7f354e4ef741375036fb80e3e4"
+    "commit": "a8051ab748e2298a1545a717e11b745b3fef0930"
   },
   "panels": [
     {
@@ -2777,8 +2777,8 @@
         {
           "id": "order",
           "title": "Order at a close",
-          "rule": "F10B section 4 (Proposed)",
-          "heading": "4. Order at a close (P)",
+          "rule": "F10B section 4 (approved 2026-12-01)",
+          "heading": "4. Order at a close (approved 2026-12-01)",
           "tables": [],
           "lists": [],
           "notes": [

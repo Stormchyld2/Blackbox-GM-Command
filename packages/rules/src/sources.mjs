@@ -590,8 +590,8 @@ export const DATA = [
         ],
       },
       {
-        id: "order", title: "Order at a close", rule: "F10B section 4 (Proposed)",
-        heading: "4. Order at a close (P)", tables: [], lists: [],
+        id: "order", title: "Order at a close", rule: "F10B section 4 (approved 2026-12-01)",
+        heading: "4. Order at a close (approved 2026-12-01)", tables: [], lists: [],
         notes: [
           "Skill marks, oldest first, each against the value left by the previous one.",
           "Because the attribute check comes after the skill checks, an attribute rise at this close never changes the targets of marks being resolved at the same close.",
