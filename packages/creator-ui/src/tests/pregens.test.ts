@@ -36,11 +36,13 @@ describe("pregenerated characters", () => {
       const grants = occupationById(c.occupationId)?.grants ?? [];
       const lines = competencyLines({ grants, excluded: c.excluded, personal: c.competencies });
       expect(validateCompetencies(lines, c.setting).filter((f) => f.severity === "error")).toEqual([]);
-      expect(competencyTotals(lines).spent).toBeLessThanOrEqual(10);
+      expect(competencyTotals(lines).spent).toBe(10);
       // Final levels match the rules file.
       for (const [id, level] of p.competencies) expect(lines.find((l) => l.id === id)?.level).toBe(level);
       // The whole creator checklist has nothing to fix.
       expect(reviewFindings(c).filter((f) => f.severity === "error")).toEqual([]);
+      // Nothing is left to spend: no unspent-points notice of any kind.
+      expect(reviewFindings(c).filter((f) => /unspent|left to spend|not spent|remaining/i.test(f.message))).toEqual([]);
       expect(derive(c.attributes).health).toBeGreaterThan(0);
       // The exported file imports back unchanged.
       const parsed = parseCharacterFile(characterFile(c));
