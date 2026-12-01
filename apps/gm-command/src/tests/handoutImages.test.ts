@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import App from "../App.svelte";
@@ -61,10 +61,13 @@ describe("handout images in the app", () => {
     await fireEvent.click(screen.getByLabelText("View map.png"));
     expect(screen.getByTestId("handout-image-big")).toBeTruthy();
     await fireEvent.keyDown(document.activeElement ?? window, { key: "Escape" });
-    await fireEvent.click(screen.getByTestId("handout-image-remove"));
+    const confirmation = vi.spyOn(window, "confirm").mockReturnValue(true);
+    try { await fireEvent.click(screen.getByTestId("handout-image-remove")); } finally { confirmation.mockRestore(); }
     await waitFor(() => expect(screen.queryAllByTestId("handout-image")).toHaveLength(0));
     expect(campaign.value.handouts[0].images).toBe("");
-    expect(await imageUrl(imageIds(h.images)[0])).toBeNull();
+    expect(await imageUrl(imageIds(h.images)[0])).toBeTruthy();
+    campaign.undoRemoval();
+    expect(imageIds(campaign.value.handouts[0].images)).toHaveLength(1);
   });
 
   it("refuses a file that is not an image and keeps the handout unchanged", async () => {
@@ -81,7 +84,7 @@ describe("handout images in the app", () => {
     expect(imageIds(campaign.value.handouts[0].images)).toHaveLength(MAX_IMAGES_PER_HANDOUT);
   });
 
-  it("a campaign export embeds the images and an import restores them; removing the handout removes its images", async () => {
+  it("a campaign export embeds the images and an import restores them; removing the handout retains recoverable images", async () => {
     await openHandouts();
     await pick([png("map.png")]);
     await waitFor(() => expect(screen.getAllByTestId("handout-image")).toHaveLength(1));
@@ -94,7 +97,9 @@ describe("handout images in the app", () => {
     const parsed = parseCampaignFile(file);
     expect(imageIds(parsed.campaign.handouts[0].images)).toEqual([id]);
     campaign.remove("handouts", campaign.value.handouts[0].id);
-    await waitFor(async () => expect(await imageUrl(id)).toBeNull());
+    expect(await imageUrl(id)).toBeTruthy();
+    campaign.undoRemoval();
+    expect(campaign.value.handouts[0].images).toBe(id);
     expect(await importImages(parsed.images)).toBe(1);
     expect(await imageUrl(id)).toBeTruthy();
   });
