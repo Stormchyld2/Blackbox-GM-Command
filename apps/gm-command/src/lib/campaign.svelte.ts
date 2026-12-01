@@ -15,7 +15,7 @@ import { readJson, writeJson } from "./storage";
 
 export const CAMPAIGN_KEY = "blackbox-gm-command:campaign";
 export const BACKUPS_KEY = "blackbox-gm-command:campaign-backups";
-export const BACKUPS_KEPT = 5;
+export const BACKUPS_KEPT = 10;
 export const SCHEMA_VERSION = 2;
 
 export interface Combatant {
@@ -448,6 +448,15 @@ class CampaignStore {
   backup() {
     const list = [{ at: Date.now(), name: this.value.name || "Unnamed campaign", campaign: this.value }, ...this.backups()].slice(0, BACKUPS_KEPT);
     writeJson(BACKUPS_KEY, list);
+  }
+  /** Restore a backup (by its timestamp). The current campaign is backed up first, so a restore can be undone. */
+  restore(at: number): boolean {
+    const found = this.backups().find((b) => b.at === at);
+    if (!found) return false;
+    this.backup();
+    this.value = normalizeCampaign(found.campaign);
+    this.save();
+    return true;
   }
   /** The small file the GM shares with players: era, resource tier and optional rules (see sheet-ui campaignFile). */
   shareFile(): CampaignFile {

@@ -100,6 +100,17 @@ describe("Campaign tab", () => {
     expect(campaign.value.calendar).toEqual({ date: "14 March, 09:00", day: 2 });
   });
 
+  it("restores a backup and keeps the campaign it replaced", () => {
+    campaign.update({ name: "Before" });
+    campaign.backup();
+    const at = campaign.backups()[0].at;
+    campaign.update({ name: "After" });
+    expect(campaign.restore(at)).toBe(true);
+    expect(campaign.value.name).toBe("Before");
+    expect(campaign.backups().some((b) => b.name === "After")).toBe(true);
+    expect(campaign.restore(-1)).toBe(false);
+  });
+
   it("backs up the current campaign before an import replaces it, keeping the last five", () => {
     for (let i = 0; i < BACKUPS_KEPT + 2; i++) {
       campaign.update({ name: `Campaign ${i}` });
