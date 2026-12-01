@@ -1,6 +1,6 @@
 # Blackbox Character Creator: design plan
 
-Status: blocks 1 to 9 are built and merged (see ROADMAP.md); audited 2026-12-01 (see CREATOR-TEST-CHECKLIST.md). Skill checkpoints and attribute advancement (F10B) are built too, so the edit-mode paragraph below that defers them is out of date. The "GM build" flag (Players and GM section) is built (2026-12-01): a GM-mode switch on the Equipment step, saved in the character file, shown on the sheet and in print; it lifts the tier omission count and the per-item approval warnings for that character, and the per-item "GM OK" boxes stay.
+Status: blocks 1 to 9 are built and merged (see ROADMAP.md); audited 2026-12-01 (see CREATOR-TEST-CHECKLIST.md). Added after the D&D Beyond comparison (CREATOR-VS-DND-BEYOND.md, 2026-12-01): roll buttons on the Play edits tab, quick start from an occupation, competency prerequisites enforced at creation (a warning for a GM build), and condition effects shown with penalties offered as ticks. Skill checkpoints and attribute advancement (F10B) are built too, so the edit-mode paragraph below that defers them is out of date. The "GM build" flag (Players and GM section) is built (2026-12-01): a GM-mode switch on the Equipment step, saved in the character file, shown on the sheet and in print; it lifts the tier omission count and the per-item approval warnings for that character, and the per-item "GM OK" boxes stay.
 
 Decisions from Jason (2026-11-29):
 - It is **Blackbox branded**, not Catalyst. (Catalyst code, such as the dice tray, may still be reused as before.)
@@ -92,7 +92,7 @@ Two things to confirm before building this step:
 - The header of `STARTING-INVENTORIES.md` still reads "Proposed (requested by Jason 2026-11-25); not an approved rule until Jason approves". The catalogue is marked "Initial catalogue approved 2026-11-25" but publication and cross-system validation are pending. The step will build on both, but Jason should confirm the starting inventories are now approved so the status line can be updated.
 - Prices and masses are approved representative estimates, provisional until playtested, so the app should label them provisional.
 
-Not in v1: secondary background pickers, specializations, era-transition deficits, prerequisite enforcement (PR #5 shows prerequisite text but does not enforce it), shopping with funds (there is no starting cash).
+Not in v1: secondary background pickers, specializations, era-transition deficits, shopping with funds (there is no starting cash).
 
 ## Look: like the printed character sheet
 

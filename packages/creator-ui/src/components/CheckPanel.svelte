@@ -1,7 +1,7 @@
 <script lang="ts">
   /** Roll a D100 check from this character's own numbers (R01 to R06), using the tray. */
   import { DIFFICULTY, OUTCOME_LABELS, competencyBonus, finalTarget, resolveD100, competencyLines, occupationById, type DifficultyId } from "@blackbox/engines";
-  import { diceTray } from "@blackbox/dice-tray";
+  import { rollOneD100 } from "../lib/rollCheck";
   import { currentSkillLines, type Character } from "@blackbox/sheet-ui";
 
   let { c }: { c: Character } = $props();
@@ -20,10 +20,8 @@
   const outcome = $derived(rolled !== null && target !== null ? resolveD100(rolled, target) : null);
 
   async function roll() {
-    await diceTray.quickRoll("d100");
-    await new Promise((r) => setTimeout(r, 0));
-    const latest = diceTray.history.latest;
-    if (latest && latest.dice.length === 1 && latest.dice[0].type === "d100") rolled = latest.natural;
+    const n = await rollOneD100();
+    if (n !== null) rolled = n;
   }
 </script>
 

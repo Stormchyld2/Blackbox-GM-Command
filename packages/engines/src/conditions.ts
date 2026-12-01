@@ -22,6 +22,17 @@ export const CONDITIONS: ConditionInfo[] = (() => {
   return rows.map(([name, text]) => ({ name, text }));
 })();
 
+/**
+ * The task penalty a condition's rule text states ("−10 on physical and concentration tasks the
+ * illness plausibly affects"), or 0 when it states none. The GM decides whether a task is affected,
+ * so callers offer this as a choice and never apply it automatically.
+ */
+export function conditionPenalty(name: string): number {
+  const m = /^[−-](\d+) on /.exec(CONDITIONS.find((c) => c.name === name)?.text ?? "");
+  return m ? -Number(m[1]) : 0;
+}
+if (conditionPenalty("Unwell") !== -10 || conditionPenalty("Ill") !== -20) throw new Error("Condition rules changed shape: Unwell and Ill penalties");
+
 /** The optional personal identity prompts (F07A section 1): a name and the questions it asks. No mechanical effect. */
 export const IDENTITY_PROMPTS: { name: string; questions: string }[] = (() => {
   const table = dataSet("identity").sections.find((s) => s.id === "prompts")?.tables[0];
