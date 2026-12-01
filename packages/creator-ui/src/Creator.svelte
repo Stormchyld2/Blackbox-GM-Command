@@ -88,6 +88,7 @@
     <div class="modes no-print" role="tablist" aria-label="Mode">
       <button type="button" role="tab" data-testid="mode-build" aria-selected={session.view === "build"} onclick={() => (session.view = "build")}>Build</button>
       <button type="button" role="tab" data-testid="mode-play" aria-selected={session.view === "play"} disabled={!c.playStarted} title={c.playStarted ? "" : "Start play from the Review step first"} onclick={() => (session.view = "play")}>Play edits</button>
+      {#if !c.playStarted}<span class="hint" data-testid="play-locked">Play edits unlock after you start play on the Review step.</span>{/if}
       {#if c.playStarted}<span class="started" data-testid="play-started">Play has started{session.gm ? "" : ": creation choices are locked; only the GM can fix them"}.</span>{/if}
     </div>
     {#if c.playStarted && session.view === "build" && session.gm}
@@ -160,11 +161,12 @@
 
 <style>
   .campaign { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--rule); background: var(--accent-soft); font-size: var(--text-sm); }
-  .campaign .err { color: var(--accent); }
+  .campaign .err { color: var(--accent-text); }
   .campaign-import { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
   .embedded { min-height: 0; }
   .embedded .top { justify-content: flex-end; }
-  .app { min-height: 100vh; display: grid; grid-template-rows: auto 1fr; }
+  .app { min-height: 100vh; display: flex; flex-direction: column; }
+  .app > .layout, .app > .empty, .app > .step { flex: 1 1 auto; }
   .top { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 2px solid var(--ink); flex-wrap: wrap; }
   .top h1 { margin: 0; font-size: 1.15rem; letter-spacing: 0.12em; text-transform: uppercase; flex: 1; }
   .top__chars { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
@@ -174,24 +176,24 @@
   .steps button { width: 100%; display: grid; grid-template-columns: 24px 1fr 16px; align-items: center; gap: 6px; text-align: left; padding: 8px; background: transparent; color: var(--ink); border: 1px solid transparent; border-radius: var(--radius-s); font: inherit; }
   .steps button[aria-current="step"] { border-color: var(--ink); background: var(--paper-raised); font-weight: 700; }
   .steps .num { font-weight: 700; color: var(--ink-muted); }
-  .steps [data-state="done"] .mark { color: #2f6b3b; }
-  .steps [data-state="todo"] .mark { color: var(--accent); font-weight: 800; }
+  .steps [data-state="done"] .mark { color: var(--ok); }
+  .steps [data-state="todo"] .mark { color: var(--accent-text); font-weight: 800; }
   .steps [data-state="soon"] { color: var(--ink-muted); }
   .step { display: grid; gap: var(--space-3); min-width: 0; padding: var(--space-4); border: 1px solid var(--rule); background: var(--paper-raised); }
   .step h2 { margin: 0; font-size: 1.1rem; text-transform: uppercase; letter-spacing: 0.1em; }
   .hint { margin: 0; color: var(--ink-muted); font-size: var(--text-sm); }
   .soon { padding: var(--space-4); border: 1px dashed var(--rule); color: var(--ink-muted); }
-  .issues { margin: 0; padding-left: 18px; color: var(--accent); font-size: var(--text-sm); }
+  .issues { margin: 0; padding-left: 18px; color: var(--accent-text); font-size: var(--text-sm); }
   .nav { display: flex; justify-content: space-between; position: sticky; bottom: 0; padding: var(--space-3) 0 0; background: var(--paper-raised); }
   .gm { display: flex; gap: 6px; align-items: center; font-size: var(--text-sm); }
   .modes { display: flex; gap: var(--space-2); align-items: center; padding: var(--space-2) var(--space-4); flex-wrap: wrap; border-bottom: 1px solid var(--rule); }
   .modes button { padding: 6px 12px; border: 1px solid var(--rule); background: transparent; color: var(--ink); font: inherit; }
   .modes button[aria-selected="true"] { border-color: var(--ink); background: var(--paper-raised); font-weight: 700; }
   .modes button:disabled { opacity: 0.5; cursor: not-allowed; }
-  .started { font-size: var(--text-sm); color: var(--accent); }
+  .started { font-size: var(--text-sm); color: var(--accent-text); }
   .fix { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; padding: var(--space-2) var(--space-4); background: var(--accent-soft); font-size: var(--text-sm); }
   .fix input { padding: 6px; font: inherit; min-width: 260px; border: 1px solid var(--rule); background: var(--paper-raised); }
-  .fix .issues { margin: 0; padding-left: 18px; color: var(--accent); }
+  .fix .issues { margin: 0; padding-left: 18px; color: var(--accent-text); }
   .summary details > summary { cursor: pointer; font-weight: 700; margin-bottom: var(--space-2); }
   @media (max-width: 1000px) {
     .layout { grid-template-columns: 1fr; }

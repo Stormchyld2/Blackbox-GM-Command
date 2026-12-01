@@ -67,7 +67,7 @@
 
 <style>
   .budget { margin: 0; font-weight: 600; }
-  .budget.bad { color: var(--accent); }
+  .budget.bad { color: var(--accent-text); }
   .attrs { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: var(--space-2); }
   .attr { display: grid; gap: 2px; text-align: center; }
   .attr span { font-weight: 800; letter-spacing: 0.1em; }
@@ -80,5 +80,5 @@
   .age input[type="number"], .age select { padding: 6px; font: inherit; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); width: 6em; }
   .trade { display: flex; gap: var(--space-2); align-items: end; flex-wrap: wrap; }
   .hint { margin: 0; font-size: var(--text-sm); }
-  .bad { color: var(--accent); margin: 0; }
+  .bad { color: var(--accent-text); margin: 0; }
 </style>

@@ -155,7 +155,7 @@
   label { display: grid; gap: 2px; font-size: var(--text-sm); color: var(--ink-muted); }
   label.check { display: flex; gap: 6px; align-items: center; color: var(--ink); }
   input, select { padding: 6px; font: inherit; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); }
-  .issues { margin: 0; padding-left: 18px; color: var(--accent); font-size: var(--text-sm); }
+  .issues { margin: 0; padding-left: 18px; color: var(--accent-text); font-size: var(--text-sm); }
   .project { border: 1px solid var(--rule); padding: var(--space-3); background: var(--paper); display: grid; gap: 6px; }
   .project header { display: flex; gap: var(--space-2); justify-content: space-between; flex-wrap: wrap; }
   .project p { margin: 0; font-size: var(--text-sm); }

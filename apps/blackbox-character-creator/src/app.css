@@ -1,3 +1,2 @@
-/* The standalone app paints the page itself the way the printed sheet looks. */
-html, body { background: #f6f1e7; color: #1d1b19; }
-@media print { html, body { background: #fff; } }
+/* Colors come from the shared Blackbox palette (@blackbox/shared-ui), the same as GM Command. */
+html, body, #app { min-height: 100%; }

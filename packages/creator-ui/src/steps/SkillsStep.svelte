@@ -40,7 +40,7 @@
 
 <style>
   .budget { margin: 0; }
-  .bad { color: var(--accent); }
+  .bad { color: var(--accent-text); }
   .note { margin: 0; padding: 8px 10px; border-left: 4px solid var(--accent); background: var(--paper); font-size: var(--text-sm); }
   .scroll { overflow-x: auto; }
   .skills { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }

@@ -20,7 +20,7 @@
   const matches = $derived(
     COMPETENCIES.filter((x) => (!tier || x.tier === tier) && (!text || `${x.name} ${x.id} ${x.skill}`.toLowerCase().includes(text.toLowerCase())) && !(c && (c.competencies[x.id] || lines.some((l) => l.id === x.id)))),
   );
-  const shown = $derived(matches.slice(0, 40));
+  const shown = $derived(matches);
 
   // A D100 may pick one competency the character can afford at level I from the current list: a convenience, not a rule.
   $effect(() => {
@@ -104,11 +104,11 @@
 
 <style>
   .budget { margin: 0; }
-  .bad { color: var(--accent); }
+  .bad { color: var(--accent-text); }
   .note { margin: 0; padding: 8px 10px; border-left: 4px solid var(--accent); background: var(--paper); font-size: var(--text-sm); }
   h3 { margin: var(--space-2) 0 0; font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.12em; border-bottom: 2px solid var(--ink); }
   .prereq { margin: 0; padding: 8px 10px 8px 24px; border-left: 4px solid var(--accent); background: var(--paper); font-size: var(--text-sm); }
-  .need { color: var(--accent); }
+  .need { color: var(--accent-text); }
   .hint { margin: 0; color: var(--ink-muted); font-size: var(--text-sm); }
   .scroll { overflow-x: auto; }
   .comps { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }

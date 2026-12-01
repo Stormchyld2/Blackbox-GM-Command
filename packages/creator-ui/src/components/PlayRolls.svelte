@@ -164,7 +164,7 @@
   .grid button:hover { border-color: var(--accent); }
   .results { padding: 8px 10px; border-left: 4px solid var(--accent); background: var(--paper-raised); font-size: var(--text-sm); }
   .results ul { margin: 4px 0 0; padding-left: 18px; color: var(--ink-muted); }
-  .err { margin: 0; color: var(--accent); }
+  .err { margin: 0; color: var(--accent-text); }
   .hint { margin: 0; color: var(--ink-muted); font-size: var(--text-sm); }
   .weapons { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
   .weapons li { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }

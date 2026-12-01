@@ -184,13 +184,13 @@
   .cp { display: grid; gap: var(--space-3); margin-top: var(--space-4); }
   .cp h2 { margin: 0; font-size: 1.1rem; text-transform: uppercase; letter-spacing: 0.1em; }
   .hint { margin: 0; color: var(--ink-muted); font-size: var(--text-sm); }
-  .ok { margin: 0; color: #2f6b3b; font-weight: 600; }
+  .ok { margin: 0; color: var(--ok); font-weight: 600; }
   .box { border: 1px solid var(--rule); padding: var(--space-3); display: grid; gap: var(--space-2); }
   .row { display: flex; gap: var(--space-2); align-items: end; flex-wrap: wrap; }
   .row label { display: grid; gap: 2px; font-size: var(--text-xs); color: var(--ink-muted); font-weight: 600; }
   .row label.wide { flex: 1; min-width: 200px; }
   .row input, .row select { padding: 6px; font: inherit; border: 1px solid var(--rule); background: var(--paper-raised); color: var(--ink); min-width: 0; }
-  .issues { margin: 0; padding-left: 18px; color: var(--accent); font-size: var(--text-sm); }
+  .issues { margin: 0; padding-left: 18px; color: var(--accent-text); font-size: var(--text-sm); }
   .marks { margin: 0; padding-left: 20px; font-size: var(--text-sm); }
   .marks .first { font-weight: 700; }
   table { border-collapse: collapse; font-size: var(--text-sm); width: 100%; }

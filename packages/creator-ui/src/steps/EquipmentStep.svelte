@@ -25,7 +25,7 @@
 
   let text = $state("");
   const matches = $derived(EQUIPMENT.filter((e) => (!text || `${e.name} ${e.notes}`.toLowerCase().includes(text.toLowerCase())) && !ownedIds.includes(e.id)));
-  const shown = $derived(matches.slice(0, 30));
+  const shown = $derived(matches);
   const n = (e: Event) => (e.currentTarget as HTMLInputElement).valueAsNumber;
 </script>
 
@@ -162,5 +162,5 @@
   .list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; max-height: 220px; overflow: auto; }
   .list button { width: 100%; display: grid; text-align: left; padding: 6px 8px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); font: inherit; }
   .list small { color: var(--ink-muted); }
-  .warn { margin: 0; padding-left: 18px; color: var(--accent); font-size: var(--text-sm); }
+  .warn { margin: 0; padding-left: 18px; color: var(--accent-text); font-size: var(--text-sm); }
 </style>

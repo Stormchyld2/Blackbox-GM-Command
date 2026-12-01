@@ -58,5 +58,5 @@
   .choice img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
   .import { cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
-  .bad { margin: 0; color: var(--accent); }
+  .bad { margin: 0; color: var(--accent-text); }
 </style>
