@@ -40,9 +40,13 @@ describe("Quick NPC panel", () => {
     await fireEvent.click(screen.getByTestId("quick-npc-open"));
     await fireEvent.click(screen.getByTestId(`quick-npc-pick-${id}`));
     await fireEvent.click(screen.getByTestId("quick-npc-campaign"));
+    await fireEvent.input(screen.getByLabelText("Roster location"), { target: { value: "Harbor" } });
+    expect((screen.getByTestId("quick-npc-campaign") as HTMLButtonElement).disabled).toBe(true);
+    await fireEvent.click(screen.getByTestId("quick-npc-campaign"));
     expect(add).toHaveBeenCalledOnce();
     expect(add.mock.calls[0][0].name).toBeTruthy();
     expect(add.mock.calls[0][0].notes).toContain("STR");
+    expect(add.mock.calls[0][0].tier).toBe("Competent");
     expect(characters.list).toHaveLength(0);
   });
 });
