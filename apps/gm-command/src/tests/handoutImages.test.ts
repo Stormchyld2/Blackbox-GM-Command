@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { tick } from "svelte";
 import App from "../App.svelte";
@@ -99,7 +99,7 @@ describe("handout images in the app", () => {
     expect(await imageUrl(id)).toBeTruthy();
   });
 
-  it("importing a campaign file through the Overview restores its images and says so", async () => {
+  it("refuses campaign import if the required persistent backup cannot be made", async () => {
     campaign.update({ name: "With maps" });
     campaign.add("handouts", { title: "Harbor chart", images: "chart-1" });
     const file = new File([campaign.toJson({ "chart-1": { name: "chart.png", type: "image/png", data: PNG } })], "c.blackbox-campaign.json", { type: "application/json" });
@@ -107,9 +107,11 @@ describe("handout images in the app", () => {
     nav.go("campaign");
     nav.campaignSection = "overview";
     render(App);
-    await fireEvent.change(screen.getByTestId("campaign-import-input"), { target: { files: [file] } });
-    await waitFor(() => expect(screen.getByText(/1 handout image restored/)).toBeTruthy());
-    expect(campaign.value.handouts[0].title).toBe("Harbor chart");
-    expect(await imageUrl("chart-1")).toBeTruthy();
+    const confirmation = vi.spyOn(window, "confirm").mockReturnValue(true);
+    try {
+      await fireEvent.change(screen.getByTestId("campaign-import-input"), { target: { files: [file] } });
+      await waitFor(() => expect(screen.getByTestId("campaign-message").textContent).toContain("Backup storage unavailable"));
+      expect(campaign.value.handouts).toHaveLength(0);
+    } finally { confirmation.mockRestore(); }
   });
 });

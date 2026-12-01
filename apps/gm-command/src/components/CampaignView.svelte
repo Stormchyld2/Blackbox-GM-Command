@@ -5,7 +5,8 @@
   import { campaignFileJson, campaignFileName } from "@blackbox/sheet-ui";
   import CampaignRulesCard from "./CampaignRulesCard.svelte";
   import { campaign, parseCampaignFile } from "../lib/campaign.svelte";
-  import { exportImages, importImages } from "../lib/handoutImages";
+  import { exportImages } from "../lib/handoutImages";
+  import { replaceCampaignFile } from "../lib/campaignBackups";
   import { maps } from "../lib/maps.svelte";
   import { ERAS, isEra } from "../lib/era";
   import { nav } from "../lib/nav.svelte";
@@ -52,14 +53,12 @@
     input.value = "";
     if (!file) return;
     try {
+      if (file.size > 256 * 1024 * 1024) throw new Error("Campaign file exceeds 256 MB.");
       const text = await file.text();
-      const { campaign: next, images } = parseCampaignFile(text);
-      const restored = await importImages(images);
-      // The current campaign is backed up on this device before it is replaced.
-      campaign.replace(next, { backup: true });
-      const mapCount = maps.importFrom(text);
-      settings.update({ era: next.era });
-      message = `Imported “${next.name || "unnamed campaign"}”. The previous campaign was backed up on this device.${restored ? ` ${restored} handout image${restored === 1 ? "" : "s"} restored.` : ""}${mapCount ? ` ${mapCount} map${mapCount === 1 ? "" : "s"} restored.` : ""}`;
+      const { campaign: next } = parseCampaignFile(text);
+      if (!confirm(`Replace "${c.name || "Unnamed campaign"}" with "${next.name || "Unnamed campaign"}"?`)) { message = "Import cancelled."; return; }
+      const { restored, mapCount } = await replaceCampaignFile(text);
+      message = `Imported “${next.name || "unnamed campaign"}”. The previous campaign, maps and referenced images were backed up on this device.${restored ? ` ${restored} handout image${restored === 1 ? "" : "s"} restored.` : ""}${mapCount ? ` ${mapCount} map${mapCount === 1 ? "" : "s"} restored.` : ""}`;
     } catch (e) {
       message = e instanceof Error ? e.message : "Could not import that file.";
     }

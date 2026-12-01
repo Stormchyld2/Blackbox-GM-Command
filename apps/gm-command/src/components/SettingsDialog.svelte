@@ -11,6 +11,7 @@
   import { HIGHLIGHT_CHOICES, settings } from "../lib/settings.svelte";
   import { SHORTCUTS, shortcutLabel } from "../lib/shortcuts";
   import { BACKUPS_KEPT, campaign } from "../lib/campaign.svelte";
+  import { backupCampaign, fullBackups, replaceCampaignFile, type FullBackup } from "../lib/campaignBackups";
 
   let { onClose, initialTab = "appearance" }: { onClose: () => void; initialTab?: string } = $props();
   const s = $derived(settings.value);
@@ -22,17 +23,35 @@
     { id: "backup", label: "Backup" },
     { id: "about", label: "About" },
   ] as const;
-  let backups = $state(campaign.backups());
+  let backups = $state<FullBackup[]>([]);
   let backupNote = $state("");
-  function backUpNow() {
-    campaign.backup();
-    backups = campaign.backups();
-    backupNote = "Backed up.";
+  let backupBusy = $state(false);
+  async function refreshBackups() {
+    try { backups = await fullBackups(); }
+    catch { backupNote = "Full backup storage is unavailable. Export your campaign instead."; }
   }
-  function restoreBackup(at: number, name: string) {
-    if (!confirm(`Restore "${name}"? Your current campaign is backed up first, so you can undo this.`)) return;
-    backupNote = campaign.restore(at) ? "Restored. The campaign you had is in the list." : "That backup is gone.";
-    backups = campaign.backups();
+  $effect(() => { void refreshBackups(); });
+  async function backUpNow() {
+    if (backupBusy) return;
+    backupBusy = true;
+    try { await backupCampaign(); await refreshBackups(); backupNote = "Complete campaign backed up."; }
+    catch (e) { backupNote = e instanceof Error ? e.message : "Backup failed."; }
+    finally { backupBusy = false; }
+  }
+  async function restoreBackup(at: number, name: string) {
+    if (backupBusy || !confirm(`Restore "${name}"? Your current campaign is backed up first.`)) return;
+    const found = backups.find(b => b.at === at);
+    if (!found) return;
+    backupBusy = true;
+    try { await replaceCampaignFile(found.text); await refreshBackups(); backupNote = "Complete campaign restored."; }
+    catch (e) { backupNote = e instanceof Error ? e.message : "Restore failed."; }
+    finally { backupBusy = false; }
+  }
+  function exportLegacy(at: number) {
+    const old = campaign.backups().find(b => b.at === at);
+    if (!old) return;
+    const url = URL.createObjectURL(new Blob([JSON.stringify({app:"blackbox-gm-command",version:2,campaign:old.campaign})], {type:"application/json"}));
+    const a = document.createElement("a"); a.href=url; a.download="legacy-campaign.json"; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   let tab = $state<string>(untrack(() => (TABS.some((t) => t.id === initialTab) ? initialTab : "appearance")));
 
@@ -192,12 +211,13 @@
       {:else if tab === "backup"}
         <fieldset>
           <legend>Campaign backups</legend>
+          {#each campaign.backups() as old (old.at)}<button type="button" onclick={() => exportLegacy(old.at)}>Export legacy record-only backup: {old.name}</button>{/each}
           <p class="help">
-            Backups are kept on this device (the last {BACKUPS_KEPT}). One is made automatically before any import or restore.
+            Complete backups include maps and images (up to {BACKUPS_KEPT}, subject to size). Older record-only backups remain available as legacy exports.
             They hold the campaign record only; handout and map images stay on this device and are not duplicated. For a copy
             you can keep elsewhere, use Export in the Campaign tab.
           </p>
-          <button type="button" data-testid="backup-now" onclick={backUpNow}>Back up now</button>
+          <button type="button" data-testid="backup-now" disabled={backupBusy} onclick={backUpNow}>Back up now</button>
           {#if backupNote}<p class="help" role="status" data-testid="backup-note">{backupNote}</p>{/if}
           {#if backups.length === 0}
             <p class="help" data-testid="backup-empty">No backups yet.</p>
@@ -206,7 +226,7 @@
               {#each backups as b (b.at)}
                 <li>
                   <span>{b.name}, {new Date(b.at).toLocaleString()}</span>
-                  <button type="button" data-testid="backup-restore" onclick={() => restoreBackup(b.at, b.name)}>Restore</button>
+                  <button type="button" data-testid="backup-restore" disabled={backupBusy} onclick={() => restoreBackup(b.at, b.name)}>Restore</button>
                 </li>
               {/each}
             </ul>
