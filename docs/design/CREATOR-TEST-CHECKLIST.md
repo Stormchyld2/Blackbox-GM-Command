@@ -9,6 +9,11 @@ Tick each box; write down anything that looks wrong and what you clicked. Use th
 ## 1. Make a character, start to finish
 - [ ] **Start a new character.** Step list on the left shows 8 steps; Next is locked until a step is valid.
 - [ ] **Dark theme:** the creator uses the same dark Blackbox palette as GM Command (standalone and inside GM Command). Text is readable everywhere, errors are a light red, and the printed sheets keep their own look.
+- [ ] **Limits stop:** typing past the limit stops at it: attributes at 350 total and 15 to 80 each, occupational and personal skill points at 100 each (20 personal per skill, 85 total), competency points at the budget (greyed Add buttons and level choices), cash at the starting funds total. GM build is not limited on competencies.
+- [ ] **Focus outline:** the field you are typing in has a neutral light outline, not red.
+- [ ] **Load stops at 100%:** on Equipment, items that would take the load past 100% of capacity are greyed out (GM mode may go past it), and the line under the list shows the load as a percent with the band and its penalties.
+- [ ] **Income and blanks:** page 4 Income starts from the occupation's pay band (Blackbox Protocol only) and is replaced by whatever you type. Empty fields print blank: no "none proposed" prerequisites, no "Conditions: none", no ticked "none" injury.
+- [ ] **PDF name:** Print or save as PDF offers "<Character name> - Character Sheet" as the file name ("Character - Character Sheet" with no name).
 - [ ] **Pickers list everything:** Occupation shows every occupation of the era (BP 145, SL 86, DZ 121 as in the rules), alphabetically, including Teacher; Competencies and Equipment pickers are no longer cut off after 40 and 30.
 - [ ] **Build and Play edits tabs:** Build is the creation view (it is already selected when you open a character). Play edits is greyed out with a note until you press Start play on Review.
 - [ ] **1 Setting:** pick Blackbox Protocol. Summary on the right follows.

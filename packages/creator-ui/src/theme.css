@@ -48,3 +48,6 @@
 }
 
 @page { size: letter; margin: 0.25in; }
+
+/* Focus: a neutral light outline instead of the accent red, so the field you are typing in is not flagged as an error. */
+.creator-root :where(input, select, textarea, button, summary):focus-visible { outline: 2px solid var(--color-text-muted); outline-offset: 1px; }

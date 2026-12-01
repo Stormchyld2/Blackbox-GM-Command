@@ -3,6 +3,7 @@
   import { characters } from "../lib/creator.svelte";
   import { competencyFindings } from "../lib/wizard";
   import { cardLabels } from "../lib/cards";
+  import { affordableLevel } from "../lib/limits";
   import { pickIndex, rollContext, type RollFill } from "../lib/rollContext.svelte";
 
   const c = $derived(characters.selected);
@@ -68,8 +69,8 @@
               <td>{l.competency?.skill}</td>
               <td class="r">{l.competency?.complexity}</td>
               <td class="r">
-                <select aria-label="{l.competency?.name ?? l.id} level" value={l.level} onchange={(e) => characters.setCompetency(c.id, l.id, Number(e.currentTarget.value))}>
-                  {#each [1, 2, 3, 4, 5].filter((x) => x >= l.occupational) as x (x)}<option value={x}>{ROMAN_LEVELS[x]}</option>{/each}
+                <select aria-label="{l.competency?.name ?? l.id} level" value={l.level} onchange={(e) => { const v = Math.max(affordableLevel(c, l.id, Number(e.currentTarget.value)), l.occupational); characters.setCompetency(c.id, l.id, v); e.currentTarget.value = String(v); }}>
+                  {#each [1, 2, 3, 4, 5].filter((x) => x >= l.occupational) as x (x)}<option value={x} disabled={x > l.level && affordableLevel(c, l.id, x) < x}>{ROMAN_LEVELS[x]}</option>{/each}
                 </select>
               </td>
               <td class="r">+{l.bonus}</td><td class="r" data-testid="cost-{l.id}">{l.cost}</td><td class="r">{l.cdr}</td>
@@ -97,7 +98,7 @@
   <p class="hint" data-testid="comp-count">{matches.length} match{matches.length === 1 ? "" : "es"}{matches.length > shown.length ? `, showing the first ${shown.length}; type to narrow` : ""}.</p>
   <ul class="list">
     {#each shown as x (x.id)}
-      <li><button type="button" data-testid="add-{x.id}" onclick={() => characters.setCompetency(c.id, x.id, 1)}><strong>{x.name}</strong><small>{x.id} · c{x.complexity} · {x.skill}</small>{#if missing(x.id).length}<small class="need" data-testid="need-{x.id}">Needs {missing(x.id).map((p) => p.name).join(", ")} first</small>{/if}</button></li>
+      <li><button type="button" data-testid="add-{x.id}" disabled={affordableLevel(c, x.id, 1) < 1} title={affordableLevel(c, x.id, 1) < 1 ? "Not enough competency points left" : ""} onclick={() => characters.setCompetency(c.id, x.id, 1)}><strong>{x.name}</strong><small>{x.id} · c{x.complexity} · {x.skill}</small>{#if missing(x.id).length}<small class="need" data-testid="need-{x.id}">Needs {missing(x.id).map((p) => p.name).join(", ")} first</small>{/if}</button></li>
     {/each}
   </ul>
 {/if}

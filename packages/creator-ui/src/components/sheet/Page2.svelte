@@ -44,7 +44,7 @@
             <tr>
               <td class="r">{String(i + 1).padStart(2, "0")}</td><td>{r.comp?.name ?? r.id}</td><td>{r.comp?.skill}</td><td class="r">{r.comp?.complexity}</td>
               <td>{#each [1, 2, 3, 4, 5] as l (l)}<span class="box" class:on={r.level >= l} title={ROMAN_LEVELS[l]}></span>{/each} {ROMAN_LEVELS[r.level]}</td>
-              <td class="r">{signed(competencyBonus(r.level))}</td><td class="r">{competencyCdr(r.comp?.complexity ?? 0, r.level)}</td><td class="pre">{r.comp?.prerequisites && r.comp.prerequisites !== "None" ? r.comp.prerequisites : ""}</td><td></td>
+              <td class="r">{signed(competencyBonus(r.level))}</td><td class="r">{competencyCdr(r.comp?.complexity ?? 0, r.level)}</td><td class="pre">{r.comp?.prerequisites && !/^none/i.test(r.comp.prerequisites) ? r.comp.prerequisites : ""}</td><td></td>
             </tr>
           {/each}
           {#each Array.from({ length: blanks }, (_, i) => rows.length + i + 1) as n (n)}

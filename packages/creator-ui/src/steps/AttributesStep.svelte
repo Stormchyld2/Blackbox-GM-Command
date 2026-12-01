@@ -1,6 +1,7 @@
 <script lang="ts">
   import { AGE_BANDS, ATTRIBUTES, CREATION, DERIVED_FORMULAS, MIN_START_AGE, attributeTotal, bandFor, bandLabel, derive, validateAge, type Attribute } from "@blackbox/engines";
   import { characters } from "../lib/creator.svelte";
+  import { clampAttribute } from "../lib/limits";
 
   const c = $derived(characters.selected);
   const total = $derived(c ? attributeTotal(c.attributes) : 0);
@@ -32,7 +33,7 @@
     {#each ATTRIBUTES as a (a)}
       <label class="attr">
         <span>{a}</span>
-        <input type="number" min={CREATION.min} max={CREATION.max} data-testid="attr-{a}" value={c.attributes[a]} oninput={(e) => characters.setAttribute(c.id, a, n(e))} />
+        <input type="number" min={CREATION.min} max={CREATION.max} data-testid="attr-{a}" value={c.attributes[a]} oninput={(e) => { const v = clampAttribute(c.attributes, a, n(e)); characters.setAttribute(c.id, a, v); e.currentTarget.value = String(v); }} />
       </label>
     {/each}
   </div>
