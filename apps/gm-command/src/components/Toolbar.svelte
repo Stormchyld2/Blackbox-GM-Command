@@ -1,6 +1,7 @@
 <script lang="ts">
   import { ArrowLeft, ChevronDown, ChevronRight, Dices, Map as MapIcon, Maximize, Minimize, MonitorPlay, NotebookPen, Search, Settings } from "lucide-svelte";
   import emblem from "../assets/bp-emblem-128.png";
+  import { campaign } from "../lib/campaign.svelte";
   import { ui } from "../lib/ui.svelte";
   import EraSelect from "./EraSelect.svelte";
   import ModalMenu from "./ModalMenu.svelte";
@@ -48,6 +49,8 @@
     <h1 class="toolbar__screen">GM Screen</h1>
   </div>
 
+  {#if campaign.undoAvailable}<button type="button" class="tb-button" onclick={() => campaign.undoRemoval()}>Undo removal</button>{/if}
+  {#if campaign.saveFailed}<span role="alert">Campaign not saved</span>{/if}
   <div class="toolbar__actions" role="toolbar" aria-label="GM Screen tools">
     <button
       type="button"

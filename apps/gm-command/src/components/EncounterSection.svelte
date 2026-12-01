@@ -216,7 +216,7 @@
     {/if}
     <button type="button" data-testid="add-encounter" onclick={newEncounter}><Plus size={15} aria-hidden="true" /> New encounter</button>
     {#if enc}
-      <button type="button" class="muted" aria-label="Delete encounter" onclick={() => campaign.removeEncounter(enc.id)}><Trash2 size={14} aria-hidden="true" /> Delete</button>
+      <button type="button" class="muted" aria-label="Delete encounter: {enc.name || 'Unnamed encounter'}" onclick={() => { if (confirm(`Delete ${enc.name || "this encounter"}?`)) campaign.removeEncounter(enc.id); }}><Trash2 size={14} aria-hidden="true" /> Delete</button>
     {/if}
   </div>
 
@@ -262,7 +262,7 @@
             {#if c.delaying}<span class="tag" data-testid="delaying-tag">Delaying</span>{/if}
             {#if c.surprised && surprise}<span class="tag tag--alert" data-testid="surprised-tag">Surprised</span>{/if}
             {#if c.maxHp > 0 && c.hp === 0}<span class="tag tag--alert">0 HP</span>{/if}
-            <button type="button" class="icon" aria-label="Remove combatant" onclick={() => enc && campaign.removeCombatant(enc.id, c.id)}><Trash2 size={14} aria-hidden="true" /></button>
+            <button type="button" class="icon" aria-label="Remove combatant: {c.name || 'Unnamed combatant'}" onclick={() => { if (enc && confirm(`Remove ${c.name || "this combatant"}?`)) campaign.removeCombatant(enc.id, c.id); }}><Trash2 size={14} aria-hidden="true" /></button>
           </div>
           <div class="comb__grid">
             <label>Type

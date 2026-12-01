@@ -152,9 +152,9 @@
             {/if}
             <strong class="st__value" data-testid="standing-value">{signed(s.value)} {standingBand(s.value).label}</strong>
             <StandingMeter value={s.value} />
-            <button type="button" class="icon" aria-label="Remove standing" onclick={() => campaign.removeStanding(f.id, s.id)}><Trash2 size={14} aria-hidden="true" /></button>
+            <button type="button" class="icon" aria-label="Remove standing: {campaign.audienceName(s) || 'Unnamed audience'}" onclick={() => { if (confirm("Remove this standing?")) campaign.removeStanding(f.id, s.id); }}><Trash2 size={14} aria-hidden="true" /></button>
           </div>
-          {#if !isValidStanding(campaign.audienceName(s))}<p class="note" role="note">A standing with no audience is invalid (F16). Name one before recording events.</p>{/if}
+          {#if !isValidStanding(campaign.audienceName(s))}<p class="note" role="status">A standing with no audience is invalid (F16). Name one before recording events.</p>{/if}
           <label class="st__kind">Audience is
             <select data-testid="standing-audience-kind" aria-label="Audience is a faction" value={s.audienceFactionId} onchange={(e) => { const err = campaign.setAudienceFaction(f.id, s.id, e.currentTarget.value); form.error = err ?? ""; }}>
               <option value="">A named audience (the party, a character, a settlement…)</option>
@@ -206,7 +206,7 @@
         <p class="note">No standing recorded. Each one starts at 0 toward a named audience.</p>
       {/each}
       <button type="button" data-testid="add-standing" onclick={() => campaign.addStanding(f.id)}><Plus size={14} aria-hidden="true" /> Add audience</button>
-      <button type="button" class="muted" aria-label="Remove faction" onclick={() => campaign.removeFaction(f.id)}><Trash2 size={14} aria-hidden="true" /> Remove faction</button>
+      <button type="button" class="muted" aria-label="Remove faction: {f.name || 'Unnamed faction'}" onclick={() => { if (confirm(`Remove ${f.name || "this faction"}?`)) campaign.removeFaction(f.id); }}><Trash2 size={14} aria-hidden="true" /> Remove faction</button>
       <p class="note">F23: no universal influence score; faction strength is read from members, labour, stock and facilities. A service deficit never turns into automatic hostility.</p>
     </details>
   {:else}

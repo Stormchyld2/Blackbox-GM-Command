@@ -37,7 +37,7 @@
 
 <div class="ce" class:ce--compact={compact} data-testid="collection-{collection}">
   {#each warnings as w (w)}
-    <p class="ce__warn" role="note" data-testid="collection-warning">{w}</p>
+    <p class="ce__warn" role="status" data-testid="collection-warning">{w}</p>
   {/each}
   <div class="ce__bar">
     {#if items.length > 4 || filter}
@@ -82,7 +82,7 @@
         {#if collection === "handouts"}<HandoutImages {item} />{/if}
       </div>
       {#each spec.hints?.(item) ?? [] as h (h)}<p class="rec__hint">{h}</p>{/each}
-      <button type="button" class="rec__remove" aria-label="Remove {spec.singular}" onclick={() => campaign.remove(collection, item.id)}>
+      <button type="button" class="rec__remove" aria-label="Remove {spec.singular}: {spec.summary(item) || 'Untitled'}" onclick={() => { if (confirm(`Remove ${spec.summary(item) || spec.singular}?`)) campaign.remove(collection, item.id); }}>
         <Trash2 size={14} aria-hidden="true" /> Remove
       </button>
     </details>

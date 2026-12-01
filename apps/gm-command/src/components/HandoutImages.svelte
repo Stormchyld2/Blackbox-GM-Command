@@ -6,7 +6,7 @@
   import { Image as ImageIcon, Trash2 } from "lucide-svelte";
   import { Modal } from "@blackbox/shared-ui";
   import { campaign } from "../lib/campaign.svelte";
-  import { MAX_IMAGES_PER_HANDOUT, addImage, imageIds, imageInfo, imageUrl, joinIds, removeImage } from "../lib/handoutImages";
+  import { MAX_IMAGES_PER_HANDOUT, addImage, imageIds, imageInfo, imageUrl, joinIds } from "../lib/handoutImages";
   import type { Item } from "../lib/collections";
 
   let { item }: { item: Item } = $props();
@@ -42,8 +42,8 @@
     message = problems.join(" ");
   }
   async function remove(id: string) {
-    campaign.edit("handouts", item.id, { images: joinIds(ids.filter((x) => x !== id)) });
-    await removeImage(id);
+    if (!confirm("Remove this handout image?")) return;
+    campaign.removeHandoutImage(item.id, id);
     if (big === id) big = null;
   }
 </script>

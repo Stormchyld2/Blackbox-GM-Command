@@ -64,6 +64,14 @@
     }
   }
 
+  function onTabKeydown(event: KeyboardEvent) {
+    const i = SECTIONS.findIndex(s => s.id === nav.campaignSection);
+    const next = event.key === "Home" ? SECTIONS[0] : event.key === "End" ? SECTIONS[SECTIONS.length - 1] : event.key === "ArrowRight" ? SECTIONS[(i + 1) % SECTIONS.length] : event.key === "ArrowLeft" ? SECTIONS[(i + SECTIONS.length - 1) % SECTIONS.length] : undefined;
+    if (!next) return;
+    event.preventDefault();
+    nav.campaignSection = next.id;
+    document.getElementById("campaign-tab-" + next.id)?.focus();
+  }
   function setEra(value: string) {
     if (!isEra(value)) return;
     campaign.update({ era: value });
@@ -77,11 +85,14 @@
       <div class="cv__actions"><button type="button" onclick={() => campaign.save()}>Retry save</button><button type="button" onclick={exportFile}>Emergency export</button></div>
     </div>
   {/if}
-  <div class="cv__tabs" role="tablist" aria-label="Campaign sections">
+  <div class="cv__tabs" role="tablist" aria-label="Campaign sections" tabindex="-1" onkeydown={onTabKeydown}>
     {#each SECTIONS as s (s.id)}
       <button
         type="button"
         role="tab"
+        id="campaign-tab-{s.id}"
+        aria-controls="campaign-panel-{s.id}"
+        tabindex={nav.campaignSection === s.id ? 0 : -1}
         class="cv__tab"
         aria-selected={nav.campaignSection === s.id}
         data-testid="section-{s.id}"
@@ -90,6 +101,7 @@
     {/each}
   </div>
 
+  <div role="tabpanel" id="campaign-panel-{nav.campaignSection}" aria-labelledby="campaign-tab-{nav.campaignSection}">
   {#if nav.campaignSection === "overview"}
     <div class="cv__bar">
       <p class="cv__hint">{campaign.saveFailed ? "Not saved" : "Changes save on this device as you type."} Export a file to back it up or move it.</p>
@@ -142,6 +154,7 @@
       <SectionBody id={nav.campaignSection} />
     </section>
   {/if}
+  </div>
 </div>
 
 <style>

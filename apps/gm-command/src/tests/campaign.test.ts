@@ -89,8 +89,21 @@ describe("Campaign tab", () => {
     expect(screen.queryByTestId("collection-warning")).toBeNull();
   });
 
+  it("supports keyboard navigation and labelled tab panels", async () => {
+    render(App);
+    const tab = screen.getByTestId("section-overview");
+    await fireEvent.keyDown(tab, { key: "ArrowRight" });
+    const selected = screen.getByRole("tab", { selected: true });
+    expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(selected.id);
+  });
+  it("does not warn about an optional conclusion", async () => {
+    campaign.add("clues", { description: "Receipt", conclusion: "Optional fact" });
+    render(App);
+    await openSection("clues");
+    expect(screen.queryByTestId("collection-warning")).toBeNull();
+  });
   it("flags an essential conclusion with only one route (GM-06)", async () => {
-    campaign.add("clues", { description: "Receipt", conclusion: "The meeting happened" });
+    campaign.add("clues", { description: "Receipt", conclusion: "The meeting happened", essential: true });
     render(App);
     await openSection("clues");
     expect(screen.getByTestId("collection-warning").textContent).toContain("only one route");
