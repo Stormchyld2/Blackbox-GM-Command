@@ -10,6 +10,7 @@
   import { panel, reference } from "@blackbox/rules";
   import { HIGHLIGHT_CHOICES, settings } from "../lib/settings.svelte";
   import { SHORTCUTS, shortcutLabel } from "../lib/shortcuts";
+  import { BACKUPS_KEPT, campaign } from "../lib/campaign.svelte";
 
   let { onClose, initialTab = "appearance" }: { onClose: () => void; initialTab?: string } = $props();
   const s = $derived(settings.value);
@@ -18,8 +19,21 @@
     { id: "appearance", label: "Appearance" },
     { id: "gm-screen", label: "GM Screen" },
     { id: "keyboard", label: "Keyboard" },
+    { id: "backup", label: "Backup" },
     { id: "about", label: "About" },
   ] as const;
+  let backups = $state(campaign.backups());
+  let backupNote = $state("");
+  function backUpNow() {
+    campaign.backup();
+    backups = campaign.backups();
+    backupNote = "Backed up.";
+  }
+  function restoreBackup(at: number, name: string) {
+    if (!confirm(`Restore "${name}"? Your current campaign is backed up first, so you can undo this.`)) return;
+    backupNote = campaign.restore(at) ? "Restored. The campaign you had is in the list." : "That backup is gone.";
+    backups = campaign.backups();
+  }
   let tab = $state<string>(untrack(() => (TABS.some((t) => t.id === initialTab) ? initialTab : "appearance")));
 
   function onTabKeydown(event: KeyboardEvent) {
@@ -175,6 +189,29 @@
           </table>
           <p class="help">Every shortcut needs Ctrl first, so typing in your notes never triggers one.</p>
         </fieldset>
+      {:else if tab === "backup"}
+        <fieldset>
+          <legend>Campaign backups</legend>
+          <p class="help">
+            Backups are kept on this device (the last {BACKUPS_KEPT}). One is made automatically before any import or restore.
+            They hold the campaign record only; handout and map images stay on this device and are not duplicated. For a copy
+            you can keep elsewhere, use Export in the Campaign tab.
+          </p>
+          <button type="button" data-testid="backup-now" onclick={backUpNow}>Back up now</button>
+          {#if backupNote}<p class="help" role="status" data-testid="backup-note">{backupNote}</p>{/if}
+          {#if backups.length === 0}
+            <p class="help" data-testid="backup-empty">No backups yet.</p>
+          {:else}
+            <ul class="backups" data-testid="backup-list">
+              {#each backups as b (b.at)}
+                <li>
+                  <span>{b.name}, {new Date(b.at).toLocaleString()}</span>
+                  <button type="button" data-testid="backup-restore" onclick={() => restoreBackup(b.at, b.name)}>Restore</button>
+                </li>
+              {/each}
+            </ul>
+          {/if}
+        </fieldset>
       {:else}
         <fieldset>
           <legend>Rules data</legend>
@@ -189,6 +226,18 @@
 </Modal>
 
 <style>
+  .backups {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--space-2);
+  }
+  .backups li {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    align-items: center;
+  }
   .settings {
     display: grid;
     gap: var(--space-3);

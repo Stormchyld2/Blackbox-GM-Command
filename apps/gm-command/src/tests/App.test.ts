@@ -162,9 +162,19 @@ describe("settings dialog", () => {
     render(App);
     await fireEvent.click(screen.getByTestId("open-settings"));
     const tabs = screen.getAllByRole("tab").map((t) => t.textContent!.trim());
-    expect(tabs).toEqual(["Appearance", "GM Screen", "Keyboard", "About"]);
+    expect(tabs).toEqual(["Appearance", "GM Screen", "Keyboard", "Backup", "About"]);
     expect(screen.getByTestId("accent-frost")).toBeTruthy();
     expect(screen.queryByTestId("shortcut-list")).toBeNull();
+  });
+
+  it("backs up now and lists the backup", async () => {
+    render(App);
+    await fireEvent.click(screen.getByTestId("open-settings"));
+    await fireEvent.click(screen.getByTestId("settings-tab-backup"));
+    expect(screen.getByTestId("backup-empty")).toBeTruthy();
+    await fireEvent.click(screen.getByTestId("backup-now"));
+    expect(screen.getAllByTestId("backup-restore")).toHaveLength(1);
+    expect(screen.getByTestId("backup-note").textContent).toBe("Backed up.");
   });
 
   it("highlight stays 3 seconds by default and can be set to 5, 8 or 10", async () => {
