@@ -7,7 +7,7 @@
 import { TIERS as RESOURCE_TIERS, type Tier } from "@blackbox/engines";
 import type { CampaignFile } from "@blackbox/sheet-ui";
 import { parseOptionalRuleSwitches, type OptionalRuleSwitches } from "@blackbox/rules";
-import { imageIds, removeImage } from "./handoutImages";
+import { imageIds } from "./handoutImages";
 import { STANDING_MAX, STANDING_MIN, STANDING_START, STANDING_STEPS, isValidStanding, moveStanding, type StandingTier } from "@blackbox/engines";
 import { COLLECTIONS, COLLECTION_BY_KEY, blankItem, normalizeItem, type CollectionKey, type Item } from "./collections";
 import { isEra, type EraId } from "./era";
@@ -318,6 +318,37 @@ class CampaignStore {
   value = $state<Campaign>(normalizeCampaign(readJson(CAMPAIGN_KEY)));
   savedAt = $state<number | null>(null);
   saveFailed = $state(false);
+  undoAvailable = $state(false);
+  private undoAction: (() => void) | null = null;
+  private undoTimer: ReturnType<typeof setTimeout> | undefined;
+  private rememberRemoval(action: () => void) {
+    clearTimeout(this.undoTimer);
+    this.undoAction = action;
+    this.undoAvailable = true;
+    this.undoTimer = setTimeout(() => this.clearUndo(), 30000);
+  }
+  private clearUndo() {
+    clearTimeout(this.undoTimer);
+    this.undoAction = null;
+    this.undoAvailable = false;
+  }
+  undoRemoval() {
+    const action = this.undoAction;
+    this.clearUndo();
+    action?.();
+  }
+  removeHandoutImage(handoutId: string, imageId: string) {
+    const item = this.value.handouts.find(h => h.id === handoutId);
+    if (!item) return;
+    const before = imageIds(item.images);
+    if (!before.includes(imageId)) return;
+    this.rememberRemoval(() => {
+      const current = this.value.handouts.find(h => h.id === handoutId);
+      if (current) this.edit("handouts", handoutId, { images: [...new Set([...imageIds(current.images), imageId])].join(",") });
+    });
+    this.edit("handouts", handoutId, { images: before.filter(id => id !== imageId).join(",") });
+  }
+
 
   update(patch: Partial<Campaign>) {
     this.value = { ...this.value, ...patch };
@@ -341,8 +372,13 @@ class CampaignStore {
     } as Partial<Campaign>);
   }
   remove(key: CollectionKey, id: string) {
-    // A removed handout takes its images with it.
-    if (key === "handouts") for (const imgId of this.handoutImageIds(id)) void removeImage(imgId);
+    const item = this.value[key].find(i => i.id === id);
+    if (!item) return;
+    const snapshot = { ...item };
+    this.rememberRemoval(() => {
+      if (!this.value[key].some(i => i.id === id)) this.update({ [key]: [...this.value[key], snapshot] } as Partial<Campaign>);
+    });
+    // Keep image blobs: active records and backups may still reference them.
     this.update({ [key]: this.value[key].filter((i) => i.id !== id) } as Partial<Campaign>);
   }
 
@@ -356,6 +392,10 @@ class CampaignStore {
     this.update({ encounters: this.value.encounters.map((e) => (e.id === id ? { ...e, ...patch } : e)) });
   }
   removeEncounter(id: string) {
+    const e = this.value.encounters.find(x => x.id === id);
+    if (!e) return;
+    const snapshot = $state.snapshot(e);
+    this.rememberRemoval(() => { if (!this.value.encounters.some(x => x.id === id)) this.update({ encounters: [...this.value.encounters, snapshot] }); });
     this.update({ encounters: this.value.encounters.filter((e) => e.id !== id) });
   }
   addCombatant(encounterId: string, seed: Partial<Combatant> = {}): string {
@@ -370,6 +410,11 @@ class CampaignStore {
   }
   removeCombatant(encounterId: string, id: string) {
     const e = this.value.encounters.find((x) => x.id === encounterId);
+    const removed = e?.combatants.find(c => c.id === id);
+    if (e && removed) this.rememberRemoval(() => {
+      const current = this.value.encounters.find(x => x.id === encounterId);
+      if (current && !current.combatants.some(c => c.id === id)) this.editEncounter(encounterId, { combatants: [...current.combatants, removed] });
+    });
     if (e) this.editEncounter(encounterId, { combatants: e.combatants.filter((c) => c.id !== id), turnId: e.turnId === id ? "" : e.turnId });
   }
 
@@ -392,6 +437,15 @@ class CampaignStore {
     });
   }
   removeFaction(id: string) {
+    const removed = this.value.factions.find(f => f.id === id);
+    if (!removed) return;
+    const snapshot = $state.snapshot(removed);
+    const linkedNpcs = this.value.npcs.filter(n => n.factionId === id).map(n => n.id);
+    const linked = this.value.factions.flatMap(f => f.standings.filter(s => s.audienceFactionId === id).map(s => ({ factionId: f.id, standingId: s.id })));
+    this.rememberRemoval(() => {
+      if (this.value.factions.some(f => f.id === id)) return;
+      this.update({ npcs: this.value.npcs.map(n => linkedNpcs.includes(n.id) && !n.factionId && n.faction === snapshot.name ? { ...n, factionId: id } : n), factions: [...this.value.factions, snapshot].map(f => ({ ...f, standings: f.standings.map(s => linked.some(l => l.factionId === f.id && l.standingId === s.id) && !s.audienceFactionId ? { ...s, audienceFactionId: id } : s) })) });
+    });
     // A standing toward a removed faction keeps its audience name but stops pointing at the faction.
     this.update({
       npcs: this.value.npcs.map(n => n.factionId === id ? { ...n, factionId: "" } : n),
@@ -429,6 +483,10 @@ class CampaignStore {
     this.mapStanding(factionId, id, (s) => ({ ...s, ...patch }));
   }
   removeStanding(factionId: string, id: string) {
+    const removed = this.value.factions.find(f => f.id === factionId)?.standings.find(s => s.id === id);
+    if (!removed) return;
+    const snapshot = $state.snapshot(removed);
+    this.rememberRemoval(() => this.update({ factions: this.value.factions.map(f => f.id === factionId && !f.standings.some(s => s.id === id) ? { ...f, standings: [...f.standings, snapshot] } : f) }));
     this.update({ factions: this.value.factions.map((f) => (f.id === factionId ? { ...f, standings: f.standings.filter((s) => s.id !== id) } : f)) });
   }
   /** Has this event ID been used anywhere? One event moves a standing once. */
@@ -476,6 +534,7 @@ class CampaignStore {
       this.saveFailed = true;
       throw new Error("Could not save replacement. The current campaign was not replaced.");
     }
+    this.clearUndo();
     this.value = next;
     this.saveFailed = false;
     this.savedAt = Date.now();
