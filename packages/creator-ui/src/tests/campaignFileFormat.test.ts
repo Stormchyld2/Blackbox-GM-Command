@@ -8,8 +8,17 @@ describe("campaign file", () => {
   it("round-trips era, tier and optional rules, and seeds a character from them", () => {
     const parsed = parseCampaignShareFile(campaignFileJson(file));
     expect(parsed).toEqual({ ok: true, file });
-    expect(seedFromCampaign(file)).toEqual({ setting: "DZ", tier: "constrained", tierSource: "campaign", campaignId: "camp-1", campaignName: "Cold Harbor" });
+    expect(seedFromCampaign(file)).toEqual({ setting: "DZ", tier: "constrained", tierSource: "campaign", campaignId: "camp-1", campaignName: "Cold Harbor", startingStanding: [] });
     expect(campaignFileName(file)).toBe("cold-harbor.blackbox-campaign-file.json");
+  });
+  it("carries starting faction standing only when set, drops bad entries, clamps to the rules range, and seeds characters", () => {
+    const withStanding: CampaignFile = { ...file, startingStanding: [{ faction: "Harbor Union", audience: "the crew", value: 3 }] };
+    const parsed = parseCampaignShareFile(campaignFileJson(withStanding));
+    expect(parsed).toEqual({ ok: true, file: withStanding });
+    const messy = parseCampaignShareFile(JSON.stringify({ format: CAMPAIGN_FILE_FORMAT, version: CAMPAIGN_FILE_VERSION, ...file, startingStanding: [{ faction: "A", audience: "B", value: 99 }, { faction: "", audience: "B", value: 1 }, { faction: "C", audience: "D", value: "x" }, 7] }));
+    expect(messy).toMatchObject({ ok: true, file: { startingStanding: [{ faction: "A", audience: "B", value: 10 }] } });
+    expect(normalizeCharacter({ ...seedFromCampaign(withStanding) }).startingStanding).toEqual(withStanding.startingStanding);
+    expect(normalizeCharacter({}).startingStanding).toEqual([]);
   });
   it("says why a file is refused", () => {
     const bad = (o: object) => parseCampaignShareFile(JSON.stringify({ format: CAMPAIGN_FILE_FORMAT, version: CAMPAIGN_FILE_VERSION, ...file, ...o }));

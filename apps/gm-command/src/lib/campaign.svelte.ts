@@ -447,7 +447,12 @@ class CampaignStore {
   /** The small file the GM shares with players: era, resource tier and optional rules (see sheet-ui campaignFile). */
   shareFile(): CampaignFile {
     const v = this.value;
-    return { id: v.id, name: v.name, era: v.era, tier: v.resourceTier, optionalRules: v.optionalRules, issuedAt: new Date().toISOString() };
+    const startingStanding = this.startingStanding();
+    return { id: v.id, name: v.name, era: v.era, tier: v.resourceTier, optionalRules: v.optionalRules, ...(startingStanding.length ? { startingStanding } : {}), issuedAt: new Date().toISOString() };
+  }
+  /** Standings the GM marked player-visible and verified, shared as the campaign's starting standing. GM-only and rumor standings never go in the file. */
+  startingStanding(): { faction: string; audience: string; value: number }[] {
+    return this.value.factions.flatMap((f) => f.standings.filter((s) => s.visibility === "players" && s.verified === "Verified").map((s) => ({ faction: f.name, audience: s.audience, value: s.value })));
   }
   /** Image ids a handout (or, with no id, every handout) lists. */
   handoutImageIds(handoutId?: string): string[] {
