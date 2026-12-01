@@ -85,3 +85,5 @@ Tick each box; write down anything that looks wrong and what you clicked. Use th
 
 ## Known not-built (do not report as bugs)
 Android-specific work beyond the existing APK workflow, automatic stamina or stress changes from conditions, shopping with funds, roll buttons inside GM Command's own Characters tab sheet (they are in the creator's Play edits tab and the Character Creator tab), team Resolve tracking (the GM keeps that pool), applying tone, lethality, anomalies, group conflict and the other display-only optional rules (they show on the sheet as campaign context only).
+- [ ] Equipment: add gear and watch "left" drop from $2,500; items you cannot afford are disabled; cash cannot exceed what is left; page 4 shows "Spent on added gear".
+- [ ] Click Build from Play edits (or while on Build): it opens the first step that still needs attention.

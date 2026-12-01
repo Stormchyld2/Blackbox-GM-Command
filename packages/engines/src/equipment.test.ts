@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  ARMOR_MAX, CONSTRAINED_OMIT, EQUIPMENT, armorText, stackedArmor, hitRange, isArmor, isWeapon, KITS, KITS_STATUS, LB_PER_KG, LOAD_BANDS, STARTING_FUNDS_BP, accessIn, carryReferenceLb, equipmentById, formatMass, formatMoney, kitFor, kitItems, loadBand, totals, validateEquipment,
+  ARMOR_MAX, CONSTRAINED_OMIT, EQUIPMENT, fundsLeft, gearSpend, armorText, stackedArmor, hitRange, isArmor, isWeapon, KITS, KITS_STATUS, LB_PER_KG, LOAD_BANDS, STARTING_FUNDS_BP, accessIn, carryReferenceLb, equipmentById, formatMass, formatMoney, kitFor, kitItems, loadBand, totals, validateEquipment,
 } from "./equipment";
 import { OCCUPATIONS } from "./character";
 
@@ -167,5 +167,18 @@ describe("stacked armor (F12, provisional)", () => {
     const two = { ...base, extraItems: ["EQ-095", "EQ-096"], armorWorn: ["EQ-095", "EQ-096"] };
     expect(validateEquipment({ ...two, armor: 3 }, 50).some((f) => /^Armor/.test(f.message))).toBe(false);
     expect(validateEquipment({ ...two, armor: 1 }, 50).some((f) => /lower than/.test(f.message))).toBe(true);
+  });
+});
+
+describe("gear costs starting funds", () => {
+  it("charges added items against the $2,500 and limits cash to what is left", () => {
+    const id = EQUIPMENT.find((e) => Math.ceil(e.priceMaxCents / 100) > 0)!.id;
+    const spend = gearSpend([id]);
+    expect(spend).toBeGreaterThan(0);
+    expect(fundsLeft(0, [id])).toBe(2500 - spend);
+    expect(fundsLeft(0, [])).toBe(2500);
+    const base = { occupationId: "O-001", setting: "BP" as const, tier: "ordinary" as const, omitted: [], approved: [], extraItems: [id] };
+    expect(validateEquipment({ ...base, cash: 2500 - spend }, 50).some((f) => f.severity === "error")).toBe(false);
+    expect(validateEquipment({ ...base, cash: 2500 - spend + 1 }, 50).some((f) => f.severity === "error")).toBe(true);
   });
 });

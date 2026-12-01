@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fundsTotal } from "@blackbox/engines";
+  import { fundsLeft, fundsTotal, gearSpend } from "@blackbox/engines";
   import type { Character } from "@blackbox/sheet-ui";
   import SheetPage from "./SheetPage.svelte";
   import SheetPanel from "./SheetPanel.svelte";
@@ -7,7 +7,9 @@
 
   let { c }: { c: Character } = $props();
   const total = $derived(fundsTotal(c.startingFunds));
-  const bank = $derived(Math.max(0, total - c.cash));
+  const spent = $derived(gearSpend(c.extraItems));
+  const left = $derived(fundsLeft(c.startingFunds, c.extraItems));
+  const bank = $derived(Math.max(0, left - c.cash));
   const money = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const bp = $derived(c.setting === "BP");
 </script>
@@ -22,6 +24,7 @@
     <SheetPanel title="Financial summary" note={bp ? "Cash and bank are the starting funds, split by the player" : "No new starting grant outside Blackbox Protocol"}>
       <div class="sum">
         <div class="f"><b>Starting funds:</b><span data-testid="p4-total">{bp ? money(total) : ""}</span></div>
+        <div class="f"><b>Spent on added gear:</b><span data-testid="p4-spent">{bp ? money(spent) : ""}</span></div>
         <div class="f"><b>Cash (on hand):</b><span data-testid="p4-cash">{bp ? money(c.cash) : ""}</span></div>
         <div class="f"><b>Bank account(s):</b><span data-testid="p4-bank">{bp ? money(bank) : ""}</span></div>
         <div class="f"><b>Net worth (est.):</b><span></span></div>
