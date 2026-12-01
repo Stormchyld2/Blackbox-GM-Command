@@ -506,10 +506,21 @@ const COMPETENCIES_SOURCE_PATH = "notes/SKILL-NOTES.md";
  */
 export const DATA = [
   {
+    id: "resolve",
+    title: "Resolve module (optional, F28A, Proposed)",
+    source: "docs/rules/publishing-and-tools/F28A-Hero-Resource-and-Shared-Resolve.md",
+    sections: [
+      { id: "pool", title: "The pool", rule: "F28A section 5.1", heading: "5.1 The pool", tables: [], lists: [0],
+        notes: ["Each player character has **Resolve** (a whole number, 0 to 3).", "At the start of each session, a character holding less than **2** Resolve is raised to **2**.", "The maximum held is **3**."] },
+    ],
+  },
+  {
     id: "identity",
     title: "Personal identity prompts (optional, F07A)",
     source: F07A,
     sections: [
+      { id: "aging", title: "Long-campaign aging review", rule: "F07A section 2.3", heading: "2.3 Optional: long-campaign aging review (P)", tables: [], lists: [],
+        notes: ["Once for every **ten full in-world years** that pass, a character aged **50 or older** may **move up to 5 attribute points from STR, CON or DEX to INT, PER, WIL or PRE** (or the reverse, at the player's choice).", "no attribute drops below 1 or rises above the attribute ceiling"] },
       { id: "prompts", title: "Prompts", rule: "F07A section 1", heading: "1. Personal identity prompts (optional)", tables: [0], lists: [], notes: [] },
     ],
   },

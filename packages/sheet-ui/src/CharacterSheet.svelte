@@ -13,6 +13,7 @@
   import type { PartyLink } from "./party";
 
   import ConditionsPanel from "./ConditionsPanel.svelte";
+  import ResolvePanel from "./ResolvePanel.svelte";
   import { activeOptionalRules } from "@blackbox/rules";
   let { store: characters, party: partyLink }: { store: CharacterStore; party: PartyLink } = $props();
 
@@ -345,6 +346,7 @@
         </label>
       </div>
       <ConditionsPanel {c} store={characters} />
+      <ResolvePanel {c} store={characters} />
       {#if campaignRulesList.length}<p class="hint" data-testid="campaign-rules-line">Campaign rules: {campaignRulesList.map((r) => `${r.name}: ${r.label}`).join("; ")}.</p>{/if}
       <div class="no-print">
         <button type="button" data-testid="to-party" onclick={() => toParty(c)}>{party ? "Update Party entry from this sheet" : "Add to Party at a glance"}</button>
