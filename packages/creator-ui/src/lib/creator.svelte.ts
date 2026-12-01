@@ -56,7 +56,7 @@ const FIELD_LABELS: Record<string, string> = {
   name: "name", player: "player", occupation: "occupation", occupationId: "occupation", setting: "setting", attributes: "attributes", skills: "skills",
   competencies: "competencies", excluded: "omitted grants", tier: "resource tier", omitted: "left-out items", extraItems: "extra items", approved: "approvals",
   armorWorn: "worn armor", gmBuild: "GM build", armor: "armor value", cash: "cash", contact: "contact", access: "access", effects: "personal effects", concept: "concept",
-  background: "background", notes: "notes", health: "current Health", stamina: "current Stamina", stress: "stress", injury: "injury",
+  background: "background", notes: "notes", health: "current Health", stamina: "current Stamina", stress: "stress", injury: "injury", conditions: "conditions",
 };
 const SKIP = new Set(["tierSource", "campaignId", "campaignName", "version", "updatedAt", "history", "id", "ledger", "assessments", "advanced", "playStarted", "partyId"]);
 

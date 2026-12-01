@@ -1,7 +1,9 @@
 <script lang="ts">
   /** Live summary laid out in the order of the printed sheet: identity, attributes, derived statistics. */
-  import { ATTRIBUTES, COMPETENCY_BUDGET, CREATION, SETTING_NAMES, SKILL_RULES, attributeTotal, competencyLines, competencyTotals, derive, occupationById } from "@blackbox/engines";
+  import { ATTRIBUTES, COMPETENCY_BUDGET, CREATION, SETTING_NAMES, SKILL_RULES, attributeTotal, competencyLines, competencyTotals, derive, initiativeModifier, occupationById } from "@blackbox/engines";
   import { currentSkillLines, effectiveAttributesOf, type Character } from "@blackbox/sheet-ui";
+
+  const imText = (n: number) => { const m = initiativeModifier(n); return m > 0 ? `+${m}` : `${m}`; };
 
   let { c }: { c: Character } = $props();
   const attrs = $derived(effectiveAttributesOf(c));
@@ -29,7 +31,7 @@
   <dl class="derived">
     <div><dt>Health</dt><dd data-testid="sum-health">{stats.health}</dd></div>
     <div><dt>Stamina</dt><dd>{stats.stamina}</dd></div>
-    <div><dt>Initiative</dt><dd>{stats.initiative}</dd></div>
+    <div><dt>Initiative</dt><dd>{stats.initiative} <small data-testid="sum-initiative-mod">(D20 {imText(stats.initiative)})</small></dd></div>
   </dl>
   <h3>Skills <small data-testid="sum-skill-points">{occSpent}/{SKILL_RULES.occupationalTotal} occ · {perSpent}/{SKILL_RULES.personalPool} pers</small></h3>
   {#if topSkills.length}

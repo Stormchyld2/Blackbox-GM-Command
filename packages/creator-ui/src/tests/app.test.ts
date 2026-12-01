@@ -229,6 +229,19 @@ describe("equipment, background and review", () => {
   });
 });
 
+describe("initiative modifier (F11 4.1)", () => {
+  it("the summary shows the D20 modifier for the Initiative stat", async () => {
+    const { initiativeModifier } = await import("@blackbox/engines");
+    render(App);
+    await fireEvent.click(screen.getByTestId("start"));
+    const id = characters.list[0].id;
+    characters.edit(id, { attributes: { ...characters.list[0].attributes, DEX: 80, PER: 70 } });
+    await tick();
+    const im = initiativeModifier(75);
+    expect(screen.getByTestId("sum-initiative-mod").textContent).toContain(`D20 ${im > 0 ? "+" : ""}${im}`);
+  });
+});
+
 describe("dice tray", () => {
   it("opens with Ctrl+D (a bare D does nothing), floats without a scrim, and a D100 fills a random occupation only on click, with undo", async () => {
     const { diceTray } = await import("@blackbox/dice-tray");

@@ -3,7 +3,7 @@
  * The numbers come from @blackbox/engines; the sheet stores only what the
  * player chose (attributes and skill points), never a derived value.
  */
-import { ATTRIBUTES, ATTRIBUTE_CAP, CREDIT_MODES, attributeCheckIssues, marksFromHours, resolveAttributeCheck, resolveSkillCheck, skillLines, MAX_LEVEL, SKILLS, TIERS, blankAttributes, competencyById, equipmentById, advanceIssues, competencyLines, effectiveLevels, occupationById, validateEntry, type Assessment, type Attribute, type Attributes, type Issue, type SkillLine, type LedgerEntry, type SettingId, type SkillAllocation, type Tier } from "@blackbox/engines";
+import { ATTRIBUTES, ATTRIBUTE_CAP, CREDIT_MODES, attributeCheckIssues, marksFromHours, resolveAttributeCheck, resolveSkillCheck, skillLines, MAX_LEVEL, SKILLS, TIERS, blankAttributes, competencyById, equipmentById, advanceIssues, conditionNames, competencyLines, effectiveLevels, occupationById, validateEntry, type Assessment, type Attribute, type Attributes, type Issue, type SkillLine, type LedgerEntry, type SettingId, type SkillAllocation, type Tier } from "@blackbox/engines";
 import { readJson, writeJson } from "@blackbox/shared-ui";
 import { parseStartingStanding, type StartingStanding } from "./campaignFile";
 
@@ -113,6 +113,8 @@ export interface Character {
   /** Stress 0–100 (starts at zero, F07.7), worst current injury (F13). */
   stress: number;
   injury: string;
+  /** Active conditions (F20A effect names), a tick list for the table; nothing is applied automatically. */
+  conditions: string[];
   /** The Party at a glance entry this sheet was added to, or "". */
   partyId: string;
   /** True once play has started: creation choices are then locked, and only the GM can fix them (with a logged note). */
@@ -134,7 +136,7 @@ const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is str
 const num = (v: unknown, fallback = 0) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : fallback);
 
 export function blankCharacter(seed: Partial<Character> = {}): Character {
-  return { id: uid(), name: "", player: "", occupation: "", occupationId: "", tier: "ordinary", tierSource: "player", campaignId: "", campaignName: "", startingStanding: [], omitted: [], extraItems: [], approved: [], gmBuild: false, armorWorn: [], armor: 0, cash: 0, contact: "", access: "", effects: "", setting: "BP", excluded: [], competencies: {}, concept: "", background: "", attributes: blankAttributes(), skills: {}, notes: "", health: -1, stamina: -1, stress: 0, injury: "none", partyId: "", playStarted: false, ledger: [], assessments: [], advanced: {}, marks: [], skillChecks: [], attributeChecks: [], practice: {}, history: [], version: 1, updatedAt: new Date().toISOString(), ...seed };
+  return { id: uid(), name: "", player: "", occupation: "", occupationId: "", tier: "ordinary", tierSource: "player", campaignId: "", campaignName: "", startingStanding: [], omitted: [], extraItems: [], approved: [], gmBuild: false, armorWorn: [], armor: 0, cash: 0, contact: "", access: "", effects: "", setting: "BP", excluded: [], competencies: {}, concept: "", background: "", attributes: blankAttributes(), skills: {}, notes: "", health: -1, stamina: -1, stress: 0, injury: "none", conditions: [], partyId: "", playStarted: false, ledger: [], assessments: [], advanced: {}, marks: [], skillChecks: [], attributeChecks: [], practice: {}, history: [], version: 1, updatedAt: new Date().toISOString(), ...seed };
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object";
@@ -182,6 +184,7 @@ export function normalizeCharacter(raw: unknown): Character {
     cash: Math.max(0, num(r.cash)), contact: str(r.contact), access: str(r.access), effects: str(r.effects),
     health: num(r.health, -1), stamina: num(r.stamina, -1), stress: Math.min(100, Math.max(0, num(r.stress))),
     injury: (INJURIES as readonly string[]).includes(r.injury) ? r.injury : "none", partyId: str(r.partyId),
+    conditions: Array.isArray(r.conditions) ? conditionNames.filter((n) => r.conditions.includes(n)) : [],
     playStarted: r.playStarted === true,
     ledger: Array.isArray(r.ledger) ? r.ledger.filter(isEntry).map((e: LedgerEntry) => ({ ...e })) : [],
     assessments: Array.isArray(r.assessments) ? r.assessments.filter(isAssessment).map((a: Assessment) => ({ ...a })) : [],
@@ -281,6 +284,11 @@ export class CharacterStore {
   toggle(id: string, key: "omitted" | "extraItems" | "approved" | "armorWorn", itemId: string) {
     const c = this.list.find((x) => x.id === id);
     if (c) this.edit(id, { [key]: c[key].includes(itemId) ? c[key].filter((x) => x !== itemId) : [...c[key], itemId] } as Partial<Character>);
+  }
+  /** Tick or untick an active condition (F20A). Informational only. */
+  toggleCondition(id: string, name: string) {
+    const c = this.list.find((x) => x.id === id);
+    if (c && conditionNames.includes(name)) this.edit(id, { conditions: c.conditions.includes(name) ? c.conditions.filter((x) => x !== name) : conditionNames.filter((n) => n === name || c.conditions.includes(n)) });
   }
   toggleGrant(id: string, competencyId: string) {
     const c = this.list.find((x) => x.id === id);

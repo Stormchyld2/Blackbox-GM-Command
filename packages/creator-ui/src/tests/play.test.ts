@@ -192,3 +192,27 @@ describe("GM fixes after play starts", () => {
     expect(characters.list[0].history.filter((h) => h.kind === "gm-fix")).toHaveLength(0);
   });
 });
+
+describe("conditions (F20A effects)", () => {
+  it("ticks a condition in the Play panel, saves it, and prints it", async () => {
+    await startedCharacter();
+    session.view = "play";
+    await tick();
+    await fireEvent.click(screen.getByTestId("cond-Sleepless"));
+    await tick();
+    expect(characters.list[0].conditions).toEqual(["Sleepless"]);
+    await fireEvent.click(screen.getByTestId("cond-Unwell"));
+    expect(characters.list[0].conditions).toEqual(["Unwell", "Sleepless"]);
+    await fireEvent.click(screen.getByTestId("cond-Sleepless"));
+    expect(characters.list[0].conditions).toEqual(["Unwell"]);
+    session.view = "build";
+    wizard.go("review");
+    await tick();
+    expect(screen.getByTestId("ps-conditions").textContent).toContain("Unwell");
+  });
+  it("unknown condition names in a file are dropped", async () => {
+    await startedCharacter();
+    characters.toggleCondition(characters.list[0].id, "Made up");
+    expect(characters.list[0].conditions).toEqual([]);
+  });
+});
