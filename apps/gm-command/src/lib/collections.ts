@@ -196,6 +196,7 @@ export const COLLECTIONS: CollectionSpec[] = [
     fields: [
       { key: "description", label: "Evidence", type: "text", wide: true },
       { key: "conclusion", label: "Supports conclusion", type: "text", placeholder: "What this helps the players conclude" },
+      { key: "essential", label: "Essential conclusion", type: "bool", default: false },
       { key: "source", label: "Source / provenance", type: "text" },
       { key: "kind", label: "Kind", type: "select", options: opts(["Observation", "Inference", "Rumor", "Verified"]), default: "Observation" },
       { key: "reliability", label: "Reliability and why", type: "text" },
@@ -208,11 +209,12 @@ export const COLLECTIONS: CollectionSpec[] = [
     warnings: (items) => {
       // GM-06: give at least two independent discovery routes to each essential conclusion.
       const routes = new Map<string, number>();
+      const essential = new Set<string>();
       for (const c of items) {
         const k = str(c.conclusion).trim();
-        if (k) routes.set(k, (routes.get(k) ?? 0) + 1);
+        if (k) { routes.set(k, (routes.get(k) ?? 0) + 1); if (c.essential) essential.add(k); }
       }
-      return [...routes].filter(([, n]) => n < 2).map(([k]) => `“${k}” has only one route. GM-06: provide at least two independent routes to an essential conclusion.`);
+      return [...routes].filter(([k, n]) => essential.has(k) && n < 2).map(([k]) => `“${k}” has only one route. GM-06: provide at least two independent routes to an essential conclusion.`);
     },
   },
   {
