@@ -83,7 +83,7 @@
   {#if campaign.saveFailed}
     {#if campaign.persistenceError}<p role="alert">{campaign.persistenceError}</p>{/if}
     <div role="alert" class="card">Not saved — changes may be lost on reload. Export your campaign or retry saving.
-      <div class="cv__actions"><button type="button" onclick={() => campaign.save()}>Retry save</button><button type="button" onclick={exportFile}>Emergency export</button></div>
+      <div class="cv__actions"><button type="button" onclick={() => campaign.save()}>Retry save</button><button type="button" onclick={exportFile}>Emergency export</button><button type="button" onclick={() => { if (confirm("Discard unsaved changes and reopen the saved campaign?")) campaign.reloadFromDisk(); }}>Reload saved campaign</button></div>
     </div>
   {/if}
   <div class="cv__tabs" role="tablist" aria-label="Campaign sections" tabindex="-1" onkeydown={onTabKeydown}>
