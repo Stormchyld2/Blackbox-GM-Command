@@ -45,6 +45,11 @@ class Cast {
   /** Addresses a TV or tablet on the same Wi-Fi can open, while the LAN page is on. */
   lanUrls = $state<string[]>([]);
   lanOn = $state(false);
+  /** TVs found on the Wi-Fi that accept pushed images (DLNA / UPnP). */
+  tvs = $state<{ id: string; name: string }[]>([]);
+  tvId = $state<string | null>(null);
+  tvSearching = $state(false);
+  tvSearched = $state(false);
   private channel: BroadcastChannel | null = null;
   private last: { name: string; blob: Blob } | null = null;
 
@@ -125,9 +130,54 @@ class Cast {
     }
   }
   async stopLan() {
+    await this.stopTv();
     await tauriInvoke()?.("lan_cast_stop").catch(() => {});
     this.lanOn = false;
     this.lanUrls = [];
+  }
+  /** Look for DLNA / UPnP TVs on the local network (a few seconds). */
+  async findTvs() {
+    const invoke = tauriInvoke();
+    if (!invoke) {
+      this.error = "Finding TVs is part of the desktop app.";
+      return;
+    }
+    this.error = "";
+    this.tvSearching = true;
+    try {
+      this.tvs = await invoke<{ id: string; name: string }[]>("dlna_discover");
+      if (!this.tvs.some((t) => t.id === this.tvId)) this.tvId = null;
+    } catch (e) {
+      this.error = String(e);
+    } finally {
+      this.tvSearching = false;
+      this.tvSearched = true;
+    }
+  }
+  /** Send everything shown from now on to this TV too. The TV loads each image from this PC, so Wi-Fi sharing starts with it. */
+  async useTv(id: string | null) {
+    if (id === null) {
+      await this.stopTv();
+      return;
+    }
+    if (!this.lanOn) await this.startLan();
+    if (!this.lanOn) return;
+    this.tvId = id;
+    if (this.last) await this.pushTv();
+  }
+  private async stopTv() {
+    const id = this.tvId;
+    this.tvId = null;
+    if (id) await tauriInvoke()?.("dlna_stop", { id }).catch(() => {});
+  }
+  private async pushTv() {
+    const invoke = tauriInvoke();
+    if (!invoke || !this.tvId) return;
+    try {
+      await invoke("dlna_push", { id: this.tvId });
+    } catch (e) {
+      this.error = String(e);
+    }
   }
   private async pushLan(blob: Blob) {
     const invoke = tauriInvoke();
@@ -153,6 +203,7 @@ class Cast {
     this.last = { name, blob };
     this.showing = name;
     await this.pushLan(blob);
+    await this.pushTv();
     if (!this.windowOpen && !this.lanOn) await this.openWindow();
     if (this.windowOpen) this.send({ type: "show", name, blob });
   }
@@ -160,7 +211,10 @@ class Cast {
   blank() {
     this.showing = null;
     this.send({ type: "blank" });
-    void tauriInvoke()?.("lan_cast_blank").catch(() => {});
+    void tauriInvoke()
+      ?.("lan_cast_blank")
+      .then(() => (this.tvId ? tauriInvoke()?.("dlna_stop", { id: this.tvId }) : undefined))
+      .catch(() => {});
   }
 }
 export const cast = new Cast();

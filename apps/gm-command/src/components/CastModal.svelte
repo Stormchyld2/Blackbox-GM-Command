@@ -82,8 +82,25 @@
       {/if}
     </div>
 
+    <div class="cast__lan" data-testid="cast-tv">
+      <strong>Push to a TV (DLNA / UPnP)</strong>
+      <p>For smart TVs that accept pictures sent over the network, with no browser needed. TV support varies by model. Choosing a TV starts Wi-Fi sharing (the TV loads each image from this PC) and sends only the images you show. No internet needed.</p>
+      <div class="cast__tvrow">
+        <button type="button" data-testid="cast-tv-find" disabled={!isDesktop() || cast.tvSearching} onclick={() => cast.findTvs()}>{cast.tvSearching ? "Searching…" : "Find TVs"}</button>
+        {#if cast.tvs.length}
+          <select data-testid="cast-tv-pick" value={cast.tvId ?? ""} onchange={(e) => cast.useTv(e.currentTarget.value || null)}>
+            <option value="">No TV (don't push)</option>
+            {#each cast.tvs as t (t.id)}<option value={t.id}>{t.name}</option>{/each}
+          </select>
+        {/if}
+      </div>
+      {#if cast.tvSearched && !cast.tvs.length && !cast.tvSearching}
+        <p data-testid="cast-tv-none">No TVs answered. Check the TV is on and on the same Wi-Fi as this PC, and that its media or screen-share setting is on. The Wi-Fi page and HDMI still work.</p>
+      {/if}
+    </div>
+
     <p class="cast__status" role="status" data-testid="cast-status">
-      {#if cast.showing}Showing: {cast.showing}{:else if cast.windowOpen}Cast window open, screen blank.{:else}Cast window closed.{/if}
+      {#if cast.showing}Showing: {cast.showing}{cast.tvId ? " (also on the TV)" : ""}{:else if cast.windowOpen}Cast window open, screen blank.{:else}Cast window closed.{/if}
     </p>
     {#if cast.error}<p class="cast__err" role="alert" data-testid="cast-error">{cast.error}</p>{/if}
 
@@ -114,6 +131,8 @@
   .cast__bar button:disabled { opacity: 0.5; cursor: default; }
   .cast__bar label { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-sm); }
   .cast__lan { display: grid; gap: 6px; padding: 8px; border: 1px dashed var(--color-line); border-radius: var(--radius-s); font-size: var(--text-sm); }
+  .cast__tvrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .cast__tvrow button:disabled { opacity: 0.5; cursor: default; }
   .cast__lan p { margin: 0; color: var(--color-text-muted); }
   .cast__lan code { padding: 4px 6px; background: var(--color-panel); border: 1px solid var(--color-line); word-break: break-all; user-select: all; }
   .cast__lan button { justify-self: start; padding: 5px 10px; border: 1px solid var(--color-line); border-radius: var(--radius-s); background: var(--color-panel); color: var(--color-text); font-weight: 600; cursor: pointer; }

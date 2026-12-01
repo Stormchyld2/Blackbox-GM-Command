@@ -37,6 +37,29 @@ the key, over GET; it cannot reach the campaign. Trade-off: it opens a local
 port, so Windows asks about the firewall (private networks only), and anyone on
 the Wi-Fi with the address can watch.
 
+## Phase 3 (built): DLNA / UPnP push to TV
+In Cast, "Find TVs" sends an SSDP search on the LAN (UDP 239.255.255.250:1900,
+MediaRenderer) and lists TVs that answer. Choosing one starts the Wi-Fi sharing
+server (the TV pulls each image from this PC over HTTP) and, for every image the
+GM shows, sends UPnP SOAP `SetAVTransportURI` (with DIDL-Lite imageItem
+metadata) then `Play`. Blank screen sends `Stop`. Rust, standard library only,
+Windows first, no Android work.
+
+Safety: the app only contacts plain `http://` private-network addresses; a TV's
+control address must be on the host that answered the search; the webview picks
+a TV by id from the last search and cannot supply an address; the TV can only
+fetch the one image on show, behind the session key. The image server now also
+answers HEAD and `/image.png|jpg|webp|gif` aliases because TVs probe that way.
+Trade-off is the same as phase 2: a local port is open while sharing is on.
+
+**Needs a real-TV test (cannot be checked here):** discovery on Windows with the
+firewall prompt (private networks), which TV models actually show the image,
+whether Samsung/LG/Sony need extra DIDL fields or a `.jpg` instead of `.png`,
+whether `Stop` returns the TV to its home screen, large images, and Wi-Fi
+networks that block multicast (client isolation). Unit tests cover URL checks,
+description parsing, SOAP order and the server's HEAD/alias handling; the Tauri
+glue in lib.rs is compiled by the Windows build.
+
 ## Support matrix (everything below works with no internet)
 Entries marked "(unverified)" are from general knowledge or search listings
 and need a test on the real device.
@@ -51,14 +74,13 @@ and need a test on the real device.
 | Apple TV | n/a | No browser; an iPad/iPhone on the Wi-Fi can open the page and use AirPlay | AirPlay receiving is proprietary; not built |
 | Tablets, phones, laptops | n/a | Yes, any browser | Good for a player-facing tablet |
 | Chromecast | n/a | Only by casting a browser tab showing the Wi-Fi page | App does not use the Google Cast SDK (needs internet) |
-| DLNA/UPnP TVs | n/a | Not yet | Phase 3 candidate |
+| DLNA/UPnP TVs | n/a | Built, untested on real TVs (phase 3) | Many Samsung, LG, Sony; support varies by model |
 
 ## Build order by coverage per effort
 1. HDMI and Windows display (done): covers every TV with an input.
 2. Wi-Fi page (done): covers every smart TV browser, tablet and phone.
-3. DLNA/UPnP "push to TV" (later): SSDP discovery and SOAP; many Samsung, LG
-   and Sony TVs accept it, but support varies by model. Worth it only if
-   testing shows TVs that have neither a browser nor Miracast.
+3. DLNA/UPnP "push to TV" (built, untested on hardware): SSDP discovery and
+   SOAP; support varies by model.
 4. Not planned: AirPlay (proprietary), Google Cast SDK (internet).
 
 ## Roku TVs
