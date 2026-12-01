@@ -284,7 +284,7 @@ export function validateCompetencies(lines: CompetencyLine[], setting: SettingId
     if (!Number.isInteger(l.level) || l.level < 0 || l.level > MAX_LEVEL) out.push({ severity: "error", message: `${name}: level must be 1–${MAX_LEVEL}.` });
     const personal = l.level > l.occupational;
     if (personal && l.level >= 4) out.push({ severity: "warning", message: `${name} ${ROMAN_LEVELS[l.level]}: personal level IV or V needs documented history and GM approval.` });
-    if (personal && l.competency && !/^none/i.test(l.competency.prerequisites)) out.push({ severity: "warning", message: `${name}: check supporting prerequisites (${l.competency.prerequisites}).` });
+    // Supporting prerequisites are checked by prerequisiteFindings (training.ts), which needs the other competencies held.
     if (personal && l.competency?.access.startsWith("occupational")) out.push({ severity: "warning", message: `${name}: occupational/qualification access needs a credible qualification or equivalent route.` });
   }
   const { spent } = competencyTotals(lines);
