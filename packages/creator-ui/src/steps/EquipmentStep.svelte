@@ -1,7 +1,7 @@
 <script lang="ts">
   import {
-    ARMOR_MAX, CONSTRAINED_OMIT, EQUIPMENT, KITS_STATUS, LOAD_BANDS, NO_STARTING_CASH, NO_VEHICLE, NO_WEAPONS, PROFILE_BONUS, STARTING_FUNDS_BP, TIERS, fundsTotal,
-    accessIn, armorText, carryReferenceLb, equipmentById, formatMass, formatMoney, hitRange, isArmor, isWeapon, kitFor, kitItems, loadBand, stackedArmor, totals, validateEquipment,
+    ARMOR_MAX, CONSTRAINED_OMIT, EQUIPMENT, KITS_STATUS, NO_STARTING_CASH, NO_VEHICLE, NO_WEAPONS, PROFILE_BONUS, STARTING_FUNDS_BP, TIERS, fundsTotal,
+    accessIn, armorText, equipmentById, formatMass, formatMoney, hitRange, isArmor, isWeapon, kitFor, kitItems, encumbrance, skillLines, stackedArmor, totals, validateEquipment,
     type HarmProfile, type Tier,
   } from "@blackbox/engines";
   import { campaignContext, characters, session } from "../lib/creator.svelte";
@@ -16,7 +16,11 @@
   const harmful = $derived(owned.filter((e) => e.harm));
   const armorPieces = $derived(owned.filter(isArmor));
   const stack = $derived(stackedArmor(c?.armorWorn ?? []));
-  const load = $derived(c ? loadBand(gear.weightOz, c.attributes.STR) : undefined);
+  const athletics = $derived(c ? (skillLines(c.attributes, c.skills).find((l) => l.skill.name === "Athletics")?.total ?? 0) : 0);
+  const load = $derived(c ? encumbrance(gear.weightOz, c.attributes.STR, athletics) : undefined);
+  /** Players stop at 100% of capacity; GM mode (or a GM build) may go past it with the warning. */
+  const mayOverload = $derived(session.gm || !!c?.gmBuild);
+  const overloads = (weightOz: number) => !!c && encumbrance(gear.weightOz + weightOz, c.attributes.STR, athletics).percent !== null && (gear.weightOz + weightOz) > encumbrance(0, c.attributes.STR, athletics).capacityOz;
   const profileText = (p: string[]) => p.map((x) => `${x} (+${PROFILE_BONUS[x as HarmProfile]})`).join(" to ");
   const TIER_LABEL: Record<Tier, string> = { constrained: "Constrained", ordinary: "Ordinary", "well-supported": "Well-supported" };
   /** The default total is stored as 0 ("no override"), so a campaign that never changed it keeps following the rules. */
@@ -94,18 +98,18 @@
   <input aria-label="Find equipment" placeholder="Find a catalogue item…" data-testid="gear-find" bind:value={text} />
   <ul class="list">
     {#each shown as e (e.id)}
-      <li><button type="button" data-testid="gear-add-{e.id}" onclick={() => characters.toggle(c.id, "extraItems", e.id)}><strong>{e.name}</strong><small>{e.availability[c.setting]}</small></button></li>
+      <li><button type="button" data-testid="gear-add-{e.id}" disabled={!mayOverload && overloads(e.weightOz)} title={!mayOverload && overloads(e.weightOz) ? "Too heavy: your load would pass 100% of your carrying capacity" : ""} onclick={() => characters.toggle(c.id, "extraItems", e.id)}><strong>{e.name}</strong><small>{e.availability[c.setting]}</small></button></li>
     {/each}
   </ul>
 
   {#if load}
-    <p class="hint" data-testid="load-band">Load {formatMass(gear.weightOz)} against a reference of {carryReferenceLb(c.attributes.STR).toFixed(1)} lb: {load.band}{load.ratio ? `, ratio ${load.ratio.toFixed(2)}` : ""}. Burdened above {LOAD_BANDS.normal}, heavily burdened above {LOAD_BANDS.heavy}; a warning, not a limit.</p>
+    <p class="hint" data-testid="load-band">Load {formatMass(gear.weightOz)} of {formatMass(load.capacityOz)} capacity{load.percent !== null ? ` (${load.percent}%)` : ""}: <strong>{load.rule.band}</strong>. {load.rule.skills === "None" ? "No penalties." : `Penalties: ${load.rule.skills}; ${load.rule.movement}.`} {mayOverload ? "GM mode: you may go past 100%." : "Items that would take you past 100% of capacity cannot be added."}</p>
   {/if}
 
   <h3>Funds and contacts</h3>
   {#if c.setting === "BP"}
     <div class="grid2">
-      <label>Cash ($)<input type="number" min="0" max={fundsTotal(c.startingFunds)} data-testid="cash" value={c.cash} oninput={(e) => characters.edit(c.id, { cash: Math.max(0, n(e) || 0) })} /></label>
+      <label>Cash ($)<input type="number" min="0" max={fundsTotal(c.startingFunds)} data-testid="cash" value={c.cash} oninput={(e) => { const v = Math.min(fundsTotal(c.startingFunds), Math.max(0, Math.round(n(e)) || 0)); characters.edit(c.id, { cash: v }); e.currentTarget.value = String(v); }} /></label>
       <label>Bank deposits ($)<input type="number" readonly data-testid="bank" value={Math.max(0, fundsTotal(c.startingFunds) - c.cash)} /></label>
       <label>Total starting funds ($)<input type="number" min="0" data-testid="funds-total" disabled={!session.gm} value={fundsTotal(c.startingFunds)} oninput={(e) => setFunds(c.id, n(e))} /></label>
     </div>

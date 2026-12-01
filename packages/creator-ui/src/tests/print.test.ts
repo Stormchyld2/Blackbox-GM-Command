@@ -63,3 +63,15 @@ describe("fit each sheet page on one paper page", () => {
     host.remove();
   });
 });
+
+describe("the saved PDF is named after the character", () => {
+  it("sets the page title while printing and puts it back after", () => {
+    const sheet = build();
+    document.title = "Blackbox Character Creator";
+    let during = "";
+    printOnly(sheet, () => { during = document.title; }, "Dana Reyes - Character Sheet");
+    expect(during).toBe("Dana Reyes - Character Sheet");
+    window.dispatchEvent(new Event("afterprint"));
+    expect(document.title).toBe("Blackbox Character Creator");
+  });
+});

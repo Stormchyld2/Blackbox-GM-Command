@@ -61,7 +61,7 @@
         <div class="cell"><small>Stress</small><span class="big">{c.stress}</span><small>of 100</small></div>
         {#if resolveOn}<div class="cell" data-testid="ps-resolve"><small>Resolve</small><span class="big">{c.resolve}</span><small>of {RESOLVE_MAX}</small></div>{/if}
       </div>
-      <div class="row inj"><b>Worst injury:</b>{#each injuries as i (i)}<span><span class="box" class:on={c.injury === i}></span>{i}</span>{/each}</div>
+      <div class="row inj"><b>Worst injury:</b>{#each injuries as i (i)}<span><span class="box" class:on={c.injury === i && i !== "none"}></span>{i}</span>{/each}</div>
       <div class="f"><b>Wounds / injuries:</b><span></span></div>
     </SheetPanel>
   </div>
@@ -83,7 +83,7 @@
           <thead><tr><th>Condition</th><th>On</th></tr></thead>
           <tbody>{#each CONDITIONS as k (k.name)}<tr><td>{k.name}</td><td><span class="box" class:on={c.conditions.includes(k.name)}></span></td></tr>{/each}</tbody>
         </table>
-        <p class="muted" data-testid="ps-conditions">Conditions: {c.conditions.length ? c.conditions.join(", ") : "none"}</p>
+        {#if c.conditions.length}<p class="muted" data-testid="ps-conditions">Conditions: {c.conditions.join(", ")}</p>{/if}
       </SheetPanel>
       <SheetPanel title="In-scene tracking">
         <div class="grid t">

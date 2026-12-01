@@ -33,7 +33,7 @@
   {/if}
   <div class="actions no-print">
     <button type="button" class="primary" data-testid="export" onclick={() => saveTextFile(fileName(c), characterFile(c))}><Download size={16} aria-hidden="true" /> Export character file</button>
-    <button type="button" class="plain" data-testid="print" onclick={() => sheet && printOnly(sheet)}><Printer size={16} aria-hidden="true" /> Print or save as PDF</button>
+    <button type="button" class="plain" data-testid="print" onclick={() => sheet && printOnly(sheet, undefined, `${c.name.trim() || "Character"} - Character Sheet`)}><Printer size={16} aria-hidden="true" /> Print or save as PDF</button>
     <span class="pages" data-testid="page-picker">Pages: {#each ALL as n (n)}<label><input type="checkbox" data-testid={`page-${n}`} checked={pages.includes(n)} onchange={() => togglePage(n)} /> {n}</label>{/each}</span>
     <span class="hint">Saved on this device automatically. The exported file imports into GM Command's Party.</span>
   </div>

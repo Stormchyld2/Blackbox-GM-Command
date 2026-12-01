@@ -29,7 +29,10 @@ export function fitPages(root: Element): () => void {
   return () => pages.forEach((el) => { el.style.width = ""; el.style.zoom = ""; });
 }
 
-export function printOnly(target: Element, print: () => void = () => window.print()): void {
+export function printOnly(target: Element, print: () => void = () => window.print(), title?: string): void {
+  // Browsers and the Windows webview name a saved PDF after the page title, so use the character's name while printing.
+  const oldTitle = document.title;
+  if (title) document.title = title;
   const marked: Element[] = [];
   for (let node: Element | null = target; node && node !== document.documentElement; node = node.parentElement) {
     node.setAttribute("data-print-path", "");
@@ -44,6 +47,7 @@ export function printOnly(target: Element, print: () => void = () => window.prin
   }
   const unfit = fitPages(target);
   const clear = () => {
+    if (title) document.title = oldTitle;
     unfit();
     for (const el of marked) {
       el.removeAttribute("data-print-path");

@@ -2,6 +2,7 @@
   import { SKILL_RULES, occupationById, secondaryRemaining, skillLines } from "@blackbox/engines";
   import { characters } from "../lib/creator.svelte";
   import { cardLabels } from "../lib/cards";
+  import { clampSkill } from "../lib/limits";
 
   const c = $derived(characters.selected);
   const lines = $derived(c ? skillLines(c.attributes, c.skills) : []);
@@ -28,8 +29,8 @@
         {#each lines as l (l.skill.name)}
           <tr>
             <td>{l.skill.name}</td><td>{l.skill.attribute}</td><td class="r">{l.base}</td>
-            <td class="r"><input type="number" min="0" aria-label="{l.skill.name} occupational" value={l.occupational} oninput={(e) => characters.setSkill(c.id, l.skill.name, "occupational", n(e))} /></td>
-            <td class="r"><input type="number" min="0" aria-label="{l.skill.name} personal" value={l.personal} oninput={(e) => characters.setSkill(c.id, l.skill.name, "personal", n(e))} /></td>
+            <td class="r"><input type="number" min="0" aria-label="{l.skill.name} occupational" value={l.occupational} oninput={(e) => { const v = clampSkill(c, l.skill.name, "occupational", n(e)); characters.setSkill(c.id, l.skill.name, "occupational", v); e.currentTarget.value = String(v); }} /></td>
+            <td class="r"><input type="number" min="0" aria-label="{l.skill.name} personal" value={l.personal} oninput={(e) => { const v = clampSkill(c, l.skill.name, "personal", n(e)); characters.setSkill(c.id, l.skill.name, "personal", v); e.currentTarget.value = String(v); }} /></td>
             <td class="r"><strong data-testid="skill-{l.skill.name}">{l.total}</strong></td>
           </tr>
         {/each}
