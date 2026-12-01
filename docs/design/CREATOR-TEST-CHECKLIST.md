@@ -10,7 +10,7 @@ One page. Tick each box; write down anything that looks wrong and what you click
 - [ ] **Start a new character.** Step list on the left shows 8 steps; Next is locked until a step is valid.
 - [ ] **1 Setting:** pick Blackbox Protocol. Summary on the right follows.
 - [ ] **2 Occupation:** search, pick one. Try the random pick (dice button, Use for occupation, then Undo).
-- [ ] **2 Occupation, quick start:** with an occupation chosen, **Quick start with ...** sets all seven attributes to 50 (only if you had not touched them), keeps the occupation's skills, grants and kit, and opens Review. The checklist there lists the personal skill points and competency points still unspent.
+- [ ] **2 Occupation, quick start:** with an occupation chosen, **Quick start with ...** sets all seven attributes to 50 (only if you had not touched them), keeps the occupation's skills, grants and kit, places the 100 personal skill points (occupation skills first up to 10 each, then breadth, never over 20 on a skill or 85 total) and all the competency points on general competencies that fit the occupation with prerequisites met, and opens Review. The Review checklist should show nothing to fix and nothing unspent. Anything you had already set stays. For Signal Lost and Dead Zone the occupational points left for secondary backgrounds are still yours to place.
 - [ ] **3 Attributes:** seven attributes (STR CON DEX INT PER WIL PRE). Total must hit exactly 350, each 15 to 80. Check Health, Stamina and Initiative change live (Initiative = floor((DEX+PER)/2)).
 - [ ] **4 Skills:** occupation points pre-filled; add personal points. Over a cap shows an error; unspent points only warn.
 - [ ] **5 Competencies:** grants arrive free (omit one, restore it); add one by search; budget is 10 for BP; CDR shows.
@@ -49,4 +49,4 @@ One page. Tick each box; write down anything that looks wrong and what you click
 - [ ] Dice: Ctrl+D opens the tray; D100 and D20 roll one die each; "Use for" fills the field only after you click it.
 
 ## Known not-built (do not report as bugs)
-Android-specific work beyond the existing APK workflow, automatic stamina or stress changes from conditions, shopping with funds, roll buttons inside GM Command's own Characters tab sheet (they are in the creator's Play edits tab and the Character Creator tab), and quick start choosing personal skill and competency points for you.
+Android-specific work beyond the existing APK workflow, automatic stamina or stress changes from conditions, shopping with funds, roll buttons inside GM Command's own Characters tab sheet (they are in the creator's Play edits tab and the Character Creator tab),.

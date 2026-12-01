@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ATTRIBUTES, CREATION, OCCUPATIONS, PRIMARY_BUDGET, SETTING_NAMES, SKILL_RULES, applyOccupation, occupationById, secondaryRemaining } from "@blackbox/engines";
+  import { ATTRIBUTES, CREATION, OCCUPATIONS, PRIMARY_BUDGET, SETTING_NAMES, SKILL_RULES, applyOccupation, occupationById, quickStartPoints, secondaryRemaining } from "@blackbox/engines";
   import { characters, wizard } from "../lib/creator.svelte";
   import { pickIndex, rollContext, type RollFill } from "../lib/rollContext.svelte";
 
@@ -22,13 +22,15 @@
 
   /**
    * Quick start: with an occupation chosen, spread the attribute total evenly (a legal, neutral
-   * default, never a rule) unless attributes were already set by hand, then open the Review step.
-   * The occupation's skill points, grants and kit are already in place; personal skill points and
-   * competency points stay unspent and show on the checklist for the player to place.
+   * default, never a rule) unless attributes were already set by hand, place the personal skill
+   * points and competency points still unspent from the occupation's profile (see quickStartPoints),
+   * and open the Review step. Nothing the player already set is removed.
    */
   function quickStart() {
     if (!c || !occ) return;
-    if (untouched) characters.edit(c.id, { attributes: Object.fromEntries(ATTRIBUTES.map((a) => [a, CREATION.total / ATTRIBUTES.length])) as typeof c.attributes });
+    const attributes = untouched ? (Object.fromEntries(ATTRIBUTES.map((a) => [a, CREATION.total / ATTRIBUTES.length])) as typeof c.attributes) : c.attributes;
+    const placed = quickStartPoints({ occupation: occ, setting: c.setting, attributes, skills: c.skills, competencies: c.competencies, excluded: c.excluded });
+    characters.edit(c.id, { attributes, skills: placed.skills, competencies: placed.competencies });
     wizard.go("review");
   }
 
@@ -77,7 +79,7 @@
     </p>
     <p class="quick no-print">
       <button type="button" class="primary" data-testid="quick-start" onclick={quickStart}>Quick start with {occ.name}</button>
-      <small>{untouched ? `Sets every attribute to ${CREATION.total / ATTRIBUTES.length} (an even spread of the ${CREATION.total}), keeps the occupation's skills, competencies and kit, and opens Review. Change anything from the step list.` : "Keeps your attributes, skills, competencies and kit, and opens Review."} Personal skill points and competency points stay unspent until you place them.</small>
+      <small>{untouched ? `Sets every attribute to ${CREATION.total / ATTRIBUTES.length} (an even spread of the ${CREATION.total}), then` : "Keeps your attributes, then"} places your unspent personal skill points (the occupation's skills first, then breadth) and competency points (general competencies that fit the occupation, prerequisites met), keeps the occupation's grants and kit, and opens Review. Nothing you already set is removed; change anything from the step list.</small>
     </p>
   {/if}
 {/if}

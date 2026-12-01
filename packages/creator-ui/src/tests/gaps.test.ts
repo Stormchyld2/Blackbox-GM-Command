@@ -65,6 +65,19 @@ describe("quick start from an occupation", () => {
     expect(stepIssues(c, "attributes")).toEqual([]);
   });
 
+  it("places the personal skill and competency points too, so Review has nothing to fix or unspent", async () => {
+    render(App);
+    await fireEvent.click(screen.getByTestId("start"));
+    const o = OCCUPATIONS.find((x) => x.setting === "BP" && x.primary.length)!;
+    await fireEvent.click(screen.getByTestId("step-occupation"));
+    await fireEvent.click(screen.getByTestId(`occ-${o.id}`));
+    await tick();
+    await fireEvent.click(screen.getByTestId("quick-start"));
+    await tick();
+    const found = reviewFindings(characters.list[0]).filter((f) => ["Skills", "Competencies", "Attributes"].includes(f.step));
+    expect(found).toEqual([]);
+  });
+
   it("keeps attributes the player already set", async () => {
     render(App);
     await fireEvent.click(screen.getByTestId("start"));
