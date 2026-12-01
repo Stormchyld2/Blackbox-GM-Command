@@ -7,6 +7,7 @@
   import { campaignContext, characters, newCharacter, session, wizard } from "./lib/creator.svelte";
   import { ERA_LABEL } from "@blackbox/sheet-ui";
   import { ConditionsPanel, ImportCharacter, ResolvePanel } from "@blackbox/sheet-ui";
+  import QuickNpc from "./components/QuickNpc.svelte";
   import PregenPicker from "./components/PregenPicker.svelte";
   import AgingPanel from "./components/AgingPanel.svelte";
   import TrainingView from "./components/TrainingView.svelte";
@@ -26,7 +27,7 @@
    * `embedded` is the GM Command tab: the host provides the title, the dice tray
    * and Ctrl+D, so the creator keeps only the roll offer ("Use for <field>").
    */
-  let { embedded = false }: { embedded?: boolean } = $props();
+  let { embedded = false, onAddToCampaign }: { embedded?: boolean; onAddToCampaign?: (npc: { name: string; notes: string }) => void } = $props();
   const c = $derived(characters.selected);
   const info = $derived(STEPS[stepIndex(wizard.step)]);
   const issues = $derived(c ? stepIssues(c, wizard.step) : []);
@@ -54,6 +55,7 @@
       {/if}
       <button type="button" class="plain" data-testid="new-character" onclick={newCharacter}><Plus size={16} aria-hidden="true" /> New</button>
       <PregenPicker />
+      <QuickNpc {onAddToCampaign} />
       <ImportCharacter store={characters} />
       {#if !campaignContext.managed}
         <label class="plain campaign-import no-print"><Upload size={16} aria-hidden="true" /> Campaign file

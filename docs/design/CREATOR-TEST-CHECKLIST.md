@@ -39,5 +39,11 @@ One page. Tick each box; write down anything that looks wrong and what you click
 - [ ] ★ Export from the standalone creator, import in GM Command Characters.
 - [ ] Dice: Ctrl+D opens the tray; D100 and D20 roll one die each; "Use for" fills the field only after you click it.
 
+## 8. Pregens and Quick NPC
+- [ ] **Pregens** button (header): ten characters listed. Load one: it opens the Review step with the full sheet; the checklist shows nothing to fix; **Print or save as PDF** shows the sheet only; **Export character file** then **Import** returns it.
+- [ ] A loaded pregen has cash 0, and its contact and access text say the GM confirms them.
+- [ ] **Quick NPC** button: search an occupation, click it: a name, one-line hook, attributes and best skills appear. **Reroll** gives a different NPC. **Open sheet** adds it to Characters; **Print** opens the print preview of its sheet.
+- [ ] ★ In GM Command, **Add to campaign** puts the NPC on the Campaign NPC roster (name and notes). In the standalone creator that button is absent.
+
 ## Known not-built (do not report as bugs)
 Android-specific work beyond the existing APK workflow, faction standing at creation, Sleepless/condition tracking, shopping with funds.
