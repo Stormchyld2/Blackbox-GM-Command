@@ -1,4 +1,4 @@
-import { ATTRIBUTES, OCCUPATIONS, PRIMARY_BUDGET, SKILLS, competencyById, personalCost, skillBase, type Attribute, type OccupationEntry, type SkillAllocation } from "@blackbox/engines";
+import { ATTRIBUTES, OCCUPATIONS, PRIMARY_BUDGET, SKILLS, competencyById, competencyLines, personalCost, prerequisiteFindings, validateCompetencies, skillBase, type Attribute, type OccupationEntry, type SkillAllocation } from "@blackbox/engines";
 import type { Character } from "@blackbox/sheet-ui";
 
 /**
@@ -91,10 +91,15 @@ export function generateNpc(occupationId: string, r: Rng = Math.random): QuickNp
     const now = personal[id] ?? level;
     if (now >= 3) continue;
     const cost = personalCost(comp.complexity, now + 1, now);
-    if (cost <= budget) {
-      budget -= cost;
-      personal[id] = now + 1;
-    }
+    if (cost > budget) continue;
+    // Prerequisites are enforced at creation: keep an upgrade only if it adds no error.
+    const errors = (p: Record<string, number>) => {
+      const lines = competencyLines({ grants: o.grants, excluded: [], personal: p });
+      return [...validateCompetencies(lines, "BP"), ...prerequisiteFindings(lines)].filter((f) => f.severity === "error").length;
+    };
+    if (errors({ ...personal, [id]: now + 1 }) > errors(personal)) continue;
+    budget -= cost;
+    personal[id] = now + 1;
   }
 
   const name = `${pick(r, FIRST)} ${pick(r, LAST)}`;
