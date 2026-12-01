@@ -278,9 +278,9 @@ class MapStore {
       return 0;
     }
     const raw = (data as { maps?: unknown } | null)?.maps;
-    if (raw === undefined) return 0;
-    this.list = normalizeMaps(raw);
-    this.save();
+    const next = normalizeMaps(raw);
+    if (!writeJson(MAPS_KEY, { version: MAPS_VERSION, maps: next })) throw new Error("Could not save imported maps.");
+    this.list = next;
     this.select(this.roots[0]?.id ?? null);
     return this.list.length;
   }
