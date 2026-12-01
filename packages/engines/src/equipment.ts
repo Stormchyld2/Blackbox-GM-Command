@@ -53,11 +53,12 @@ export const LB_PER_KG = Number(need(/STR×0\.5×(\d+\.\d+) lb/.exec(load), "kg 
 const bands = need(/ratio <=(\d+(?:\.\d+)?) normal, >(\d+(?:\.\d+)?) burdened, >(\d+(?:\.\d+)?) heavily burdened/.exec(load), "load bands");
 export const LOAD_BANDS = { normal: Number(bands[1]), heavy: Number(bands[3]) } as const;
 
-/** Dollars spent on added items (the occupation kit is free); each costs its top catalogue price, rounded up to the dollar. */
-export const gearSpend = (extraItems: string[]) =>
-  extraItems.reduce((n, id) => n + Math.ceil((equipmentById(id)?.priceMaxCents ?? 0) / 100), 0);
-/** Starting funds still unspent after the added items. */
-export const fundsLeft = (override = 0, extraItems: string[] = []) => Math.max(0, fundsTotal(override) - gearSpend(extraItems));
+/** Cents spent on added items (the occupation kit is free); each costs the lowest price in its catalogue range. */
+export const gearSpend = (extraItems: string[]) => extraItems.reduce((n, id) => n + (equipmentById(id)?.priceMinCents ?? 0), 0);
+/** Cents of the starting funds still unspent after the added items. */
+export const fundsLeftCents = (override = 0, extraItems: string[] = []) => Math.max(0, fundsTotal(override) * 100 - gearSpend(extraItems));
+/** Whole dollars of the starting funds left (the most cash a character can hold). */
+export const fundsLeft = (override = 0, extraItems: string[] = []) => Math.floor(fundsLeftCents(override, extraItems) / 100);
 
 const OZ_PER_LB = 16;
 
@@ -203,7 +204,7 @@ export function validateEquipment(s: EquipmentState, str: number): Finding[] {
   for (const id of s.extraItems) if (kit && kit.items.includes(id)) out.push({ severity: "warning", message: `${equipmentById(id)?.name ?? id} is already in the kit; no duplicate.` });
   if (s.setting === "BP") {
     const left = fundsLeft(s.funds, s.extraItems);
-    if (!s.gmBuild && gearSpend(s.extraItems) > fundsTotal(s.funds)) out.push({ severity: "error", message: `Added gear costs $${gearSpend(s.extraItems).toLocaleString("en-US")}, more than the $${fundsTotal(s.funds).toLocaleString("en-US")} starting funds.` });
+    if (!s.gmBuild && gearSpend(s.extraItems) > fundsTotal(s.funds) * 100) out.push({ severity: "error", message: `Added gear costs ${formatMoney(gearSpend(s.extraItems))}, more than the $${fundsTotal(s.funds).toLocaleString("en-US")} starting funds.` });
     if (s.cash < 0 || s.cash > left) out.push({ severity: "error", message: `Cash must be between $0 and $${left.toLocaleString("en-US")} (the starting funds left after added gear); the rest is bank deposits.` });
   }
   if (s.armor !== undefined) {
