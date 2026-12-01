@@ -205,10 +205,10 @@ describe("campaign export", () => {
     expect(maps.list[0].pins[0]).toMatchObject({ label: "Dock", gmOnly: true });
   });
 
-  it("leaves maps alone when an older file has none", () => {
+  it("clears maps when importing a file with none, so campaigns do not mix", () => {
     maps.add("Keep me");
     expect(maps.importFrom(campaign.toJson())).toBe(0);
-    expect(maps.list).toHaveLength(1);
+    expect(maps.list).toHaveLength(0);
   });
 });
 
