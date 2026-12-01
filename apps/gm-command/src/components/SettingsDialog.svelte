@@ -25,13 +25,14 @@
   let backups = $state(campaign.backups());
   let backupNote = $state("");
   function backUpNow() {
-    campaign.backup();
+    backupNote = campaign.backup() ? "Campaign records backed up (maps and images not included)." : "Backup failed. Export the full campaign instead.";
     backups = campaign.backups();
-    backupNote = "Backed up.";
   }
   function restoreBackup(at: number, name: string) {
     if (!confirm(`Restore "${name}"? Your current campaign is backed up first, so you can undo this.`)) return;
-    backupNote = campaign.restore(at) ? "Restored. The campaign you had is in the list." : "That backup is gone.";
+    const restored = campaign.restore(at);
+    if (restored) settings.update({ era: campaign.value.era });
+    backupNote = restored ? "Campaign records restored; maps and images were not restored." : "Restore failed or backup is missing.";
     backups = campaign.backups();
   }
   let tab = $state<string>(untrack(() => (TABS.some((t) => t.id === initialTab) ? initialTab : "appearance")));
@@ -193,7 +194,7 @@
         <fieldset>
           <legend>Campaign backups</legend>
           <p class="help">
-            Backups are kept on this device (the last {BACKUPS_KEPT}). One is made automatically before any import or restore.
+            Record-only backups are kept on this device (up to {BACKUPS_KEPT}). Export the campaign to include maps and images.
             They hold the campaign record only; handout and map images stay on this device and are not duplicated. For a copy
             you can keep elsewhere, use Export in the Campaign tab.
           </p>
