@@ -343,3 +343,21 @@ describe("importing a Character Creator file", () => {
     expect(characters.list[0].name).toBe("Edited by GM");
   });
 });
+
+describe("character sheet after play", () => {
+  it("shows current attributes and derives from them once a checkpoint has raised one", async () => {
+    render(App);
+    await fireEvent.click(screen.getByTestId("nav-characters"));
+    await fireEvent.click(screen.getByTestId("character-add"));
+    const c = characters.selected!;
+    expect(screen.queryByTestId("attr-now-STR")).toBeNull();
+    const before = screen.getByTestId("derived-health").textContent;
+    const gain = { id: "ac1", attribute: "CON" as const, month: "2040-01", evidence: "x", hours: 20, approval: "GM", before: 30, d100: 90, after: 31, date: "2040-01-01" };
+    characters.list = characters.list.map((x) => (x.id === c.id ? { ...x, attributeChecks: [gain] } : x));
+    await tick();
+    expect(screen.getByTestId("attr-CON")).toHaveProperty("value", "30");
+    expect(screen.getByTestId("attr-now-CON").textContent).toContain("now 31 (+1)");
+    expect(screen.getByTestId("attr-now-note")).toBeTruthy();
+    expect(before).toBeTruthy();
+  });
+});

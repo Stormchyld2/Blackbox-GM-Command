@@ -9,7 +9,7 @@
     CONSTRAINED_OMIT, EQUIPMENT, KITS_STATUS, LOAD_BANDS, NO_STARTING_CASH, NO_VEHICLE, NO_WEAPONS, STARTING_FUNDS_BP, TIERS, accessIn, carryReferenceLb, equipmentById, formatMass, formatMoney,
     kitFor, kitItems, loadBand, totals, validateEquipment, ARMOR_MAX, PROFILE_BONUS, armorText, hitRange, isArmor, isWeapon, stackedArmor, type HarmProfile, type Tier,
   } from "@blackbox/engines";
-  import { INJURIES, type Character, type CharacterStore } from "./characters.svelte";
+  import { INJURIES, effectiveAttributesOf, type Character, type CharacterStore } from "./characters.svelte";
   import type { PartyLink } from "./party";
 
   import ConditionsPanel from "./ConditionsPanel.svelte";
@@ -19,7 +19,9 @@
 
   const c = $derived(characters.selected);
   const total = $derived(c ? attributeTotal(c.attributes) : 0);
-  const stats = $derived(c ? derive(c.attributes) : undefined);
+  /** Attributes as they stand now: creation scores plus play gains (F10B checkpoints, aging review). Derived statistics follow these. */
+  const current = $derived(c ? effectiveAttributesOf(c) : undefined);
+  const stats = $derived(c && current ? derive(current) : undefined);
   const lines = $derived(c ? skillLines(c.attributes, c.skills) : []);
   const grants = $derived(occupationById(c?.occupationId ?? "")?.grants ?? []);
   const compLines = $derived(c ? competencyLines({ grants, excluded: c.excluded, personal: c.competencies }) : []);
@@ -135,10 +137,14 @@
           <label class="attr">
             <span>{a}</span>
             <input type="number" min={CREATION.min} max={CREATION.max} data-testid="attr-{a}" value={c.attributes[a]} oninput={(e) => characters.setAttribute(c.id, a, n(e))} />
+            {#if current && current[a] !== c.attributes[a]}<small class="now" data-testid="attr-now-{a}">now {current[a]} ({current[a] > c.attributes[a] ? "+" : ""}{current[a] - c.attributes[a]})</small>{/if}
           </label>
         {/each}
       </div>
 
+      {#if current && ATTRIBUTES.some((a) => current[a] !== c.attributes[a])}
+        <p class="hint" data-testid="attr-now-note">The boxes above are the creation scores. “now” is what play has earned since (checkpoints and aging review); derived statistics below use the current values.</p>
+      {/if}
       <h2>Derived statistics</h2>
       <div class="derived">
         {#each DERIVED as d (d.key)}
@@ -404,4 +410,5 @@
   .sheet__actions { display: flex; gap: var(--space-2); }
   textarea { resize: vertical; }
   @media (max-width: 900px) { .ch { grid-template-columns: 1fr; } .attrs { grid-template-columns: repeat(4, 1fr); } }
+.now { color: var(--color-text-muted); font-size: var(--text-xs); }
 </style>
