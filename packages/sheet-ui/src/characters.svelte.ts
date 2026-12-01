@@ -5,6 +5,7 @@
  */
 import { ATTRIBUTES, ATTRIBUTE_CAP, CREDIT_MODES, attributeCheckIssues, marksFromHours, resolveAttributeCheck, resolveSkillCheck, skillLines, MAX_LEVEL, SKILLS, TIERS, blankAttributes, competencyById, equipmentById, advanceIssues, competencyLines, effectiveLevels, occupationById, validateEntry, type Assessment, type Attribute, type Attributes, type Issue, type SkillLine, type LedgerEntry, type SettingId, type SkillAllocation, type Tier } from "@blackbox/engines";
 import { readJson, writeJson } from "@blackbox/shared-ui";
+import { parseStartingStanding, type StartingStanding } from "./campaignFile";
 
 /** Worst-injury scale (F13). */
 export const INJURIES = ["none", "minor", "moderate", "severe", "critical"] as const;
@@ -84,6 +85,8 @@ export interface Character {
   tierSource: "player" | "campaign";
   campaignId: string;
   campaignName: string;
+  /** Starting faction standing from the campaign file (read only; empty when the campaign sets none). Moves in play are the GM's, in GM Command. */
+  startingStanding: StartingStanding[];
   omitted: string[];
   extraItems: string[];
   approved: string[];
@@ -131,7 +134,7 @@ const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is str
 const num = (v: unknown, fallback = 0) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : fallback);
 
 export function blankCharacter(seed: Partial<Character> = {}): Character {
-  return { id: uid(), name: "", player: "", occupation: "", occupationId: "", tier: "ordinary", tierSource: "player", campaignId: "", campaignName: "", omitted: [], extraItems: [], approved: [], gmBuild: false, armorWorn: [], armor: 0, cash: 0, contact: "", access: "", effects: "", setting: "BP", excluded: [], competencies: {}, concept: "", background: "", attributes: blankAttributes(), skills: {}, notes: "", health: -1, stamina: -1, stress: 0, injury: "none", partyId: "", playStarted: false, ledger: [], assessments: [], advanced: {}, marks: [], skillChecks: [], attributeChecks: [], practice: {}, history: [], version: 1, updatedAt: new Date().toISOString(), ...seed };
+  return { id: uid(), name: "", player: "", occupation: "", occupationId: "", tier: "ordinary", tierSource: "player", campaignId: "", campaignName: "", startingStanding: [], omitted: [], extraItems: [], approved: [], gmBuild: false, armorWorn: [], armor: 0, cash: 0, contact: "", access: "", effects: "", setting: "BP", excluded: [], competencies: {}, concept: "", background: "", attributes: blankAttributes(), skills: {}, notes: "", health: -1, stamina: -1, stress: 0, injury: "none", partyId: "", playStarted: false, ledger: [], assessments: [], advanced: {}, marks: [], skillChecks: [], attributeChecks: [], practice: {}, history: [], version: 1, updatedAt: new Date().toISOString(), ...seed };
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object";
@@ -173,7 +176,7 @@ export function normalizeCharacter(raw: unknown): Character {
     ),
     tier: TIERS.includes(r.tier) ? r.tier : "ordinary",
     tierSource: r.tierSource === "campaign" && str(r.campaignId) ? "campaign" : "player",
-    campaignId: str(r.campaignId), campaignName: str(r.campaignName),
+    campaignId: str(r.campaignId), campaignName: str(r.campaignName), startingStanding: parseStartingStanding(r.startingStanding),
     omitted: ids(r.omitted), extraItems: ids(r.extraItems), approved: ids(r.approved), gmBuild: r.gmBuild === true,
     armorWorn: ids(r.armorWorn), armor: Math.min(3, Math.max(0, num(r.armor))),
     cash: Math.max(0, num(r.cash)), contact: str(r.contact), access: str(r.access), effects: str(r.effects),

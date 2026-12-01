@@ -5,7 +5,7 @@
  * campaign's optional rules as text. It never changes a character by itself:
  * optional rules the app does not know are shown as notes, not applied.
  */
-import { TIERS, type Tier } from "@blackbox/engines";
+import { STANDING_MAX, STANDING_MIN, TIERS, type Tier } from "@blackbox/engines";
 
 export const CAMPAIGN_FILE_FORMAT = "blackbox-campaign-file";
 export const CAMPAIGN_FILE_VERSION = 1;
@@ -16,6 +16,13 @@ export const CAMPAIGN_ERAS: CampaignEra[] = ["core", "signal-lost", "dead-zone"]
 export const ERA_SETTING = { core: "BP", "signal-lost": "SL", "dead-zone": "DZ" } as const;
 export const ERA_LABEL: Record<CampaignEra, string> = { core: "Blackbox Protocol", "signal-lost": "Signal Lost", "dead-zone": "Dead Zone" };
 
+/** A starting standing the GM chose to share: one faction's standing toward one audience (F16, F23). The rules start every standing at 0, so a file carries these only where the campaign sets one. */
+export interface StartingStanding {
+  faction: string;
+  audience: string;
+  value: number;
+}
+
 export interface CampaignFile {
   /** Stable id of the campaign, so a character can say which campaign it was built under. */
   id: string;
@@ -23,6 +30,8 @@ export interface CampaignFile {
   era: CampaignEra;
   tier: Tier;
   optionalRules: string;
+  /** Optional; players see only what the GM marked as player-visible and verified. */
+  startingStanding?: StartingStanding[];
   /** When the GM shared it (ISO). Later files from the same campaign replace earlier ones. */
   issuedAt: string;
 }
@@ -58,12 +67,25 @@ export function parseCampaignShareFile(text: string): ParsedCampaignFile {
       era: r.era as CampaignEra,
       tier: r.tier as Tier,
       optionalRules: typeof r.optionalRules === "string" ? r.optionalRules : "",
+      ...(parseStartingStanding(r.startingStanding).length ? { startingStanding: parseStartingStanding(r.startingStanding) } : {}),
       issuedAt: typeof r.issuedAt === "string" ? r.issuedAt : "",
     },
   };
 }
 
+/** Keeps well-formed entries only; values are whole numbers clamped to the rules' standing range. */
+export function parseStartingStanding(raw: unknown): StartingStanding[] {
+  if (!Array.isArray(raw)) return [];
+  const out: StartingStanding[] = [];
+  for (const o of raw) {
+    const r = (o && typeof o === "object" ? o : {}) as Record<string, unknown>;
+    if (typeof r.faction !== "string" || !r.faction.trim() || typeof r.audience !== "string" || !r.audience.trim() || typeof r.value !== "number" || !Number.isFinite(r.value)) continue;
+    out.push({ faction: r.faction.trim(), audience: r.audience.trim(), value: Math.min(STANDING_MAX, Math.max(STANDING_MIN, Math.round(r.value))) });
+  }
+  return out;
+}
+
 /** What a new character takes from a campaign file. */
 export function seedFromCampaign(file: CampaignFile) {
-  return { setting: ERA_SETTING[file.era], tier: file.tier, tierSource: "campaign" as const, campaignId: file.id, campaignName: file.name };
+  return { setting: ERA_SETTING[file.era], tier: file.tier, tierSource: "campaign" as const, campaignId: file.id, campaignName: file.name, startingStanding: (file.startingStanding ?? []).map((s) => ({ ...s })) };
 }

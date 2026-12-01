@@ -38,6 +38,21 @@ describe("GM campaign file in the creator", () => {
     expect(screen.getByTestId("campaign-rules").textContent).toContain("No luck points");
   });
 
+  it("shows starting faction standing on the background step only when the file sets one, and prints it", async () => {
+    render(Creator);
+    await importFile(campaignFileJson({ ...file, startingStanding: [{ faction: "Harbor Union", audience: "the crew", value: 3 }] }));
+    await waitFor(() => expect(screen.getByTestId("campaign-chip")).toBeTruthy());
+    await fireEvent.click(screen.getByTestId("start"));
+    await tick();
+    expect(characters.list[0].startingStanding).toEqual([{ faction: "Harbor Union", audience: "the crew", value: 3 }]);
+    wizard.go("background");
+    await tick();
+    expect(screen.getByTestId("start-standing").textContent).toContain("Harbor Union toward the crew: +3");
+    wizard.go("review");
+    await tick();
+    expect(screen.getByTestId("ps-standing").textContent).toContain("Harbor Union toward the crew +3");
+  });
+
   it("keeps the file across a reload, and Remove forgets it", async () => {
     render(Creator);
     await importFile(campaignFileJson(file));

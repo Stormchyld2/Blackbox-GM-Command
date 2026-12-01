@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { standingBand } from "@blackbox/engines";
   import { characters } from "../lib/creator.svelte";
   const c = $derived(characters.selected);
 </script>
@@ -11,7 +12,15 @@
   </div>
   <label class="block">Background and history<textarea rows="6" data-testid="char-background" value={c.background} oninput={(e) => characters.edit(c.id, { background: e.currentTarget.value })}></textarea></label>
   <label class="block">Notes and connections<textarea rows="4" value={c.notes} oninput={(e) => characters.edit(c.id, { notes: e.currentTarget.value })}></textarea></label>
-  <p class="hint">Faction standing is not set here: the rules define a starting value only where a campaign gives one.</p>
+  {#if c.startingStanding.length}
+    <h3>Starting faction standing</h3>
+    <ul data-testid="start-standing">
+      {#each c.startingStanding as s (s.faction + "|" + s.audience)}<li>{s.faction} toward {s.audience}: {s.value > 0 ? "+" : ""}{s.value} ({standingBand(s.value).label})</li>{/each}
+    </ul>
+    <p class="hint">Set by the campaign file. Standing moves in play are the GM's.</p>
+  {:else}
+    <p class="hint">Faction standing is not set here: the rules start every standing at 0, and a campaign file may give a different start.</p>
+  {/if}
 {/if}
 
 <style>
