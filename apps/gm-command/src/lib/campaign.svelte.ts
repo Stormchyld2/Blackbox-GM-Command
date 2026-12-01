@@ -321,7 +321,10 @@ function decodeLocal(raw: string | null): { campaign: Campaign; revision: number
   if (raw === null) return { campaign: normalizeCampaign(null), revision: 0, legacy: false };
   const data = JSON.parse(raw);
   if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Invalid local campaign record.");
-  if (!Object.hasOwn(data, "schemaVersion")) return { campaign: normalizeCampaign(data), revision: 0, legacy: true };
+  if (!Object.hasOwn(data, "schemaVersion")) {
+    if (typeof data.id !== "string" || typeof data.name !== "string") throw new Error("Invalid legacy campaign. The original record is protected.");
+    return { campaign: parseCampaignFile(JSON.stringify({app:"blackbox-gm-command",version:1,campaign:data})).campaign, revision: 0, legacy: true };
+  }
   if (![1, SCHEMA_VERSION].includes(data.schemaVersion) || !Number.isSafeInteger(data.revision) || data.revision < 1 || !data.campaign || typeof data.campaign !== "object") throw new Error("Unsupported or damaged local campaign. The original record is protected.");
   return { campaign: parseCampaignFile(JSON.stringify({app:"blackbox-gm-command",version:data.schemaVersion,campaign:data.campaign})).campaign, revision: data.revision, legacy: data.schemaVersion !== SCHEMA_VERSION };
 }
@@ -605,6 +608,7 @@ export class CampaignStore {
   // ---- whole campaign -------------------------------------------------------
   /** Replace the campaign, first backing up the current one on this device. */
   replace(raw: unknown, { backup = false }: { backup?: boolean } = {}) {
+    if (!this.checkExternalChange()) throw new Error(this.persistenceError);
     if (backup && !this.backup()) throw new Error("Backup failed. The current campaign was not replaced. Export it first.");
     const next = normalizeCampaign(raw);
     if (!this.persist(next)) {
