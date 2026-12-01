@@ -1,6 +1,6 @@
 # Character Creator vs the D&D Beyond character builder
 
-Status: comparison, 2026-12-01. Docs only, no code changed.
+Status: comparison, 2026-12-01. The comparison itself changed no code. The same day, the gaps it named were built on this branch (roll buttons on the Play edits tab, quick start from an occupation, prerequisites enforced at creation, condition effects, refreshed docs); the verdicts below are as written before that work, and the notes marked **Update** say what changed.
 
 ## How to read this
 
@@ -108,6 +108,14 @@ Verdict key: **Ahead**, **Equal**, **Behind**, **Different** (a deliberate desig
 | Polish and maturity | Behind |
 
 Net: we are **ahead** where our constraints help (offline, rules fidelity, campaign rules, auditability), **equal** on the core build flow, and **behind** on in-play convenience, live party view, mobile and maturity.
+
+## Update after building (2026-12-01)
+
+- **Roll buttons:** built in the Play edits tab (skills, competencies, attributes, damage). Dice verdict moves from Behind to roughly Equal on sheet roll buttons; a shared roll log for the party is still absent, and GM Command's own Characters tab sheet has no buttons yet.
+- **Quick start:** built (even attributes, then Review). It does not place personal skill or competency points, so it is a start, not a finished character.
+- **Prerequisites:** now enforced at creation, a warning for a GM build. Rules verdict moves to Equal.
+- **Conditions:** rule text shown and Unwell/Ill penalties offered as ticks on rolls; stamina and stress effects still applied at the table.
+- **Docs:** checklist, plan and optional-rules status refreshed.
 
 ## Biggest gaps worth closing
 

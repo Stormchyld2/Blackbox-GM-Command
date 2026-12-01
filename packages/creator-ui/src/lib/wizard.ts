@@ -1,5 +1,5 @@
 /** The creation wizard: its steps, and what each one needs before Next unlocks. */
-import { attributeTotal, validateAttributes, validateSkills, skillLines, validateCompetencies, competencyLines, occupationById, validateEquipment, type Finding, type SettingId } from "@blackbox/engines";
+import { attributeTotal, validateAttributes, validateSkills, skillLines, validateCompetencies, competencyLines, occupationById, validateEquipment, prerequisiteFindings, type Finding, type SettingId } from "@blackbox/engines";
 import type { Character } from "@blackbox/sheet-ui";
 
 export type StepId = "setting" | "occupation" | "attributes" | "skills" | "competencies" | "equipment" | "background" | "review";
@@ -39,10 +39,8 @@ export function stepIssues(c: Character, id: StepId): string[] {
       return validateAttributes(c.attributes).filter((f) => f.severity === "error").map((f) => f.message);
     case "skills":
       return validateSkills(skillLines(c.attributes, c.skills)).filter((f) => f.severity === "error").map((f) => f.message);
-    case "competencies": {
-      const grants = occupationById(c.occupationId)?.grants ?? [];
-      return validateCompetencies(competencyLines({ grants, excluded: c.excluded, personal: c.competencies }), c.setting).filter((f) => f.severity === "error").map((f) => f.message);
-    }
+    case "competencies":
+      return competencyFindings(c).filter((f) => f.severity === "error").map((f) => f.message);
     case "equipment":
       return equipmentFindings(c).filter((f) => f.severity === "error").map((f) => f.message);
     default:
@@ -50,17 +48,23 @@ export function stepIssues(c: Character, id: StepId): string[] {
   }
 }
 
+/** Budget and level checks plus supporting prerequisites (errors unless the character is a GM build). */
+export function competencyFindings(c: Character): Finding[] {
+  const grants = occupationById(c.occupationId)?.grants ?? [];
+  const lines = competencyLines({ grants, excluded: c.excluded, personal: c.competencies });
+  return [...validateCompetencies(lines, c.setting), ...prerequisiteFindings(lines, c.gmBuild)];
+}
+
 const equipmentFindings = (c: Character): Finding[] =>
   validateEquipment({ occupationId: c.occupationId, setting: c.setting, tier: c.tier, omitted: c.omitted, extraItems: c.extraItems, approved: c.approved, gmBuild: c.gmBuild, cash: c.cash, armorWorn: c.armorWorn, armor: c.armor }, c.attributes.STR);
 
 /** Everything still wrong or worth checking across all steps, for the Review checklist. */
 export function reviewFindings(c: Character): { step: string; severity: "error" | "warning"; message: string }[] {
-  const grants = occupationById(c.occupationId)?.grants ?? [];
   const sets: [string, Finding[]][] = [
     ["Occupation", stepIssues(c, "occupation").map((message) => ({ severity: "error" as const, message }))],
     ["Attributes", validateAttributes(c.attributes)],
     ["Skills", validateSkills(skillLines(c.attributes, c.skills))],
-    ["Competencies", validateCompetencies(competencyLines({ grants, excluded: c.excluded, personal: c.competencies }), c.setting)],
+    ["Competencies", competencyFindings(c)],
     ["Equipment", equipmentFindings(c)],
   ];
   const out = sets.flatMap(([step, fs]) => fs.map((f) => ({ step, severity: f.severity, message: f.message })));

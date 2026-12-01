@@ -9,7 +9,7 @@
  * the text changes shape. Pure functions: they compute and change nothing.
  */
 import { dataSet } from "@blackbox/rules";
-import { COMPETENCIES, MAX_LEVEL, competencyById, competencyCdr, type CompetencyLine } from "./character";
+import { COMPETENCIES, MAX_LEVEL, ROMAN_LEVELS, competencyById, competencyCdr, type CompetencyLine, type Finding } from "./character";
 
 const section = dataSet("training").sections.find((s) => s.id === "hours");
 if (!section) throw new Error("Training rules changed shape: hours section missing");
@@ -135,6 +135,30 @@ export function prerequisitesOf(competencyId: string): Prerequisite[] {
 }
 // Fail on load if any catalogue prerequisite is not understood.
 for (const c of COMPETENCIES) prerequisitesOf(c.id);
+
+/**
+ * Supporting prerequisites at creation: a competency the character raises beyond its occupational
+ * grant needs each prerequisite at the level the rules give for that target level (I/I/II/III/IV).
+ * A prerequisite counts at any level the character holds, grants included. Unmet ones are errors,
+ * or warnings for a GM build (the GM decides). Occupation grants themselves are not checked.
+ */
+export function prerequisiteFindings(lines: CompetencyLine[], gmBuild = false): Finding[] {
+  const held = new Map(lines.map((l) => [l.id, l.level]));
+  const out: Finding[] = [];
+  for (const l of lines) {
+    if (l.level <= l.occupational || !l.competency) continue;
+    const need = PREREQUISITE_LEVELS[l.level - 1] ?? 0;
+    for (const pre of prerequisitesOf(l.id)) {
+      const have = held.get(pre.id) ?? 0;
+      if (have >= need) continue;
+      out.push({
+        severity: gmBuild ? "warning" : "error",
+        message: `${l.competency.name} ${ROMAN_LEVELS[l.level]} needs ${pre.name} (${pre.id}) at level ${ROMAN_LEVELS[need]}${have ? `, currently ${ROMAN_LEVELS[have]}` : ", which you do not have"}${gmBuild ? " (GM build: the GM decides)" : ""}.`,
+      });
+    }
+  }
+  return out;
+}
 
 export interface AdvanceInput {
   competencyId: string;

@@ -10,12 +10,14 @@ One page. Tick each box; write down anything that looks wrong and what you click
 - [ ] **Start a new character.** Step list on the left shows 8 steps; Next is locked until a step is valid.
 - [ ] **1 Setting:** pick Blackbox Protocol. Summary on the right follows.
 - [ ] **2 Occupation:** search, pick one. Try the random pick (dice button, Use for occupation, then Undo).
+- [ ] **2 Occupation, quick start:** with an occupation chosen, **Quick start with ...** sets all seven attributes to 50 (only if you had not touched them), keeps the occupation's skills, grants and kit, and opens Review. The checklist there lists the personal skill points and competency points still unspent.
 - [ ] **3 Attributes:** seven attributes (STR CON DEX INT PER WIL PRE). Total must hit exactly 350, each 15 to 80. Check Health, Stamina and Initiative change live (Initiative = floor((DEX+PER)/2)).
 - [ ] **4 Skills:** occupation points pre-filled; add personal points. Over a cap shows an error; unspent points only warn.
 - [ ] **5 Competencies:** grants arrive free (omit one, restore it); add one by search; budget is 10 for BP; CDR shows.
+- [ ] **5 Competencies, prerequisites:** pick a competency whose add-list row says "Needs ... first", add it without the prerequisite: a red note names what is missing and Next is locked. Add the prerequisite (or tick GM build on Equipment, GM mode on): the note clears or becomes a warning. A prerequisite counts at level I for targets I and II, II for III, III for IV, IV for V.
 - [ ] **6 Equipment:** (GM mode on: tick **GM build**; Next unlocks on a constrained kit without omissions, the sheet shows a GM build line, and it prints.)
 - [ ] **6 Equipment:** kit shows; change tier to constrained (omit two items) and well-supported; add a catalogue item; armor stack caps at 3; carried weight vs STR shows a warning only.
-- [ ] **7 Background:** name and notes. Faction standing is not set here (by design).
+- [ ] **7 Background:** name and notes. With a campaign file that sets a starting faction standing, it shows here and on the printed sheet; with none, nothing is shown (the rules define no default).
 - [ ] **8 Review:** checklist says what is left; the sheet looks like the printed sheet; Roll a check (pick a skill, Roll D100) gives an outcome band.
 
 ## 2. Edit
@@ -29,6 +31,13 @@ One page. Tick each box; write down anything that looks wrong and what you click
 - [ ] Attribute checkpoint: needs 20 hours, evidence, GM approval; a second check in the same month is refused; the same attribute next month is allowed.
 - [ ] GM fix: **Fix a creation choice**, change something, Save needs a note and appears in History.
 
+## 3b. Roll buttons and conditions (Play edits tab)
+- [ ] Every skill, competency and attribute has a button showing its current number. One click rolls a D100 in the tray and shows "target N, rolled R: outcome" (R06). Raised attributes and checkpoint gains are in the numbers.
+- [ ] Difficulty and Situational change the target. Last 10 results stay listed.
+- [ ] Tick **Unwell** or **Ill** in Conditions: the rule text (-10 / -20 on affected tasks) shows under the ticks, and a tick appears among the roll penalties, unticked. Tick it and roll: the target drops by that amount. Set a worst injury of moderate or worse: an Injury penalty tick appears too. Nothing is ever applied without the tick.
+- [ ] Weaponed characters: roll an attack, then **Roll damage (D20)** shows HP lost and injury size using the weapon's profile, the attack's degree and the target armor you enter. After a failed attack the damage button is off.
+- [ ] Sleepless and Weakened show their rule text only (stamina and stress effects are applied at the table).
+
 ## 4. Export, import, print
 - [ ] **Export character file** saves a file. **New**, then **Import** that file: character returns; importing a newer/older copy asks which to keep.
 - [ ] **Print or save as PDF** on Review: the preview shows only the sheet (no step list, buttons or summary) across pages.
@@ -40,4 +49,4 @@ One page. Tick each box; write down anything that looks wrong and what you click
 - [ ] Dice: Ctrl+D opens the tray; D100 and D20 roll one die each; "Use for" fills the field only after you click it.
 
 ## Known not-built (do not report as bugs)
-Android-specific work beyond the existing APK workflow, faction standing at creation, Sleepless/condition tracking, shopping with funds.
+Android-specific work beyond the existing APK workflow, automatic stamina or stress changes from conditions, shopping with funds, roll buttons inside GM Command's own Characters tab sheet (they are in the creator's Play edits tab and the Character Creator tab), and quick start choosing personal skill and competency points for you.

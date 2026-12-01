@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { OCCUPATIONS, PRIMARY_BUDGET, SETTING_NAMES, SKILL_RULES, applyOccupation, occupationById, secondaryRemaining } from "@blackbox/engines";
-  import { characters } from "../lib/creator.svelte";
+  import { ATTRIBUTES, CREATION, OCCUPATIONS, PRIMARY_BUDGET, SETTING_NAMES, SKILL_RULES, applyOccupation, occupationById, secondaryRemaining } from "@blackbox/engines";
+  import { characters, wizard } from "../lib/creator.svelte";
   import { pickIndex, rollContext, type RollFill } from "../lib/rollContext.svelte";
 
   const c = $derived(characters.selected);
@@ -16,6 +16,20 @@
   function choose(id: string) {
     const o = occupationById(id);
     if (c && o) characters.setOccupation(c.id, o.id, o.name, applyOccupation(c.skills, o), o.setting);
+  }
+
+  const untouched = $derived(c ? ATTRIBUTES.every((a) => c.attributes[a] === CREATION.start) : false);
+
+  /**
+   * Quick start: with an occupation chosen, spread the attribute total evenly (a legal, neutral
+   * default, never a rule) unless attributes were already set by hand, then open the Review step.
+   * The occupation's skill points, grants and kit are already in place; personal skill points and
+   * competency points stay unspent and show on the checklist for the player to place.
+   */
+  function quickStart() {
+    if (!c || !occ) return;
+    if (untouched) characters.edit(c.id, { attributes: Object.fromEntries(ATTRIBUTES.map((a) => [a, CREATION.total / ATTRIBUTES.length])) as typeof c.attributes });
+    wizard.go("review");
   }
 
   // A D100 may pick among the occupations currently listed: a convenience, not a rule. Points do not change beyond the usual occupation allocation.
@@ -61,10 +75,16 @@
         {#if secondary > 0}{secondary} remain for documented secondary backgrounds.{/if}
       {:else}custom background: choose five distinct skills from prior experience.{/if}
     </p>
+    <p class="quick no-print">
+      <button type="button" class="primary" data-testid="quick-start" onclick={quickStart}>Quick start with {occ.name}</button>
+      <small>{untouched ? `Sets every attribute to ${CREATION.total / ATTRIBUTES.length} (an even spread of the ${CREATION.total}), keeps the occupation's skills, competencies and kit, and opens Review. Change anything from the step list.` : "Keeps your attributes, skills, competencies and kit, and opens Review."} Personal skill points and competency points stay unspent until you place them.</small>
+    </p>
   {/if}
 {/if}
 
 <style>
+  .quick { display: grid; gap: 4px; justify-items: start; }
+  .quick small { color: var(--ink-muted); }
   .filters { display: flex; gap: var(--space-2); flex-wrap: wrap; }
   .filters input { flex: 1; min-width: 180px; }
   input, select { padding: 8px; font: inherit; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); }
