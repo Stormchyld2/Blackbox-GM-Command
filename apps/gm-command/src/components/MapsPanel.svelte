@@ -12,9 +12,13 @@
   import { COLLECTION_BY_KEY } from "../lib/collections";
   import { imageUrl } from "../lib/handoutImages";
   import { jumpTo } from "../lib/jump";
+<<<<<<< HEAD
   import { ERAS, eraInfo } from "../lib/era";
   import { settings } from "../lib/settings.svelte";
   import { PIN_CATEGORIES, PIN_CATEGORY_LABEL, PIN_KINDS, PIN_KIND_LABEL, castMap, mapMatches, castProblem, maps, type MapPin, type PinCategory, type PinKind, type MapRecord } from "../lib/maps.svelte";
+=======
+  import { PIN_CATEGORIES, PIN_CATEGORY_LABEL, PIN_KINDS, PIN_KIND_LABEL, castMap, castProblem, maps, type MapPin, type PinCategory, type PinKind, type MapRecord } from "../lib/maps.svelte";
+>>>>>>> ea80f9e2e876237365bef6cb3c4029218517a8c7
   import { ui } from "../lib/ui.svelte";
 
   let { compact = false }: { compact?: boolean } = $props();
@@ -25,6 +29,7 @@
   let showGm = $state(true);
   let confirmDelete = $state(false);
   /** Categories switched off in the filter. A view setting only: nothing is changed on the map. */
+<<<<<<< HEAD
   // Find maps: search words, chosen tags, and (optionally) only the era chosen in the top bar. A view setting only.
   let query = $state("");
   let tagFilter = $state<string[]>([]);
@@ -38,6 +43,8 @@
     if (current) maps.addTag(current.id, tagDraft);
     tagDraft = "";
   }
+=======
+>>>>>>> ea80f9e2e876237365bef6cb3c4029218517a8c7
   let hiddenCats = $state<PinCategory[]>([]);
   let selectedPin = $state<string | null>(null);
   let stage = $state<HTMLElement>();

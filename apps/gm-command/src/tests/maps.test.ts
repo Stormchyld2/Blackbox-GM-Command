@@ -98,6 +98,7 @@ describe("pin categories", () => {
     await fireEvent.click(screen.getByTestId("map-toggle-gm"));
     expect(screen.getAllByTestId("map-pin")).toHaveLength(2);
     expect(maps.byId(id)!.pins).toHaveLength(3);
+<<<<<<< HEAD
   });
 });
 
@@ -144,6 +145,8 @@ describe("map search and tags", () => {
     const file = JSON.parse(maps.embed(campaign.toJson()));
     expect(file.maps.maps.find((m: { id: string }) => m.id === b).era).toBe("dead-zone");
     expect(file.maps.maps.find((m: { id: string }) => m.id === a).tags).toEqual(["docks"]);
+=======
+>>>>>>> ea80f9e2e876237365bef6cb3c4029218517a8c7
   });
 });
 
