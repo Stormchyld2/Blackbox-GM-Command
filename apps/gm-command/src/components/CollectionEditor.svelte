@@ -76,7 +76,7 @@
         {#if collection === "handouts"}<HandoutImages {item} />{/if}
       </div>
       {#each spec.hints?.(item) ?? [] as h (h)}<p class="rec__hint">{h}</p>{/each}
-      <button type="button" class="rec__remove" aria-label="Remove {spec.singular}" onclick={() => campaign.remove(collection, item.id)}>
+      <button type="button" class="rec__remove" aria-label="Remove {spec.singular}" onclick={() => { if (confirm(`Remove ${spec.summary(item) || spec.singular}?`)) campaign.remove(collection, item.id); }}>
         <Trash2 size={14} aria-hidden="true" /> Remove
       </button>
     </details>
