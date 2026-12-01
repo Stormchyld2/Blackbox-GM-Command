@@ -154,17 +154,25 @@ export function skillLines(a: Attributes, alloc: Record<string, SkillAllocation 
   });
 }
 
-/** F07.4: pools, per-skill caps and the creation ceiling. */
-export function validateSkills(lines: SkillLine[]): Finding[] {
+/**
+ * F07.4: pools, per-skill caps and the creation ceiling. `oneSkillCap` is the age allowance (F07A 2.4):
+ * for ages 50 and over one personal skill may take that many points instead of the usual maximum.
+ */
+export function validateSkills(lines: SkillLine[], oneSkillCap = 0): Finding[] {
   const out: Finding[] = [];
   let occ = 0;
   let per = 0;
+  let allowance = oneSkillCap > SKILL_RULES.personalMaxPerSkill ? 1 : 0;
   for (const l of lines) {
     occ += l.occupational;
     per += l.personal;
     if (l.occupational < 0 || l.personal < 0) out.push({ severity: "error", message: `${l.skill.name}: points cannot be negative.` });
     if (l.occupational > SKILL_RULES.occupationalCapPerSkill) out.push({ severity: "error", message: `${l.skill.name}: occupational ${l.occupational} exceeds the ${SKILL_RULES.occupationalCapPerSkill} cap.` });
-    if (l.personal > SKILL_RULES.personalMaxPerSkill) out.push({ severity: "error", message: `${l.skill.name}: personal ${l.personal} exceeds the ${SKILL_RULES.personalMaxPerSkill} per-skill maximum.` });
+    if (l.personal > SKILL_RULES.personalMaxPerSkill) {
+      if (allowance > 0 && l.personal <= oneSkillCap) allowance--;
+      else if (l.personal <= oneSkillCap) out.push({ severity: "error", message: `${l.skill.name}: personal ${l.personal} is over ${SKILL_RULES.personalMaxPerSkill}; the age allowance of ${oneSkillCap} covers one skill only.` });
+      else out.push({ severity: "error", message: `${l.skill.name}: personal ${l.personal} exceeds the ${oneSkillCap > SKILL_RULES.personalMaxPerSkill ? oneSkillCap : SKILL_RULES.personalMaxPerSkill} per-skill maximum.` });
+    }
     if (l.total > SKILL_RULES.creationCap) out.push({ severity: "error", message: `${l.skill.name}: ${l.total} exceeds the creation cap of ${SKILL_RULES.creationCap}.` });
   }
   if (occ > SKILL_RULES.occupationalTotal) out.push({ severity: "error", message: `Occupational points ${occ} exceed ${SKILL_RULES.occupationalTotal}.` });

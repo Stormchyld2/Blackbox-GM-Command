@@ -3,7 +3,7 @@
  * The numbers come from @blackbox/engines; the sheet stores only what the
  * player chose (attributes and skill points), never a derived value.
  */
-import { RESOLVE_MAX, RESOLVE_REFRESH, agingReviewIssues, agingShifts, earnResolve, refreshResolve, spendResolve, type AgingReview, ATTRIBUTES, ATTRIBUTE_CAP, CREDIT_MODES, attributeCheckIssues, marksFromHours, resolveAttributeCheck, resolveSkillCheck, skillLines, MAX_LEVEL, SKILLS, TIERS, blankAttributes, competencyById, equipmentById, advanceIssues, conditionNames, competencyLines, effectiveLevels, occupationById, validateEntry, type Assessment, type Attribute, type Attributes, type Issue, type SkillLine, type LedgerEntry, type SettingId, type SkillAllocation, type Tier } from "@blackbox/engines";
+import { withTrade, withoutTrade, validateAge, type AgeTrade, RESOLVE_MAX, RESOLVE_REFRESH, agingReviewIssues, agingShifts, earnResolve, refreshResolve, spendResolve, type AgingReview, ATTRIBUTES, ATTRIBUTE_CAP, CREDIT_MODES, attributeCheckIssues, marksFromHours, resolveAttributeCheck, resolveSkillCheck, skillLines, MAX_LEVEL, SKILLS, TIERS, blankAttributes, competencyById, equipmentById, advanceIssues, conditionNames, competencyLines, effectiveLevels, occupationById, validateEntry, type Assessment, type Attribute, type Attributes, type Issue, type SkillLine, type LedgerEntry, type SettingId, type SkillAllocation, type Tier } from "@blackbox/engines";
 import { readJson, writeJson } from "@blackbox/shared-ui";
 import { parseOptionalRuleSwitches, type OptionalRuleSwitches } from "@blackbox/rules";
 import { parseStartingStanding, type StartingStanding } from "./campaignFile";
@@ -124,6 +124,9 @@ export interface Character {
   injury: string;
   /** Active conditions (F20A effect names), a tick list for the table; nothing is applied automatically. */
   conditions: string[];
+  /** Starting age (F07A 2.4, 0 = not recorded) and the one age trade taken at creation (already in the attributes), if any. */
+  startingAge: number;
+  ageTrade: AgeTrade | null;
   /** The Party at a glance entry this sheet was added to, or "". */
   partyId: string;
   /** True once play has started: creation choices are then locked, and only the GM can fix them (with a logged note). */
@@ -145,7 +148,7 @@ const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is str
 const num = (v: unknown, fallback = 0) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : fallback);
 
 export function blankCharacter(seed: Partial<Character> = {}): Character {
-  return { id: uid(), name: "", player: "", occupation: "", occupationId: "", tier: "ordinary", tierSource: "player", campaignId: "", campaignName: "", startingStanding: [], campaignRules: {}, resolve: RESOLVE_REFRESH, agingReviews: [], identityPrompts: {}, omitted: [], extraItems: [], approved: [], gmBuild: false, armorWorn: [], armor: 0, cash: 0, contact: "", access: "", effects: "", setting: "BP", excluded: [], competencies: {}, concept: "", background: "", attributes: blankAttributes(), skills: {}, notes: "", health: -1, stamina: -1, stress: 0, injury: "none", conditions: [], partyId: "", playStarted: false, ledger: [], assessments: [], advanced: {}, marks: [], skillChecks: [], attributeChecks: [], practice: {}, history: [], version: 1, updatedAt: new Date().toISOString(), ...seed };
+  return { id: uid(), name: "", player: "", occupation: "", occupationId: "", tier: "ordinary", tierSource: "player", campaignId: "", campaignName: "", startingStanding: [], campaignRules: {}, resolve: RESOLVE_REFRESH, agingReviews: [], identityPrompts: {}, omitted: [], extraItems: [], approved: [], gmBuild: false, armorWorn: [], armor: 0, cash: 0, contact: "", access: "", effects: "", setting: "BP", excluded: [], competencies: {}, concept: "", background: "", attributes: blankAttributes(), skills: {}, notes: "", health: -1, stamina: -1, stress: 0, injury: "none", conditions: [], startingAge: 0, ageTrade: null, partyId: "", playStarted: false, ledger: [], assessments: [], advanced: {}, marks: [], skillChecks: [], attributeChecks: [], practice: {}, history: [], version: 1, updatedAt: new Date().toISOString(), ...seed };
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object";
@@ -196,6 +199,8 @@ export function normalizeCharacter(raw: unknown): Character {
     cash: Math.max(0, num(r.cash)), contact: str(r.contact), access: str(r.access), effects: str(r.effects),
     health: num(r.health, -1), stamina: num(r.stamina, -1), stress: Math.min(100, Math.max(0, num(r.stress))),
     injury: (INJURIES as readonly string[]).includes(r.injury) ? r.injury : "none", partyId: str(r.partyId),
+    startingAge: typeof r.startingAge === "number" && Number.isInteger(r.startingAge) && r.startingAge >= 0 && r.startingAge < 200 ? r.startingAge : 0,
+    ageTrade: isObj(r.ageTrade) && ATTRIBUTES.includes(r.ageTrade.from as Attribute) && ATTRIBUTES.includes(r.ageTrade.to as Attribute) && r.ageTrade.from !== r.ageTrade.to && typeof r.ageTrade.points === "number" && Number.isInteger(r.ageTrade.points) && r.ageTrade.points >= 1 && r.ageTrade.points <= 5 ? { from: r.ageTrade.from as Attribute, to: r.ageTrade.to as Attribute, points: r.ageTrade.points } : null,
     conditions: Array.isArray(r.conditions) ? conditionNames.filter((n) => r.conditions.includes(n)) : [],
     playStarted: r.playStarted === true,
     ledger: Array.isArray(r.ledger) ? r.ledger.filter(isEntry).map((e: LedgerEntry) => ({ ...e })) : [],
@@ -274,6 +279,34 @@ export class CharacterStore {
   setAttribute(id: string, key: keyof Attributes, value: number) {
     const c = this.list.find((x) => x.id === id);
     if (c) this.edit(id, { attributes: { ...c.attributes, [key]: Math.round(value) } });
+  }
+  setStartingAge(id: string, age: number) {
+    this.edit(id, { startingAge: Number.isFinite(age) ? Math.max(0, Math.round(age)) : 0 });
+  }
+  /**
+   * Take the age trade (F07A 2.4): the points move between attributes (total unchanged) and the trade is recorded.
+   * Returns the problems that stopped it, empty on success. A trade already taken is undone first, so there is only ever one.
+   */
+  setAgeTrade(id: string, trade: AgeTrade): string[] {
+    const c = this.list.find((x) => x.id === id);
+    if (!c) return [];
+    const problems = validateAge(c.startingAge, trade).filter((f) => f.severity === "error").map((f) => f.message);
+    if (!c.startingAge) return problems.length ? problems : ["Record a starting age first."];
+    if (problems.length) return problems;
+    const base = c.ageTrade ? withoutTrade(c.attributes, c.ageTrade) : c.attributes;
+    const next = base && withTrade(base, trade);
+    if (!next) return ["That trade would take an attribute outside 15 to 80."];
+    this.edit(id, { attributes: next, ageTrade: { ...trade } });
+    return [];
+  }
+  /** Take the age trade back: the points return to where they came from. */
+  clearAgeTrade(id: string): string[] {
+    const c = this.list.find((x) => x.id === id);
+    if (!c?.ageTrade) return [];
+    const back = withoutTrade(c.attributes, c.ageTrade);
+    if (!back) return ["Taking the trade back would take an attribute outside 15 to 80; adjust the attributes first."];
+    this.edit(id, { attributes: back, ageTrade: null });
+    return [];
   }
   setSkill(id: string, skill: string, pool: keyof SkillAllocation, value: number) {
     const c = this.list.find((x) => x.id === id);

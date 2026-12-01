@@ -3,7 +3,7 @@
   import { Plus, Printer, Trash2 } from "lucide-svelte";
   import {
     ATTRIBUTES, CREATION, DERIVED_FORMULAS, OCCUPATIONS, PRIMARY_BUDGET, SETTING_NAMES, COMPETENCIES, COMPETENCY_BUDGET, ROMAN_LEVELS, SKILL_RULES, applyOccupation, competencyById, competencyLines, competencyTotals, capacityFor, initiativeModifier, validateCompetencies, prerequisiteFindings, attributeTotal, derive,
-    occupationById, resilience, secondaryRemaining, skillLines, stressBand, thresholds, validateAttributes, validateSkills, type Derived, type SettingId,
+    ageSkillCap, occupationById, resilience, secondaryRemaining, skillLines, stressBand, thresholds, validateAttributes, validateSkills, type Derived, type SettingId,
   } from "@blackbox/engines";
   import {
     CONSTRAINED_OMIT, EQUIPMENT, KITS_STATUS, LOAD_BANDS, NO_STARTING_CASH, NO_VEHICLE, NO_WEAPONS, STARTING_FUNDS_BP, TIERS, accessIn, carryReferenceLb, equipmentById, formatMass, formatMoney,
@@ -36,7 +36,7 @@
   const armorPieces = $derived(ownedItems.filter(isArmor));
   const profileText = (p: string[]) => p.map((x) => `${x} (+${PROFILE_BONUS[x as HarmProfile]})`).join(" to ");
   const load = $derived(c ? loadBand(gear.weightOz, c.attributes.STR) : undefined);
-  const findings = $derived(c && equipmentState ? [...validateAttributes(c.attributes), ...validateSkills(lines), ...validateCompetencies(compLines, c.setting), ...prerequisiteFindings(compLines, c.gmBuild), ...validateEquipment(equipmentState, c.attributes.STR)] : []);
+  const findings = $derived(c && equipmentState ? [...validateAttributes(c.attributes), ...validateSkills(lines, ageSkillCap(c.startingAge)), ...validateCompetencies(compLines, c.setting), ...prerequisiteFindings(compLines, c.gmBuild), ...validateEquipment(equipmentState, c.attributes.STR)] : []);
   const occSpent = $derived(lines.reduce((n, l) => n + l.occupational, 0));
   const perSpent = $derived(lines.reduce((n, l) => n + l.personal, 0));
 

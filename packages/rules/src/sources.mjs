@@ -126,7 +126,6 @@ export const PANELS = [
         heading: "4. Encounter action economy",
         tables: [0],
         notes: [
-          "Provisional values, require playtest (F36).",
           "Convert it to a modifier on the D20 scale: Initiative modifier IM = floor((Initiative − 50) / 10).",
           "When an encounter begins, every participant (PCs and NPCs alike) rolls one D20 and adds IM; the total is the participant's initiative score.",
           "The die is rolled once per encounter and is not re-rolled each round.",
@@ -521,6 +520,8 @@ export const DATA = [
     sections: [
       { id: "aging", title: "Long-campaign aging review", rule: "F07A section 2.3", heading: "2.3 Optional: long-campaign aging review (P)", tables: [], lists: [],
         notes: ["Once for every **ten full in-world years** that pass, a character aged **50 or older** may **move up to 5 attribute points from STR, CON or DEX to INT, PER, WIL or PRE** (or the reverse, at the player's choice).", "no attribute drops below 1 or rises above the attribute ceiling"] },
+      { id: "age", title: "Starting age bands", rule: "F07A section 2.4", heading: "2.4 Starting age bands (standard, approved by Jason 2026-12-01)", tables: [0], lists: [],
+        notes: ["the player records the character's starting age and may make one age trade for that band. The total stays 350, every attribute stays within 15 to 80", "The player may take less than the maximum or none."] },
       { id: "prompts", title: "Prompts", rule: "F07A section 1", heading: "1. Personal identity prompts (optional)", tables: [0], lists: [], notes: [] },
     ],
   },

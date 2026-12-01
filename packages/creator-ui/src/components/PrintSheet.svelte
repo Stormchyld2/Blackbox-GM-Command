@@ -32,6 +32,7 @@
       <div><dt>Name</dt><dd data-testid="ps-name">{c.name || "—"}</dd></div>
       <div><dt>Player</dt><dd>{c.player || "—"}</dd></div>
       <div><dt>Setting</dt><dd>{SETTING_NAMES[c.setting]}</dd></div>
+      {#if c.startingAge}<div><dt>Starting age</dt><dd data-testid="ps-age">{c.startingAge}{c.ageTrade ? `, age trade ${c.ageTrade.points} points ${c.ageTrade.from} to ${c.ageTrade.to}` : ""}</dd></div>{/if}
       <div><dt>Occupation</dt><dd>{c.occupation || "—"}</dd></div>
       <div class="wide"><dt>Concept</dt><dd>{c.concept || "—"}</dd></div>
     </dl>
