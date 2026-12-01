@@ -45,7 +45,7 @@ export const OPTIONAL_RULES: OptionalRule[] = [
     effect: "Individual pool: each character carries a Resolve box on the sheet. Team Resolve is one party pool the GM tracks." },
   { id: "lingering-injuries", name: "Lingering injuries", source: "docs/rules/core-rules/F13A-Lingering-Injuries.md", anchors: ["Lingering Injuries (optional addendum)"], ...onOff(),
     effect: "Shown on the sheet as campaign context." },
-  { id: "mortality", name: "Death and taken-out variant", source: "docs/rules/characters/F07A-Personal-Identity-Age-and-Succession.md", anchors: ["| **Standard** | A character who reaches three boxes dies.", "| **Gentle** |", "| **No death** |"],
+  { id: "mortality", name: "Death and taken-out variant", source: "docs/rules/characters/F07A-Personal-Identity-Age-and-Succession.md", anchors: ["| **Standard** | A character who reaches three boxes dies.", "| **Gentle** *(optional rule, approved 2026-12-01)* |", "| **No death** *(optional rule, approved 2026-12-01)* |"],
     choices: [c("standard", "Standard"), c("gentle", "Gentle"), c("no-death", "No death")], default: "standard",
     effect: "Shown on the sheet as campaign context." },
   { id: "group-conflict", name: "Group conflict at scale (forces)", source: "docs/rules/core-rules/F12C-Minor-NPCs-NPC-Groups-and-Group-Conflict.md", anchors: ["Group conflict at scale: forces"], ...onOff(),

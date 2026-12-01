@@ -7,6 +7,7 @@
   import { campaignContext, characters, newCharacter, session, wizard } from "./lib/creator.svelte";
   import { ERA_LABEL } from "@blackbox/sheet-ui";
   import { ConditionsPanel, ImportCharacter, ResolvePanel } from "@blackbox/sheet-ui";
+  import PregenPicker from "./components/PregenPicker.svelte";
   import AgingPanel from "./components/AgingPanel.svelte";
   import TrainingView from "./components/TrainingView.svelte";
   import CheckpointsView from "./components/CheckpointsView.svelte";
@@ -52,6 +53,7 @@
         </select>
       {/if}
       <button type="button" class="plain" data-testid="new-character" onclick={newCharacter}><Plus size={16} aria-hidden="true" /> New</button>
+      <PregenPicker />
       <ImportCharacter store={characters} />
       {#if !campaignContext.managed}
         <label class="plain campaign-import no-print"><Upload size={16} aria-hidden="true" /> Campaign file
