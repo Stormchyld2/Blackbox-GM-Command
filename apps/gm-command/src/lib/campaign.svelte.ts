@@ -322,8 +322,8 @@ function decodeLocal(raw: string | null): { campaign: Campaign; revision: number
   const data = JSON.parse(raw);
   if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Invalid local campaign record.");
   if (!Object.hasOwn(data, "schemaVersion")) return { campaign: normalizeCampaign(data), revision: 0, legacy: true };
-  if (data.schemaVersion !== SCHEMA_VERSION || !Number.isSafeInteger(data.revision) || data.revision < 1 || !data.campaign || typeof data.campaign !== "object") throw new Error("Unsupported or damaged local campaign. The original record is protected.");
-  return { campaign: parseCampaignFile(JSON.stringify({app:"blackbox-gm-command",version:data.schemaVersion,campaign:data.campaign})).campaign, revision: data.revision, legacy: false };
+  if (![1, SCHEMA_VERSION].includes(data.schemaVersion) || !Number.isSafeInteger(data.revision) || data.revision < 1 || !data.campaign || typeof data.campaign !== "object") throw new Error("Unsupported or damaged local campaign. The original record is protected.");
+  return { campaign: parseCampaignFile(JSON.stringify({app:"blackbox-gm-command",version:data.schemaVersion,campaign:data.campaign})).campaign, revision: data.revision, legacy: data.schemaVersion !== SCHEMA_VERSION };
 }
 
 export class CampaignStore {
@@ -335,6 +335,12 @@ export class CampaignStore {
   private blocked = false;
   constructor() {
     this.loadLocal();
+  }
+  /** Explicitly discard unsaved edits and reopen the persisted record. */
+  reloadFromDisk() {
+    this.clearUndo();
+    this.loadLocal();
+    if (!this.blocked) this.saveFailed = false;
   }
   private loadLocal() {
     try {
@@ -657,4 +663,4 @@ export class CampaignStore {
   }
 }
 export const campaign = new CampaignStore();
-if (typeof window !== "undefined") window.addEventListener("storage", event => { if (event.key === CAMPAIGN_KEY) campaign.checkExternalChange(); });
+if (typeof window !== "undefined") window.addEventListener("storage", event => { if (event.key === CAMPAIGN_KEY || event.key === null) campaign.checkExternalChange(); });
