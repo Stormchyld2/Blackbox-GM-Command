@@ -35,6 +35,8 @@ class Wizard {
   go(id: StepId) {
     // Moving to a step always means building, so leave the dashboard, library and other screens.
     nav.screen = "builder";
+    nav.fresh = false;
+    nav.savedNote = "";
     this.step = id;
     writeJson(STEP_KEY, id);
   }

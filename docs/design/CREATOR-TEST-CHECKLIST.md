@@ -96,3 +96,7 @@ Android-specific work beyond the existing APK workflow, automatic stamina or str
 - [ ] Last step of the builder: the grey Next is now Save; it opens the file dialog, writes the character file, and returns to the Dashboard. Save stays off while the Review list has items to fix.
 - [ ] Portrait Studio (nav, and "Edit in Portrait Studio" in the portrait window): open a picture, zoom, drag, rotate, flip, straighten, brightness, contrast, colour, black and white, reset, "Use as portrait".
 - [ ] Random info fill-in (Background step and the sheet viewer): fills only blank names, birth, look and identity prompts; press again to re-roll what it filled; nothing you typed changes; points, gear and money never change.
+- [ ] Save (last builder step): the file dialog offers "<Character name>.blackbox-character.json"; after saving, the builder closes to the Start a new character screen with a "Saved" note.
+- [ ] Dashboard Edit (and Open editor on the Character Sheet screen) opens the editor: tabs for Sheets (all five pages, boxes accept typing), Attributes, Skills, Competencies, Equipment and funds, Background and portrait. Limits still stop points, gear and funds. Save returns to the Character Sheet screen.
+- [ ] Quick NPC, Pregens, portrait window, Portrait Studio and Library are readable in the dark theme (dark panels, light text).
+- [ ] Top bar and left nav stay put while the screen beside them scrolls.

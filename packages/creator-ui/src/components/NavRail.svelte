@@ -16,7 +16,7 @@
 <nav class="rail no-print" aria-label="Main">
   {#each ITEMS as it (it.id)}
     {@const Icon = it.icon}
-    <button type="button" class="rail__item" aria-current={nav.screen === it.id ? "page" : undefined} data-testid="nav-{it.id}" onclick={() => nav.go(it.id)}>
+    <button type="button" class="rail__item" aria-current={nav.screen === it.id || (it.id === "sheet" && nav.screen === "editor") ? "page" : undefined} data-testid="nav-{it.id}" onclick={() => nav.go(it.id)}>
       <Icon size={18} aria-hidden="true" /> <span>{it.label}</span>
     </button>
   {/each}

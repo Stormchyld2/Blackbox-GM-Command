@@ -77,7 +77,8 @@ describe("dashboard", () => {
     expect(characters.list.map((c) => c.name)).toEqual(["Zed (copy)"]);
     await fireEvent.click(screen.getByTestId(`edit-${characters.list[0].id}`));
     await tick();
-    expect(nav.screen).toBe("builder");
+    expect(nav.screen).toBe("editor");
+    expect(screen.getByTestId("editor")).toBeTruthy();
   });
 
   it("the left nav moves between screens", async () => {
@@ -90,10 +91,11 @@ describe("dashboard", () => {
     }
   });
 
-  it("Save on the last step writes the file and returns to the dashboard", async () => {
+  it("Save on the last step names the file after the character and closes the builder to the start screen", async () => {
     const id = characters.add(pregenSeed(PREGENS[0]));
     const write = vi.fn(async (_t: string) => {});
-    Object.defineProperty(window, "showSaveFilePicker", { configurable: true, value: async () => ({ createWritable: async () => ({ write, close: async () => {} }) }) });
+    const suggested: string[] = [];
+    Object.defineProperty(window, "showSaveFilePicker", { configurable: true, value: async (o: { suggestedName: string }) => { suggested.push(o.suggestedName); return { createWritable: async () => ({ write, close: async () => {} }) }; } });
     render(App);
     characters.selectedId = id;
     wizard.go("review");
@@ -102,7 +104,11 @@ describe("dashboard", () => {
     const btn = screen.getByTestId("save-character") as HTMLButtonElement;
     expect(btn.disabled).toBe(false);
     await fireEvent.click(btn);
-    await vi.waitFor(() => expect(nav.screen).toBe("dashboard"));
+    await vi.waitFor(() => expect(screen.getByTestId("saved-note")).toBeTruthy());
+    // The file is named after the character, and the builder closes to the start screen.
+    expect(suggested[0]).toBe(`${PREGENS[0].name}.blackbox-character.json`);
+    expect(screen.getByTestId("start")).toBeTruthy();
+    expect(screen.queryByTestId("step-panel")).toBeNull();
     expect(write).toHaveBeenCalledTimes(1);
     expect(write.mock.calls[0][0]).toContain(PREGENS[0].name);
     delete (window as unknown as Record<string, unknown>).showSaveFilePicker;

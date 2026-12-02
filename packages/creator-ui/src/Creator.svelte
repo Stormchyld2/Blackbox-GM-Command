@@ -14,7 +14,7 @@
   import TrainingView from "./components/TrainingView.svelte";
   import CheckpointsView from "./components/CheckpointsView.svelte";
   import { STEPS, reviewFindings, stepIndex, stepIssues, stepState } from "./lib/wizard";
-  import { characterFile, fileName, saveWithPicker } from "./lib/files";
+  import { characterFile, characterFileName, saveWithPicker } from "./lib/files";
   import SummarySheet from "./components/SummarySheet.svelte";
   import { nav } from "./lib/nav.svelte";
   import NavRail from "./components/NavRail.svelte";
@@ -24,6 +24,7 @@
   import SettingsScreen from "./components/SettingsScreen.svelte";
   import PortraitStudio from "./components/PortraitStudio.svelte";
   import SheetViewer from "./components/SheetViewer.svelte";
+  import EditorScreen from "./components/EditorScreen.svelte";
   import SettingStep from "./steps/SettingStep.svelte";
   import OccupationStep from "./steps/OccupationStep.svelte";
   import AttributesStep from "./steps/AttributesStep.svelte";
@@ -53,10 +54,13 @@
   /** Save: write the character file through the file dialog, then go back to the dashboard. */
   async function saveCharacter() {
     if (!c) return;
-    const r = await saveWithPicker(fileName(c), characterFile(c));
+    const r = await saveWithPicker(characterFileName(c), characterFile(c));
     if (r === "cancelled") { saveNote = "Save cancelled. Your character is still saved on this device."; return; }
     saveNote = "";
-    nav.go("dashboard");
+    // Saved: close the builder and show the start screen; the character is on the Dashboard and the Character Sheet tab.
+    nav.savedNote = `Saved ${c.name.trim() || "your character"}. Find it on the Dashboard or the Character Sheet tab.`;
+    nav.fresh = true;
+    nav.screen = "builder";
   }
 </script>
 
@@ -98,8 +102,9 @@
   {/if}
 
   {#snippet builder()}
-  {#if !c}
+  {#if !c || nav.fresh}
     <main class="empty">
+      {#if nav.savedNote}<p class="saved" role="status" data-testid="saved-note">{nav.savedNote}</p>{/if}
       <h2>Make a character</h2>
       <p>The creator walks you through one decision at a time and saves as you go, on this device.</p>
       <button type="button" class="primary" data-testid="start" onclick={newCharacter}>Start a new character</button>
@@ -200,6 +205,7 @@
             {#if c}<p class="hint">Editing the portrait of <strong>{c.name.trim() || "this character"}</strong>. Open a picture, adjust it, then choose Use as portrait.</p><PortraitStudio initial={c.portrait} />
             {:else}<p class="hint">Select a character on the dashboard first.</p>{/if}
           </main>
+        {:else if nav.screen === "editor"}<EditorScreen />
         {:else if nav.screen === "sheet"}
           {#if c}<SheetViewer {c} inline onClose={() => nav.go("dashboard")} />
           {:else}<main class="studio-page"><p class="hint">Select a character on the dashboard to see its sheet.</p></main>{/if}
@@ -218,16 +224,21 @@
   .embedded { min-height: 0; }
   .embedded .top { justify-content: flex-end; }
   .app { min-height: 100vh; display: flex; flex-direction: column; }
-  .shell { flex: 1 1 auto; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: stretch; min-height: 0; }
-  .screen { min-width: 0; display: flex; flex-direction: column; }
+  /* The standalone app is a fixed window: the top bar and the left nav never move, only the screen beside the nav scrolls. */
+  .app:not(.embedded) { height: 100vh; height: 100dvh; overflow: hidden; }
+  .app:not(.embedded) > .top, .app:not(.embedded) > .campaign { flex: none; }
+  .shell { flex: 1 1 auto; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: stretch; min-height: 0; overflow: hidden; }
+  .shell > :global(.rail) { overflow-y: auto; }
+  .screen { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
+  @media (max-width: 800px) { .shell { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); } }
   .screen > :global(*) { flex: 1 1 auto; }
   .studio-page { display: grid; gap: var(--space-3); padding: var(--space-4); align-content: start; }
   .studio-page h2 { margin: 0; }
-  @media (max-width: 800px) { .shell { grid-template-columns: 1fr; } }
   .app > .layout, .app > .empty, .app > .step { flex: 1 1 auto; }
   .top { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 2px solid var(--ink); flex-wrap: wrap; }
   .top h1 { margin: 0; font-size: 1.15rem; letter-spacing: 0.12em; text-transform: uppercase; flex: 1; }
   .top__chars { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+  .saved { margin: 0 0 var(--space-3); padding: 10px 12px; border-left: 4px solid var(--ok); background: var(--paper); color: var(--ok); font-size: var(--text-sm); }
   .empty { max-width: 520px; margin: 48px auto; padding: var(--space-4); }
   .layout { display: grid; grid-template-columns: 200px minmax(0, 1fr) 340px; gap: var(--space-4); padding: var(--space-4); align-items: start; }
   .steps ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }

@@ -7,8 +7,8 @@
   import { Copy, Download, FileText, LayoutGrid, List, Pencil, Plus, Search, Trash2, Users } from "lucide-svelte";
   import { SETTING_NAMES } from "@blackbox/engines";
   import type { Character } from "@blackbox/sheet-ui";
-  import { characterFile, fileName, saveWithPicker } from "../lib/files";
-  import { characters, newCharacter, wizard } from "../lib/creator.svelte";
+  import { characterFile, characterFileName, saveWithPicker } from "../lib/files";
+  import { characters, newCharacter } from "../lib/creator.svelte";
   import { nav } from "../lib/nav.svelte";
   import { sheetModel } from "./sheet/model";
   import PortraitFrame from "./PortraitFrame.svelte";
@@ -51,7 +51,7 @@
   }
   function edit(c: Character) {
     pick(c);
-    wizard.go(c.origin === "pc" && !c.playStarted ? wizard.step : "review");
+    nav.go("editor");
   }
   function duplicate(c: Character) {
     // The copy gets its own id and a fresh history; everything else is carried over.
@@ -60,7 +60,7 @@
     notice = `Copied ${label(c)}.`;
   }
   async function exportOne(c: Character) {
-    const r = await saveWithPicker(fileName(c), characterFile(c));
+    const r = await saveWithPicker(characterFileName(c), characterFile(c));
     notice = r === "cancelled" ? "" : `Saved ${label(c)}.`;
   }
   function remove(c: Character) {
