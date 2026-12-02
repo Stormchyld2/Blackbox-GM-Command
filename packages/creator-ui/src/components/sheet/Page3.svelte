@@ -3,12 +3,16 @@
   import type { EquipmentEntry } from "@blackbox/rules";
   import { optionalRuleValue } from "@blackbox/rules";
   import type { Character } from "@blackbox/sheet-ui";
+  import Ed from "./Ed.svelte";
+  import { characters } from "../../lib/creator.svelte";
   import SheetPage from "./SheetPage.svelte";
   import SheetPanel from "./SheetPanel.svelte";
   import SheetTable from "./SheetTable.svelte";
   import { sheetModel, signed } from "./model";
 
   let { c }: { c: Character } = $props();
+  const setD = (k: string) => (v: string) => characters.setDossier(c.id, k, v);
+  const setC = (patch: (v: string) => Partial<Character>) => (v: string) => characters.edit(c.id, patch(v));
   const m = $derived(sheetModel(c));
   const ids = $derived([...new Set([...kitItems(c.occupationId, { tier: c.tier, omitted: c.omitted }), ...c.extraItems])]);
   const items = $derived(ids.map((id) => equipmentById(id)).filter((e): e is EquipmentEntry => !!e));
@@ -26,7 +30,7 @@
 
 <SheetPage title="Equipment & Combat" n={3}>
   <div class="s12 top">
-    <div class="f"><b>Character name:</b><span>{c.name}</span></div>
+    <div class="f"><b>Character name:</b><span><Ed value={c.name} save={setC((v) => ({ name: v }))} label="Character name" /></span></div>
     <div class="f"><b>Occupation:</b><span>{c.occupation}</span></div>
     <div class="f"><b>Load class:</b><span data-testid="p3-loadclass">{load.percent === null ? "" : `${load.percent}% ${load.rule.band}`}</span></div>
     <div class="f"><b>Total capacity:</b><span data-testid="p3-capacity">{formatMass(load.capacityOz)}</span></div>
@@ -74,7 +78,7 @@
       </div>
       <div class="f"><b>Turn / round:</b><span class="turns">{#each Array.from({ length: 10 }, (_, i) => i + 1) as n (n)}<span class="box"></span>{n} {/each}</span></div>
     </SheetPanel>
-    <SheetPanel title="Combat notes"><div class="lines" data-testid="p3-combat-notes">{c.dossier.combatNotes ?? ""}</div></SheetPanel>
+    <SheetPanel title="Combat notes"><div class="lines" data-testid="p3-combat-notes"><Ed long value={c.dossier.combatNotes ?? ""} save={setD("combatNotes")} label="Combat notes" /></div></SheetPanel>
     <SheetPanel title="Carry and load">
       <div class="f"><b>Base capacity (STR):</b><span data-testid="p3-base">{formatMass(load.baseOz)}</span></div>
       <div class="f"><b>Athletics bonus:</b><span data-testid="p3-athletics">Athletics {athletics}: +{load.bonusPct}%</span></div>
@@ -92,7 +96,7 @@
   </div>
 
   <div class="s12">
-    <SheetPanel title="Equipment notes, maintenance and repairs"><div class="lines" data-testid="p3-equipment-notes">{c.dossier.equipmentNotes ?? ""}</div></SheetPanel>
+    <SheetPanel title="Equipment notes, maintenance and repairs"><div class="lines" data-testid="p3-equipment-notes"><Ed long value={c.dossier.equipmentNotes ?? ""} save={setD("equipmentNotes")} label="Equipment notes" /></div></SheetPanel>
   </div>
 </SheetPage>
 

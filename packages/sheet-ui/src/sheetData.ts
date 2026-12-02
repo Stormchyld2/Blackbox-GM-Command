@@ -31,6 +31,8 @@ export const DOSSIER_FIELDS: { key: string; label: string; group: string; long?:
   { key: "combatNotes", label: "Combat notes", group: "Notes", long: true },
   { key: "equipmentNotes", label: "Equipment notes, maintenance, repairs", group: "Notes", long: true },
   { key: "dossierNotes", label: "Dossier notes", group: "Notes", long: true },
+  { key: "wounds", label: "Wounds / injuries (printed on page 1)", group: "Notes", long: true },
+  { key: "netWorth", label: "Net worth estimate (printed on page 4)", group: "Notes" },
 ];
 
 export const LANGUAGE_RATINGS = ["0", "1", "2", "3", "4", "5"];

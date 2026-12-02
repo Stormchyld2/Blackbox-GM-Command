@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { Download, Printer } from "lucide-svelte";
+  import { Download, Eye, Printer } from "lucide-svelte";
   import { campaignContext, characters } from "../lib/creator.svelte";
   import { reviewFindings } from "../lib/wizard";
   import { characterFile, fileName, saveTextFile } from "../lib/files";
   import PrintSheet from "../components/PrintSheet.svelte";
+  import SheetViewer from "../components/SheetViewer.svelte";
   import CheckPanel from "../components/CheckPanel.svelte";
   import { printOnly } from "../lib/print";
   let sheet = $state<HTMLElement | undefined>();
@@ -16,6 +17,7 @@
   const togglePage = (n: number) => { if (c) chosen = { ...chosen, [c.id]: pages.includes(n) ? pages.filter((p) => p !== n) : [...pages, n].sort() }; };
   const findings = $derived(c ? reviewFindings(c) : []);
   let confirmStart = $state(false);
+  let viewing = $state(false);
   const errors = $derived(findings.filter((f) => f.severity === "error"));
 </script>
 
@@ -32,7 +34,8 @@
     <div class="rules no-print" data-testid="review-campaign-rules"><strong>Optional rules in “{campaignContext.file.name || "this campaign"}”</strong>: the app does not apply these. Check them with the GM.<pre>{campaignContext.file.optionalRules}</pre></div>
   {/if}
   <div class="actions no-print">
-    <button type="button" class="primary" data-testid="export" onclick={() => saveTextFile(fileName(c), characterFile(c))}><Download size={16} aria-hidden="true" /> Export character file</button>
+    <button type="button" class="primary" data-testid="open-viewer" onclick={() => (viewing = true)}><Eye size={16} aria-hidden="true" /> View and edit sheets</button>
+    <button type="button" class="plain" data-testid="export" onclick={() => saveTextFile(fileName(c), characterFile(c))}><Download size={16} aria-hidden="true" /> Export character file</button>
     <button type="button" class="plain" data-testid="print" onclick={() => sheet && printOnly(sheet, undefined, `${c.name.trim() || "Character"} - Character Sheet`)}><Printer size={16} aria-hidden="true" /> Print or save as PDF</button>
     <span class="pages" data-testid="page-picker">Pages: {#each ALL as n (n)}<label><input type="checkbox" data-testid={`page-${n}`} checked={pages.includes(n)} onchange={() => togglePage(n)} /> {n}</label>{/each}</span>
     <span class="hint">Saved on this device automatically. The exported file imports into GM Command's Party.</span>
@@ -48,6 +51,7 @@
       {/if}
     </div>
   {/if}
+  {#if viewing}<SheetViewer {c} onClose={() => (viewing = false)} />{/if}
   <CheckPanel {c} />
   <div bind:this={sheet} class="print-target"><PrintSheet {c} {pages} /></div>
 {/if}
