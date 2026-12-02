@@ -1,5 +1,12 @@
 /** File saving in one place, so a phone build can swap this for the share sheet later. The file format lives in the shared sheet package. */
-export { FILE_FORMAT, FILE_VERSION, characterFile, fileName } from "@blackbox/sheet-ui";
+import { characterFile, fileName, FILE_FORMAT, FILE_VERSION, type Character } from "@blackbox/sheet-ui";
+export { FILE_FORMAT, FILE_VERSION, characterFile, fileName };
+
+/** The saved file is named after the character ("Ethan Bellerose.blackbox-character.json"); characters that cannot be named safely fall back to the old slug. */
+export function characterFileName(c: Character): string {
+  const name = c.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "").replace(/\s+/g, " ").trim().replace(/[. ]+$/, "").slice(0, 80);
+  return name ? `${name}.blackbox-character.json` : fileName(c);
+}
 
 /**
  * Hand a text file to the user. On a phone the system share sheet is used where the

@@ -88,12 +88,15 @@
 {/if}
 
 <style>
-  .qnpc { position: fixed; right: 12px; top: 56px; z-index: 30; width: min(520px, calc(100vw - 24px)); max-height: 75vh; overflow: auto; background: var(--surface, #fff); border: 1px solid var(--border, #bbb); border-radius: 8px; padding: 12px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25); display: grid; gap: 8px; }
+  .qnpc { position: fixed; right: 12px; top: 56px; z-index: 30; width: min(520px, calc(100vw - 24px)); max-height: 75vh; overflow: auto; background: var(--paper-raised); color: var(--ink); border: 1px solid var(--rule); border-radius: var(--radius-l, 12px); padding: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55); display: grid; gap: 8px; }
   .qnpc__head { display: flex; justify-content: space-between; align-items: center; }
-  .qnpc__list { list-style: none; margin: 0; padding: 0; max-height: 180px; overflow: auto; border: 1px solid var(--border, #ccc); }
-  .qnpc__list button { width: 100%; text-align: left; }
-  .qnpc__list button[aria-pressed="true"] { font-weight: 700; }
+  .qnpc__list { list-style: none; margin: 0; padding: 0; max-height: 180px; overflow: auto; border: 1px solid var(--rule); }
+  .qnpc__list { border-radius: var(--radius-m, 8px); }
+  .qnpc__list li + li { border-top: 1px solid var(--rule); }
+  .qnpc__list button { width: 100%; text-align: left; border: 0; border-radius: 0; background: transparent; }
+  .qnpc__list button:hover { background: var(--paper); }
+  .qnpc__list button[aria-pressed="true"] { font-weight: 700; background: var(--accent-soft); }
   .qnpc__actions { display: flex; gap: 8px; flex-wrap: wrap; }
   .qnpc__result p { margin: 4px 0; }
-  .hint { font-size: var(--text-sm); opacity: 0.8; }
+  .hint { font-size: var(--text-sm); color: var(--ink-muted); }
 </style>

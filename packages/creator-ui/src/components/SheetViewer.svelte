@@ -9,16 +9,18 @@
   import PrintSheet from "./PrintSheet.svelte";
   import RandomFillButton from "./RandomFillButton.svelte";
   import { printOnly } from "../lib/print";
+  import { nav } from "../lib/nav.svelte";
   import { SHEET_EDIT, type SheetEdit } from "../lib/sheetEdit";
 
-  let { c, onClose, inline = false }: { c: Character; onClose: () => void; inline?: boolean } = $props();
+  let { c, onClose, inline = false, editingStart = false, hideClose = false }: { c: Character; onClose: () => void; inline?: boolean; editingStart?: boolean; hideClose?: boolean } = $props();
 
   const TITLES = ["Character Sheet", "Competencies & Advancement", "Equipment & Combat", "Finances & Resources", "Character Dossier"];
   /** The width a sheet page is laid out at (a Letter page minus margins, in CSS pixels); zoom scales it. */
   const NATURAL = 768;
 
   let view = $state<"all" | 1 | 2 | 3 | 4 | 5>("all");
-  let editing = $state(false);
+  // svelte-ignore state_referenced_locally
+  let editing = $state(editingStart);
   let fit = $state(true);
   let zoom = $state(1);
   let areaWidth = $state(0);
@@ -65,7 +67,7 @@
 </script>
 
 <div class="viewer" class:inline role="dialog" aria-modal={!inline} aria-label="Character sheet viewer" tabindex="-1" bind:this={dialog} onkeydown={onKey} data-testid="sheet-viewer">
-  <header class="bar no-print">
+  <header class="bar no-print" class:stick={inline && !editingStart}>
     <strong class="title">{c.name.trim() || "Character"}</strong>
     <nav class="tabs" aria-label="Pages">
       <button type="button" class="tab" aria-pressed={view === "all"} data-testid="viewer-all" onclick={() => (view = "all")}>All pages</button>
@@ -84,11 +86,12 @@
       <button type="button" class="plain small" aria-pressed={fit} data-testid="viewer-fit" onclick={() => (fit = true)}>Fit width</button>
     </span>
     <span class="spacer"></span>
+    {#if inline && !editingStart}<button type="button" class="plain" data-testid="viewer-open-editor" onclick={() => nav.go("editor")}><Pencil size={16} aria-hidden="true" /> Open editor</button>{/if}
     <RandomFillButton {c} />
     <button type="button" class="plain" aria-pressed={editing} data-testid="viewer-edit" onclick={() => (editing = !editing)}><Pencil size={16} aria-hidden="true" /> {editing ? "Done editing" : "Edit sheets"}</button>
     <button type="button" class="primary" data-testid="viewer-print-all" onclick={() => print([1, 2, 3, 4, 5])}><Printer size={16} aria-hidden="true" /> Print or save all as PDF</button>
     {#if page}<button type="button" class="plain" data-testid="viewer-print-page" onclick={() => print([page])}>Page {page} only</button>{/if}
-    <button type="button" class="icon" aria-label={inline ? "Back to the dashboard" : "Close viewer"} data-testid="viewer-close" onclick={onClose}><X size={18} /></button>
+    {#if !hideClose}<button type="button" class="icon" aria-label={inline ? "Back to the dashboard" : "Close viewer"} data-testid="viewer-close" onclick={onClose}><X size={18} /></button>{/if}
   </header>
   {#if editing}
     <p class="note no-print" data-testid="viewer-edit-note">Editing: click any highlighted box to change it. Changes save to the character as you type. Points, skills, gear and other rule-driven numbers are changed on their steps; Page 2 is filled in from the competencies.</p>
@@ -103,6 +106,7 @@
   .viewer { position: fixed; inset: 0; z-index: calc(var(--z-modal, 50) + 5); display: flex; flex-direction: column; background: var(--bg, #111); color: var(--ink, #eee); outline: none; }
   .bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-bottom: 1px solid var(--rule, #444); background: var(--paper, #1c1e21); }
   .title { margin-right: 4px; }
+  .bar.stick { position: sticky; top: 0; z-index: 5; }
   .tabs, .group { display: inline-flex; gap: 4px; align-items: center; }
   .tab { padding: 4px 10px; border-radius: var(--radius-m, 8px); border: 1px solid var(--rule, #555); background: transparent; color: inherit; font: inherit; cursor: pointer; }
   .tab[aria-pressed="true"] { background: var(--accent, #b3261e); border-color: var(--accent, #b3261e); color: #fff; }
