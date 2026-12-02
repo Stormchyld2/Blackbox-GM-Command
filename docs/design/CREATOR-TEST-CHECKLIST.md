@@ -88,4 +88,6 @@ Android-specific work beyond the existing APK workflow, automatic stamina or str
 - [ ] Equipment: add gear and watch "left" drop from $2,500; items you cannot afford are disabled; cash cannot exceed what is left; page 4 shows "Spent on added gear".
 - [ ] Click Build from Play edits (or while on Build): it opens the first step that still needs attention.
 - [ ] Equipment: "Added gear" shows the spend at each item's lowest price against $2,500 (kit free); items you cannot afford are greyed out; the carry line reads like "19 lb 4 oz / 200 lb".
+- [ ] Review: "View and edit sheets" opens a full-window viewer: All pages or pages 1-5, previous/next, zoom in/out, Fit width, Print or save all as PDF, Page n only, Close.
+- [ ] Viewer, Edit sheets: highlighted boxes on pages 1, 3, 4 and 5 (names, player, concept, affiliation, dossier fields, identity prompts, goals, notes, wounds, net worth and every table cell) save to the character as you type and print after you click Done editing.
 - [ ] Occupation step: "Quick start" opens a portrait window (placeholders and Import a picture); Continue goes to Review with the portrait on page 1 and page 5; Back stays on the step.

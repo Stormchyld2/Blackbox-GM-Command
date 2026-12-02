@@ -4,11 +4,15 @@
   import { RESOLVE_MAX, stackedArmor, armorText } from "@blackbox/engines";
   import type { Character } from "@blackbox/sheet-ui";
   import PortraitFrame from "../PortraitFrame.svelte";
+  import Ed from "./Ed.svelte";
+  import { characters } from "../../lib/creator.svelte";
   import SheetPage from "./SheetPage.svelte";
   import SheetPanel from "./SheetPanel.svelte";
   import { sheetModel, signed } from "./model";
 
   let { c }: { c: Character } = $props();
+  const setD = (k: string) => (v: string) => characters.setDossier(c.id, k, v);
+  const setC = (patch: (v: string) => Partial<Character>) => (v: string) => characters.edit(c.id, patch(v));
   const m = $derived(sheetModel(c));
   const resolveOn = $derived(optionalRuleValue(c.campaignRules, "resolve") === "individual");
   const half = $derived(Math.ceil(m.skills.length / 2));
@@ -23,16 +27,16 @@
       <div class="id">
         <PortraitFrame src={c.portrait} width="92px" />
         <div class="fields">
-          <div class="f"><b>Character name:</b><span data-testid="ps-name">{c.name}</span></div>
-          <div class="f"><b>Player:</b><span>{c.player}</span></div>
+          <div class="f"><b>Character name:</b><span data-testid="ps-name"><Ed value={c.name} save={setC((v) => ({ name: v }))} label="Character name" /></span></div>
+          <div class="f"><b>Player:</b><span><Ed value={c.player} save={setC((v) => ({ player: v }))} label="Player" /></span></div>
           <div class="f"><b>Occupation:</b><span>{c.occupation}</span></div>
           <div class="f"><b>Setting:</b><span>{SETTING_NAMES[c.setting]}</span></div>
-          <div class="f"><b>Affiliation / org:</b><span>{c.dossier.affiliation ?? ""}</span></div>
+          <div class="f"><b>Affiliation / org:</b><span><Ed value={c.dossier.affiliation ?? ""} save={setD("affiliation")} label="Affiliation" /></span></div>
           <div class="f"><b>Experience level:</b><span data-testid="ps-experience">{m.experienceLabel}</span></div>
-          <div class="f"><b>Nationality:</b><span>{c.dossier.nationality ?? ""}</span></div>
-          <div class="f"><b>Residence (current):</b><span>{c.dossier.residence ?? ""}</span></div>
+          <div class="f"><b>Nationality:</b><span><Ed value={c.dossier.nationality ?? ""} save={setD("nationality")} label="Nationality" /></span></div>
+          <div class="f"><b>Residence (current):</b><span><Ed value={c.dossier.residence ?? ""} save={setD("residence")} label="Residence" /></span></div>
           {#if c.startingAge}<div class="f wide"><b>Starting age:</b><span data-testid="ps-age">{c.startingAge}{c.ageTrade ? `, age trade ${c.ageTrade.points} points ${c.ageTrade.from} to ${c.ageTrade.to}` : ""}</span></div>{/if}
-          <div class="f wide"><b>Concept:</b><span>{c.concept}</span></div>
+          <div class="f wide"><b>Concept:</b><span><Ed value={c.concept} save={setC((v) => ({ concept: v }))} label="Concept" /></span></div>
         </div>
       </div>
     </SheetPanel>
@@ -62,7 +66,7 @@
         {#if resolveOn}<div class="cell" data-testid="ps-resolve"><small>Resolve</small><span class="big">{c.resolve}</span><small>of {RESOLVE_MAX}</small></div>{/if}
       </div>
       <div class="row inj"><b>Worst injury:</b>{#each injuries as i (i)}<span><span class="box" class:on={c.injury === i && i !== "none"}></span>{i}</span>{/each}</div>
-      <div class="f"><b>Wounds / injuries:</b><span></span></div>
+      <div class="f"><b>Wounds / injuries:</b><span><Ed value={c.dossier.wounds ?? ""} save={setD("wounds")} label="Wounds and injuries" /></span></div>
     </SheetPanel>
   </div>
 
@@ -105,7 +109,7 @@
 
   <div class="s12">
     <SheetPanel title="Notes" note="Session">
-      <div class="lines" data-testid="ps-notes">{c.notes}</div>
+      <div class="lines" data-testid="ps-notes"><Ed long value={c.notes} save={setC((v) => ({ notes: v }))} label="Notes" /></div>
     </SheetPanel>
     {#if c.agingReviews.length}<p class="foot" data-testid="ps-aging">Aging reviews: {c.agingReviews.map((r) => `${r.date} ${r.points} ${r.from} to ${r.to}`).join("; ")}.</p>{/if}
     {#if rules.length}<p class="foot" data-testid="ps-rules">Campaign rules: {rules.map((r) => `${r.name}: ${r.label}`).join("; ")}.</p>{/if}

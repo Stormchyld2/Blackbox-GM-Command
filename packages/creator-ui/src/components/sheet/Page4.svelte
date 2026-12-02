@@ -1,11 +1,15 @@
 <script lang="ts">
   import { fundsLeftCents, fundsTotal, gearSpend } from "@blackbox/engines";
   import type { Character } from "@blackbox/sheet-ui";
+  import Ed from "./Ed.svelte";
+  import { characters } from "../../lib/creator.svelte";
   import SheetPage from "./SheetPage.svelte";
   import SheetPanel from "./SheetPanel.svelte";
   import SheetTable from "./SheetTable.svelte";
 
   let { c }: { c: Character } = $props();
+  const setD = (k: string) => (v: string) => characters.setDossier(c.id, k, v);
+  const setC = (patch: (v: string) => Partial<Character>) => (v: string) => characters.edit(c.id, patch(v));
   const total = $derived(fundsTotal(c.startingFunds));
   const spent = $derived(gearSpend(c.extraItems));
   const left = $derived(fundsLeftCents(c.startingFunds, c.extraItems) / 100);
@@ -16,8 +20,8 @@
 
 <SheetPage title="Finances & Resources" n={4}>
   <div class="s12 top">
-    <div class="f"><b>Character name:</b><span>{c.name}</span></div>
-    <div class="f"><b>Player:</b><span>{c.player}</span></div>
+    <div class="f"><b>Character name:</b><span><Ed value={c.name} save={setC((v) => ({ name: v }))} label="Character name" /></span></div>
+    <div class="f"><b>Player:</b><span><Ed value={c.player} save={setC((v) => ({ player: v }))} label="Player" /></span></div>
   </div>
 
   <div class="s12">
@@ -27,7 +31,7 @@
         <div class="f"><b>Spent on added gear:</b><span data-testid="p4-spent">{bp ? money(spent / 100) : ""}</span></div>
         <div class="f"><b>Cash (on hand):</b><span data-testid="p4-cash">{bp ? money(c.cash) : ""}</span></div>
         <div class="f"><b>Bank account(s):</b><span data-testid="p4-bank">{bp ? money(bank) : ""}</span></div>
-        <div class="f"><b>Net worth (est.):</b><span></span></div>
+        <div class="f"><b>Net worth (est.):</b><span><Ed value={c.dossier.netWorth ?? ""} save={setD("netWorth")} label="Net worth" /></span></div>
       </div>
     </SheetPanel>
   </div>
