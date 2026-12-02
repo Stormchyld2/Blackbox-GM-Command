@@ -13,8 +13,17 @@
   import AgingPanel from "./components/AgingPanel.svelte";
   import TrainingView from "./components/TrainingView.svelte";
   import CheckpointsView from "./components/CheckpointsView.svelte";
-  import { STEPS, stepIndex, stepIssues, stepState } from "./lib/wizard";
+  import { STEPS, reviewFindings, stepIndex, stepIssues, stepState } from "./lib/wizard";
+  import { characterFile, fileName, saveWithPicker } from "./lib/files";
   import SummarySheet from "./components/SummarySheet.svelte";
+  import { nav } from "./lib/nav.svelte";
+  import NavRail from "./components/NavRail.svelte";
+  import Dashboard from "./components/Dashboard.svelte";
+  import LibraryScreen from "./components/LibraryScreen.svelte";
+  import NotesScreen from "./components/NotesScreen.svelte";
+  import SettingsScreen from "./components/SettingsScreen.svelte";
+  import PortraitStudio from "./components/PortraitStudio.svelte";
+  import SheetViewer from "./components/SheetViewer.svelte";
   import SettingStep from "./steps/SettingStep.svelte";
   import OccupationStep from "./steps/OccupationStep.svelte";
   import AttributesStep from "./steps/AttributesStep.svelte";
@@ -39,6 +48,16 @@
   const fixChanges = $derived(session.fix ? session.changes() : []);
   const locked = $derived(!!c && c.playStarted && !session.editable);
   const last = $derived(stepIndex(wizard.step) === STEPS.length - 1);
+  const errors = $derived(c ? reviewFindings(c).filter((f) => f.severity === "error") : []);
+  let saveNote = $state("");
+  /** Save: write the character file through the file dialog, then go back to the dashboard. */
+  async function saveCharacter() {
+    if (!c) return;
+    const r = await saveWithPicker(fileName(c), characterFile(c));
+    if (r === "cancelled") { saveNote = "Save cancelled. Your character is still saved on this device."; return; }
+    saveNote = "";
+    nav.go("dashboard");
+  }
 </script>
 
 <div class="app creator-root" class:embedded data-testid="creator">
@@ -78,6 +97,7 @@
     </div>
   {/if}
 
+  {#snippet builder()}
   {#if !c}
     <main class="empty">
       <h2>Make a character</h2>
@@ -142,9 +162,14 @@
           <ul class="issues" data-testid="step-issues">{#each issues as m (m)}<li>{m}</li>{/each}</ul>
         {/if}
 
+        {#if saveNote}<p class="hint" data-testid="save-note">{saveNote}</p>{/if}
         <div class="nav no-print">
           <button type="button" class="plain" data-testid="back" disabled={stepIndex(wizard.step) === 0} onclick={() => wizard.back()}>Back</button>
-          <button type="button" class="primary" data-testid="next" disabled={last || issues.length > 0} onclick={() => wizard.next()}>Next</button>
+          {#if last}
+            <button type="button" class="primary" data-testid="save-character" disabled={!c || errors.length > 0} title={errors.length ? "Fix the items marked to fix first" : ""} onclick={saveCharacter}>Save</button>
+          {:else}
+            <button type="button" class="primary" data-testid="next" disabled={issues.length > 0} onclick={() => wizard.next()}>Next</button>
+          {/if}
         </div>
       </main>
 
@@ -157,6 +182,33 @@
     </div>
     {/if}
   {/if}
+  {/snippet}
+
+  {#if embedded}
+    {@render builder()}
+  {:else}
+    <div class="shell">
+      <NavRail />
+      <div class="screen" data-testid="screen-{nav.screen}">
+        {#if nav.screen === "dashboard"}<Dashboard />
+        {:else if nav.screen === "library"}<LibraryScreen />
+        {:else if nav.screen === "notes"}<NotesScreen />
+        {:else if nav.screen === "settings"}<SettingsScreen />
+        {:else if nav.screen === "studio"}
+          <main class="studio-page" data-testid="studio-screen">
+            <h2>Portrait Studio</h2>
+            {#if c}<p class="hint">Editing the portrait of <strong>{c.name.trim() || "this character"}</strong>. Open a picture, adjust it, then choose Use as portrait.</p><PortraitStudio initial={c.portrait} />
+            {:else}<p class="hint">Select a character on the dashboard first.</p>{/if}
+          </main>
+        {:else if nav.screen === "sheet"}
+          {#if c}<SheetViewer {c} inline onClose={() => nav.go("dashboard")} />
+          {:else}<main class="studio-page"><p class="hint">Select a character on the dashboard to see its sheet.</p></main>{/if}
+        {:else}
+          {@render builder()}
+        {/if}
+      </div>
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -166,6 +218,12 @@
   .embedded { min-height: 0; }
   .embedded .top { justify-content: flex-end; }
   .app { min-height: 100vh; display: flex; flex-direction: column; }
+  .shell { flex: 1 1 auto; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: stretch; min-height: 0; }
+  .screen { min-width: 0; display: flex; flex-direction: column; }
+  .screen > :global(*) { flex: 1 1 auto; }
+  .studio-page { display: grid; gap: var(--space-3); padding: var(--space-4); align-content: start; }
+  .studio-page h2 { margin: 0; }
+  @media (max-width: 800px) { .shell { grid-template-columns: 1fr; } }
   .app > .layout, .app > .empty, .app > .step { flex: 1 1 auto; }
   .top { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 2px solid var(--ink); flex-wrap: wrap; }
   .top h1 { margin: 0; font-size: 1.15rem; letter-spacing: 0.12em; text-transform: uppercase; flex: 1; }

@@ -1,6 +1,7 @@
 import { createCharacterStore, parseCampaignShareFile, seedFromCampaign, type CampaignFile, type CharacterStore } from "@blackbox/sheet-ui";
 import { readJson, writeJson } from "@blackbox/shared-ui";
 import { STEPS, stepIndex, stepIssues, type StepId } from "./wizard";
+import { nav } from "./nav.svelte";
 
 export const CHARACTERS_KEY = "blackbox-character-creator:characters";
 const STEP_KEY = "blackbox-character-creator:step";
@@ -32,6 +33,8 @@ class Wizard {
   step = $state<StepId>(STEPS.some((s) => s.id === saved) ? (saved as StepId) : "setting");
 
   go(id: StepId) {
+    // Moving to a step always means building, so leave the dashboard, library and other screens.
+    nav.screen = "builder";
     this.step = id;
     writeJson(STEP_KEY, id);
   }

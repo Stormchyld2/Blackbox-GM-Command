@@ -89,6 +89,22 @@ describe("sheet viewer", () => {
     expect(characters.list[0].name).toBe("Ada Lovelace");
   });
 
+  it("random info fill-in fills blanks, keeps typed text, and re-rolls", async () => {
+    await openViewer();
+    await fireEvent.click(screen.getByTestId("random-fill"));
+    await tick();
+    const c = () => characters.list[0];
+    expect(c().name).toBe("Ada Test");
+    expect(c().dossier.hair).toBeTruthy();
+    expect(Object.keys(c().identityPrompts).length).toBeGreaterThan(0);
+    expect(screen.getByTestId("random-fill").textContent).toContain("Re-roll");
+    characters.setDossier(c().id, "eyes", "Violet");
+    await fireEvent.click(screen.getByTestId("random-fill"));
+    await tick();
+    expect(c().dossier.eyes).toBe("Violet");
+    expect(c().name).toBe("Ada Test");
+  });
+
   it("shows plain text, not typing boxes, when not editing", async () => {
     await openViewer();
     expect(screen.getByTestId("viewer-stage").querySelector("input, textarea")).toBeNull();
