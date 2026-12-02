@@ -27,16 +27,16 @@ const blankForms = new Set([
 for (const p of PANELS) for (const s of p.sections) covered.set(`${p.source}#${s.heading}`, `${p.title} panel`);
 for (const p of MODALS)
   for (const s of p.sections) {
-    const note = blankForms.has(s.heading) ? " (its guidance only; the blank printable form is Block 03)"
+    const note = blankForms.has(s.heading) ? " (its guidance; the blank form is in the Printable forms view)"
       : s.heading.startsWith("Provisional deprivation") ? " (the not-approved warnings only; the draft table is deliberately not shown)" : "";
     covered.set(`${s.source ?? p.source}#${s.heading}`, `${p.title} modal${note}`);
   }
 const planned = {};
 
 const plannedSection = {
-  "Encounter record (one line per participant)": "blank printable form (v1 punch list); the Encounter tracker is built",
-  "6. Fast GM record": "Character stress tracker (Block 03); blank printable form",
-  "Local market card": "Market tracker (Block 03); blank printable form",
+  "Encounter record (one line per participant)": "the Encounter tracker is built; the blank record is in the Printable forms view",
+  "6. Fast GM record": "a live stress tracker (post-v1); the blank form is in the Printable forms view",
+  "Local market card": "a live market tracker (post-v1); the blank form is in the Printable forms view",
 };
 const gmDir = "docs/gm-support";
 const gmFiles = readdirSync(join(dir, gmDir)).filter((f) => /^GM-\d\d/.test(f)).sort();
@@ -73,6 +73,6 @@ for (const g of groups) {
     out += `| ${title} | ${status} |\n`;
   }
 }
-out += `\n## Summary\n\n- The GM Screen shows GM-01 to GM-04 in full (the Checks, Combat, Injury & dying and Stress panels).\n- GM-05 to GM-10 are the Block 02 reference modals (Ctrl+2 to Ctrl+7), pinnable as columns. Blank printable forms inside them are left for Block 03.\n- The full rules documents (F07 to F26) are **not** reachable from the screen yet. A "Full rules" browser, searchable from the Ctrl+K modal, is the way to close that gap.\n`;
+out += `\n## Summary\n\n- The GM Screen shows GM-01 to GM-04 in full (the Checks, Combat, Injury & dying and Stress panels).\n- GM-05 to GM-10 are the Block 02 reference modals (Ctrl+2 to Ctrl+7), pinnable as columns. The blank printable forms are in the Printable forms view (nine forms).\n- The full rules documents (F07 to F26) are **not** reachable from the screen yet. A "Full rules" browser, searchable from the Ctrl+K modal, is the way to close that gap.\n`;
 writeFileSync(join(here, "../../../docs/RULES-COVERAGE.md"), out);
 console.log(`GM-aid sections on screen: ${shown} of ${total}`);
