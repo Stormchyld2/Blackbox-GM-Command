@@ -3592,18 +3592,6 @@
             }
           ],
           "notes": []
-        },
-        {
-          "id": "acceptance",
-          "title": "Acceptance",
-          "rule": "GM-12",
-          "heading": "8. Acceptance",
-          "tables": [],
-          "lists": [],
-          "notes": [
-            "`tests/block1-nice-reference.test.mjs` checks the percentage-to-dollar table against the revised $2,600 baseline; the source expectation is migrated in Block 4, not disabled. tests/block4-reference.test.mjs checks the same reference against F18A. Not playtested; F36 must test whether the sizes feel right against F18A's approved lifestyle ladder.",
-            "Calibration note (P): a Moderate fee of $520 is one fifth of a Modest month. A four-character party receiving that fee each costs the client $2,080; the GM checks the client's means and may instead negotiate a smaller total or noncash benefit. No mandatory payment, automatic wealth increase or change to F18A."
-          ]
         }
       ]
     },
@@ -3800,18 +3788,6 @@
             }
           ],
           "notes": []
-        },
-        {
-          "id": "acceptance",
-          "title": "Acceptance",
-          "rule": "GM-13",
-          "heading": "8. Acceptance",
-          "tables": [],
-          "lists": [],
-          "notes": [
-            "`tests/block1-nice-reference.test.mjs` checks that all seven Zero Day handouts are present and that every brief conclusion (C1 to C3) has at least two routes represented. Not playtested.",
-            "Block 3: The proposed Dead Air GM manuscript and player handout-page extracts are in `docs/manuscripts/zero-day/`. This kit remains the source for handout text and reliability notes."
-          ]
         }
       ]
     },
@@ -4077,17 +4053,6 @@
             }
           ],
           "notes": []
-        },
-        {
-          "id": "acceptance",
-          "title": "Acceptance",
-          "rule": "GM-15",
-          "heading": "5. Acceptance",
-          "tables": [],
-          "lists": [],
-          "notes": [
-            "`tests/block2-calibration-reference.test.mjs` recomputes every number here: attributes sum to 350, derived statistics, the category boundaries at each target, the aim and harm arithmetic, and the severity band. Not playtested; F36 must test the examples at the table with a first-time GM."
-          ]
         }
       ]
     },

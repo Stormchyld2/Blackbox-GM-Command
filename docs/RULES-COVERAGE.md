@@ -2,7 +2,7 @@
 
 Generated from Stormchyld2/Blackbox-Protocol @ `cc8826d` by `npm run coverage -w @blackbox/rules`. Do not edit by hand.
 
-**94 of 102 GM-aid sections are on the GM Screen today.**
+**91 of 102 GM-aid sections are on the GM Screen today.**
 
 ## GM reference aids (GM-01 to GM-10)
 
@@ -136,7 +136,7 @@ Each `##` section of each aid, and where the GM Screen shows it.
 | 5. Planning a job's reward | Rewards modal |
 | 6. Searches and finds | Rewards modal |
 | 7. Judgment-call register | Rewards modal |
-| 8. Acceptance | Rewards modal |
+| 8. Acceptance | **Not shown** |
 
 ### GM-13 — Scenario Handouts and Props
 
@@ -149,7 +149,7 @@ Each `##` section of each aid, and where the GM Screen shows it.
 | 5. Clue coverage check | Handouts & props modal |
 | 6. Using handouts at the table | Handouts & props modal |
 | 7. Judgment-call register | Handouts & props modal |
-| 8. Acceptance | Handouts & props modal |
+| 8. Acceptance | **Not shown** |
 
 ### GM-14 — First-Session Checklist
 
@@ -170,7 +170,7 @@ Each `##` section of each aid, and where the GM Screen shows it.
 | 2. Six worked examples | Resolution desk modal |
 | 3. An example of play | Resolution desk modal |
 | 4. Judgment-call register | Resolution desk modal |
-| 5. Acceptance | Resolution desk modal |
+| 5. Acceptance | **Not shown** |
 
 ### GM-16 — Session Zero procedure and printable worksheet
 
