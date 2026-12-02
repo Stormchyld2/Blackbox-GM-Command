@@ -27,6 +27,7 @@ export const SECTIONS: Section[] = [
   { id: "factions", title: "Factions and standing", key: "a" },
   { id: "calendar", title: "Calendar and timeline", key: "e" },
   { id: "handouts", title: "Handouts", collection: "handouts", key: "h" },
+  { id: "markets", title: "Market tracker", collection: "markets", key: "x" },
   { id: "encounters", title: "Encounters", key: "b" },
 ];
 

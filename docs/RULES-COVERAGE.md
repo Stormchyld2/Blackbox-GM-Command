@@ -2,7 +2,7 @@
 
 Generated from Stormchyld2/Blackbox-Protocol @ `cc8826d` by `npm run coverage -w @blackbox/rules`. Do not edit by hand.
 
-**91 of 102 GM-aid sections are on the GM Screen today.**
+**94 of 102 GM-aid sections are on the GM Screen today.**
 
 ## GM reference aids (GM-01 to GM-10)
 
@@ -29,7 +29,7 @@ Each `##` section of each aid, and where the GM Screen shows it.
 | Damage: D20 only | Combat panel |
 | Weapon, range and condition quick reference (approved 2026-11-30) | Combat panel |
 | Saving a fallen teammate — quick procedure | Combat panel |
-| Encounter record (one line per participant) | Not yet. Planned: the Encounter tracker is built; the blank record is in the Printable forms view |
+| Encounter record (one line per participant) | Encounter tracker (Campaign tab and GM Screen); the blank record is in the Printable forms view |
 | Simple encounter-scaling guidance (GM advice, not rules) | Combat panel |
 | Encounter danger without a challenge rating (P) | Combat panel |
 
@@ -52,7 +52,7 @@ Each `##` section of each aid, and where the GM Screen shows it.
 | 3. Apply the current band | Stress panel |
 | 4. Major psychological event: optional lasting consequence | Stress panel |
 | 5. Recovery table | Stress panel |
-| 6. Fast GM record | Not yet. Planned: a live stress tracker (post-v1); the blank form is in the Printable forms view |
+| 6. Fast GM record | Party at a glance: WIL and CON, thresholds, band, Apply stress event and a stress log; the blank form is in the Printable forms view |
 
 ### GM-05 — NPC Quick-Build and Archetype Reference
 
@@ -105,7 +105,7 @@ Each `##` section of each aid, and where the GM Screen shows it.
 | Once-per-month accounting | Economy modal |
 | Scarcity and access (F18) | Economy modal |
 | Optional Means alternative (never combine with cash accounting) | Economy modal |
-| Local market card | Not yet. Planned: a live market tracker (post-v1); the blank form is in the Printable forms view |
+| Local market card | Market tracker (Campaign tab, Ctrl+Shift+X on the GM Screen); the blank form is in the Printable forms view |
 
 ### GM-11 — Random Tables and Generators
 

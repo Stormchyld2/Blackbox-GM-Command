@@ -7,14 +7,24 @@
  * from the verified reference data in @blackbox/rules, never typed here.
  */
 import {
+  BAND_PENALTY,
+  INTENSITY,
+  OUTCOME_LABELS,
   STANDING_BANDS,
   STANDING_MAX,
   STANDING_MIN,
   STANDING_START,
   injuryPenalty,
+  clampStress,
   isValidStanding,
+  resilience,
+  stressBand,
+  stressGained,
+  thresholds,
   standingBand,
   type InjurySeverity,
+  type Intensity,
+  type Outcome,
 } from "@blackbox/engines";
 import { reference } from "@blackbox/rules";
 
@@ -30,7 +40,8 @@ export type CollectionKey =
   | "clues"
   | "threads"
   | "events"
-  | "handouts";
+  | "handouts"
+  | "markets";
 
 export type FieldType = "text" | "long" | "select" | "number" | "date" | "bool";
 export interface Option {
@@ -64,6 +75,8 @@ export interface CollectionSpec {
   warnings?: (items: Item[]) => string[];
   /** Extra changes to apply when a field is edited (for example a reveal date). */
   onEdit?: (item: Item, patch: Partial<Item>) => Partial<Item>;
+  /** Buttons under a record. `run` returns the changes to apply, or null for none. */
+  actions?: { id: string; label: string; run: (item: Item) => Partial<Item> | null }[];
 }
 
 const sectionOf = (modal: string, id: string) => reference.modals.find((m) => m.id === modal)!.sections.find((s) => s.id === id)!;
@@ -75,8 +88,29 @@ const archetypeRows = sectionOf("npcs", "archetypes").tables[0].rows; // [ID, Ar
 const tierRows = sectionOf("npcs", "tiers").tables[0].rows; // [Tier, lead target, support target]
 export const TIERS: string[] = tierRows.map((r) => r[0]);
 
+
+const scarcityRows = sectionOf("economy", "scarcity").tables[0].rows; // [Market scarcity, price guidance, availability]
+const SCARCITY = scarcityRows.map((r) => r[0]);
+
 export const INJURIES: InjurySeverity[] = ["none", "minor", "moderate", "severe", "critical"];  // same scale as the sheet package
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const INTENSITIES = Object.keys(INTENSITY) as Intensity[];
+const OUTCOMES = Object.keys(OUTCOME_LABELS) as Outcome[];
+const bandName = (b: string) => cap(b);
+const stressP = (i: Item) => (num(i.wil) > 0 && num(i.con) > 0 ? resilience(num(i.wil), num(i.con)) : 0);
+/** Fast GM stress record (GM-04): thresholds from P, the current band, and what applying the event would do. */
+function stressHints(i: Item): string[] {
+  const p = stressP(i);
+  const out: string[] = [];
+  if (p > 0) {
+    const t = thresholds(p);
+    const band = stressBand(num(i.stress), t);
+    out.push(`Resilience P = ${p}. Strained at ${t.strained}, pressured at ${t.pressured}, overwhelmed at ${t.overwhelmed}. Now ${bandName(band)} (${BAND_PENALTY[band]} to relevant tasks only; a band is not a blanket penalty).`);
+  } else out.push("Enter WIL and CON to see this character's thresholds and band.");
+  const gain = stressGained(str(i.stressIntensity) as Intensity, str(i.stressOutcome) as Outcome);
+  out.push(`Applying this event adds ${gain} Stress (${str(i.stressIntensity)} intensity, ${OUTCOME_LABELS[str(i.stressOutcome) as Outcome].toLowerCase()}). Roll only for a meaningful, distinct event.`);
+  return out;
+}
 const str = (v: Value | undefined) => (typeof v === "string" ? v : "");
 const num = (v: Value | undefined) => (typeof v === "number" ? v : 0);
 const VISIBILITY: Option[] = [
@@ -125,14 +159,40 @@ export const COLLECTIONS: CollectionSpec[] = [
       { key: "maxHp", label: "HP max", type: "number", min: 0, max: 99, default: 0 },
       { key: "stress", label: "Stress (0–100)", type: "number", min: 0, max: 100, default: 0 },
       { key: "injury", label: "Worst current injury", type: "select", options: INJURIES.map((v) => ({ value: v, label: cap(v) })), default: "none" },
+      { key: "wil", label: "WIL (for stress thresholds)", type: "number", min: 0, max: 100, default: 0 },
+      { key: "con", label: "CON (for stress thresholds)", type: "number", min: 0, max: 100, default: 0 },
+      { key: "stressIntensity", label: "Pressure event intensity", type: "select", options: INTENSITIES.map((v) => ({ value: v, label: `${cap(v)} (${INTENSITY[v]})` })), default: "moderate" },
+      { key: "stressOutcome", label: "WIL check outcome", type: "select", options: OUTCOMES.map((v) => ({ value: v, label: OUTCOME_LABELS[v] })), default: "failure" },
+      { key: "stressNote", label: "Event (what happened)", type: "text", wide: true },
+      { key: "stressLog", label: "Stress log", type: "long", wide: true },
+      { key: "majorEvent", label: "Major event (optional)", type: "text", wide: true },
+      { key: "majorTrigger", label: "Specific trigger", type: "text", wide: true },
+      { key: "majorEffect", label: "One concrete effect", type: "text", wide: true },
+      { key: "majorResponse", label: "Character response", type: "text", wide: true },
+      { key: "majorSupport", label: "Support / review (in-world date)", type: "text", wide: true },
       { key: "notes", label: "Notes", type: "long", wide: true },
     ],
     summary: (i) => str(i.name) || "Unnamed character",
-    badges: (i) => [`HP ${num(i.hp)}/${num(i.maxHp)}`, `Stress ${num(i.stress)}`, ...(i.injury && i.injury !== "none" ? [cap(str(i.injury))] : [])],
+    actions: [
+      {
+        id: "stress-event",
+        label: "Apply stress event",
+        run: (i) => {
+          const gain = stressGained(str(i.stressIntensity) as Intensity, str(i.stressOutcome) as Outcome);
+          const before = num(i.stress);
+          const after = clampStress(before + gain);
+          const p = stressP(i);
+          const band = p > 0 ? ` (${bandName(stressBand(after, thresholds(p)))})` : "";
+          const line = `${new Date().toISOString().slice(0, 10)} ${str(i.stressNote).trim() || "Pressure event"}: ${str(i.stressIntensity)} intensity, ${OUTCOME_LABELS[str(i.stressOutcome) as Outcome].toLowerCase()}, +${gain}. Stress ${before} to ${after}${band}.`;
+          return { stress: after, stressNote: "", stressLog: [str(i.stressLog), line].filter(Boolean).join("\n") };
+        },
+      },
+    ],
+    badges: (i) => [`HP ${num(i.hp)}/${num(i.maxHp)}`, `Stress ${num(i.stress)}${stressP(i) ? " " + bandName(stressBand(num(i.stress), thresholds(stressP(i)))) : ""}`, ...(i.injury && i.injury !== "none" ? [cap(str(i.injury))] : [])],
     hints: (i) => {
       const sev = (INJURIES as string[]).includes(str(i.injury)) ? (str(i.injury) as InjurySeverity) : "none";
       const pen = injuryPenalty(sev);
-      return pen ? [`${cap(sev)} injury: ${pen} to directly affected tasks, applied once (F13).`] : [];
+      return [...(pen ? [`${cap(sev)} injury: ${pen} to directly affected tasks, applied once (F13).`] : []), ...stressHints(i)];
     },
   },
   {
@@ -264,6 +324,31 @@ export const COLLECTIONS: CollectionSpec[] = [
     badges: (i) => [...(str(i.images) ? [`${str(i.images).split(",").filter(Boolean).length} image${str(i.images).split(",").filter(Boolean).length === 1 ? "" : "s"}`] : []), i.revealed ? `Revealed${i.revealedAt ? " " + str(i.revealedAt) : ""}` : "Not revealed"],
     onEdit: (item, patch) =>
       patch.revealed === true && !item.revealedAt ? { ...patch, revealedAt: new Date().toISOString().slice(0, 10) } : patch.revealed === false ? { ...patch, revealedAt: "" } : patch,
+  },
+  {
+    key: "markets",
+    testId: "market",
+    title: "Market tracker",
+    singular: "market listing",
+    empty: "No market listings yet.",
+    fields: [
+      { key: "market", label: "Market", type: "text" },
+      { key: "date", label: "Era / date", type: "text" },
+      { key: "tender", label: "Accepted tender", type: "text" },
+      { key: "item", label: "Item", type: "text" },
+      { key: "stock", label: "Stock", type: "text" },
+      { key: "scarcity", label: "Scarcity", type: "select", options: SCARCITY.map((v) => ({ value: v, label: v })), default: SCARCITY[0] },
+      { key: "quote", label: "Quote", type: "text" },
+      { key: "access", label: "Access", type: "text" },
+      { key: "counterparty", label: "Counterparty", type: "text" },
+      { key: "result", label: "Trade result", type: "long", wide: true },
+    ],
+    summary: (i) => [str(i.item), str(i.market)].filter(Boolean).join(" · ") || "Unnamed listing",
+    badges: (i) => [str(i.scarcity)].filter(Boolean),
+    hints: (i) => {
+      const row = scarcityRows.find((r) => r[0] === str(i.scarcity));
+      return row ? [`${row[0]}: price guidance ${row[1]}. ${row[2]}. This is market guidance, not a global era-wide price change.`] : [];
+    },
   },
 ];
 

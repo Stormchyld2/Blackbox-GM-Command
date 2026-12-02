@@ -33,10 +33,11 @@ for (const p of MODALS)
   }
 const planned = {};
 
-const plannedSection = {
-  "Encounter record (one line per participant)": "the Encounter tracker is built; the blank record is in the Printable forms view",
-  "6. Fast GM record": "a live stress tracker (post-v1); the blank form is in the Printable forms view",
-  "Local market card": "a live market tracker (post-v1); the blank form is in the Printable forms view",
+/** Sections the app covers somewhere other than a reference modal. */
+const builtElsewhere = {
+  "Encounter record (one line per participant)": "Encounter tracker (Campaign tab and GM Screen); the blank record is in the Printable forms view",
+  "6. Fast GM record": "Party at a glance: WIL and CON, thresholds, band, Apply stress event and a stress log; the blank form is in the Printable forms view",
+  "Local market card": "Market tracker (Campaign tab, Ctrl+Shift+X on the GM Screen); the blank form is in the Printable forms view",
 };
 const gmDir = "docs/gm-support";
 const gmFiles = readdirSync(join(dir, gmDir)).filter((f) => /^GM-\d\d/.test(f)).sort();
@@ -51,9 +52,9 @@ for (const f of gmFiles) {
   for (const line of md.filter((l) => /^##\s/.test(l))) {
     const h = plain(line.replace(/^##\s+/, ""));
     total++;
-    const where = covered.get(`${path}#${h}`);
+    const where = covered.get(`${path}#${h}`) ?? builtElsewhere[h];
     if (where) shown++;
-    out += `| ${h} | ${where ?? (plannedSection[h] ? `Not yet. Planned: ${plannedSection[h]}` : planned[id] ? `Not yet. Planned: ${planned[id]}` : "**Not shown**")} |\n`;
+    out += `| ${h} | ${where ?? (planned[id] ? `Not yet. Planned: ${planned[id]}` : "**Not shown**")} |\n`;
   }
   out += "\n";
 }
