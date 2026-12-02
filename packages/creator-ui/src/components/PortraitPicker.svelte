@@ -1,11 +1,14 @@
 <script lang="ts">
-  import { Trash2, Upload } from "lucide-svelte";
+  import { Camera, Trash2, Upload } from "lucide-svelte";
+  import { Modal } from "@blackbox/shared-ui";
+  import PortraitStudio from "./PortraitStudio.svelte";
   import { characters } from "../lib/creator.svelte";
   import { PORTRAIT_CHOICES, fileToPortrait } from "../lib/portraits";
   import PortraitFrame from "./PortraitFrame.svelte";
 
   const c = $derived(characters.selected);
   let error = $state("");
+  let studio = $state(false);
 
   async function pick(e: Event) {
     const input = e.currentTarget as HTMLInputElement;
@@ -39,12 +42,18 @@
           <label class="plain import"><Upload size={16} aria-hidden="true" /> Import a picture
             <input type="file" accept="image/png,image/jpeg,image/webp" hidden data-testid="portrait-file" onchange={pick} />
           </label>
+          <button type="button" class="plain" data-testid="studio-open" onclick={() => (studio = true)}><Camera size={16} aria-hidden="true" /> Edit in Portrait Studio</button>
           {#if c.portrait}<button type="button" class="plain" data-testid="portrait-clear" onclick={() => { characters.setPortrait(c.id, ""); error = ""; }}><Trash2 size={16} aria-hidden="true" /> Remove</button>{/if}
         </div>
         {#if error}<p class="bad" data-testid="portrait-error">{error}</p>{/if}
       </div>
     </div>
   </section>
+  {#if studio}
+    <Modal title="Portrait Studio" onClose={() => (studio = false)} width="860px">
+      <PortraitStudio initial={c.portrait} onDone={() => (studio = false)} />
+    </Modal>
+  {/if}
 {/if}
 
 <style>

@@ -7,10 +7,11 @@
   import { onMount, setContext, tick } from "svelte";
   import type { Character } from "@blackbox/sheet-ui";
   import PrintSheet from "./PrintSheet.svelte";
+  import RandomFillButton from "./RandomFillButton.svelte";
   import { printOnly } from "../lib/print";
   import { SHEET_EDIT, type SheetEdit } from "../lib/sheetEdit";
 
-  let { c, onClose }: { c: Character; onClose: () => void } = $props();
+  let { c, onClose, inline = false }: { c: Character; onClose: () => void; inline?: boolean } = $props();
 
   const TITLES = ["Character Sheet", "Competencies & Advancement", "Equipment & Combat", "Finances & Resources", "Character Dossier"];
   /** The width a sheet page is laid out at (a Letter page minus margins, in CSS pixels); zoom scales it. */
@@ -63,7 +64,7 @@
   });
 </script>
 
-<div class="viewer" role="dialog" aria-modal="true" aria-label="Character sheet viewer" tabindex="-1" bind:this={dialog} onkeydown={onKey} data-testid="sheet-viewer">
+<div class="viewer" class:inline role="dialog" aria-modal={!inline} aria-label="Character sheet viewer" tabindex="-1" bind:this={dialog} onkeydown={onKey} data-testid="sheet-viewer">
   <header class="bar no-print">
     <strong class="title">{c.name.trim() || "Character"}</strong>
     <nav class="tabs" aria-label="Pages">
@@ -83,10 +84,11 @@
       <button type="button" class="plain small" aria-pressed={fit} data-testid="viewer-fit" onclick={() => (fit = true)}>Fit width</button>
     </span>
     <span class="spacer"></span>
+    <RandomFillButton {c} />
     <button type="button" class="plain" aria-pressed={editing} data-testid="viewer-edit" onclick={() => (editing = !editing)}><Pencil size={16} aria-hidden="true" /> {editing ? "Done editing" : "Edit sheets"}</button>
     <button type="button" class="primary" data-testid="viewer-print-all" onclick={() => print([1, 2, 3, 4, 5])}><Printer size={16} aria-hidden="true" /> Print or save all as PDF</button>
     {#if page}<button type="button" class="plain" data-testid="viewer-print-page" onclick={() => print([page])}>Page {page} only</button>{/if}
-    <button type="button" class="icon" aria-label="Close viewer" data-testid="viewer-close" onclick={onClose}><X size={18} /></button>
+    <button type="button" class="icon" aria-label={inline ? "Back to the dashboard" : "Close viewer"} data-testid="viewer-close" onclick={onClose}><X size={18} /></button>
   </header>
   {#if editing}
     <p class="note no-print" data-testid="viewer-edit-note">Editing: click any highlighted box to change it. Changes save to the character as you type. Points, skills, gear and other rule-driven numbers are changed on their steps; Page 2 is filled in from the competencies.</p>
@@ -97,6 +99,7 @@
 </div>
 
 <style>
+  .viewer.inline { position: relative; inset: auto; z-index: auto; min-height: 70vh; }
   .viewer { position: fixed; inset: 0; z-index: calc(var(--z-modal, 50) + 5); display: flex; flex-direction: column; background: var(--bg, #111); color: var(--ink, #eee); outline: none; }
   .bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-bottom: 1px solid var(--rule, #444); background: var(--paper, #1c1e21); }
   .title { margin-right: 4px; }

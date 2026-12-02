@@ -4,6 +4,7 @@
   import { characters } from "../lib/creator.svelte";
   import PortraitPicker from "../components/PortraitPicker.svelte";
   import SheetDetails from "../components/SheetDetails.svelte";
+  import RandomFillButton from "../components/RandomFillButton.svelte";
   const c = $derived(characters.selected);
 </script>
 
@@ -18,6 +19,7 @@
   <label class="block">Background and history<textarea rows="6" data-testid="char-background" value={c.background} oninput={(e) => characters.edit(c.id, { background: e.currentTarget.value })}></textarea></label>
   <label class="block">Notes and connections<textarea rows="4" value={c.notes} oninput={(e) => characters.edit(c.id, { notes: e.currentTarget.value })}></textarea></label>
   {#if optionalRuleValue(c.campaignRules, "identity-prompts") === "on"}
+    <p class="no-print"><RandomFillButton {c} /></p>
     <h3>Who they are (optional prompts)</h3>
     <p class="hint">Answer as few or as many as help; two or three are enough. These have no mechanical effect.</p>
     {#each IDENTITY_PROMPTS as p (p.name)}

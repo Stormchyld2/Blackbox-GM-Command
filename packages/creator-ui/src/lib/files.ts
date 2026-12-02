@@ -29,3 +29,24 @@ export function downloadTextFile(name: string, text: string): void {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/**
+ * Save through the system file dialog where the webview has one (Windows WebView2 and Chromium do), so the person
+ * chooses the folder; otherwise fall back to the share sheet or a download. Resolves to "cancelled" when the dialog is closed.
+ */
+export async function saveWithPicker(name: string, text: string): Promise<"saved" | "shared" | "downloaded" | "cancelled"> {
+  const w = window as unknown as { showSaveFilePicker?: (o: unknown) => Promise<{ createWritable: () => Promise<{ write: (t: string) => Promise<void>; close: () => Promise<void> }> }> };
+  if (typeof w.showSaveFilePicker === "function") {
+    try {
+      const handle = await w.showSaveFilePicker({ suggestedName: name, types: [{ description: "Blackbox character file", accept: { "application/json": [".json"] } }] });
+      const out = await handle.createWritable();
+      await out.write(text);
+      await out.close();
+      return "saved";
+    } catch (e) {
+      if (e instanceof DOMException && e.name === "AbortError") return "cancelled";
+      // Any other failure falls through to the download.
+    }
+  }
+  return saveTextFile(name, text);
+}
