@@ -48,6 +48,25 @@ describe("competency prerequisites at creation", () => {
 });
 
 describe("quick start from an occupation", () => {
+  it("asks for a portrait first: pick a placeholder, then continue to Review", async () => {
+    render(App);
+    await fireEvent.click(screen.getByTestId("start"));
+    const o = OCCUPATIONS.find((x) => x.setting === "BP" && x.primary.length)!;
+    await fireEvent.click(screen.getByTestId("step-occupation"));
+    await fireEvent.click(screen.getByTestId(`occ-${o.id}`));
+    await tick();
+    await fireEvent.click(screen.getByTestId("quick-start"));
+    await tick();
+    expect(screen.getByTestId("portrait-modal")).toBeTruthy();
+    expect(wizard.step).toBe("occupation");
+    await fireEvent.click(screen.getByTestId("portrait-choice-silhouette:grey-short"));
+    await tick();
+    expect(characters.list[0].portrait).toContain("data:image/svg+xml");
+    await fireEvent.click(screen.getByTestId("portrait-continue"));
+    await tick();
+    expect(wizard.step).toBe("review");
+    expect(screen.queryByTestId("portrait-modal")).toBeNull();
+  });
   it("spreads attributes evenly, keeps the occupation, and opens Review", async () => {
     render(App);
     await fireEvent.click(screen.getByTestId("start"));
@@ -56,6 +75,7 @@ describe("quick start from an occupation", () => {
     await fireEvent.click(screen.getByTestId(`occ-${o.id}`));
     await tick();
     await fireEvent.click(screen.getByTestId("quick-start"));
+    await fireEvent.click(screen.getByTestId("portrait-continue"));
     await tick();
     const c = characters.list[0];
     expect(c.occupationId).toBe(o.id);
@@ -73,6 +93,7 @@ describe("quick start from an occupation", () => {
     await fireEvent.click(screen.getByTestId(`occ-${o.id}`));
     await tick();
     await fireEvent.click(screen.getByTestId("quick-start"));
+    await fireEvent.click(screen.getByTestId("portrait-continue"));
     await tick();
     const found = reviewFindings(characters.list[0]).filter((f) => ["Skills", "Competencies", "Attributes"].includes(f.step));
     expect(found).toEqual([]);
@@ -88,6 +109,7 @@ describe("quick start from an occupation", () => {
     await fireEvent.click(screen.getByTestId(`occ-${o.id}`));
     await tick();
     await fireEvent.click(screen.getByTestId("quick-start"));
+    await fireEvent.click(screen.getByTestId("portrait-continue"));
     expect(characters.list[0].attributes.STR).toBe(CREATION.start + 5);
   });
 });

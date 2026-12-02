@@ -1,6 +1,8 @@
 <script lang="ts">
   import { ATTRIBUTES, CREATION, OCCUPATIONS, PRIMARY_BUDGET, SETTING_NAMES, SKILL_RULES, applyOccupation, occupationById, quickStartPoints, secondaryRemaining } from "@blackbox/engines";
+  import { Modal } from "@blackbox/shared-ui";
   import { characters, wizard } from "../lib/creator.svelte";
+  import PortraitPicker from "../components/PortraitPicker.svelte";
   import { pickIndex, rollContext, type RollFill } from "../lib/rollContext.svelte";
 
   const c = $derived(characters.selected);
@@ -26,7 +28,9 @@
    * points and competency points still unspent from the occupation's profile (see quickStartPoints),
    * and open the Review step. Nothing the player already set is removed.
    */
+  let askPortrait = $state(false);
   function quickStart() {
+    askPortrait = false;
     if (!c || !occ) return;
     const attributes = untouched ? (Object.fromEntries(ATTRIBUTES.map((a) => [a, CREATION.total / ATTRIBUTES.length])) as typeof c.attributes) : c.attributes;
     const placed = quickStartPoints({ occupation: occ, setting: c.setting, attributes, skills: c.skills, competencies: c.competencies, excluded: c.excluded });
@@ -78,13 +82,27 @@
       {:else}custom background: choose five distinct skills from prior experience.{/if}
     </p>
     <p class="quick no-print">
-      <button type="button" class="primary" data-testid="quick-start" onclick={quickStart}>Quick start with {occ.name}</button>
+      <button type="button" class="primary" data-testid="quick-start" onclick={() => (askPortrait = true)}>Quick start with {occ.name}</button>
       <small>{untouched ? `Sets every attribute to ${CREATION.total / ATTRIBUTES.length} (an even spread of the ${CREATION.total}), then` : "Keeps your attributes, then"} places your unspent personal skill points (the occupation's skills first, then breadth) and competency points (general competencies that fit the occupation, prerequisites met), keeps the occupation's grants and kit, and opens Review. Nothing you already set is removed; change anything from the step list.</small>
     </p>
   {/if}
 {/if}
 
+{#if askPortrait && c}
+  <Modal title="Choose a portrait" onClose={() => (askPortrait = false)} width="640px">
+    <div data-testid="portrait-modal">
+      <p class="hint">Pick a placeholder portrait or upload your own picture. It prints in the frame on the character sheet, and you can change it later on the Background step.</p>
+      <PortraitPicker />
+      <div class="modal-actions">
+        <button type="button" class="primary" data-testid="portrait-continue" onclick={quickStart}>{c.portrait ? "Continue to Review" : "Continue without a portrait"}</button>
+        <button type="button" class="plain" data-testid="portrait-back" onclick={() => (askPortrait = false)}>Back</button>
+      </div>
+    </div>
+  </Modal>
+{/if}
+
 <style>
+  .modal-actions { display: flex; gap: var(--space-2); margin-top: var(--space-3); flex-wrap: wrap; }
   .quick { display: grid; gap: 4px; justify-items: start; }
   .quick small { color: var(--ink-muted); }
   .filters { display: flex; gap: var(--space-2); flex-wrap: wrap; }
