@@ -242,26 +242,15 @@ describe("initiative modifier (F11 4.1)", () => {
   });
 });
 
-describe("dice tray", () => {
-  it("opens with Ctrl+D (a bare D does nothing), floats without a scrim, and a D100 fills a random occupation only on click, with undo", async () => {
-    const { diceTray } = await import("@blackbox/dice-tray");
-    diceTray.close();
-    diceTray.updateSettings({ animate: false });
+describe("roll bar", () => {
+  it("has no dice tray, and the roll button fills a random occupation only on click, with undo", async () => {
     render(App);
     await fireEvent.click(screen.getByTestId("start"));
-    await fireEvent.keyDown(window, { key: "d" });
-    expect(screen.queryByTestId("dice-dock")).toBeNull();
     await fireEvent.keyDown(window, { key: "d", ctrlKey: true });
-    expect(screen.getByTestId("dice-dock").getAttribute("aria-modal")).toBe("false");
-    expect(document.querySelector(".dice-modal__scrim")).toBeNull();
+    expect(screen.queryByTestId("dice-dock")).toBeNull();
 
     await fireEvent.click(screen.getByTestId("step-occupation"));
     expect(screen.getByTestId("roll-offer").textContent).toContain("random occupation");
-    expect(characters.list[0].occupationId).toBe("");
-    await fireEvent.click(screen.getByTestId("dice-quick-d100"));
-    await new Promise((r) => setTimeout(r, 0));
-    await tick();
-    // Rolling alone changes nothing.
     expect(characters.list[0].occupationId).toBe("");
     await fireEvent.click(screen.getByTestId("roll-use"));
     await tick();
@@ -270,36 +259,24 @@ describe("dice tray", () => {
     await fireEvent.click(screen.getByTestId("roll-undo"));
     await tick();
     expect(characters.list[0].occupationId).toBe("");
-    diceTray.close();
   });
 
   it("a D100 can add a random affordable competency, and attributes offer no roll", async () => {
-    const { diceTray } = await import("@blackbox/dice-tray");
-    diceTray.close();
-    diceTray.updateSettings({ animate: false });
     render(App);
     await fireEvent.click(screen.getByTestId("start"));
     await fireEvent.click(screen.getByTestId("step-attributes"));
     expect(screen.queryByTestId("roll-offer")).toBeNull();
     await fireEvent.click(screen.getByTestId("step-competencies"));
-    await fireEvent.keyDown(window, { key: "d", ctrlKey: true });
-    await fireEvent.click(screen.getByTestId("dice-quick-d100"));
-    await new Promise((r) => setTimeout(r, 0));
-    await tick();
     await fireEvent.click(screen.getByTestId("roll-use"));
     await tick();
     expect(Object.keys(characters.list[0].competencies)).toHaveLength(1);
     await fireEvent.click(screen.getByTestId("roll-undo"));
     await tick();
     expect(Object.keys(characters.list[0].competencies)).toHaveLength(0);
-    diceTray.close();
   });
 
   it("rolls a check from the sheet's own numbers and reports the R06 outcome", async () => {
-    const { diceTray } = await import("@blackbox/dice-tray");
     const { resolveD100, finalTarget } = await import("@blackbox/engines");
-    diceTray.close();
-    diceTray.updateSettings({ animate: false });
     render(App);
     await fireEvent.click(screen.getByTestId("start"));
     await fireEvent.click(screen.getByTestId("step-review"));
@@ -314,6 +291,5 @@ describe("dice tray", () => {
     const rolled = Number(/Rolled (\d+)/.exec(text)![1]);
     const { OUTCOME_LABELS } = await import("@blackbox/engines");
     expect(text).toContain(OUTCOME_LABELS[resolveD100(rolled, finalTarget({ base: target, difficulty: "standard" }))]);
-    diceTray.close();
   });
 });

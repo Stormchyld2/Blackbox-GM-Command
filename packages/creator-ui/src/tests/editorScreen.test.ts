@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { diceTray } from "@blackbox/dice-tray";
 import { blankCharacter } from "@blackbox/sheet-ui";
 import App from "../Creator.svelte";
 import { characters, session, wizard } from "../lib/creator.svelte";
@@ -19,7 +18,6 @@ beforeEach(() => {
   nav.screen = "dashboard";
   nav.fresh = false;
   rollContext.reset();
-  diceTray.close();
 });
 
 async function openEditor() {

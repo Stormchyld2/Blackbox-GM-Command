@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { RESOLVE_MAX, equipmentById, formatMass, isArmor, isWeapon, kitItems, encumbrance, ENCUMBRANCE_BANDS, totals } from "@blackbox/engines";
+  import { RESOLVE_MAX, equipmentById, isArmor, isWeapon, kitItems, encumbrance, ENCUMBRANCE_BANDS, totals } from "@blackbox/engines";
+  import { fmtMass } from "../../lib/units";
   import type { EquipmentEntry } from "@blackbox/rules";
   import { optionalRuleValue } from "@blackbox/rules";
   import type { Character } from "@blackbox/sheet-ui";
@@ -33,7 +34,7 @@
     <div class="f"><b>Character name:</b><span><Ed value={c.name} save={setC((v) => ({ name: v }))} label="Character name" /></span></div>
     <div class="f"><b>Occupation:</b><span>{c.occupation}</span></div>
     <div class="f"><b>Load class:</b><span data-testid="p3-loadclass">{load.percent === null ? "" : `${load.percent}% ${load.rule.band}`}</span></div>
-    <div class="f"><b>Total capacity:</b><span data-testid="p3-capacity">{formatMass(load.capacityOz)}</span></div>
+    <div class="f"><b>Total capacity:</b><span data-testid="p3-capacity">{fmtMass(load.capacityOz)}</span></div>
   </div>
 
   <div class="s7 col">
@@ -41,7 +42,7 @@
       <table data-testid="ps-weapons">
         <thead><tr><th>Weapon (type)</th><th>D20 harm profile</th><th>Wt</th><th>Notes</th></tr></thead>
         <tbody>
-          {#each weapons as e (e.id)}<tr><td>{e.name}{mark(e.id)}</td><td>{e.harm?.join(" / ")}</td><td>{formatMass(e.weightOz)}</td><td>{e.notes}</td></tr>{/each}
+          {#each weapons as e (e.id)}<tr><td>{e.name}{mark(e.id)}</td><td>{e.harm?.join(" / ")}</td><td>{fmtMass(e.weightOz)}</td><td>{e.notes}</td></tr>{/each}
           {#each pad(weapons.length, 5) as _, i (i)}<tr><td></td><td></td><td></td><td></td></tr>{/each}
         </tbody>
       </table>
@@ -50,17 +51,17 @@
       <table data-testid="ps-armor">
         <thead><tr><th>Item / type</th><th class="r">Armor</th><th>Wt</th><th>Condition</th><th>Notes</th></tr></thead>
         <tbody>
-          {#each armor as e (e.id)}<tr><td>{e.name}{c.armorWorn.includes(e.id) ? " (worn)" : ""}</td><td class="r">{e.armor ? (e.armor[0] === e.armor[1] ? e.armor[0] : `${e.armor[0]}–${e.armor[1]}`) : ""}</td><td>{formatMass(e.weightOz)}</td><td></td><td>{e.notes}</td></tr>{/each}
+          {#each armor as e (e.id)}<tr><td>{e.name}{c.armorWorn.includes(e.id) ? " (worn)" : ""}</td><td class="r">{e.armor ? (e.armor[0] === e.armor[1] ? e.armor[0] : `${e.armor[0]}–${e.armor[1]}`) : ""}</td><td>{fmtMass(e.weightOz)}</td><td></td><td>{e.notes}</td></tr>{/each}
           {#each pad(armor.length, 3) as _, i (i)}<tr><td></td><td></td><td></td><td></td><td></td></tr>{/each}
         </tbody>
       </table>
     </SheetPanel>
     <SheetPanel title="Ammunition and loads"><SheetTable {c} name="ammo" /></SheetPanel>
-    <SheetPanel title="Equipment and gear" note={`${formatMass(gearTotals.weightOz)} carried`}>
+    <SheetPanel title="Equipment and gear" note={`${fmtMass(gearTotals.weightOz)} carried`}>
       <table data-testid="ps-gear">
         <thead><tr><th class="r">#</th><th>Item</th><th class="r">Qty</th><th>Wt</th><th>Condition</th><th>Notes</th></tr></thead>
         <tbody>
-          {#each gear as e, i (e.id)}<tr><td class="r">{i + 1}</td><td>{e.name}{mark(e.id)}</td><td class="r">1</td><td>{formatMass(e.weightOz)}</td><td></td><td></td></tr>{/each}
+          {#each gear as e, i (e.id)}<tr><td class="r">{i + 1}</td><td>{e.name}{mark(e.id)}</td><td class="r">1</td><td>{fmtMass(e.weightOz)}</td><td></td><td></td></tr>{/each}
           {#each pad(gear.length, 6) as _, i (i)}<tr><td class="r">{gear.length + i + 1}</td><td></td><td></td><td></td><td></td><td></td></tr>{/each}
         </tbody>
       </table>
@@ -80,10 +81,10 @@
     </SheetPanel>
     <SheetPanel title="Combat notes"><div class="lines" data-testid="p3-combat-notes"><Ed long value={c.dossier.combatNotes ?? ""} save={setD("combatNotes")} label="Combat notes" /></div></SheetPanel>
     <SheetPanel title="Carry and load">
-      <div class="f"><b>Base capacity (STR):</b><span data-testid="p3-base">{formatMass(load.baseOz)}</span></div>
+      <div class="f"><b>Base capacity (STR):</b><span data-testid="p3-base">{fmtMass(load.baseOz)}</span></div>
       <div class="f"><b>Athletics bonus:</b><span data-testid="p3-athletics">Athletics {athletics}: +{load.bonusPct}%</span></div>
-      <div class="f"><b>Total capacity:</b><span>{formatMass(load.capacityOz)}</span></div>
-      <div class="f"><b>Current load:</b><span data-testid="p3-load">{formatMass(gearTotals.weightOz)}</span></div>
+      <div class="f"><b>Total capacity:</b><span>{fmtMass(load.capacityOz)}</span></div>
+      <div class="f"><b>Current load:</b><span data-testid="p3-load">{fmtMass(gearTotals.weightOz)}</span></div>
       <div class="f"><b>Load class:</b><span>{load.percent === null ? "" : `${load.percent}% ${load.rule.band}`}</span></div>
       <div class="row" data-testid="p3-bands">
         {#each ENCUMBRANCE_BANDS as b (b.band)}<span><span class="box" class:on={load.rule.band === b.band}></span>{b.band}</span>{/each}

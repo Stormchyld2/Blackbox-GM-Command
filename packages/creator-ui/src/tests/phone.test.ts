@@ -31,13 +31,11 @@ describe("phone layout", () => {
     expect(totalCell?.getAttribute("data-label")).toBe("Total");
   });
 
-  it("has phone rules for touch targets, cards and the tray bottom sheet", () => {
+  it("has phone rules for touch targets, and cards", () => {
     const theme = readFileSync(resolve(__dirname, "../theme.css"), "utf8");
     expect(theme).toContain("@media (max-width: 700px)");
     expect(theme).toContain("min-height: 44px");
     expect(theme).toContain("table.cards");
-    const dock = readFileSync(resolve(__dirname, "../components/DiceDock.svelte"), "utf8");
-    expect(dock).toContain("bottom sheet");
   });
 });
 

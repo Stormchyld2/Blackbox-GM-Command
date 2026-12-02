@@ -9,6 +9,7 @@
   import type { Character } from "@blackbox/sheet-ui";
   import { characterFile, characterFileName, saveWithPicker } from "../lib/files";
   import { characters, newCharacter } from "../lib/creator.svelte";
+  import { settings } from "../lib/settings.svelte";
   import { nav } from "../lib/nav.svelte";
   import { sheetModel } from "./sheet/model";
   import PortraitFrame from "./PortraitFrame.svelte";
@@ -19,7 +20,7 @@
   let filter = $state<Filter>("all");
   let sort = $state<Sort>("name-asc");
   let query = $state("");
-  let mode = $state<"grid" | "list">("grid");
+  let mode = $state<"grid" | "list">(settings.dashboardView);
   let pendingDelete = $state("");
   let notice = $state("");
 

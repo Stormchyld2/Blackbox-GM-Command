@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { diceTray } from "@blackbox/dice-tray";
 import App from "../Creator.svelte";
 import { characters, session, wizard } from "../lib/creator.svelte";
 import { rollContext } from "../lib/rollContext.svelte";
@@ -14,7 +13,6 @@ beforeEach(() => {
   session.view = "build";
   wizard.go("setting");
   rollContext.reset();
-  diceTray.close();
 });
 
 async function openViewer() {

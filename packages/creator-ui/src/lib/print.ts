@@ -1,3 +1,4 @@
+import { settings } from "./settings.svelte";
 /**
  * Print one element and nothing else. The creator can sit inside a host window
  * (GM Command's nav, top bar and scrolling view), so printing the page would
@@ -6,8 +7,7 @@
  * scrolling so the sheet flows across pages. The marks come off afterwards.
  */
 /** Letter with the 0.25 in page margin leaves 8 in by 10.5 in, in CSS pixels. */
-const PRINT_WIDTH = 768;
-const PRINT_HEIGHT = 990;
+const PAPER = { letter: { w: 768, h: 990, css: "Letter" }, a4: { w: 746, h: 1074, css: "A4" } } as const;
 
 /**
  * Shrink every sheet page (an element with data-page) so that it prints on one Letter page instead of spilling
@@ -15,6 +15,7 @@ const PRINT_HEIGHT = 990;
  * the page is short enough. Returns a function that puts the page styles back.
  */
 export function fitPages(root: Element): () => void {
+  const { w: PRINT_WIDTH, h: PRINT_HEIGHT } = PAPER[settings.paper];
   const pages = Array.from(root.querySelectorAll<HTMLElement>("[data-page]"));
   for (const el of pages) {
     let z = 1;
@@ -46,9 +47,13 @@ export function printOnly(target: Element, print: () => void = () => window.prin
     }
   }
   const unfit = fitPages(target);
+  const paper = document.createElement("style");
+  paper.textContent = `@page { size: ${PAPER[settings.paper].css}; margin: 0.25in; }`;
+  document.head.appendChild(paper);
   const clear = () => {
     if (title) document.title = oldTitle;
     unfit();
+    paper.remove();
     for (const el of marked) {
       el.removeAttribute("data-print-path");
       el.removeAttribute("data-print-hide");

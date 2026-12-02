@@ -2,6 +2,7 @@ import { createCharacterStore, parseCampaignShareFile, seedFromCampaign, type Ca
 import { readJson, writeJson } from "@blackbox/shared-ui";
 import { STEPS, stepIndex, stepIssues, type StepId } from "./wizard";
 import { nav } from "./nav.svelte";
+import { settings } from "./settings.svelte";
 
 export const CHARACTERS_KEY = "blackbox-character-creator:characters";
 const STEP_KEY = "blackbox-character-creator:step";
@@ -165,6 +166,6 @@ export const campaignContext = new CampaignContext();
 
 /** Create a character and open the wizard at the first step, taking era and tier from the campaign file if there is one. */
 export function newCharacter() {
-  characters.add(campaignContext.seed());
+  characters.add({ ...(settings.defaultSetting ? { setting: settings.defaultSetting } : {}), ...campaignContext.seed() });
   wizard.go("setting");
 }

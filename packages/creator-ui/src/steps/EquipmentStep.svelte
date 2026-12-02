@@ -1,11 +1,12 @@
 <script lang="ts">
   import {
     ARMOR_MAX, CONSTRAINED_OMIT, EQUIPMENT, KITS_STATUS, NO_STARTING_CASH, NO_VEHICLE, NO_WEAPONS, PROFILE_BONUS, STARTING_FUNDS_BP, TIERS, fundsTotal,
-    accessIn, armorText, equipmentById, formatMass, formatMoney, hitRange, isArmor, isWeapon, kitFor, kitItems, encumbrance, fundsLeft, fundsLeftCents, gearSpend, skillLines, stackedArmor, totals, validateEquipment,
+    accessIn, armorText, equipmentById, formatMoney, hitRange, isArmor, isWeapon, kitFor, kitItems, encumbrance, fundsLeft, fundsLeftCents, gearSpend, skillLines, stackedArmor, totals, validateEquipment,
     type HarmProfile, type Tier,
   } from "@blackbox/engines";
   import { campaignContext, characters, session } from "../lib/creator.svelte";
   import { cardLabels } from "../lib/cards";
+  import { fmtMass } from "../lib/units";
 
   const c = $derived(characters.selected);
   const kit = $derived(kitFor(c?.occupationId ?? ""));
@@ -82,7 +83,7 @@
               {@const a = accessIn(item, c.setting)}
               <tr class:muted={c.omitted.includes(id) && c.tier === "constrained"} data-testid="item-{id}">
                 <td>{item.name}{#if c.extraItems.includes(id)} <small>(added)</small>{/if}</td>
-                <td class="r">{formatMass(item.weightOz)}</td>
+                <td class="r">{fmtMass(item.weightOz)}</td>
                 <td class="r">{formatMoney(item.priceMinCents)}–{formatMoney(item.priceMaxCents)}</td>
                 <td>{a}</td>
                 <td>
@@ -96,7 +97,7 @@
         </tbody>
       </table>
     </div>
-    <p class="hint" data-testid="gear-totals">Carrying {formatMass(gear.weightOz)}{load ? ` / ${formatMass(load.capacityOz)}` : ""} · the kit is free{#if bp} · Added gear: <strong data-testid="gear-spent">{formatMoney(spentCents)}</strong> of ${fundsTotal(c.startingFunds).toLocaleString("en-US")} ({formatMoney(leftCents)} left){/if}</p>
+    <p class="hint" data-testid="gear-totals">Carrying {fmtMass(gear.weightOz)}{load ? ` / ${fmtMass(load.capacityOz)}` : ""} · the kit is free{#if bp} · Added gear: <strong data-testid="gear-spent">{formatMoney(spentCents)}</strong> of ${fundsTotal(c.startingFunds).toLocaleString("en-US")} ({formatMoney(leftCents)} left){/if}</p>
     {#if kit.access.length}<p class="hint" data-testid="shared-access">Shared access (not owned, GM approval): {kit.access.map(([id, why]) => `${equipmentById(id)?.name ?? id} (${why})`).join("; ")}.</p>{/if}
     {#if kit.guidance}<p class="hint">{kit.guidance}</p>{/if}
   {/if}
@@ -110,7 +111,7 @@
   </ul>
 
   {#if load}
-    <p class="hint" data-testid="load-band">Load {formatMass(gear.weightOz)} / {formatMass(load.capacityOz)}{load.percent !== null ? ` (${load.percent}%)` : ""}: <strong>{load.rule.band}</strong>. {load.rule.skills === "None" ? "No penalties." : `Penalties: ${load.rule.skills}; ${load.rule.movement}.`} {mayOverload ? "GM mode: you may go past 100%." : "Items that would take you past 100% of capacity cannot be added."}</p>
+    <p class="hint" data-testid="load-band">Load {fmtMass(gear.weightOz)} / {fmtMass(load.capacityOz)}{load.percent !== null ? ` (${load.percent}%)` : ""}: <strong>{load.rule.band}</strong>. {load.rule.skills === "None" ? "No penalties." : `Penalties: ${load.rule.skills}; ${load.rule.movement}.`} {mayOverload ? "GM mode: you may go past 100%." : "Items that would take you past 100% of capacity cannot be added."}</p>
   {/if}
 
   <h3>Funds and contacts</h3>
