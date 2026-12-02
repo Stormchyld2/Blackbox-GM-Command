@@ -32,6 +32,7 @@ const KITS_MD = "notes/STARTING-INVENTORIES.md";
 const F16 = "docs/rules/world-systems/F16-Social-Interaction-and-Reputation.md";
 const F23 = "docs/rules/world-systems/F23-Factions-and-Organizations.md";
 const GM10 = "docs/gm-support/GM-10-ECONOMY-SCARCITY-AND-MONTHLY-FINANCES.md";
+const GM11 = "docs/gm-support/GM-11-RANDOM-TABLES-AND-GENERATORS.md";
 const GM04 = "docs/gm-support/GM-04-STRESS-AND-PSYCHOLOGICAL-PRESSURE-REFERENCE.md";
 
 /** One GM Screen panel (a column of the screen). */
@@ -488,6 +489,32 @@ export const MODALS = [
         notes: [
           "Faction-to-faction standing uses the same scale and is GM-only unless observable.",
           "Link to clocks. A completed clock that visibly helps or harms an audience is an evidenced event for that audience's standing, at the tier the clock used (4 minor, 6 significant, 8 and 12 major). Standing never advances or completes a clock and never replaces its prerequisites.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "random",
+    title: "Random tables",
+    source: GM11,
+    sections: [
+      { id: "use", title: "How to use", rule: "GM-11", heading: "How to use", tables: [], lists: [0], notes: [] },
+      { id: "rt-01", title: "RT-01 Scene complication", rule: "GM-11", heading: "RT-01 — Scene complication", tables: [0], notes: ["Roll when a scene needs a wrinkle that costs time, position or comfort but not the path (use with R04 or on its own)."] },
+      { id: "rt-02", title: "RT-02 NPC demeanor", rule: "GM-11", heading: "RT-02 — NPC demeanor", tables: [0], notes: ["How an NPC presents on first meeting. Not a script; the F16 standing band still guides the response."] },
+      { id: "rt-03", title: "RT-03 NPC want", rule: "GM-11", heading: "RT-03 — NPC want", tables: [0], notes: ["What an NPC cares about in this scene (F16, F23)."] },
+      { id: "rt-04", title: "RT-04 Rumor or lead", rule: "GM-11", heading: "RT-04 — Rumor or lead", tables: [0], notes: ["A rumor the characters might hear. The GM decides whether it is true, false or half true, and records it in F16 (rumor versus verified)."] },
+      { id: "rt-05", title: "RT-05 Travel event", rule: "GM-11", heading: "RT-05 — Travel event", tables: [0], notes: ["Roll for a notable event on a journey segment (F19). Does not replace hazards the GM already declared."] },
+      { id: "rt-06", title: "RT-06 Weather", rule: "GM-11", heading: "RT-06 — Weather", tables: [0], notes: ["Roll for a day's weather in a temperate setting; the GM adjusts for season and region (F19, H-04 to H-06)."] },
+      { id: "rt-07", title: "RT-07 Settlement trouble", rule: "GM-11", heading: "RT-07 — Settlement trouble", tables: [0], notes: ["A problem a community is facing (F22, F24). Use as a clock seed."] },
+      { id: "rt-08", title: "RT-08 Found cache", rule: "GM-11", heading: "RT-08 — Found cache", tables: [0], notes: ["What a search turns up (category only; the GM picks the item from the catalogues, F17, F20)."] },
+      { id: "rt-09", title: "RT-09 Mission twist", rule: "GM-11", heading: "RT-09 — Mission twist", tables: [0], notes: ["A change that complicates a job without ending it (F26)."] },
+      { id: "rt-10", title: "RT-10 Hazard picker", rule: "GM-11", heading: "RT-10 — Hazard picker", tables: [0], notes: ["Roll D20 for H-01 to H-20 in `notes/HAZARDS-AND-ANIMALS.md`; use H-21 (disease) or H-22 (darkness) by choice. Warn first (a clue, a sign) as the hazards file requires."] },
+      {
+        id: "generators", title: "Quick generators", rule: "GM-11", heading: "Quick generators", tables: [],
+        notes: [
+          "NPC in three rolls. RT-02 demeanor, RT-03 want, then pick a role from the NPC archetypes",
+          "A small mission. RT-03 for the client's want, RT-09 for the twist, RT-07 or RT-04 for the setting.",
+          "A journey. RT-06 for the day's weather, RT-05 for the event, RT-10 if the route has a hazard the GM wants to warn about.",
         ],
       },
     ],

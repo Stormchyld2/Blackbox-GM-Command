@@ -2,7 +2,7 @@
 
 Generated from Stormchyld2/Blackbox-Protocol @ `cc8826d` by `npm run coverage -w @blackbox/rules`. Do not edit by hand.
 
-**44 of 102 GM-aid sections are on the GM Screen today.**
+**56 of 102 GM-aid sections are on the GM Screen today.**
 
 ## GM reference aids (GM-01 to GM-10)
 
@@ -111,18 +111,18 @@ Each `##` section of each aid, and where the GM Screen shows it.
 
 | Section | On the GM Screen |
 |---|---|
-| How to use | **Not shown** |
-| RT-01 — Scene complication | **Not shown** |
-| RT-02 — NPC demeanor | **Not shown** |
-| RT-03 — NPC want | **Not shown** |
-| RT-04 — Rumor or lead | **Not shown** |
-| RT-05 — Travel event | **Not shown** |
-| RT-06 — Weather | **Not shown** |
-| RT-07 — Settlement trouble | **Not shown** |
-| RT-08 — Found cache | **Not shown** |
-| RT-09 — Mission twist | **Not shown** |
-| RT-10 — Hazard picker | **Not shown** |
-| Quick generators | **Not shown** |
+| How to use | Random tables modal |
+| RT-01 — Scene complication | Random tables modal |
+| RT-02 — NPC demeanor | Random tables modal |
+| RT-03 — NPC want | Random tables modal |
+| RT-04 — Rumor or lead | Random tables modal |
+| RT-05 — Travel event | Random tables modal |
+| RT-06 — Weather | Random tables modal |
+| RT-07 — Settlement trouble | Random tables modal |
+| RT-08 — Found cache | Random tables modal |
+| RT-09 — Mission twist | Random tables modal |
+| RT-10 — Hazard picker | Random tables modal |
+| Quick generators | Random tables modal |
 | Acceptance | **Not shown** |
 
 ### GM-12 — Rewards and Treasure Guidance

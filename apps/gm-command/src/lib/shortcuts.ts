@@ -15,6 +15,7 @@ export const MODAL_KEYS: Record<string, string> = {
   "6": "survival",
   "7": "economy",
   "8": "factions",
+  "9": "random",
 };
 
 export interface ShortcutInfo {
@@ -39,6 +40,7 @@ export const SHORTCUTS: ShortcutInfo[] = [
   { action: "modal:survival", keys: "Ctrl+6", label: "Survival & resources" },
   { action: "modal:economy", keys: "Ctrl+7", label: "Economy" },
   { action: "modal:factions", keys: "Ctrl+8", label: "Factions & standing" },
+  { action: "modal:random", keys: "Ctrl+9", label: "Random tables" },
   ...MODAL_SECTIONS.map((s) => ({ action: `campaign:${s.id}` as ShortcutAction, keys: `Ctrl+Shift+${s.key.toUpperCase()}`, label: `Campaign: ${s.title}` })),
 ];
 
