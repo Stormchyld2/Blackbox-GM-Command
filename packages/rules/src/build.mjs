@@ -1,5 +1,5 @@
 import { DATA, MODALS, COMPETENCIES_SOURCE, EQUIPMENT_SOURCE, KITS_SOURCE, OCCUPATIONS_SOURCE, PREGENS_SOURCE, PANELS, SOURCE_REPO } from "./sources.mjs";
-import { lists, plain, section, tables } from "./markdown.mjs";
+import { fences, lists, plain, quotes, section, tables } from "./markdown.mjs";
 import { buildOccupations } from "./occupations.mjs";
 import { buildCompetencies } from "./competencies.mjs";
 import { buildPregens } from "./pregens.mjs";
@@ -24,6 +24,8 @@ export function buildReference(read, commit) {
         const lines = section(sectionMarkdown(spec), spec.heading);
         const found = tables(lines);
         const foundLists = lists(lines);
+        const foundQuotes = quotes(lines);
+        const foundFences = fences(lines);
         const text = plain(lines.join(" "));
         for (const note of spec.notes) {
           if (!text.includes(plain(note))) {
@@ -52,6 +54,14 @@ export function buildReference(read, commit) {
             if (!foundLists[index]) throw new Error(`${panel.source} › ${spec.heading}: no list #${index}`);
             return foundLists[index];
           }),
+          ...(spec.quotes ? { quotes: spec.quotes.map((index) => {
+            if (!foundQuotes[index]) throw new Error(`${panel.source} › ${spec.heading}: no quote #${index}`);
+            return foundQuotes[index];
+          }) } : {}),
+          ...(spec.code ? { code: spec.code.map((index) => {
+            if (!foundFences[index]) throw new Error(`${panel.source} › ${spec.heading}: no code block #${index}`);
+            return foundFences[index];
+          }) } : {}),
           notes: spec.notes.map(plain),
         };
       }),

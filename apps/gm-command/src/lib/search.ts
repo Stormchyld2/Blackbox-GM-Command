@@ -29,6 +29,8 @@ export const searchIndex: SearchEntry[] = [...reference.panels, ...reference.mod
       ...section.tables.flatMap((t) => [t.columns.join(" "), ...t.rows.map((r) => r.join(" · "))]),
       ...section.lists.flatMap((l) => l.items),
       ...section.notes,
+      ...(section.quotes ?? []).flat(),
+      ...(section.code ?? []).flatMap((c) => [c.label, ...c.lines]),
     ].join("\n");
     return {
       panelId: panel.id,

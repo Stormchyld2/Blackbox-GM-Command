@@ -3691,11 +3691,31 @@
           "heading": "3. Templates",
           "tables": [],
           "lists": [],
-          "notes": [
-            "Document template (printed or typed)",
-            "Evidence tag (for a physical item)",
-            "Timeline board (a blank for players)"
-          ]
+          "code": [
+            {
+              "label": "Document template (printed or typed)",
+              "lines": [
+                "[Source: office, person or system]",
+                "[Date and time]",
+                "[Title]",
+                "[Body: 5 to 12 lines]",
+                "[Signature, stamp, or log id]"
+              ]
+            },
+            {
+              "label": "Evidence tag (for a physical item)",
+              "lines": [
+                "Item: ____   Found: ____   By: ____   Date: ____   Notes: ____"
+              ]
+            },
+            {
+              "label": "Timeline board (a blank for players)",
+              "lines": [
+                "When | What happened | Source | Sure / Not sure"
+              ]
+            }
+          ],
+          "notes": []
         },
         {
           "id": "the-zero-day-kit",
@@ -3705,14 +3725,140 @@
           "tables": [],
           "lists": [],
           "notes": [
-            "Seven handouts, matching the brief's list. Clue routes refer to the brief: C1 (the alert was a fault, not an attack), C2 (the technician found real faults and left on purpose), C3 (the contractor falsified inspections and a bigger failure is coming).",
-            "H-1 Alert log excerpt (player-facing) — C1 route A",
-            "H-2 Inspection records (player-facing) — C3 route A",
-            "H-3 Technician's notes (player-facing) — C2 route A",
-            "H-4 Parts invoice sheet (player-facing) — C3 route B",
-            "H-5 Email printouts, two pages (player-facing) — C1 route C and a pressure thread",
-            "H-6 County map (player-facing)",
-            "H-7 Timeline board (player-facing, blank)"
+            "Seven handouts, matching the brief's list. Clue routes refer to the brief: C1 (the alert was a fault, not an attack), C2 (the technician found real faults and left on purpose), C3 (the contractor falsified inspections and a bigger failure is coming)."
+          ]
+        },
+        {
+          "id": "h-1-alert-log-excerpt-player-facing-c1-r",
+          "title": "H-1 Alert log excerpt (player-facing) — C1 route A",
+          "rule": "GM-13",
+          "heading": "H-1 Alert log excerpt (player-facing) — C1 route A",
+          "tables": [],
+          "lists": [],
+          "quotes": [
+            [
+              "Calder County Emergency Operations Center — Alert System Log (excerpt)",
+              "Wed 11 Mar, 21:42 — Message 0098 queued by CONTROLLER-2 (automatic). Source: scheduled test. Status: SENT.",
+              "21:42 — Delivery to all zones: OK.",
+              "21:46 — Duty officer: \"Alert sent in error. No test scheduled tonight.\" Message CANCELLED.",
+              "21:51 — Correction issued to all zones.",
+              "21:53 — CONTROLLER-2 health: WARN (queue replay).",
+              "22:30 — CONTROLLER-2 health: OK.",
+              "Thu 12 Mar, 06:15 — Technician on call: no response (page sent 05:50, 06:05)."
+            ]
+          ],
+          "notes": [
+            "Found at the county emergency operations center.",
+            "Reliability: accurate. The \"scheduled test\" source and the queue replay point to an old message re-queued by a fault, not an outside attack."
+          ]
+        },
+        {
+          "id": "h-2-inspection-records-player-facing-c3-",
+          "title": "H-2 Inspection records (player-facing) — C3 route A",
+          "rule": "GM-13",
+          "heading": "H-2 Inspection records (player-facing) — C3 route A",
+          "tables": [],
+          "lists": [],
+          "quotes": [
+            [
+              "Hilltop Radio Site — Quarterly Inspection Sheet",
+              "Site: Hilltop 1. Contractor: (regional infrastructure contractor). Inspector: R. Pruitt (signed).",
+              "Date of inspection: Tue 3 Mar. Backup generator: PASS. Antenna mounts: PASS. Controller power: PASS. Remarks: none.",
+              "",
+              "Attached: County site access log — Hilltop 1 closed to all contractors Fri 27 Feb to Mon 9 Mar for road repair."
+            ]
+          ],
+          "notes": [
+            "Found at the contractor depot or in the technician's papers (a copy).",
+            "Reliability: accurate as a copy. The inspection is dated while the site was closed."
+          ]
+        },
+        {
+          "id": "h-3-technician-s-notes-player-facing-c2-",
+          "title": "H-3 Technician's notes (player-facing) — C2 route A",
+          "rule": "GM-13",
+          "heading": "H-3 Technician's notes (player-facing) — C2 route A",
+          "tables": [],
+          "lists": [],
+          "quotes": [
+            [
+              "T. Lindqvist, personal notebook",
+              "– Backup battery bank at Hilltop is dead. Told them in January. Told them again in February.",
+              "– Photos of the inspection sheet. Their dates don't match the site closure.",
+              "– Spoke to R.P. on Monday. He said \"don't make this a problem.\" My badge stopped working Tuesday.",
+              "– I'm not taking the files to the county until I know it's safe for me and for the people downstream.",
+              "– If this goes wrong, my sister knows where to look."
+            ]
+          ],
+          "notes": [
+            "Found in the technician's workspace or home.",
+            "Reliability: the technician's own view, accurate in facts, personal in tone."
+          ]
+        },
+        {
+          "id": "h-4-parts-invoice-sheet-player-facing-c3",
+          "title": "H-4 Parts invoice sheet (player-facing) — C3 route B",
+          "rule": "GM-13",
+          "heading": "H-4 Parts invoice sheet (player-facing) — C3 route B",
+          "tables": [],
+          "lists": [],
+          "quotes": [
+            [
+              "Purchase Order summary — Hilltop 1 maintenance",
+              "Item | Qty | Billed | Delivered",
+              "Battery bank, 48 V | 1 | Yes | No delivery receipt",
+              "Generator service kit | 1 | Yes | Yes",
+              "Controller power supply | 2 | Yes | 1 received",
+              "Total billed: (a sum the GM sets). Approved by: R. Pruitt."
+            ]
+          ],
+          "notes": [
+            "Found at the depot or in the junior employee's possession.",
+            "Reliability: accurate as a record; the missing receipts are the point."
+          ]
+        },
+        {
+          "id": "h-5-email-printouts-two-pages-player-fac",
+          "title": "H-5 Email printouts, two pages (player-facing) — C1 route C and a pressure thread",
+          "rule": "GM-13",
+          "heading": "H-5 Email printouts, two pages (player-facing) — C1 route C and a pressure thread",
+          "tables": [],
+          "lists": [],
+          "quotes": [
+            [
+              "To: Operations list. From: C. Varga. Date: Thu 12 Mar, 07:10. Subject: Overnight alert",
+              "\"I looked at the controller this morning. The old test message sat in the queue and got replayed when the service restarted. There is no second controller to take over if it fails. Do we tell the county that?\""
+            ],
+            [
+              "To: C. Varga. From: R. Pruitt. Date: Thu 12 Mar, 08:30. Subject: RE: Overnight alert",
+              "\"Keep this internal. The contract review is next week. Do not email the county or the site engineer. I'll handle it.\""
+            ]
+          ],
+          "notes": [
+            "Found at the depot or on a recovered computer.",
+            "Reliability: accurate; the second email shows motive, not a crime."
+          ]
+        },
+        {
+          "id": "h-6-county-map-player-facing",
+          "title": "H-6 County map (player-facing)",
+          "rule": "GM-13",
+          "heading": "H-6 County map (player-facing)",
+          "tables": [],
+          "lists": [],
+          "notes": [
+            "A simple map of Calder County: Fenwick (county seat), the emergency operations center, the Hilltop 1 radio site on the ridge road, the contractor's regional depot on the rail spur, the technician's home on the north side, and a county road marked closed Feb 27 – Mar 9. Hand over a sketch or a printed outline; the players mark it themselves."
+          ]
+        },
+        {
+          "id": "h-7-timeline-board-player-facing-blank",
+          "title": "H-7 Timeline board (player-facing, blank)",
+          "rule": "GM-13",
+          "heading": "H-7 Timeline board (player-facing, blank)",
+          "tables": [],
+          "lists": [],
+          "notes": [
+            "Use the template in section 3. Rows pre-labeled with the three dates (11 Mar evening, 12 Mar morning, 3 Mar) as prompts but empty of facts."
           ]
         },
         {

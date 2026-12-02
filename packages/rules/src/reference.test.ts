@@ -47,3 +47,18 @@ describe("reference data", () => {
     );
   });
 });
+
+describe("GM-13 handouts and templates", () => {
+  const handouts = reference.modals.find((m) => m.id === "handouts")!;
+  it("shows all seven Zero Day handouts, with the player-facing text of H-1 to H-5", () => {
+    const h = handouts.sections.filter((s) => /^H-\d/.test(s.title));
+    expect(h).toHaveLength(7);
+    expect(h[0].quotes?.[0][0]).toContain("Alert System Log");
+    expect(h[4].quotes).toHaveLength(2);
+  });
+  it("shows the three blank templates with their labels", () => {
+    const t = handouts.sections.find((s) => s.title === "Templates")!;
+    expect(t.code?.map((c) => c.label)).toEqual(["Document template (printed or typed)", "Evidence tag (for a physical item)", "Timeline board (a blank for players)"]);
+    expect(t.code?.[0].lines[0]).toBe("[Source: office, person or system]");
+  });
+});

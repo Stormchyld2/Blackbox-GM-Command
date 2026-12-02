@@ -45,6 +45,13 @@
         {#each section.notes as note, i (i)}
           <p class="ref__note">{note}</p>
         {/each}
+        {#each section.quotes ?? [] as quote, i (i)}
+          <blockquote class="ref__quote">{#each quote as line, j (j)}<span>{line || "\u00a0"}</span>{/each}</blockquote>
+        {/each}
+        {#each section.code ?? [] as block, i (i)}
+          <p class="ref__note">{block.label}</p>
+          <pre class="ref__code">{block.lines.join("\n")}</pre>
+        {/each}
       </article>
     {/each}
   </div>
@@ -193,5 +200,22 @@
     margin: var(--space-2) 0 0;
     color: var(--color-text-muted);
     font-size: var(--text-sm);
+  }
+  .ref__quote {
+    margin: 0.4rem 0;
+    padding: 0.5rem 0.75rem;
+    border-left: 3px solid var(--color-line);
+    background: var(--color-panel-raised);
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    font-size: 0.9em;
+  }
+  .ref__code {
+    margin: 0.2rem 0 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--color-line);
+    white-space: pre-wrap;
+    font-size: 0.85em;
   }
 </style>
