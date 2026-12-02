@@ -10,6 +10,7 @@
   import RandomFillButton from "./RandomFillButton.svelte";
   import { printOnly } from "../lib/print";
   import { nav } from "../lib/nav.svelte";
+  import { settings } from "../lib/settings.svelte";
   import { SHEET_EDIT, type SheetEdit } from "../lib/sheetEdit";
 
   let { c, onClose, inline = false, editingStart = false, hideClose = false }: { c: Character; onClose: () => void; inline?: boolean; editingStart?: boolean; hideClose?: boolean } = $props();
@@ -21,7 +22,7 @@
   let view = $state<"all" | 1 | 2 | 3 | 4 | 5>("all");
   // svelte-ignore state_referenced_locally
   let editing = $state(editingStart);
-  let fit = $state(true);
+  let fit = $state(settings.sheetZoom === "fit");
   let zoom = $state(1);
   let areaWidth = $state(0);
   let area = $state<HTMLElement | undefined>();

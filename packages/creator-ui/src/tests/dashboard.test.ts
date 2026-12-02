@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
-import { diceTray } from "@blackbox/dice-tray";
 import App from "../Creator.svelte";
 import { characters, session, wizard } from "../lib/creator.svelte";
 import { nav } from "../lib/nav.svelte";
@@ -19,7 +18,6 @@ beforeEach(() => {
   wizard.go("setting");
   nav.screen = "dashboard";
   rollContext.reset();
-  diceTray.close();
 });
 
 describe("dashboard", () => {

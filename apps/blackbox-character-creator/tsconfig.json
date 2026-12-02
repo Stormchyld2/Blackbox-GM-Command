@@ -1,5 +1,5 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": { "types": ["node", "svelte"] },
-  "include": ["src/**/*.ts", "src/**/*.svelte", "../../packages/dice-tray/src/lib/dice/types/dice-box.d.ts"]
+  "include": ["src/**/*.ts", "src/**/*.svelte"]
 }

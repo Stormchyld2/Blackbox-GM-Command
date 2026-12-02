@@ -1,7 +1,6 @@
 <script lang="ts">
   import "./theme.css";
   import { Plus, Trash2, Upload, X } from "lucide-svelte";
-  import DiceDock from "./components/DiceDock.svelte";
   import RollOffer from "./components/RollOffer.svelte";
   import emblem from "./assets/bp-emblem-128.png";
   import { campaignContext, characters, newCharacter, session, wizard } from "./lib/creator.svelte";
@@ -35,8 +34,8 @@
   import ReviewStep from "./steps/ReviewStep.svelte";
 
   /**
-   * `embedded` is the GM Command tab: the host provides the title, the dice tray
-   * and Ctrl+D, so the creator keeps only the roll offer ("Use for <field>").
+   * `embedded` is the GM Command tab: the host provides the title and the creator keeps
+   * its own roll bar ("Roll D100 for <field>").
    */
   let { embedded = false, onAddToCampaign }: { embedded?: boolean; onAddToCampaign?: (npc: { name: string; notes: string; archetype: string; tier: string; location: string }) => void } = $props();
   const c = $derived(characters.selected);
@@ -71,7 +70,7 @@
       <h1>Blackbox Character Creator</h1>
     {/if}
     <div class="top__chars no-print">
-      {#if embedded}<RollOffer />{:else}<DiceDock />{/if}
+      <RollOffer />
       {#if characters.list.length}
         <select aria-label="Character" value={c?.id} onchange={(e) => (characters.selectedId = e.currentTarget.value)}>
           {#each characters.list as ch (ch.id)}<option value={ch.id}>{ch.name || "Unnamed"}{ch.occupation ? ` (${ch.occupation})` : ""}</option>{/each}
