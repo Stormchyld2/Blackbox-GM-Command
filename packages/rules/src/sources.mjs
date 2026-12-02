@@ -33,6 +33,13 @@ const F16 = "docs/rules/world-systems/F16-Social-Interaction-and-Reputation.md";
 const F23 = "docs/rules/world-systems/F23-Factions-and-Organizations.md";
 const GM10 = "docs/gm-support/GM-10-ECONOMY-SCARCITY-AND-MONTHLY-FINANCES.md";
 const GM11 = "docs/gm-support/GM-11-RANDOM-TABLES-AND-GENERATORS.md";
+const GM12 = "docs/gm-support/GM-12-REWARDS-AND-TREASURE-GUIDANCE.md";
+const GM13 = "docs/gm-support/GM-13-HANDOUTS-AND-PROPS.md";
+const GM14 = "docs/gm-support/GM-14-FIRST-SESSION-CHECKLIST.md";
+const GM15 = "docs/gm-support/GM-15-RESOLUTION-DESK-REFERENCE-AND-EXAMPLE-OF-PLAY.md";
+const GM16 = "docs/gm-support/GM-16-SESSION-ZERO.md";
+const GM17 = "docs/gm-support/GM-17-OPTIONAL-CIRCUMSTANCES-AND-ACTIVITY-EXAMPLES.md";
+const GM18 = "docs/gm-support/GM-18-CAMPAIGN-CREATION-AND-CONTINUITY.md";
 const GM04 = "docs/gm-support/GM-04-STRESS-AND-PSYCHOLOGICAL-PRESSURE-REFERENCE.md";
 
 /** One GM Screen panel (a column of the screen). */
@@ -195,6 +202,31 @@ export const PANELS = [
           "Armor 0–3 applies once.",
           "Stacked armor (provisional): several worn armor pieces add together, capped at 3; subtract the total once per hit.",
           "Environmental harm normally has no success-degree bonus.",
+        ],
+      },
+      {
+        id: "weapons-conditions",
+        title: "Weapons, range and conditions",
+        rule: "F12A, F12B",
+        heading: "Weapon, range and condition quick reference (approved 2026-11-30)",
+        tables: [0, 1],
+        notes: [
+          "Full text in F12A and F12B. Class harm: unarmed and improvised Low; knives, hatchets, clubs Moderate; axes, machetes, bows, handguns, SMGs High; rifles, shotguns, support weapons Extreme.",
+          "Area effect: roll one D20 once (base + profile); each target one DEX evasion: strong+ none, standard half (round down), failure full; one profile step lower per band from the origin; armor once.",
+        ],
+      },
+      {
+        id: "encounter-danger",
+        title: "Encounter danger (no challenge rating)",
+        rule: "F12A, F12B" ,
+        heading: "Encounter danger without a challenge rating (P)",
+        tables: [],
+        lists: [0],
+        notes: [
+          "Start with the actual objective, not a required fight. Compare the threatened characters' remaining HP, applicable armor, expected harm profiles, relevant skill targets, available reactions and feasible exits. A specialist tier changes competence, not HP. A group that faces more consequential actions than it can answer is in greater danger even when individual opponents are inexperienced. Use GM-05's existing card and F12/F13 for resolution.",
+          "These are descriptions, not ratings, encounter budgets or modifiers. Reassess when circumstances change. Example: an exhausted courier with 3 HP and no applicable armor faces an environmental Moderate hazard. A D20 result of 12 gives 3 + 1 = 4 harm, enough to incapacitate. An uninjured 8-HP character taking the same hit remains at 4 HP. The scene is not automatically safe for the latter; use ordinary F13 severity and recovery. Give both the option to decline exposure.",
+          "Judgment-call register (Block 3): (P) qualitative danger labels and preparation questions only. Existing mechanics and NPC profiles unchanged; Core sample NPC decision L11 remains with Jason.",
+          "Acceptance: `tests/block3-reference.test.mjs` checks the example. Not playtested; F36 must test whether the advice communicates danger without forcing combat.",
         ],
       },
       {
@@ -515,6 +547,526 @@ export const MODALS = [
           "NPC in three rolls. RT-02 demeanor, RT-03 want, then pick a role from the NPC archetypes",
           "A small mission. RT-03 for the client's want, RT-09 for the twist, RT-07 or RT-04 for the setting.",
           "A journey. RT-06 for the day's weather, RT-05 for the event, RT-10 if the route has a hazard the GM wants to warn about.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "rewards",
+    title: "Rewards",
+    source: GM12,
+    sections: [
+      {
+        id: "status",
+        title: "Status",
+        rule: "GM-12",
+        heading: "GM-12 — Rewards and Treasure Guidance",
+        tables: [],
+        notes: [
+          "Status: Proposed GM guidance. Companion to F10 (advancement), F17 (equipment), F18 (economics), F22, F23, F24 and F26, and to GM-10 (finances). Amounts are Proposed and use the approved F18A Modest monthly lifestyle cost ($2,600) as the reference, rather than starting funds. Existing ratios are retained; this is flexible fictional compensation guidance. Marking. (P) marks a new number or judgment call; the register at the end lists them.",
+        ],
+      },
+      {
+        id: "principles",
+        title: "Principles",
+        rule: "GM-12",
+        heading: "1. Principles",
+        tables: [],
+        lists: [0],
+        notes: [
+        ],
+      },
+      {
+        id: "kinds-of-reward",
+        title: "Kinds of reward",
+        rule: "GM-12",
+        heading: "2. Kinds of reward",
+        tables: [0],
+        notes: [
+        ],
+      },
+      {
+        id: "sizes",
+        title: "Sizes",
+        rule: "GM-12",
+        heading: "3. Sizes (P)",
+        tables: [0],
+        notes: [
+          "Funds per character for a job, as a share of the F18A $2,600 Modest monthly lifestyle reference (P). The fee also scales with risk, time and the client's means; use this as a range, not a price list.",
+          "Goods. Convert by value at the setting's scarcity (GM-10: ×1, ×2 to 5, ×5 to 20). A moderate fee in a scarce setting is a few days of supplies for the group, not a bag of cash.",
+          "Equipment and assets. Price them from the catalogues and treat them like funds. One notable item per major job is plenty. A rare or unique item needs a reason it exists and a reason the characters do not already own it.",
+          "Standing. A job well done is a minor or significant event (±1 or ±2). A major event (±3) should reshape what the audience will do for the characters. Standing is never a payment that is spent; it is a record of goodwill (F16).",
+        ],
+      },
+      {
+        id: "learning-as-a-reward",
+        title: "Learning as a reward",
+        rule: "GM-12",
+        heading: "4. Learning as a reward",
+        tables: [0],
+        notes: [
+          "Advancement is by hours of qualifying learning and assessment (F10, TRAINING-PROGRESSION-REVISION). A reward may be an opportunity to train, not progress itself:",
+          "None of these adds hours or levels by itself. The character still does the qualifying hours and passes the assessment.",
+        ],
+      },
+      {
+        id: "planning-a-job-s-reward",
+        title: "Planning a job's reward",
+        rule: "GM-12",
+        heading: "5. Planning a job's reward",
+        tables: [],
+        lists: [0],
+        notes: [
+        ],
+      },
+      {
+        id: "searches-and-finds",
+        title: "Searches and finds",
+        rule: "GM-12",
+        heading: "6. Searches and finds",
+        tables: [],
+        notes: [
+          "For loose finds (RT-08 in GM-11), the GM picks the item from the catalogues, not from a loot list. A found item has an owner, a condition (F17 wear) and sometimes a trace of who left it. Do not let a find replace the need to buy, repair or craft in the long run; a cache is a windfall, not an income.",
+        ],
+      },
+      {
+        id: "judgment-call-register",
+        title: "Judgment-call register",
+        rule: "GM-12",
+        heading: "7. Judgment-call register",
+        tables: [],
+        lists: [0],
+        notes: [
+        ],
+      },
+      {
+        id: "acceptance",
+        title: "Acceptance",
+        rule: "GM-12",
+        heading: "8. Acceptance",
+        tables: [],
+        notes: [
+          "`tests/block1-nice-reference.test.mjs` checks the percentage-to-dollar table against the revised $2,600 baseline; the source expectation is migrated in Block 4, not disabled. tests/block4-reference.test.mjs checks the same reference against F18A. Not playtested; F36 must test whether the sizes feel right against F18A's approved lifestyle ladder.",
+          "Calibration note (P): a Moderate fee of $520 is one fifth of a Modest month. A four-character party receiving that fee each costs the client $2,080; the GM checks the client's means and may instead negotiate a smaller total or noncash benefit. No mandatory payment, automatic wealth increase or change to F18A.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "handouts",
+    title: "Handouts & props",
+    source: GM13,
+    sections: [
+      {
+        id: "status",
+        title: "Status",
+        rule: "GM-13",
+        heading: "GM-13 — Scenario Handouts and Props",
+        tables: [],
+        notes: [
+          "Status: Proposed GM aid; no new mechanics. Companion to F15 (clue routes), F26 (adventure design), `notes/ZERO-DAY-BRIEF.md` and GM-11. It says how to make and use handouts and props, gives fill-in templates, and supplies the first complete kit: the Zero Day handouts the brief calls for. All names and documents are fictional. Nothing here changes a rule.",
+          "The Zero Day kit is written to match the approved brief and the Calder County setting (`notes/REGIONS-AND-SETTLEMENTS.md`: Fenwick is the county seat). Dates are in the default year 2026. If the manuscript revises the plot, update the handouts to match.",
+        ],
+      },
+      {
+        id: "principles",
+        title: "Principles",
+        rule: "GM-13",
+        heading: "1. Principles",
+        tables: [],
+        lists: [0],
+        notes: [
+        ],
+      },
+      {
+        id: "a-handout-record",
+        title: "A handout record",
+        rule: "GM-13",
+        heading: "2. A handout record",
+        tables: [0],
+        notes: [
+          "Each handout has this header, kept in the GM's notes (not on the page):",
+        ],
+      },
+      {
+        id: "templates",
+        title: "Templates",
+        rule: "GM-13",
+        heading: "3. Templates",
+        tables: [],
+        notes: [
+          "Document template (printed or typed)",
+          "Evidence tag (for a physical item)",
+          "Timeline board (a blank for players)",
+        ],
+      },
+      {
+        id: "the-zero-day-kit",
+        title: "The Zero Day kit",
+        rule: "GM-13",
+        heading: "4. The Zero Day kit",
+        tables: [],
+        notes: [
+          "Seven handouts, matching the brief's list. Clue routes refer to the brief: C1 (the alert was a fault, not an attack), C2 (the technician found real faults and left on purpose), C3 (the contractor falsified inspections and a bigger failure is coming).",
+          "H-1 Alert log excerpt (player-facing) — C1 route A",
+          "H-2 Inspection records (player-facing) — C3 route A",
+          "H-3 Technician's notes (player-facing) — C2 route A",
+          "H-4 Parts invoice sheet (player-facing) — C3 route B",
+          "H-5 Email printouts, two pages (player-facing) — C1 route C and a pressure thread",
+          "H-6 County map (player-facing)",
+          "H-7 Timeline board (player-facing, blank)",
+        ],
+      },
+      {
+        id: "clue-coverage-check",
+        title: "Clue coverage check",
+        rule: "GM-13",
+        heading: "5. Clue coverage check",
+        tables: [0],
+        notes: [
+          "Every conclusion has at least two independent routes in play, as the brief requires. If a handout is lost, the interview and location routes remain.",
+        ],
+      },
+      {
+        id: "using-handouts-at-the-table",
+        title: "Using handouts at the table",
+        rule: "GM-13",
+        heading: "6. Using handouts at the table",
+        tables: [],
+        lists: [0],
+        notes: [
+        ],
+      },
+      {
+        id: "judgment-call-register",
+        title: "Judgment-call register",
+        rule: "GM-13",
+        heading: "7. Judgment-call register",
+        tables: [],
+        lists: [0],
+        notes: [
+        ],
+      },
+      {
+        id: "acceptance",
+        title: "Acceptance",
+        rule: "GM-13",
+        heading: "8. Acceptance",
+        tables: [],
+        notes: [
+          "`tests/block1-nice-reference.test.mjs` checks that all seven Zero Day handouts are present and that every brief conclusion (C1 to C3) has at least two routes represented. Not playtested.",
+          "Block 3: The proposed Dead Air GM manuscript and player handout-page extracts are in `docs/manuscripts/zero-day/`. This kit remains the source for handout text and reliability notes.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "first-session",
+    title: "First session",
+    source: GM14,
+    sections: [
+      {
+        id: "status",
+        title: "Status",
+        rule: "GM-14",
+        heading: "GM-14 — First-Session Checklist",
+        tables: [],
+        notes: [
+          "Printable single-page aid, Phase 02 deliverable 1 (PHASE-02-GM-TOOLKIT-SPECIFICATION). Status: Proposed. It reproduces no rules and adds no mechanic: each line points to the rule that owns it. Tick the box or fill the blank. Use it after Session Zero (CANON-AND-SESSION-ZERO) and before the first dice.",
+        ],
+      },
+      {
+        id: "campaign-frame",
+        title: "Campaign frame",
+        rule: "GM-14",
+        heading: "1. Campaign frame",
+        tables: [],
+        lists: [0],
+        notes: [
+        ],
+      },
+      {
+        id: "party",
+        title: "Party",
+        rule: "GM-14",
+        heading: "2. Party",
+        tables: [],
+        lists: [0],
+        notes: [
+          "Check against canonical creation (F07); do not rebuild the sheet here.",
+        ],
+      },
+      {
+        id: "opening-situation",
+        title: "Opening situation",
+        rule: "GM-14",
+        heading: "3. Opening situation",
+        tables: [],
+        lists: [0],
+        notes: [
+        ],
+      },
+      {
+        id: "gm-readiness",
+        title: "GM readiness",
+        rule: "GM-14",
+        heading: "4. GM readiness",
+        tables: [],
+        lists: [0],
+        notes: [
+        ],
+      },
+      {
+        id: "session-close",
+        title: "Session close",
+        rule: "GM-14",
+        heading: "5. Session close",
+        tables: [],
+        lists: [0],
+        notes: [
+        ],
+      },
+    ],
+  },
+  {
+    id: "desk",
+    title: "Resolution desk",
+    source: GM15,
+    sections: [
+      {
+        id: "status",
+        title: "Status",
+        rule: "GM-15",
+        heading: "GM-15 — Resolution Desk Reference, Worked Examples and an Example of Play",
+        tables: [],
+        notes: [
+          "Printable aid, Phase 02 deliverable 2 plus the worked examples and example of play the benchmark found missing. Status: Proposed. Every number below is computed from the approved rules (R01 to R06, F11, F11A, F12, F12A, F13, F14); the only new material is the example's story. It cites its sources, adds no mechanic and uses no real person or event.",
+        ],
+      },
+      {
+        id: "desk-reference-one-task-in-six-steps",
+        title: "Desk reference: one task in six steps",
+        rule: "GM-15",
+        heading: "1. Desk reference: one task in six steps",
+        tables: [0],
+        notes: [
+          "Success degrees at target T: critical 01; exceptional 02 to floor(T/5); strong up to floor(T/2) (for T of 5 or more); standard up to T. For T = 50: critical 01, exceptional 02 to 10, strong 11 to 25, standard 26 to 50.",
+        ],
+      },
+      {
+        id: "six-worked-examples",
+        title: "Six worked examples",
+        rule: "GM-15",
+        heading: "2. Six worked examples",
+        tables: [],
+        lists: [0],
+        notes: [
+        ],
+      },
+      {
+        id: "an-example-of-play",
+        title: "An example of play",
+        rule: "GM-15",
+        heading: "3. An example of play",
+        tables: [],
+        notes: [
+          "Setting: contemporary, Standard mode, Tense tone, Standard lethality. The party is one character for clarity.",
+          "The character. Mara Osei, a private investigator. STR 40, CON 45, DEX 55, INT 65, PER 60, WIL 45, PRE 40 (350 total). Derived: Health max floor((40+45)/10) = 8; Stamina floor((45+45)/2) = 45; Resilience floor((45+45)/2) = 45; Initiative floor((55+60)/2) = 57, so IM = floor((57−50)/10) = 0. Skills: Search 55 (PER 60 base 30 plus 25), Research 52 (base 32 plus 20), Firearms 37 (base 27 plus 10), Persuasion 35 (base 20 plus 15).",
+          "The brief. A client says a warehouse owner skimmed funds. Mara wants proof. Three approaches: search the warehouse office, trace the shell company, or talk to a clerk.",
+          "Scene one: the office. Mara searches the office by lamplight, standard difficulty, Search target 55. The player rolls 31: a standard success (standard is 28 to 55). She finds a ledger page. Nothing was gated behind a roll (F15); the roll decides how much she notes about the second drawer too.",
+          "Scene two: the records. Tracing the shell company at the county office is challenging (−10): Research 52 − 10 = 42. The player rolls 67: failure. The clue is still reachable (the clerk route), but the failure costs the afternoon: time passes (F11). No retry on the same route unless something changes (R02); she changes route and speaks with a clerk. Persuasion 35, the clerk wary (−10), target 25; roll 14 (at 25: exceptional 02 to 05, strong 06 to 12, standard 13 to 25, so 14 is a standard success). The clerk shares the name of a courier.",
+          "Scene three: the shot. Back at the warehouse a man fires through a door. The GM calls a pressure event, intensity 10 (F14A moderate): one WIL check, target 45, roll 52: failure, so Mara gains the full 10 stress. Her bands: composed below ceil(45/2) = 23, so she is still composed.",
+          "Initiative. Mara rolls D20 12 plus IM 0 = 12. The gunman, Initiative 50 (IM 0), rolls 9. Mara acts first (F11).",
+          "Attack. Mara takes a main action: aim (F11A, +10 to her next ranged attack). Next round she fires: Firearms 37 + 10 = 47 (aim), near range +0 for a handgun, standard difficulty. She rolls 18; target 47: exceptional 02 to 09, strong 10 to 23, standard 24 to 47, so 18 is strong (+1). The gunman has no defense: he is surprised by the aimed shot, and the GM rules he has not declared a reaction. Harm: D20 14 gives base 3; handgun profile High (+2); strong degree (+1); armor 1 (a heavy jacket). Loss = max(0, 3 + 2 + 1 − 1) = 5.",
+          "Consequence. The gunman has Health 7 and drops to 2. A post-protection loss of 5 is severe (4 to 6): −20 to his tasks. He drops the weapon and surrenders. Mara spends a main action to disarm and search him: no roll, the situation does not call for one.",
+          "Close. The GM records changed world facts (the warehouse owner is now wary), Mara's stress of 10, one handgun round used, the afternoon lost and the faction standing of the owner's firm toward Mara (−2, a significant event, F23). The session ends with the ledger page and a courier's name as two hooks.",
+        ],
+      },
+      {
+        id: "judgment-call-register",
+        title: "Judgment-call register",
+        rule: "GM-15",
+        heading: "4. Judgment-call register",
+        tables: [],
+        lists: [0],
+        notes: [
+        ],
+      },
+      {
+        id: "acceptance",
+        title: "Acceptance",
+        rule: "GM-15",
+        heading: "5. Acceptance",
+        tables: [],
+        notes: [
+          "`tests/block2-calibration-reference.test.mjs` recomputes every number here: attributes sum to 350, derived statistics, the category boundaries at each target, the aim and harm arithmetic, and the severity band. Not playtested; F36 must test the examples at the table with a first-time GM.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "session-zero",
+    title: "Session zero",
+    source: GM16,
+    sections: [
+      {
+        id: "status",
+        title: "Status",
+        rule: "GM-16",
+        heading: "GM-16 — Session Zero procedure and printable worksheet",
+        tables: [],
+        notes: [
+          "Status: Proposed, playtest required. The approved questions and campaign agreement are owned by notes/CANON-AND-SESSION-ZERO.md; this aid preserves them verbatim. F03 owns agency, F28 and F28B own modes and dials.",
+        ],
+      },
+      {
+        id: "gm-handbook-procedure",
+        title: "GM Handbook procedure",
+        rule: "GM-16",
+        heading: "GM Handbook procedure (P)",
+        tables: [],
+        notes: [
+          "Invite everyone to describe the campaign they want before preparing characters. Use the worksheet below to record shared decisions, not individual private disclosures. If preferences differ, discuss an alternative or leave the choice open rather than treating silence as consent. Content boundaries override tone and genre options. Explain that software is optional, and distinguish Session Zero (planning, no play) from a playable prequel or opening adventure.",
+          "Agree the campaign's frame and objectives first; then discuss expectations, character links, resources, continuity, logistics and rules options. Read back the campaign agreement and record unresolved questions separately. Confirm the table's method for revisiting decisions. Before opening play, use GM-14 to check character and scenario readiness. At later sessions revise the agreement by consent; record house-rule changes under F27, without silently altering official rules.",
+        ],
+      },
+      {
+        id: "printable-worksheet-one-page-layout-sour",
+        title: "Printable worksheet — one-page layout source",
+        rule: "GM-16",
+        heading: "Printable worksheet — one-page layout source",
+        tables: [0],
+        notes: [
+          "Print this section alone; use the reverse or a separate sheet if longer notes are needed. Print layout is not yet verified.",
+          "Campaign agreement",
+          "Era/date: __________ Place: __________",
+          "Tone: __________ Lethality (F28B): __________",
+          "Modes/modules: __________ Resource tier: __________",
+          "Boundaries and agreed safety tools: __________",
+          "Objectives: __________ House rules: __________",
+          "Open questions / revisit: __________",
+        ],
+      },
+      {
+        id: "judgment-call-register",
+        title: "Judgment-call register",
+        rule: "GM-16",
+        heading: "Judgment-call register",
+        tables: [],
+        lists: [0],
+        notes: [
+        ],
+      },
+      {
+        id: "continuity-reference-block-4",
+        title: "Continuity reference (Block 4)",
+        rule: "GM-16",
+        heading: "Continuity reference (Block 4)",
+        tables: [],
+        notes: [
+          "When discussing the existing Character continuity question, consult F07A's proposed retirement, death and successor options and F28B's approved lethality dial. Record the selected options in the existing campaign agreement. No new question, compulsory variant or rule is added.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "circumstances",
+    title: "Optional circumstances",
+    source: GM17,
+    sections: [
+      {
+        id: "gm-17-optional-circumstances-and-everyda",
+        title: "GM-17 — Optional circumstances and everyday activities",
+        rule: "GM-17",
+        heading: "GM-17 — Optional circumstances and everyday activities",
+        tables: [0],
+        notes: [
+          "Status: approved scope, proposed publication guidance. Block 7.1. R04 owns the optional D20: declare independent uncertainty before D100; 1–3 major complication, 4–7 minor complication, 8–17 neutral, 18–20 opportunity. Do not roll for every check or for routine activity. Do not replace D100 outcomes, add automatic injury or award progress twice. A failed check with an opportunity offers a new route, not retroactive success.",
+          "Before using a row, state exactly what outcome is feasible in this scene; do not force the printed examples. No consequence is automatic if impossible in the fiction. F11 records actual delay, F17 actual stock, F16 permission, F22 service and F24 relevant events. Avoid charging a cost already included in the primary check.",
+          "Worked example: Research target 60, D100 45 standard success; D20 5 minor complication means a declared short wait for the record copy. The finding remains established. At target 60 the joint probability of success and minor complication is 60% × 20% = 12%. A failed D100 80 with D20 19 may reveal an alternative accessible source, not award the original finding. Essential clue routes remain F15. F28B may omit the optional die entirely.",
+          "Quick activity procedure: ask intent; decide whether routine, impossible or uncertain; choose existing governing rule; declare time, cost and consequence; apply existing dice only as needed; record outcome. For downtime see F10A; for premises F22A; for other activity structures F19D. F36 checks whether the die adds meaningful independent uncertainty without slowing scenes. No new calibration.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "campaign-creation",
+    title: "Campaign creation",
+    source: GM18,
+    sections: [
+      {
+        id: "status",
+        title: "Status",
+        rule: "GM-18",
+        heading: "GM-18 — Campaign creation and continuity",
+        tables: [],
+        notes: [
+          "Status: Owner-approved GM guidance (2026-12-01); reference scenarios passed; production and human playtest gates remain; F11, F16, F23, F24 and F26 remain authoritative. Reconstructed because the previously reported GM-18 was not found on main. No new dice, skill or mandatory objective.",
+        ],
+      },
+      {
+        id: "quick-start",
+        title: "Quick start",
+        rule: "GM-18",
+        heading: "Quick start",
+        tables: [],
+        notes: [
+          "Choose era, date, location, premise, boundaries and characters; record accessible opportunities, relevant NPCs and any due world events. Start play even when no mission is selected.",
+        ],
+      },
+      {
+        id: "guided-creation",
+        title: "Guided creation",
+        rule: "GM-18",
+        heading: "Guided creation",
+        tables: [],
+        lists: [0],
+        notes: [
+        ],
+      },
+      {
+        id: "organizational-authority-f16-f23",
+        title: "Organizational authority (F16/F23)",
+        rule: "GM-18",
+        heading: "Organizational authority (F16/F23)",
+        tables: [],
+        notes: [
+          "Record issuer, holder, organization, appointment/rank, scope, jurisdiction, validity, restrictions and delegation source. A routine feasible authorized instruction needs no roll. Uncertain cooperation uses the applicable existing F16 skill and R01–R03; impossible or unauthorized concessions are not unlocked by a roll. Players retain control of their characters; refusal is a choice, with only evidenced and GM-adjudicated consequences. No automatic standing penalty, bonus or resource transfer. NPCs have independent capabilities and motivations. Conflicting instructions pause the affected task pending GM adjudication of scope, issuer and validity. Delegation cannot exceed the delegator's scope or validity; succession, revocation and temporary authority are dated records. F17 owns assets and access; F18 obligations; F23 organization membership; F16 standing. Rank alone is not authority outside scope. Applies equally to civilian, military, corporate and other organizations.",
+        ],
+      },
+      {
+        id: "concurrent-activities-f11-1-3-5-8",
+        title: "Concurrent activities (F11 §§1–3,5–8)",
+        rule: "GM-18",
+        heading: "Concurrent activities (F11 §§1–3,5–8)",
+        tables: [],
+        notes: [
+          "Use one authoritative clock. Record each actor, intent, start, expected end, exclusive/passive classification, prerequisites, reservations, status, actual end and credited progress. Advance only with GM authorization to the earliest meaningful boundary (completion, interruption, scheduled event or chosen pause); resolve simultaneous events together, without automatic priority. Events at the current instant resolve before further advance. An earlier-finishing actor may declare new work immediately. Reject incompatible overlapping commitments and over-capacity reservations. Passive processes may overlap only with feasible resources/supervision; no active learning credit for passive time. Interrupt affected actors only; preserve eligible actual progress, release reservations, resume with a new interval after checking prerequisites. No retroactive action based on future information. Domain owners determine credit, consumption, recovery and outcomes; do not round each fraction to an hour. F24 event and outcome IDs prevent replay. Encounter intervals are elapsed once, not per participant; unrelated activities continue if feasible.",
+          "Example: 08:00 research (2h), employment (6h), shopping (1h), training (4h). Boundaries 09:00, 10:00, 12:00, 14:00. At 09:00 shopper can declare another activity. 13 actor-hours are not 13 campaign hours. At 10:00 an event interrupts only the affected characters. No automatic training award.",
+        ],
+      },
+      {
+        id: "session-continuity",
+        title: "Session continuity",
+        rule: "GM-18",
+        heading: "Session continuity",
+        tables: [],
+        notes: [
+          "Review current clock, unresolved commitments, character state, world events, assets and visibility. Record outcomes with source IDs; review F10 eligibility and F24 consequences, then save. Do not require closure of optional threads.",
+        ],
+      },
+      {
+        id: "worksheets-printable-layout-sources",
+        title: "Worksheets (printable layout sources)",
+        rule: "GM-18",
+        heading: "Worksheets (printable layout sources)",
+        tables: [],
+        notes: [
+          "Campaign setup: era/date | premise | location | boundaries/options | characters | opportunities | obligations | due events.",
+          "Authority: ID | organization | issuer | holder | role | scope | jurisdiction | valid from/to | restrictions | delegation source | revoked | visibility.",
+          "Activity: ID | actor | intent | exclusive/passive | start | expected end | actual end | prerequisites | reservation | progress | status | outcome ID.",
+          "Boundary: instant | due event IDs | affected actors | GM ruling | resource/credit references | next instant.",
+          "Session close: session ID | clock | unresolved activities | evidence/outcomes | advancement review | world changes | next opportunities.",
         ],
       },
     ],

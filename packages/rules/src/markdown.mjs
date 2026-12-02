@@ -12,7 +12,7 @@ export function plain(text) {
 /** The lines under a `## heading` (or `### heading`), up to the next heading of the same or a higher level. */
 export function section(markdown, heading) {
   const lines = markdown.split(/\r?\n/);
-  const head = (line) => /^(#{2,3})\s+(.*)$/.exec(line);
+  const head = (line) => /^(#{1,3})\s+(.*)$/.exec(line);
   const start = lines.findIndex((line) => { const m = head(line); return !!m && plain(m[2]) === heading; });
   if (start < 0) throw new Error(`Heading not found: "${heading}"`);
   const level = head(lines[start])[1].length;

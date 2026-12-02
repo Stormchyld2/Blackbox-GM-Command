@@ -2,7 +2,7 @@
 
 Generated from Stormchyld2/Blackbox-Protocol @ `cc8826d` by `npm run coverage -w @blackbox/rules`. Do not edit by hand.
 
-**56 of 102 GM-aid sections are on the GM Screen today.**
+**94 of 102 GM-aid sections are on the GM Screen today.**
 
 ## GM reference aids (GM-01 to GM-10)
 
@@ -27,11 +27,11 @@ Each `##` section of each aid, and where the GM Screen shows it.
 | Encounter flow | Combat panel |
 | Cover and attack modifiers | Combat panel |
 | Damage: D20 only | Combat panel |
-| Weapon, range and condition quick reference (approved 2026-11-30) | **Not shown** |
+| Weapon, range and condition quick reference (approved 2026-11-30) | Combat panel |
 | Saving a fallen teammate — quick procedure | Combat panel |
 | Encounter record (one line per participant) | Not yet. Planned: the Encounter tracker is built; the blank record is in the Printable forms view |
 | Simple encounter-scaling guidance (GM advice, not rules) | Combat panel |
-| Encounter danger without a challenge rating (P) | **Not shown** |
+| Encounter danger without a challenge rating (P) | Combat panel |
 
 ### GM-03 — Injury, Dying and Recovery Reference
 
@@ -129,58 +129,58 @@ Each `##` section of each aid, and where the GM Screen shows it.
 
 | Section | On the GM Screen |
 |---|---|
-| 1. Principles | **Not shown** |
-| 2. Kinds of reward | **Not shown** |
-| 3. Sizes (P) | **Not shown** |
-| 4. Learning as a reward | **Not shown** |
-| 5. Planning a job's reward | **Not shown** |
-| 6. Searches and finds | **Not shown** |
-| 7. Judgment-call register | **Not shown** |
-| 8. Acceptance | **Not shown** |
+| 1. Principles | Rewards modal |
+| 2. Kinds of reward | Rewards modal |
+| 3. Sizes (P) | Rewards modal |
+| 4. Learning as a reward | Rewards modal |
+| 5. Planning a job's reward | Rewards modal |
+| 6. Searches and finds | Rewards modal |
+| 7. Judgment-call register | Rewards modal |
+| 8. Acceptance | Rewards modal |
 
 ### GM-13 — Scenario Handouts and Props
 
 | Section | On the GM Screen |
 |---|---|
-| 1. Principles | **Not shown** |
-| 2. A handout record | **Not shown** |
-| 3. Templates | **Not shown** |
-| 4. The Zero Day kit | **Not shown** |
-| 5. Clue coverage check | **Not shown** |
-| 6. Using handouts at the table | **Not shown** |
-| 7. Judgment-call register | **Not shown** |
-| 8. Acceptance | **Not shown** |
+| 1. Principles | Handouts & props modal |
+| 2. A handout record | Handouts & props modal |
+| 3. Templates | Handouts & props modal |
+| 4. The Zero Day kit | Handouts & props modal |
+| 5. Clue coverage check | Handouts & props modal |
+| 6. Using handouts at the table | Handouts & props modal |
+| 7. Judgment-call register | Handouts & props modal |
+| 8. Acceptance | Handouts & props modal |
 
 ### GM-14 — First-Session Checklist
 
 | Section | On the GM Screen |
 |---|---|
-| 1. Campaign frame | **Not shown** |
-| 2. Party | **Not shown** |
-| 3. Opening situation | **Not shown** |
-| 4. GM readiness | **Not shown** |
-| 5. Session close | **Not shown** |
+| 1. Campaign frame | First session modal |
+| 2. Party | First session modal |
+| 3. Opening situation | First session modal |
+| 4. GM readiness | First session modal |
+| 5. Session close | First session modal |
 | Acceptance | **Not shown** |
 
 ### GM-15 — Resolution Desk Reference, Worked Examples and an Example of Play
 
 | Section | On the GM Screen |
 |---|---|
-| 1. Desk reference: one task in six steps | **Not shown** |
-| 2. Six worked examples | **Not shown** |
-| 3. An example of play | **Not shown** |
-| 4. Judgment-call register | **Not shown** |
-| 5. Acceptance | **Not shown** |
+| 1. Desk reference: one task in six steps | Resolution desk modal |
+| 2. Six worked examples | Resolution desk modal |
+| 3. An example of play | Resolution desk modal |
+| 4. Judgment-call register | Resolution desk modal |
+| 5. Acceptance | Resolution desk modal |
 
 ### GM-16 — Session Zero procedure and printable worksheet
 
 | Section | On the GM Screen |
 |---|---|
-| GM Handbook procedure (P) | **Not shown** |
-| Printable worksheet — one-page layout source | **Not shown** |
-| Judgment-call register | **Not shown** |
+| GM Handbook procedure (P) | Session zero modal |
+| Printable worksheet — one-page layout source | Session zero modal |
+| Judgment-call register | Session zero modal |
 | Acceptance | **Not shown** |
-| Continuity reference (Block 4) | **Not shown** |
+| Continuity reference (Block 4) | Session zero modal |
 
 ### GM-17 — Optional circumstances and everyday activities
 
@@ -191,12 +191,12 @@ Each `##` section of each aid, and where the GM Screen shows it.
 
 | Section | On the GM Screen |
 |---|---|
-| Quick start | **Not shown** |
-| Guided creation | **Not shown** |
-| Organizational authority (F16/F23) | **Not shown** |
-| Concurrent activities (F11 §§1–3,5–8) | **Not shown** |
-| Session continuity | **Not shown** |
-| Worksheets (printable layout sources) | **Not shown** |
+| Quick start | Campaign creation modal |
+| Guided creation | Campaign creation modal |
+| Organizational authority (F16/F23) | Campaign creation modal |
+| Concurrent activities (F11 §§1–3,5–8) | Campaign creation modal |
+| Session continuity | Campaign creation modal |
+| Worksheets (printable layout sources) | Campaign creation modal |
 | Reconstructed acceptance suite | **Not shown** |
 | Verification — 2026-12-01 | **Not shown** |
 
