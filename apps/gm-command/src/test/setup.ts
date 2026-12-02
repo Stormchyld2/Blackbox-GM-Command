@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, vi } from "vitest";
 import { cleanup } from "@testing-library/svelte";
+import { campaign } from "../lib/campaign.svelte";
 
 /**
  * Offline guard. GM Command must work with no network at all, so any test
@@ -53,6 +54,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  campaign.reloadFromDisk();
   expect(networkAttempts, "GM Command must work offline: no network requests").toEqual([]);
 });
 

@@ -5,7 +5,7 @@ import { diceTray } from "@blackbox/dice-tray";
 import { STANDING_BANDS, STANDING_STEPS, clockTier } from "@blackbox/engines";
 import { reference } from "@blackbox/rules";
 import App from "../App.svelte";
-import { BACKUPS_KEPT, campaign } from "../lib/campaign.svelte";
+import { BACKUPS_KEPT, campaign, CampaignStore, CAMPAIGN_KEY, LEGACY_CAMPAIGN_KEY, SCHEMA_VERSION } from "../lib/campaign.svelte";
 import { fullscreen } from "../lib/fullscreen.svelte";
 import { nav } from "../lib/nav.svelte";
 import { defaultSettings, settings } from "../lib/settings.svelte";
@@ -16,6 +16,7 @@ import { ui } from "../lib/ui.svelte";
 
 beforeEach(async () => {
   settings.update(defaultSettings());
+  campaign.reloadFromDisk();
   campaign.replace(null);
   ui.closeAll();
   nav.go("campaign");
@@ -407,5 +408,37 @@ describe("rules drift guards", () => {
   });
   it("clock sizes map to tiers from the verified F23 text", () => {
     expect([4, 6, 8, 12].map(clockTier)).toEqual(["minor", "significant", "major", "major"]);
+  });
+});
+
+describe("versioned campaign persistence", () => {
+  it("preserves a legacy record and writes a versioned envelope", () => {
+    const legacy = JSON.stringify({ ...campaign.value, name: "Legacy campaign" });
+    localStorage.setItem(CAMPAIGN_KEY, legacy);
+    const store = new CampaignStore();
+    expect(store.value.name).toBe("Legacy campaign");
+    expect(store.save()).toBe(true);
+    expect(localStorage.getItem(LEGACY_CAMPAIGN_KEY)).toBe(legacy);
+    expect(JSON.parse(localStorage.getItem(CAMPAIGN_KEY)!)).toMatchObject({ schemaVersion: SCHEMA_VERSION, revision: 1, campaign: { name: "Legacy campaign" } });
+  });
+  it("protects a newer local schema from overwrite", () => {
+    const raw = JSON.stringify({ schemaVersion: 999, revision: 1, campaign: { name: "Future" } });
+    localStorage.setItem(CAMPAIGN_KEY, raw);
+    const store = new CampaignStore();
+    store.update({ name: "Overwrite attempt" });
+    expect(store.saveFailed).toBe(true);
+    expect(localStorage.getItem(CAMPAIGN_KEY)).toBe(raw);
+  });
+  it("retains stale-window edits in memory without overwriting newer storage", () => {
+    const first = new CampaignStore();
+    const second = new CampaignStore();
+    first.update({ name: "First window" });
+    second.update({ name: "Second window" });
+    expect(second.saveFailed).toBe(true);
+    expect(second.value.name).toBe("Second window");
+    expect(JSON.parse(localStorage.getItem(CAMPAIGN_KEY)!).campaign.name).toBe("First window");
+    second.reloadFromDisk();
+    expect(second.value.name).toBe("First window");
+    expect(second.saveFailed).toBe(false);
   });
 });
