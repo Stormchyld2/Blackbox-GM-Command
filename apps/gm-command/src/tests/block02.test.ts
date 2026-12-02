@@ -95,7 +95,7 @@ describe("campaign builder", () => {
     expect(screen.getAllByTestId("session-row")).toHaveLength(1);
     await fireEvent.click(screen.getByTestId("section-party"));
     expect(screen.getAllByTestId("pc-row")).toHaveLength(1);
-    const saved = JSON.parse(localStorage.getItem(CAMPAIGN_KEY)!);
+    const saved = JSON.parse(localStorage.getItem(CAMPAIGN_KEY)!).campaign;
     expect(saved.name).toBe("Cold Harbor");
     expect(saved.sessions[0].title).toBe("Session 1");
     expect(screen.getByTestId("main-topbar").textContent).toContain("Cold Harbor");
