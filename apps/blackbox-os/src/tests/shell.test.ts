@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import App from "../App.svelte";
 import { OsState } from "../lib/os.svelte";
 import { nav } from "../lib/nav.svelte";
+import { characters } from "@blackbox/creator-ui";
 
 const key = "abcdef1234567890abcdef12";
 const link = `http://192.168.1.5:8788/?t=${key}`;
@@ -193,5 +194,32 @@ describe("offline guard", () => {
       const hosts = [...text.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map((m) => m[1]).filter((h) => !/^(192\.168\.|10\.|127\.|localhost)/.test(h));
       expect(hosts, f).toEqual([]);
     }
+  });
+});
+
+describe("character handoff card", () => {
+  it("offers sending only with a profile and a character, and says what happens next without one", async () => {
+    characters.list = [];
+    characters.add({ name: "Ana Reyes" });
+    open();
+    go("#/characters");
+    await waitFor(() => expect(screen.getByTestId("send-hint")).toBeTruthy());
+    expect(screen.queryByTestId("send-card")).toBeNull();
+  });
+  it("with a profile, sends the chosen character and shows the answer line", async () => {
+    characters.list = [];
+    characters.add({ name: "Ana Reyes" });
+    const posts: string[] = [];
+    const fetchFn = async (url: string, init?: { body?: string }) => {
+      if (url.endsWith("/api/state")) return { ok: true, status: 200, json: async () => view({ campaignId: "c1", characterId: "ana", acks: [] }) };
+      posts.push(String(init?.body)); return { ok: true, status: 202, json: async () => ({}) };
+    };
+    open({ "bb-os-profiles": JSON.stringify([{ token: key, base: "http://x", name: "" }]), ["bb-os-state:" + key]: JSON.stringify(view({ campaignId: "c1", characterId: "ana" })) }, fetchFn as never);
+    go("#/characters");
+    await waitFor(() => expect(screen.getByTestId("send-card")).toBeTruthy());
+    await fireEvent.click(screen.getByTestId("send-go"));
+    await waitFor(() => expect(screen.getByTestId("send-status").textContent).toContain("Ana Reyes"));
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(JSON.parse(posts[0])).toMatchObject({ kind: "character-submit", characterId: "ana", campaignId: "c1" });
   });
 });

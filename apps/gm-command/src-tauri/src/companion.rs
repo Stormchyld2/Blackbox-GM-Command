@@ -23,7 +23,10 @@ use std::thread;
 use std::time::Duration;
 
 const MAX_HEAD: usize = 16 * 1024;
-const MAX_BODY: usize = 64 * 1024;
+/// A request is small, except a character sent for the GM to accept (up to 256 KB of sheet plus the envelope).
+const MAX_BODY: usize = 320 * 1024;
+/// Total queued request bytes; a full inbox answers 503 and the player app keeps the request and retries.
+const MAX_INBOX_BYTES: usize = 16 * 1024 * 1024;
 const MAX_INBOX: usize = 500;
 pub const MAX_ASSET: usize = 8 * 1024 * 1024;
 pub const MAX_ASSETS_PER_CHARACTER: usize = 200;
@@ -282,7 +285,8 @@ fn handle(mut conn: TcpStream, shared: &Mutex<Shared>) {
             let Ok(mut s) = shared.lock() else {
                 return respond(&mut conn, "500 Internal Server Error", "text/plain", b"busy");
             };
-            if s.inbox.len() >= MAX_INBOX {
+            let queued: usize = s.inbox.iter().map(|v| v.to_string().len()).sum();
+            if s.inbox.len() >= MAX_INBOX || queued + len > MAX_INBOX_BYTES {
                 drop(s);
                 return respond(&mut conn, "503 Service Unavailable", "application/json", b"{\"error\":\"inbox full\"}");
             }
@@ -447,5 +451,32 @@ mod tests {
         // a token for the same character issued later must not inherit the dropped files
         s.publish(HashMap::from([("tok-a2".to_string(), "char-a".to_string())]), HashMap::new()).unwrap();
         assert!(get(s.port, &format!("/api/asset/{ID_A}"), Some("tok-a2")).0.starts_with("HTTP/1.1 404"));
+    }
+
+    #[test]
+    fn a_character_sized_request_is_accepted_and_a_larger_one_is_refused() {
+        let s = server();
+        let sheet = format!("{{\"id\":\"cs-1\",\"payload\":{{\"sheet\":{{\"name\":\"{}\"}}}}}}", "x".repeat(200 * 1024));
+        assert!(post(s.port, Some("tok-a"), &sheet).0.starts_with("HTTP/1.1 202"));
+        assert_eq!(s.take().unwrap().len(), 1);
+        // Declared larger than the limit: refused from the header alone, before any body is read.
+        let declared = format!("POST /api/request HTTP/1.1\r\nAuthorization: Bearer tok-a\r\nContent-Length: {}\r\n\r\n", MAX_BODY + 1);
+        assert!(call(s.port, &declared).0.starts_with("HTTP/1.1 413"));
+    }
+
+    #[test]
+    fn the_inbox_stops_taking_requests_when_its_byte_budget_is_spent() {
+        let s = server();
+        let body = format!("{{\"n\":\"{}\"}}", "x".repeat(300 * 1024));
+        let mut refused = false;
+        for _ in 0..80 {
+            let r = post(s.port, Some("tok-a"), &body);
+            if r.0.starts_with("HTTP/1.1 503") { refused = true; break; }
+            assert!(r.0.starts_with("HTTP/1.1 202"));
+        }
+        assert!(refused, "16 MB budget should refuse before 80 x 300 KB");
+        // after the GM drains the inbox, requests flow again
+        assert!(!s.take().unwrap().is_empty());
+        assert!(post(s.port, Some("tok-a"), "{\"id\":\"q\"}").0.starts_with("HTTP/1.1 202"));
     }
 }

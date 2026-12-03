@@ -13,6 +13,7 @@ import { campaign } from "../lib/campaign.svelte";
 import { runFinance } from "../lib/finance.svelte";
 import { companion } from "../lib/companion.svelte";
 import { settings } from "../lib/settings.svelte";
+import { acceptSubmission, declineSubmission, waitingSubmissions } from "../lib/submissions.svelte";
 
 const html = readFileSync(resolve(process.cwd(), "../blackbox-os-web/player.html"), "utf8");
 const script = html.match(/<script>([\s\S]*)<\/script>/)![1];
@@ -318,5 +319,70 @@ describe("Blackbox OS companion", () => {
     expect(view.character.conditions).toEqual(["Unwell"]);
     for (const secret of ["GM-ONLY-NOTE", "rare-gun", "Hidden Campaign", "gmBuild"]) expect(raw).not.toContain(secret);
     expect(JSON.parse(srv.s.views[B]).character).toBeNull();
+  });
+
+  describe("characters sent from the phone", () => {
+    const send = (id: string, who: string, sheet: object, version = 1, sheetId = "sheet-ana") => {
+      srv.s.inbox.push({ authenticated: who, envelope: { id, campaignId: campaign.value.finance.campaignId, characterId: who, kind: "character-submit", payload: { sheetId, version, sheet } } });
+    };
+    const ack = (who: string, id: string) => JSON.parse(srv.s.views[who]).acks.find((a: { id: string }) => a.id === id);
+    const sheet = { name: "Ana Reyes", occupation: "Medic", gmBuild: true, approved: ["rare-gun"], campaignRules: { x: true }, startingStanding: [{ faction: "f", standing: 9 }] };
+
+    it("waits for the GM, changes nothing until accepted, then adds the sheet with GM-only fields reset", async () => {
+      send("cs-1", A, sheet);
+      await companion.tick();
+      await companion.tick();
+      expect(ack(A, "cs-1").status).toBe("pending");
+      expect(characters.list.some((c) => c.id === "sheet-ana")).toBe(false);
+      expect(waitingSubmissions()).toMatchObject([{ id: "cs-1", name: "Ana Reyes", occupation: "Medic", version: 1, update: false }]);
+      expect(acceptSubmission("cs-1")).toBe("");
+      const c = characters.list.find((x) => x.id === "sheet-ana")!;
+      expect(c).toMatchObject({ name: "Ana Reyes", partyId: A, gmBuild: false, approved: [], campaignRules: {}, startingStanding: [] });
+      await companion.tick();
+      expect(ack(A, "cs-1").status).toBe("accepted");
+      expect(waitingSubmissions()).toEqual([]);
+      // the player's sheet now rides along in her own view
+      expect(JSON.parse(srv.s.views[A]).character.occupation).toBe("Medic");
+    });
+
+    it("a replay after acceptance is a duplicate and adds no second sheet", async () => {
+      send("cs-1", A, sheet); await companion.tick(); await companion.tick();
+      expect(acceptSubmission("cs-1")).toBe("");
+      const before = characters.list.length;
+      send("cs-1", A, sheet); await companion.tick(); await companion.tick();
+      expect(waitingSubmissions()).toEqual([]);
+      expect(characters.list.length).toBe(before);
+      expect(ack(A, "cs-1").status).toBe("accepted");
+    });
+
+    it("a decline carries the reason back, adds nothing, and the player can send a new version", async () => {
+      send("cs-1", A, sheet); await companion.tick(); await companion.tick();
+      expect(declineSubmission("cs-1", "Wrong era")).toBe("");
+      await companion.tick();
+      expect(ack(A, "cs-1")).toMatchObject({ status: "rejected" });
+      expect(ack(A, "cs-1").message).toContain("Wrong era");
+      expect(characters.list.some((c) => c.id === "sheet-ana")).toBe(false);
+      send("cs-2", A, { ...sheet, name: "Ana v2" }, 2); await companion.tick(); await companion.tick();
+      expect(waitingSubmissions().map((w) => w.id)).toEqual(["cs-2"]);
+    });
+
+    it("a request token cannot submit into another character's slot", async () => {
+      send("cs-x", A, sheet, 1, "s");
+      srv.s.inbox[0].envelope.characterId = B;
+      await companion.tick(); await companion.tick();
+      expect(waitingSubmissions()).toEqual([]);
+      expect(characters.list.some((c) => c.id === "s")).toBe(false);
+      expect(ack(B, "cs-x").status).toBe("rejected"); // answered on the slot it named, never queued
+    });
+
+    it("accepting a newer version updates the sheet already in the campaign instead of copying it", async () => {
+      send("cs-1", A, sheet); await companion.tick(); await companion.tick(); acceptSubmission("cs-1");
+      send("cs-2", A, { ...sheet, name: "Ana v2" }, 2); await companion.tick(); await companion.tick();
+      expect(waitingSubmissions()[0].update).toBe(true);
+      const before = characters.list.length;
+      expect(acceptSubmission("cs-2")).toBe("");
+      expect(characters.list.length).toBe(before);
+      expect(characters.list.find((c) => c.id === "sheet-ana")!.name).toBe("Ana v2");
+    });
   });
 });

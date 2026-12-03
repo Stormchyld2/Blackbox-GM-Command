@@ -70,6 +70,7 @@ export function removeProfile(store: Store, token: string) {
   store.setItem(KEY_PROFILES, JSON.stringify(list));
   store.removeItem(queueKey(token));
   store.removeItem(stateKey(token));
+  store.removeItem("bb-os-submit:" + token);
   if ((store.getItem(KEY_ACTIVE) ?? "") === token) store.setItem(KEY_ACTIVE, list[0]?.token ?? "");
 }
 
@@ -81,6 +82,9 @@ export function pendingRequests(store: Store, token: string): number {
 /** What GM Command last confirmed for this profile (the cached view), or null if never synced. */
 export interface CachedView {
   name: string;
+  campaignId?: string;
+  characterId?: string;
+  acks?: { id: string; status: string; message: string }[];
   balances?: { bank: number; cash: number; accessible: number };
   sync?: { era: string; day: number; revision: number; epoch: string };
   character?: { occupation?: string; conditions?: string[]; portrait?: string; setting?: string } | null;

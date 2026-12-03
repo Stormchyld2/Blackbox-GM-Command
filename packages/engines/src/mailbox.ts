@@ -10,7 +10,7 @@ import {
 } from "./financeLedger";
 import { confirmCheckout, type Catalogue, type CheckoutRequest } from "./marketplace";
 
-export type RequestKind = "deposit" | "withdraw" | "transfer" | "settle-early" | "checkout";
+export type RequestKind = "deposit" | "withdraw" | "transfer" | "settle-early" | "checkout" | "character-submit";
 export interface Envelope {
   /** Stable request ID chosen by the player app; the idempotency key. */
   id: string;
@@ -43,6 +43,7 @@ export function applyRequest(l: FinanceLedger, cat: Catalogue, e: Envelope, ctx:
   if (!e.id || typeof e.id !== "string") return { ledger: l, ack: { id: String(e.id ?? ""), characterId: e.characterId, status: "rejected", message: "A request ID is required.", cycle: l.cycle } };
   if (e.campaignId !== l.campaignId) return reject(l, e, "rejected", "This request is for a different campaign.");
   if (e.characterId !== ctx.authenticated) return reject(l, e, "rejected", "You can only act for your own character.");
+  if (e.kind === "character-submit") return parkSubmission(l, e);
   if (!l.profiles[e.characterId]) return reject(l, e, "rejected", "Your character has no recorded finances.");
   const base = { requestId: e.id, characterId: e.characterId, actor: "player", era: ctx.era, date: ctx.date };
   let result: Result;
@@ -83,6 +84,45 @@ export function applyRequest(l: FinanceLedger, cat: Catalogue, e: Envelope, ctx:
   }
   if (!result.ok) return reject(l, e, "rejected", result.error);
   return withAck(result.ledger, { id: e.id, characterId: e.characterId, status: "accepted", message: result.notes[0] ?? "Done.", cycle: l.cycle });
+}
+
+/** A character made on the player's device, sent for the GM to accept or decline (docs: standalone creation and handoff). */
+export const MAX_SUBMISSION_BYTES = 256 * 1024;
+export const SUBMISSION_KIND = "character-submit";
+export interface SubmissionPayload { sheetId: string; version: number; sheet: Record<string, unknown> }
+
+/**
+ * Park a submitted character as a pending request. It changes nothing in the campaign until the GM accepts. A newer version of
+ * the same sheet from the same character replaces the older waiting one; a replayed request id gets its stored answer upstream.
+ */
+function parkSubmission(l: FinanceLedger, e: Envelope): Applied {
+  const p = e.payload ?? {};
+  const sheet = p.sheet as Record<string, unknown> | undefined;
+  if (typeof p.sheetId !== "string" || !p.sheetId || !sheet || typeof sheet !== "object" || Array.isArray(sheet)) return reject(l, e, "rejected", "That character could not be read.");
+  const text = JSON.stringify({ sheetId: p.sheetId, version: num(p.version) || 1, sheet });
+  if (text.length > MAX_SUBMISSION_BYTES) return reject(l, e, "rejected", "That character is too large to send. Remove or shrink the portrait and try again.");
+  const older = l.commerce.pending.filter((x) => x.kind === SUBMISSION_KIND && x.characterId === e.characterId && (JSON.parse(x.payload) as SubmissionPayload).sheetId === p.sheetId);
+  let acks = { ...l.commerce.acks };
+  for (const o of older) acks[o.id] = { id: o.id, characterId: o.characterId, status: "stale", message: "Replaced by a newer version you sent.", cycle: l.cycle };
+  const pending: PendingRequest = { id: e.id, characterId: e.characterId, kind: SUBMISSION_KIND, payload: text, cycle: l.cycle };
+  const next = { ...l, commerce: { ...l.commerce, acks, pending: [...l.commerce.pending.filter((x) => !older.includes(x)), pending] } };
+  return withAck(next, { id: e.id, characterId: e.characterId, status: "pending", message: "Sent. Waiting for your GM to accept this character.", cycle: l.cycle });
+}
+
+/** The waiting submissions, for the GM's review list. */
+export function pendingSubmissions(l: FinanceLedger): { id: string; characterId: string; cycle: number; sheetId: string; version: number; sheet: Record<string, unknown> }[] {
+  return l.commerce.pending.filter((x) => x.kind === SUBMISSION_KIND).map((x) => ({ id: x.id, characterId: x.characterId, cycle: x.cycle, ...(JSON.parse(x.payload) as SubmissionPayload) }));
+}
+
+/** GM decision on a submitted character. Neither choice can run twice; a decline carries the GM's reason back to the player. */
+export function resolveSubmission(l: FinanceLedger, id: string, d: { accept: boolean; reason?: string }): Applied | { error: string } {
+  const pend = l.commerce.pending.find((x) => x.id === id && x.kind === SUBMISSION_KIND);
+  if (!pend) return { error: "That character is no longer waiting." };
+  const rest = { ...l, commerce: { ...l.commerce, pending: l.commerce.pending.filter((x) => x.id !== id), acks: Object.fromEntries(Object.entries(l.commerce.acks).filter(([k]) => k !== id)) } };
+  const reason = (d.reason ?? "").trim().slice(0, 500);
+  return d.accept
+    ? withAck(rest, { id, characterId: pend.characterId, status: "accepted", message: "Accepted by the GM.", cycle: l.cycle })
+    : withAck(rest, { id, characterId: pend.characterId, status: "rejected", message: reason ? `The GM declined this character: ${reason}` : "The GM declined this character.", cycle: l.cycle });
 }
 
 /** GM decision on a parked checkout. Approving runs it with the GM's approvals; declining rejects it. Neither can run twice. */

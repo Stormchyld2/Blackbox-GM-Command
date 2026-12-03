@@ -1,5 +1,6 @@
 import { resolveEra, type OsEra, type ResolvedEra } from "@blackbox/synchronization";
 import { activeToken, addProfile, cachedView, listProfiles, pendingRequests, removeProfile, setActive, type CachedView, type Profile, type Store } from "./profiles";
+import { loadSubmissions, queueSubmission, syncSubmissions, type Submission } from "./submit";
 import { applyPrefs, loadPrefs, savePrefs, type Prefs } from "./prefs";
 
 /** localStorage where it exists, memory where it does not (private windows, blocked storage). */
@@ -16,7 +17,7 @@ export function safeStore(): Store & { length: number; key(i: number): string | 
 }
 
 export type Link = "none" | "connected" | "offline";
-type FetchFn = (url: string, init?: { headers?: Record<string, string>; signal?: AbortSignal }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
+type FetchFn = (url: string, init?: { method?: string; body?: string; headers?: Record<string, string>; signal?: AbortSignal }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
 
 /** Shared state of the shell: profiles, connection to GM Command, preferences, effective era. */
 export class OsState {
@@ -28,6 +29,7 @@ export class OsState {
   pending = $state(0);
   prefs = $state<Prefs>({ theme: "dark", textSize: "medium", reducedMotion: false });
   saveError = $state("");
+  submissions = $state<Submission[]>([]);
   /** The era of the character sheet made on this device, if any (Era Selection: standalone uses the sheet's era). */
   sheetEra = $state<OsEra>("core");
 
@@ -42,6 +44,7 @@ export class OsState {
     this.active = activeToken(this.store);
     this.view = this.active ? cachedView(this.store, this.active) : null;
     this.pending = this.active ? pendingRequests(this.store, this.active) : 0;
+    this.submissions = this.active ? loadSubmissions(this.store, this.active) : [];
     if (!this.active) { this.link = "none"; this.lastSync = ""; }
   }
 
@@ -68,6 +71,22 @@ export class OsState {
     if (typeof document !== "undefined") applyPrefs(document.documentElement, this.prefs);
   }
 
+  /** Queue a character made on this device for the GM and try to send it now. Returns what went wrong, or "". */
+  sendCharacter(c: { id: string; name: string; version: number }): string {
+    if (!this.profile) return "Add a profile first.";
+    const err = queueSubmission(this.store, this.profile.token, this.view, c);
+    this.refresh();
+    if (!err) void this.sync();
+    return err;
+  }
+  private async sync() {
+    const p = this.profile;
+    if (!p || !this.fetchFn) return;
+    const post = this.fetchFn as unknown as Parameters<typeof syncSubmissions>[4];
+    const acks = ((this.view as { acks?: { id: string; status: string; message: string }[] } | null)?.acks) ?? [];
+    this.submissions = await syncSubmissions(this.store, p.token, p.base, acks, post);
+  }
+
   /** Ask GM Command for the confirmed view. Offline or a refused key only changes the status; nothing is lost. */
   async poll(): Promise<void> {
     const p = this.profile;
@@ -84,6 +103,7 @@ export class OsState {
       this.link = "connected";
       this.lastSync = new Date().toISOString();
       try { this.store.setItem("bb-os-state:" + p.token, JSON.stringify(v)); } catch { /* cache is optional */ }
+      await this.sync();
     } catch {
       if (p.token === this.active) this.link = "offline";
     }

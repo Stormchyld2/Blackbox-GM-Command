@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { marketProduct } from "@blackbox/rules";
-import { advanceTo, applyRequest, createAgreement, emptyLedger, normalizeLedger, playerView, repossess, resolvePending, setProfile, type Envelope, type FinanceLedger, type Result } from "./index";
+import { MAX_SUBMISSION_BYTES, pendingSubmissions, resolveSubmission, advanceTo, applyRequest, createAgreement, emptyLedger, normalizeLedger, playerView, repossess, resolvePending, setProfile, type Envelope, type FinanceLedger, type Result } from "./index";
 
 const ok = (r: Result): FinanceLedger => { if (!r.ok) throw new Error(r.error); return r.ledger; };
 const cat = marketProduct;
@@ -138,5 +138,53 @@ describe("player view privacy", () => {
   it("owned versus accessible funds when banking is unavailable", () => {
     const v = playerView(world(), "ana", "dead-zone", names);
     expect(v.balances).toMatchObject({ owned: 5_050_000, accessible: 50_000 });
+  });
+});
+
+describe("character submissions", () => {
+  const sub = (o: Partial<Envelope> = {}, sheet: Record<string, unknown> = { name: "Ana Reyes", occupation: "Medic" }, version = 1): Envelope =>
+    env({ id: "cs-1", kind: "character-submit", payload: { sheetId: "sheet-1", version, sheet }, ...o });
+  it("parks the character for the GM and changes nothing else", () => {
+    const l = world();
+    const r = applyRequest(l, cat, sub(), ctx);
+    expect(r.ack).toMatchObject({ status: "pending", id: "cs-1" });
+    expect(pendingSubmissions(r.ledger)).toHaveLength(1);
+    expect(r.ledger.profiles).toEqual(l.profiles);
+  });
+  it("works for a character with no finance profile yet", () => {
+    const r = applyRequest(world(), cat, sub({ characterId: "zed" }), { ...ctx, authenticated: "zed" });
+    expect(r.ack.status).toBe("pending");
+  });
+  it("a replay never makes a duplicate, before or after the GM decides", () => {
+    const first = applyRequest(world(), cat, sub(), ctx);
+    expect(applyRequest(first.ledger, cat, sub(), ctx).ack.status).toBe("pending");
+    expect(pendingSubmissions(applyRequest(first.ledger, cat, sub(), ctx).ledger)).toHaveLength(1);
+    const done = resolveSubmission(first.ledger, "cs-1", { accept: true }) as { ledger: FinanceLedger };
+    const again = applyRequest(done.ledger, cat, sub(), ctx);
+    expect(again.ack.status).toBe("duplicate");
+    expect(pendingSubmissions(again.ledger)).toHaveLength(0);
+  });
+  it("rejects someone else's slot, an unreadable character and an oversize one", () => {
+    const l = world();
+    expect(applyRequest(l, cat, sub({ characterId: "ben" }), ctx).ack.status).toBe("rejected");
+    expect(applyRequest(l, cat, sub({ id: "x", payload: { sheetId: "s", sheet: "no" } }), ctx).ack.status).toBe("rejected");
+    const big = applyRequest(l, cat, sub({ id: "y" }, { name: "x".repeat(MAX_SUBMISSION_BYTES) }), ctx);
+    expect(big.ack.status).toBe("rejected");
+    expect(big.ack.message).toContain("too large");
+    expect(pendingSubmissions(big.ledger)).toHaveLength(0);
+  });
+  it("a newer version replaces the waiting one, and the old request is answered stale", () => {
+    const a = applyRequest(world(), cat, sub(), ctx).ledger;
+    const b = applyRequest(a, cat, sub({ id: "cs-2" }, { name: "Ana v2" }, 2), ctx);
+    expect(pendingSubmissions(b.ledger).map((p) => p.id)).toEqual(["cs-2"]);
+    expect(b.ledger.commerce.acks["cs-1"].status).toBe("stale");
+  });
+  it("accept and decline answer the player, carry the reason, and cannot run twice", () => {
+    const l = applyRequest(world(), cat, sub(), ctx).ledger;
+    const no = resolveSubmission(l, "cs-1", { accept: false, reason: "Not in this campaign" }) as { ack: { status: string; message: string }; ledger: FinanceLedger };
+    expect(no.ack.status).toBe("rejected");
+    expect(no.ack.message).toContain("Not in this campaign");
+    expect(resolveSubmission(no.ledger, "cs-1", { accept: true })).toEqual({ error: "That character is no longer waiting." });
+    expect(playerView(no.ledger, "ana", "core", names).acks.find((x) => x.id === "cs-1")?.status).toBe("rejected");
   });
 });

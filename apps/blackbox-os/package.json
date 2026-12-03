@@ -14,6 +14,8 @@
   "dependencies": {
     "@blackbox/creator-ui": "*",
     "@blackbox/dice-tray": "*",
+    "@blackbox/engines": "*",
+    "@blackbox/rules": "*",
     "@blackbox/sheet-ui": "*",
     "@blackbox/shared-ui": "*",
     "@blackbox/synchronization": "*",
