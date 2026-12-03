@@ -9,6 +9,7 @@
   import { advanceTo, resolveHold, resolvePending, type HoldChoice } from "@blackbox/engines";
   import { product } from "../lib/market.svelte";
   import FinanceModal from "./FinanceModal.svelte";
+  import { companion } from "../lib/companion.svelte";
 
   const L = $derived(ledger());
   const rows = $derived(pcRows());
@@ -62,6 +63,28 @@
   </div>
 
   {#if notice.text}<p class="notice" class:notice--error={notice.kind === "error"} role={notice.kind === "error" ? "alert" : "status"} data-testid="finance-notice">{notice.text}</p>{/if}
+
+  <details class="comp" data-testid="companion">
+    <summary>Player companion (Blackbox OS on the Wi-Fi) · {companion.on ? "On" : "Off"}</summary>
+    <p class="muted small">Players open their own link on a phone or tablet to see their balances, send money and request early settlement. They see only their own figures, and nothing changes until it is confirmed here. Off until you turn it on; the link stops working when you stop sharing.</p>
+    <div class="bar">
+      {#if companion.on}
+        <button type="button" data-testid="companion-stop" onclick={() => companion.stop()}>Stop sharing</button>
+        <span class="muted small" data-testid="companion-applied">{companion.applied} player request(s) applied this session</span>
+      {:else}
+        <button type="button" data-testid="companion-start" onclick={() => companion.start()}>Start sharing on Wi-Fi</button>
+      {/if}
+    </div>
+    {#if companion.error}<p class="notice notice--error" role="alert" data-testid="companion-error">{companion.error}</p>{/if}
+    {#if companion.on}
+      <ul class="comp__links" data-testid="companion-links">
+        {#each rows as r (r.id)}
+          <li><strong>{r.name}</strong> <code data-testid="companion-link-{r.id}">{companion.link(r.id) || "Waiting for address…"}</code>
+            <button type="button" data-testid="companion-regen-{r.id}" onclick={() => companion.regenerate(r.id)}>New link</button></li>
+        {/each}
+      </ul>
+    {/if}
+  </details>
 
   {#each L.commerce.pending as p (p.id)}
     <div class="hold" data-testid="pending-{p.id}" role="group" aria-label="Player request waiting">
@@ -153,4 +176,7 @@
   .chip--suspended, .chip--default { border-color: var(--color-critical); }
   .chip--none { color: var(--color-text-muted); }
   @media (max-width: 700px) { .sum { width: 100%; } .sum div { flex: 1; min-width: 0; } }
+  .comp { background: var(--panel, #1d2024); border: 1px solid var(--line, #30353b); border-radius: 6px; padding: 8px 12px; }
+  .comp__links { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
+  .comp__links code { word-break: break-all; }
 </style>

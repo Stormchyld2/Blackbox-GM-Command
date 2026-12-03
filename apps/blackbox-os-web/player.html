@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blackbox OS: Cindrix Financial</title>
+<style>
+  :root { --bg:#121416; --panel:#1d2024; --raised:#24282d; --line:#30353b; --text:#e2e0dc; --muted:#a0a5ab; --accent:#a82d32; --crit:#ed343b; --ok:#4f7a5a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 14px; display: grid; gap: 12px; }
+  h1 { font-size: 1.15rem; margin: 0; } h2 { font-size: 1rem; margin: 0 0 8px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px; }
+  .muted { color: var(--muted); } .small { font-size: .8rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .grid div { background: var(--raised); border-radius: 4px; padding: 6px 10px; } dt { font-size: .75rem; color: var(--muted); } dd { margin: 0; font-weight: 600; }
+  button { background: #3a3f46; color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 8px 12px; font: inherit; cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); } button:disabled { opacity: .5; }
+  input, select { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 8px; font: inherit; max-width: 100%; }
+  label { display: grid; gap: 2px; font-size: .85rem; } label.chk { display: flex; gap: 6px; align-items: center; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+  .bar { height: 8px; background: var(--raised); border-radius: 4px; overflow: hidden; } .bar i { display: block; height: 100%; background: var(--ok); }
+  .chip { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; font-size: .75rem; }
+  .repo { border-color: var(--crit); color: var(--crit); font-weight: 800; letter-spacing: .08em; }
+  .toast { padding: 8px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--raised); } .toast.bad { border-color: var(--crit); }
+  table { width: 100%; border-collapse: collapse; font-size: .85rem; } th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  .scrim { position: fixed; inset: 0; background: rgba(8,9,10,.72); display: grid; place-items: center; padding: 14px; }
+  .dlg { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 16px; max-width: 420px; width: 100%; display: grid; gap: 12px; }
+  .acts { display: flex; gap: 8px; justify-content: flex-end; }
+  #lock { display: grid; gap: 8px; }
+</style>
+</head>
+<body>
+<main id="app" aria-live="polite">
+  <h1>Cindrix Financial</h1>
+  <p class="muted small" id="sync" data-testid="sync">Not synced yet.</p>
+  <div id="toasts"></div>
+  <div id="body"></div>
+</main>
+<script>
+/* Blackbox OS player page. It only ever DISPLAYS the state GM Command last confirmed and SUBMITS requests. It never changes a
+   balance itself: a result is shown only after GM Command's acknowledgment comes back. Requests are stored with stable IDs, so
+   going offline, retrying and replays are safe. Same contract for the browser and the Android companion. */
+(function (global) {
+  "use strict";
+  var KEY_Q = "bb-os-queue", KEY_S = "bb-os-state", KEY_T = "bb-os-token";
+  function money(c) { var n = Math.abs(c) / 100; return (c < 0 ? "-" : "") + "$" + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function cents(t) { t = String(t).replace(/[$,\s]/g, ""); if (!/^\d+(\.\d{1,2})?$/.test(t)) return null; return Math.round(Number(t) * 100); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function rid() { var a = new Uint8Array(12); (global.crypto || {}).getRandomValues ? global.crypto.getRandomValues(a) : a.forEach(function (_, i) { a[i] = Math.floor(Math.random() * 256); }); return "q-" + Array.prototype.map.call(a, function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""); }
+  var KIND = { income: "Direct deposit", expense: "Monthly expenses", installment: "Financing installment", down: "Down payment", settle: "Early settlement", arrears: "Arrears payment", deposit: "Deposit", withdrawal: "Withdrawal", "transfer-out": "Transfer sent", "transfer-in": "Transfer received", debit: "Debit purchase", "cash-payment": "Cash purchase", adjustment: "Adjustment" };
+  var OUT = { expense: 1, installment: 1, down: 1, settle: 1, arrears: 1, withdrawal: 1, "transfer-out": 1, debit: 1, "cash-payment": 1 };
+
+  function start(deps) {
+    var store = deps.storage, doc = deps.document, fetchFn = deps.fetch, base = deps.base || "";
+    var state = null, token = "", queue = [], toasts = [], online = true, lastSync = "";
+    function load(k, d) { try { var v = store.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+    function save(k, v) { try { store.setItem(k, typeof v === "string" ? v : JSON.stringify(v)); } catch (e) {} }
+    token = (deps.token || store.getItem(KEY_T) || "");
+    queue = load(KEY_Q, []); state = load(KEY_S, null);
+    if (token) save(KEY_T, token);
+    var body = doc.getElementById("body"), syncEl = doc.getElementById("sync"), toastEl = doc.getElementById("toasts");
+
+    function toast(text, bad) { toasts.push({ text: text, bad: !!bad }); render(); }
+    function headers() { return { "Content-Type": "application/json", Authorization: "Bearer " + token }; }
+
+    function submit(kind, payload, baseVersion) {
+      if (!state) { toast("Not synced with GM Command yet. Connect once first.", true); return null; }
+      var env = { id: rid(), campaignId: state.campaignId, characterId: state.characterId, kind: kind, payload: payload };
+      if (baseVersion !== undefined) env.baseVersion = baseVersion;
+      queue.push({ env: env, sent: false }); save(KEY_Q, queue); render(); flush(); return env.id;
+    }
+    function flush() {
+      queue.filter(function (q) { return !q.sent && !q.busy; }).forEach(function (q) {
+        q.busy = true;
+        fetchFn(base + "/api/request", { method: "POST", headers: headers(), body: JSON.stringify(q.env) }).then(function (r) {
+          q.busy = false; online = true;
+          if (r.ok) { q.sent = true; save(KEY_Q, queue); } else if (r.status === 401) toast("The access key was not accepted.", true);
+          render();
+        }, function () { q.busy = false; online = false; render(); });
+      });
+    }
+    function sync() {
+      return fetchFn(base + "/api/state", { headers: headers() }).then(function (r) {
+        if (r.status === 401) { toast("The access key was not accepted.", true); return null; }
+        return r.json();
+      }).then(function (v) {
+        online = true;
+        if (!v) return;
+        state = v; save(KEY_S, v); lastSync = new Date().toISOString();
+        var acks = {}; (v.acks || []).forEach(function (a) { acks[a.id] = a; });
+        var keep = [];
+        queue.forEach(function (q) {
+          var a = acks[q.env.id];
+          if (a && a.status !== "pending") toast((a.status === "accepted" ? "Done: " : a.status === "stale" ? "Out of date: " : "Not done: ") + a.message, a.status !== "accepted");
+          else keep.push(q);
+        });
+        /* Anything GM Command has not acknowledged is sent again: the request ID makes a repeat harmless, and it covers a save that failed on the GM side. */
+        keep.forEach(function (q) { q.sent = false; }); queue = keep; save(KEY_Q, queue); render(); flush();
+      }, function () { online = false; render(); });
+    }
+
+    function confirmDialog(title, lines, ok) {
+      var wrap = doc.createElement("div"); wrap.className = "scrim"; wrap.setAttribute("data-testid", "confirm");
+      wrap.innerHTML = '<div class="dlg" role="alertdialog" aria-modal="true" aria-label="' + esc(title) + '"><h2>' + esc(title) + '</h2>' + lines.map(function (l) { return "<div>" + esc(l) + "</div>"; }).join("") + '<div class="acts"><button data-testid="confirm-cancel">Cancel</button><button class="primary" data-testid="confirm-ok">Confirm</button></div></div>';
+      doc.body.appendChild(wrap);
+      var close = function () { wrap.remove(); };
+      wrap.querySelector('[data-testid="confirm-cancel"]').onclick = close;
+      wrap.querySelector('[data-testid="confirm-ok"]').onclick = function () { close(); ok(); };
+      wrap.querySelector('[data-testid="confirm-ok"]').focus();
+    }
+    function money2(el) { return cents(el.value); }
+
+    function render() {
+      syncEl.textContent = (state ? "Last confirmed by GM Command" + (lastSync ? " at " + lastSync.slice(11, 19) + " UTC" : "") + ". " : "Not synced yet. ") + (online ? "" : "Offline: requests are saved and sent when you reconnect. ") + (queue.length ? queue.length + " request(s) waiting." : "");
+      toastEl.innerHTML = toasts.map(function (t) { return '<div class="toast' + (t.bad ? " bad" : "") + '" role="status" data-testid="toast">' + esc(t.text) + "</div>"; }).join("");
+      if (!token) { body.innerHTML = '<section id="lock"><h2>Connect</h2><label>Access key from your GM<input id="tok" data-testid="token" autocomplete="off"></label><button class="primary" id="go" data-testid="connect">Connect</button></section>'; doc.getElementById("go").onclick = function () { token = doc.getElementById("tok").value.trim(); save(KEY_T, token); sync(); }; return; }
+      if (!state) { body.innerHTML = '<section><p class="muted">Waiting for GM Command…</p></section>'; return; }
+      var v = state, b = v.balances, m = v.monthly, s = v.status;
+      var pend = function (kind) { return queue.filter(function (q) { return q.env.kind === kind; }).length; };
+      var html = "";
+      html += '<section aria-label="Balances"><h2>Banking ' + (s.repo ? '<span class="chip repo" data-testid="repo">REPO</span>' : "") + '</h2><dl class="grid">' +
+        '<div><dt>Bank balance</dt><dd data-testid="bank">' + money(b.bank) + '</dd></div><div><dt>Physical cash</dt><dd data-testid="cash">' + money(b.cash) + '</dd></div>' +
+        '<div><dt>Total accessible funds</dt><dd data-testid="accessible">' + money(b.accessible) + '</dd></div></dl>' +
+        (b.accessible !== b.owned ? '<p class="small muted" data-testid="inaccessible">Banking is unavailable. Your bank balance is still recorded but cannot be spent now.</p>' : "") +
+        '<div class="row"><label>Amount ($)<input id="amt" data-testid="amount" inputmode="decimal"></label><button id="dep" data-testid="deposit">Deposit</button><button id="wd" data-testid="withdraw">Withdraw</button></div>' +
+        '<div class="row"><label>Send money to<select id="to" data-testid="recipient"><option value="">Choose…</option>' + v.recipients.map(function (r) { return '<option value="' + esc(r.id) + '">' + esc(r.name) + "</option>"; }).join("") + '</select></label><button id="send" data-testid="send">Send</button></div>' +
+        (queue.length ? '<p class="small" data-testid="pending">Waiting for GM Command: ' + queue.map(function (q) { return esc(q.env.kind); }).join(", ") + "</p>" : "") + "</section>";
+      html += '<section aria-label="Monthly"><h2>Monthly finances</h2><dl class="grid"><div><dt>Income</dt><dd>' + money(m.income) + "</dd></div><div><dt>Lifestyle</dt><dd>" + money(m.lifestyle) + "</dd></div><div><dt>Other debt</dt><dd>" + money(m.otherDebt) + '</dd></div><div><dt>Financing payments</dt><dd data-testid="financing">' + money(m.financing) + "</dd></div><div><dt>Total expenses</dt><dd>" + money(m.totalExpenses) + '</dd></div><div><dt>Remaining</dt><dd data-testid="remaining">' + money(m.remaining) + '</dd></div></dl><p class="small muted">Payments come out automatically each month. Nothing to do.</p></section>';
+      html += '<section aria-label="Financing"><h2>Financing <span class="chip" data-testid="status">' + esc(s.payment === "none" ? "No financing" : s.payment === "current" ? "Current" : s.payment === "overdue" ? "Overdue" : s.payment === "suspended" ? "New financing suspended" : "Defaulted") + "</span></h2>";
+      var shown = v.agreements.filter(function (a) { return true; });
+      if (!shown.length) html += '<p class="muted">No financing agreements.</p>';
+      shown.forEach(function (a) {
+        var pct = a.status === "active" ? Math.round(100 * a.paid / (a.paid + a.remaining || 1)) : (a.status === "completed" ? 100 : 0);
+        html += '<article data-testid="agr-' + esc(a.id) + '" style="margin-bottom:10px"><strong>' + esc(a.asset) + '</strong> <span class="chip">' + esc(a.status) + '</span>' + (a.recoveryPending ? ' <span class="chip">recovery pending</span>' : "") +
+          '<div class="bar" aria-label="Repayment progress"><i style="width:' + pct + '%"></i></div><p class="small">' + (a.status === "active" ? esc(money(a.monthly)) + " a month · " + a.paid + " paid, " + a.remaining + " left · balance " + esc(money(a.outstanding)) + (a.overdue ? " · <b>" + a.overdue + " overdue</b>" : "") + (a.collectionSuspended ? " · collection paused" : "") : a.status === "repossessed" ? "Repossessed" + (a.residual ? ". Agreed residual " + esc(money(a.residual.amount)) + ": " + esc(a.residual.terms) : ". Settled.") : esc(a.status)) + "</p>" +
+          (a.status === "active" ? '<button data-settle="' + esc(a.id) + '" data-version="' + a.version + '" data-balance="' + a.outstanding + '">Request early settlement</button>' : "") + "</article>";
+      });
+      html += "</section>";
+      if (v.orders.length || v.holdings.length) html += '<section aria-label="Orders"><h2>Orders and items</h2>' + v.orders.map(function (o) { return '<p class="small">' + esc(o.seller) + " · " + esc(o.lines.map(function (l) { return l.qty + " × " + l.name; }).join(", ")) + " · <b>" + esc(o.state) + "</b></p>"; }).join("") + "</section>";
+      html += '<section aria-label="History"><h2>Transaction history</h2>' + (v.history.length ? '<table data-testid="history"><thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>With</th></tr></thead><tbody>' + v.history.map(function (h) { return "<tr><td>" + esc(h.date || "month " + h.cycle) + "</td><td>" + esc(KIND[h.kind] || h.kind) + "</td><td>" + (OUT[h.kind] ? "-" : "+") + esc(money(h.amount)) + "</td><td>" + esc(h.with || h.reference || "") + "</td></tr>"; }).join("") + "</tbody></table>" : '<p class="muted">No recorded transactions.</p>') + "</section>";
+      body.innerHTML = html;
+      var amt = function () { var c = money2(doc.getElementById("amt")); if (!c) { toast("Enter an amount greater than zero.", true); return null; } return c; };
+      doc.getElementById("dep").onclick = function () { var c = amt(); if (c) confirmDialog("Deposit " + money(c), ["Cash " + money(b.cash) + " → bank " + money(b.bank)], function () { submit("deposit", { amountCents: c, access: true }); }); };
+      doc.getElementById("wd").onclick = function () { var c = amt(); if (c) confirmDialog("Withdraw " + money(c), ["Bank " + money(b.bank) + " → cash " + money(b.cash)], function () { submit("withdraw", { amountCents: c, access: true }); }); };
+      doc.getElementById("send").onclick = function () {
+        var c = amt(), sel = doc.getElementById("to"); if (!c) return; if (!sel.value) { toast("Choose who to send to.", true); return; }
+        var name = sel.options[sel.selectedIndex].text;
+        confirmDialog("Send " + money(c) + " to " + name + "?", ["This leaves your bank balance once GM Command confirms. It cannot be undone by you."], function () { submit("transfer", { amountCents: c, toCharacterId: sel.value, consent: true }); });
+      };
+      Array.prototype.forEach.call(body.querySelectorAll("[data-settle]"), function (btn) {
+        btn.onclick = function () { var id = btn.getAttribute("data-settle"); confirmDialog("Settle early?", ["Pay the remaining balance of " + money(Number(btn.getAttribute("data-balance"))) + " from your bank. No extra fee."], function () { submit("settle-early", { agreementId: id }, Number(btn.getAttribute("data-version"))); }); };
+      });
+    }
+    render();
+    if (token) sync();
+    return { sync: sync, flush: flush, submit: submit, render: render, state: function () { return state; }, queue: function () { return queue; } };
+  }
+  global.BBPlayer = { start: start, money: money, cents: cents };
+  if (typeof document !== "undefined" && !global.__BB_TEST__) {
+    var t = (location.search.match(/[?&]t=([A-Za-z0-9_-]+)/) || [])[1];
+    var app = start({ storage: global.localStorage, document: document, fetch: global.fetch.bind(global), token: t });
+    setInterval(function () { app.sync(); }, 3000);
+  }
+})(typeof window !== "undefined" ? window : globalThis);
+</script>
+</body>
+</html>
