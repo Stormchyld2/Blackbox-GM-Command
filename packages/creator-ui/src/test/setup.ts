@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, expect, vi } from "vitest";
 import { cleanup } from "@testing-library/svelte";
 
+// jsdom has no ResizeObserver; Svelte size bindings and the sheet viewer need one.
+if (typeof globalThis.ResizeObserver === "undefined") {
+  globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
+}
+
+
 /**
  * Offline guard. The Character Creator must work with no network at all, so any test
  * that reaches for the network fails: fetch, XMLHttpRequest, WebSocket,

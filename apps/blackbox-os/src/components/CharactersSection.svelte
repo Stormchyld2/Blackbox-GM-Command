@@ -5,7 +5,8 @@
    * who accepts or declines it. The creator's own screens are laid out for a wide window, so a phone layout pass is a separate,
    * device-tested step.
    */
-  import { Creator, characters } from "@blackbox/creator-ui";
+  import { Creator, characters, CHARACTERS_KEY } from "@blackbox/creator-ui";
+  import { ImportCharacter, type Character } from "@blackbox/sheet-ui";
   import { useOs } from "../lib/context";
   import { nav } from "../lib/nav.svelte";
 
@@ -16,6 +17,22 @@
   function send() {
     if (!pick) return;
     error = os.sendCharacter({ ...JSON.parse(JSON.stringify(pick)) });
+  }
+  /**
+   * Save keeps the character on this device (it already autosaves as you type), checks that it really is in storage,
+   * tells the player, and returns to the home screen. Exporting a file is a separate button in the Review step.
+   */
+  function onSave(c: Character): string {
+    try {
+      const stored = JSON.parse(localStorage.getItem(CHARACTERS_KEY) ?? "[]") as { id: string; version: number }[];
+      const found = Array.isArray(stored) ? stored.find((x) => x.id === c.id) : undefined;
+      if (!found || found.version < c.version) return "This device did not keep the character. Free some space or allow storage for this app, then press Save again.";
+    } catch {
+      return "This device could not read its saved characters. Allow storage for this app, then press Save again.";
+    }
+    os.notice = `Saved ${c.name.trim() || "your character"} on this device.`;
+    nav.home();
+    return "";
   }
   const WORD: Record<string, string> = { queued: "Waiting to reach GM Command", sent: "Sent", pending: "Waiting for the GM", accepted: "Accepted by the GM", rejected: "Declined by the GM", stale: "Replaced by a newer version", duplicate: "Already received" };
 </script>
@@ -41,7 +58,12 @@
       <p class="muted">When your GM gives you a link, <button class="link" onclick={() => nav.open("settings", "add-profile")}>add a profile</button> to send a character to them.</p>
     </section>
   {/if}
-  <Creator embedded />
+  <section class="send" aria-label="Import a character" data-testid="import-card">
+    <h2>Import a character</h2>
+    <p class="muted">Add a character file that is already on this phone (made in the Blackbox Character Creator or exported from GM Command).</p>
+    <ImportCharacter store={characters} big />
+  </section>
+  <Creator embedded {onSave} />
 </div>
 
 <style>

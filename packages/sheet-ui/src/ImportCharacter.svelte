@@ -4,7 +4,9 @@
   import type { Character, CharacterStore } from "./characters.svelte";
   import { compareCopies, parseCharacterFile, type Comparison } from "./characterFile";
 
-  let { store }: { store: CharacterStore } = $props();
+  let { store, big = false }: { store: CharacterStore; big?: boolean } = $props();
+  let pasting = $state(false);
+  let pasted = $state("");
   let error = $state("");
   let pending = $state.raw<{ incoming: Character; local: Character | undefined; kind: Comparison } | null>(null);
   let message = $state("");
@@ -45,10 +47,20 @@
   const describe = (c: Character) => `version ${c.version}, saved ${c.updatedAt.slice(0, 16).replace("T", " ")}`;
 </script>
 
-<span class="import no-print">
+<span class="import no-print" class:big>
   <label class="plain filebtn"><Upload size={16} aria-hidden="true" /> Import
-    <input type="file" accept=".json,application/json" data-testid="import-file" onchange={onPick} />
+    <!-- No type filter: Android's picker greys out a file whose type it does not recognise as JSON. A wrong file gets a clear error below. -->
+    <input type="file" data-testid="import-file" onchange={onPick} />
   </label>
+  {#if big}
+    <button type="button" class="plain" data-testid="import-paste-toggle" onclick={() => (pasting = !pasting)}>Paste file text instead</button>
+    {#if pasting}
+      <span class="paste">
+        <textarea data-testid="import-paste" rows="4" placeholder="Paste the contents of the character file here" bind:value={pasted}></textarea>
+        <button type="button" class="plain" data-testid="import-paste-go" onclick={() => { importText(pasted); if (!error) { pasted = ""; pasting = false; } }}>Import pasted text</button>
+      </span>
+    {/if}
+  {/if}
   {#if message}<span class="msg" data-testid="import-message" role="status">{message}</span>{/if}
   {#if error}<span class="err" data-testid="import-error" role="alert">{error}</span>{/if}
 </span>
@@ -71,6 +83,10 @@
   .filebtn { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; padding: 8px 14px; border: 1px solid var(--color-line); border-radius: var(--radius-s); background: transparent; color: var(--color-text); font: inherit; }
   .filebtn input { position: absolute; width: 1px; height: 1px; opacity: 0; }
   .filebtn:focus-within { outline: 2px solid var(--color-focus); }
+  .big { display: grid; justify-items: start; gap: 8px; }
+  .big .filebtn { padding: 12px 16px; }
+  .paste { display: grid; gap: 6px; width: 100%; }
+  .paste textarea { width: 100%; background: var(--color-bg); color: var(--color-text); border: 1px solid var(--color-line); border-radius: var(--radius-s); padding: 8px; font: inherit; }
   .msg { font-size: var(--text-sm); color: var(--color-text-muted); }
   .err { font-size: var(--text-sm); color: var(--accent); }
   .compare { position: fixed; inset: auto 12px 12px auto; z-index: 90; max-width: min(460px, calc(100vw - 24px)); padding: 12px 14px; border: 2px solid var(--color-text); background: var(--color-panel); color: var(--color-text); font-size: var(--text-sm); display: grid; gap: 6px; }

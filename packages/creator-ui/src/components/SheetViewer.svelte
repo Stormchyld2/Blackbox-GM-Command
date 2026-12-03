@@ -26,7 +26,7 @@
   let zoom = $state(1);
   let areaWidth = $state(0);
   let area = $state<HTMLElement | undefined>();
-  const measure = () => { areaWidth = area?.clientWidth || NATURAL + 32; };
+  const measure = () => { const w = area?.clientWidth || document.documentElement.clientWidth || 0; areaWidth = w > 0 ? w : NATURAL + 32; };
   let stage = $state<HTMLElement | undefined>();
   let dialog = $state<HTMLElement | undefined>();
 
@@ -63,7 +63,11 @@
     dialog?.focus();
     measure();
     window.addEventListener("resize", measure);
-    return () => { window.removeEventListener("resize", measure); previous?.focus?.(); };
+    // A phone WebView can report a zero width at mount, which used to fall back to a desktop-sized page. Watch the area itself.
+    const ro = typeof ResizeObserver === "function" && area ? new ResizeObserver(measure) : null;
+    if (ro && area) ro.observe(area);
+    requestAnimationFrame(measure);
+    return () => { ro?.disconnect(); window.removeEventListener("resize", measure); previous?.focus?.(); };
   });
 </script>
 

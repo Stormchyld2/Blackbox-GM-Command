@@ -24,6 +24,10 @@
 <main class="home" data-testid="home">
   <header class="brand"><span class="logo" aria-label="Blackbox OS">BLACKBOX <b>OS</b></span></header>
 
+  {#if os.notice}
+    <p class="notice" role="status" data-testid="home-notice">{os.notice} <button class="chip" onclick={() => (os.notice = "")}>Dismiss</button></p>
+  {/if}
+
   <section class="widget" aria-label="Profile">
     {#if os.profile}
       <button class="widget__main" data-testid="widget-profile" onclick={() => nav.open("characters")}>
@@ -100,6 +104,7 @@
   /* The logo stays Blackbox red in every theme. */
   .logo { color: var(--color-brand); letter-spacing: 0.22em; font-weight: 700; font-size: var(--text-lg); }
   .logo b { font-weight: 800; }
+  .notice { margin: 0; display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 10px 12px; border: 1px solid var(--color-line); border-left: 4px solid var(--ok, #4f7a5a); border-radius: 8px; background: var(--color-panel); font-size: var(--text-sm); }
   .widget { background: var(--color-panel); border: 1px solid var(--color-line); border-radius: 8px; padding: 12px; display: grid; gap: 8px; }
   .widget__main { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; cursor: pointer; }
   .who { display: grid; gap: 2px; min-width: 0; }

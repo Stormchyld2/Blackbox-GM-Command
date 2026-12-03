@@ -30,6 +30,8 @@ export class OsState {
   prefs = $state<Prefs>({ theme: "dark", textSize: "medium", reducedMotion: false });
   saveError = $state("");
   submissions = $state<Submission[]>([]);
+  /** A short confirmation shown on the home screen (for example after saving a character). */
+  notice = $state("");
   /** The era of the character sheet made on this device, if any (Era Selection: standalone uses the sheet's era). */
   sheetEra = $state<OsEra>("core");
 
