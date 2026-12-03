@@ -27,16 +27,17 @@ const blankForms = new Set([
 for (const p of PANELS) for (const s of p.sections) covered.set(`${p.source}#${s.heading}`, `${p.title} panel`);
 for (const p of MODALS)
   for (const s of p.sections) {
-    const note = blankForms.has(s.heading) ? " (its guidance only; the blank printable form is Block 03)"
+    const note = blankForms.has(s.heading) ? " (its guidance; the blank form is in the Printable forms view)"
       : s.heading.startsWith("Provisional deprivation") ? " (the not-approved warnings only; the draft table is deliberately not shown)" : "";
     covered.set(`${s.source ?? p.source}#${s.heading}`, `${p.title} modal${note}`);
   }
 const planned = {};
 
-const plannedSection = {
-  "Encounter record (one line per participant)": "blank printable form (v1 punch list); the Encounter tracker is built",
-  "6. Fast GM record": "Character stress tracker (Block 03); blank printable form",
-  "Local market card": "Market tracker (Block 03); blank printable form",
+/** Sections the app covers somewhere other than a reference modal. */
+const builtElsewhere = {
+  "Encounter record (one line per participant)": "Encounter tracker (Campaign tab and GM Screen); the blank record is in the Printable forms view",
+  "6. Fast GM record": "Party at a glance: WIL and CON, thresholds, band, Apply stress event and a stress log; the blank form is in the Printable forms view",
+  "Local market card": "Market tracker (Campaign tab, Ctrl+Shift+X on the GM Screen); the blank form is in the Printable forms view",
 };
 const gmDir = "docs/gm-support";
 const gmFiles = readdirSync(join(dir, gmDir)).filter((f) => /^GM-\d\d/.test(f)).sort();
@@ -51,9 +52,9 @@ for (const f of gmFiles) {
   for (const line of md.filter((l) => /^##\s/.test(l))) {
     const h = plain(line.replace(/^##\s+/, ""));
     total++;
-    const where = covered.get(`${path}#${h}`);
+    const where = covered.get(`${path}#${h}`) ?? builtElsewhere[h];
     if (where) shown++;
-    out += `| ${h} | ${where ?? (plannedSection[h] ? `Not yet. Planned: ${plannedSection[h]}` : planned[id] ? `Not yet. Planned: ${planned[id]}` : "**Not shown**")} |\n`;
+    out += `| ${h} | ${where ?? (planned[id] ? `Not yet. Planned: ${planned[id]}` : "**Not shown**")} |\n`;
   }
   out += "\n";
 }
@@ -73,6 +74,6 @@ for (const g of groups) {
     out += `| ${title} | ${status} |\n`;
   }
 }
-out += `\n## Summary\n\n- The GM Screen shows GM-01 to GM-04 in full (the Checks, Combat, Injury & dying and Stress panels).\n- GM-05 to GM-10 are the Block 02 reference modals (Ctrl+2 to Ctrl+7), pinnable as columns. Blank printable forms inside them are left for Block 03.\n- The full rules documents (F07 to F26) are **not** reachable from the screen yet. A "Full rules" browser, searchable from the Ctrl+K modal, is the way to close that gap.\n`;
+out += `\n## Summary\n\n- The GM Screen shows GM-01 to GM-04 in full (the Checks, Combat, Injury & dying and Stress panels).\n- GM-05 to GM-10 are the Block 02 reference modals (Ctrl+2 to Ctrl+7), pinnable as columns. The blank printable forms are in the Printable forms view (nine forms).\n- The full rules documents (F07 to F26) are **not** reachable from the screen yet. A "Full rules" browser, searchable from the Ctrl+K modal, is the way to close that gap.\n`;
 writeFileSync(join(here, "../../../docs/RULES-COVERAGE.md"), out);
 console.log(`GM-aid sections on screen: ${shown} of ${total}`);

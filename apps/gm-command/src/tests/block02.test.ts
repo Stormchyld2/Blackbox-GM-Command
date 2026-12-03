@@ -130,7 +130,7 @@ describe("campaign builder", () => {
 });
 
 describe("reference modals (GM-05 to GM-10)", () => {
-  const ids = ["npcs", "investigation", "social", "travel", "survival", "economy", "factions"];
+  const ids = ["npcs", "investigation", "social", "travel", "survival", "economy", "factions", "random", "rewards", "handouts", "first-session", "desk", "session-zero", "circumstances", "campaign-creation"];
 
   it("are extracted for the six GM aids plus factions and standing", () => {
     expect(reference.modals.map((m) => m.id)).toEqual(ids);

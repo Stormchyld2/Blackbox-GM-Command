@@ -121,6 +121,70 @@ describe("Campaign tab", () => {
     expect(screen.getByTestId("pc-row").textContent).toContain("HP 4/11");
   });
 
+  it("stress tracker: thresholds, band and Apply stress event follow F14 and are logged", async () => {
+    // P = floor((50+40)/2) = 45: strained 23, pressured 45, overwhelmed 70.
+    campaign.add("pcs", { name: "Ana", wil: 50, con: 40, stress: 20, stressIntensity: "high", stressOutcome: "failure", stressNote: "Ambush" });
+    render(App);
+    await openSection("party");
+    const row = () => screen.getByTestId("pc-row").textContent ?? "";
+    expect(row()).toContain("Resilience P = 45. Strained at 23, pressured at 45, overwhelmed at 70.");
+    expect(row()).toContain("Applying this event adds 20 Stress");
+    await fireEvent.click(screen.getByTestId("stress-event"));
+    await tick();
+    const pc = campaign.value.pcs[0];
+    expect(pc.stress).toBe(40); // failure gains the full intensity (20)
+    expect(String(pc.stressLog)).toContain("Ambush: high intensity, failure, +20. Stress 20 to 40 (Strained).");
+    expect(pc.stressNote).toBe("");
+  });
+
+  it("stress never passes 100 and a strong success adds nothing", async () => {
+    campaign.add("pcs", { name: "Bo", stress: 95, stressIntensity: "high", stressOutcome: "critical-failure" });
+    render(App);
+    await openSection("party");
+    await fireEvent.click(screen.getByTestId("stress-event"));
+    await tick();
+    expect(campaign.value.pcs[0].stress).toBe(100);
+    campaign.edit("pcs", campaign.value.pcs[0].id, { stress: 10, stressOutcome: "strong" });
+    await tick();
+    await fireEvent.click(screen.getByTestId("stress-event"));
+    await tick();
+    expect(campaign.value.pcs[0].stress).toBe(10);
+  });
+
+  it("stress recovery buttons use the verified GM-04 recovery table", async () => {
+    campaign.add("pcs", { name: "Cy", wil: 50, con: 40, stress: 50 });
+    render(App);
+    await openSection("party");
+    await fireEvent.click(screen.getByTestId("stress-quiet-hour"));
+    await tick();
+    expect(campaign.value.pcs[0].stress).toBe(45);
+    await fireEvent.click(screen.getByTestId("stress-sleep"));
+    await tick();
+    expect(campaign.value.pcs[0].stress).toBe(25);
+    await fireEvent.click(screen.getByTestId("stress-support"));
+    await tick();
+    expect(campaign.value.pcs[0].stress).toBe(20);
+    campaign.edit("pcs", campaign.value.pcs[0].id, { stress: 3 });
+    await tick();
+    await fireEvent.click(screen.getByTestId("stress-sleep"));
+    await tick();
+    expect(campaign.value.pcs[0].stress).toBe(0);
+    expect(String(campaign.value.pcs[0].stressLog)).toContain("Eight-hour sleep: -20.");
+  });
+
+  it("market tracker records a listing with the verified scarcity guidance", async () => {
+    render(App);
+    await openSection("markets");
+    await fireEvent.click(screen.getByTestId("add-market"));
+    await tick();
+    expect(campaign.value.markets).toHaveLength(1);
+    campaign.edit("markets", campaign.value.markets[0].id, { market: "Fenwick", item: "Batteries", scarcity: "Scarce" });
+    await tick();
+    const text = screen.getByTestId("market-row").textContent ?? "";
+    expect(text).toContain("Batteries · Fenwick");
+    expect(text).toContain("Scarce: price guidance ×5–20.");
+  });
+
   it("handouts record when they were revealed", async () => {
     render(App);
     await openSection("handouts");

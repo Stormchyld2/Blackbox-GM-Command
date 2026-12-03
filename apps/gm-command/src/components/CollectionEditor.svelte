@@ -91,6 +91,9 @@
         {#if collection === "handouts"}<HandoutImages {item} />{/if}
       </div>
       {#each spec.hints?.(item) ?? [] as h (h)}<p class="rec__hint">{h}</p>{/each}
+      {#each spec.actions ?? [] as a (a.id)}
+        <button type="button" data-testid={a.id} onclick={() => { const patch = a.run(item); if (patch) campaign.edit(collection, item.id, patch); }}>{a.label}</button>
+      {/each}
       {#if PRINTABLE_COLLECTIONS.includes(collection)}<button type="button" aria-label="Print {spec.summary(item)} (GM)" onclick={() => printRecords([item])}><Printer size={14} aria-hidden="true" /> Print record</button>{/if}
       <button type="button" class="rec__remove" aria-label="Remove {spec.singular}: {spec.summary(item) || 'Untitled'}" onclick={() => { if (confirm(`Remove ${spec.summary(item) || spec.singular}?`)) campaign.remove(collection, item.id); }}>
         <Trash2 size={14} aria-hidden="true" /> Remove
