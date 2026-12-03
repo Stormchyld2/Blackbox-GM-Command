@@ -1,0 +1,139 @@
+name: Blackbox OS Android build
+
+# Sideloadable APK of Blackbox OS, the player companion (Tauri 2 mobile). It bundles the player page, so it opens
+# offline and talks to GM Command's sharing server on the Wi-Fi. The APK is signed with the
+# release keystore when the ANDROID_KEYSTORE_BASE64 secret exists; otherwise it is signed with a throwaway
+# key (installable by sideloading, not for a store).
+on:
+  push:
+    paths:
+      - "apps/blackbox-os-android/**"
+      - "apps/blackbox-os-web/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/blackbox-os-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: blackbox-os-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Blackbox OS (Android arm64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      NDK_VERSION: "27.0.12077973"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # The runner image already has the Android SDK (ANDROID_HOME); add the NDK and platform we need.
+      - name: Install the NDK
+        shell: bash
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;${NDK_VERSION}" "platforms;android-34" "build-tools;34.0.0"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/blackbox-os-android/src-tauri
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Initialise the Android project
+        working-directory: apps/blackbox-os-android
+        shell: bash
+        run: |
+          export NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          npx tauri android init --ci
+
+      # GM Command's sharing server is plain HTTP on the local Wi-Fi, which Android blocks by default. Allow cleartext in the
+      # generated manifest, and fail loudly if the template ever changes so the APK cannot silently lose this.
+      - name: Allow the app to reach GM Command on the Wi-Fi
+        working-directory: apps/blackbox-os-android
+        shell: bash
+        run: |
+          M=src-tauri/gen/android/app/src/main/AndroidManifest.xml
+          grep -q 'usesCleartextTraffic' "$M"
+          sed -i -E 's/android:usesCleartextTraffic="[^"]*"/android:usesCleartextTraffic="true"/' "$M"
+          grep -q 'android:usesCleartextTraffic="true"' "$M"
+          grep -q 'android.permission.INTERNET' "$M"
+
+      - name: Build the APK
+        working-directory: apps/blackbox-os-android
+        shell: bash
+        run: |
+          export NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          npx tauri android build --apk --target aarch64 --ci
+
+      - name: Find the APK
+        id: apk
+        shell: bash
+        run: |
+          APK=$(find apps/blackbox-os-android/src-tauri/gen/android -name "*.apk" | head -n 1)
+          test -n "$APK"
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+
+      - name: Sign with the release keystore (when configured)
+        id: sign
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          APK="${{ steps.apk.outputs.path }}"
+          OUT=BlackboxOS-android-arm64.apk
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > release.keystore
+            KS=release.keystore; PASS="$KEYSTORE_PASSWORD"; ALIAS="$KEY_ALIAS"
+            echo "signed=release keystore" >> "$GITHUB_OUTPUT"
+          else
+            # No release key configured: sign with a throwaway key so the APK installs by sideloading.
+            # A new key each build means a new build cannot update an older one in place (uninstall first).
+            keytool -genkeypair -keystore release.keystore -storepass android -keypass android -alias throwaway -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Blackbox OS sideload build"
+            KS=release.keystore; PASS=android; ALIAS=throwaway
+            echo "signed=throwaway key (sideload only; uninstall an older build before installing a newer one)" >> "$GITHUB_OUTPUT"
+          fi
+          "$ANDROID_HOME/build-tools/34.0.0/zipalign" -f -p 4 "$APK" aligned.apk
+          KS_PASS="$PASS" "$ANDROID_HOME/build-tools/34.0.0/apksigner" sign --ks "$KS" --ks-pass env:KS_PASS --ks-key-alias "$ALIAS" --out "$OUT" aligned.apk
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BlackboxOS-android-arm64
+          path: BlackboxOS-android-arm64.apk
+          if-no-files-found: error
+
+      - name: Draft release with the APK
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum BlackboxOS-android-arm64.apk | tee BlackboxOS-android-arm64.apk.sha256
+          gh release create "blackbox-os-android-build-${{ github.run_number }}" \
+            BlackboxOS-android-arm64.apk \
+            BlackboxOS-android-arm64.apk.sha256 \
+            --draft --prerelease \
+            --target "${{ github.sha }}" \
+            --title "Blackbox OS Android build ${{ github.run_number }} (${{ github.ref_name }})" \
+            --notes "Android arm64 APK built from ${{ github.sha }}. Signing: ${{ steps.sign.outputs.signed }}. Sideload it (allow installs from this source); check the .sha256 file."
