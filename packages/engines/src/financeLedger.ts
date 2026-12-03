@@ -24,9 +24,11 @@ export interface FinanceProfile {
 }
 export type EraKey = "core" | "signal-lost" | "dead-zone";
 /** GM overrides of what the era normally allows. null follows the era default. */
-export interface FinanceServices { newFinancing: boolean | null; collection: boolean | null }
-export type JournalKind = "income" | "expense" | "installment" | "down" | "settle" | "arrears";
-export interface JournalEntry { key: string; cycle: number; characterId: string; kind: JournalKind; amount: number; agreementId: string }
+export interface FinanceServices { newFinancing: boolean | null; collection: boolean | null; /** Banking service (deposits, withdrawals, transfers). null follows the era. */ banking: boolean | null }
+export type JournalKind = "income" | "expense" | "installment" | "down" | "settle" | "arrears" | "deposit" | "withdrawal" | "transfer-out" | "transfer-in" | "debit" | "cash-payment" | "adjustment";
+/** The one financial journal: every tracked money movement of the campaign, keyed so a replay cannot repeat it. */
+export interface JournalEntry { key: string; cycle: number; characterId: string; kind: JournalKind; amount: number; agreementId: string; counterpartyId?: string; note?: string; date?: string; actor?: string; currency?: string }
+const JOURNAL_KINDS: JournalKind[] = ["income", "expense", "installment", "down", "settle", "arrears", "deposit", "withdrawal", "transfer-out", "transfer-in", "debit", "cash-payment", "adjustment"];
 export type HoldKind = "base" | "order";
 /** A cycle the ledger will not settle by itself: obligations exceed funds and F18 gives no priority, so the GM decides. */
 export interface Hold { characterId: string; cycle: number; kind: HoldKind }
@@ -50,17 +52,17 @@ const fail = (error: string): Result => ({ ok: false, error });
 
 export const emptyLedger = (campaignId: string): FinanceLedger => ({
   schemaVersion: FINANCING_SCHEMA_VERSION, campaignId, cycle: 0, profiles: {}, agreements: [], repossessions: [], journal: [], holds: [], requests: [],
-  services: { newFinancing: null, collection: null }, config: FINANCING_DEFAULTS,
+  services: { newFinancing: null, collection: null, banking: null }, config: FINANCING_DEFAULTS,
 });
 
 export const blankProfile = (characterId: string, seed: Partial<FinanceProfile> = {}): FinanceProfile => ({ characterId, cash: 0, bank: 0, netIncome: 0, lifestyle: 0, otherDebt: 0, means: false, ...seed });
 export const funds = (p: FinanceProfile) => p.cash + p.bank;
 
 /** What the era normally allows. Core: all. Signal Lost: existing debts persist and are collected, but the GM must switch new financing on. Dead Zone: nothing automatic. */
-export function eraServices(era: EraKey): { newFinancing: boolean; collection: boolean } {
-  return era === "core" ? { newFinancing: true, collection: true } : era === "signal-lost" ? { newFinancing: false, collection: true } : { newFinancing: false, collection: false };
+export function eraServices(era: EraKey): { newFinancing: boolean; collection: boolean; banking: boolean } {
+  return era === "core" ? { newFinancing: true, collection: true, banking: true } : era === "signal-lost" ? { newFinancing: false, collection: true, banking: true } : { newFinancing: false, collection: false, banking: false };
 }
-export const effectiveServices = (l: FinanceLedger, era: EraKey) => ({ newFinancing: l.services.newFinancing ?? eraServices(era).newFinancing, collection: l.services.collection ?? eraServices(era).collection });
+export const effectiveServices = (l: FinanceLedger, era: EraKey) => ({ newFinancing: l.services.newFinancing ?? eraServices(era).newFinancing, collection: l.services.collection ?? eraServices(era).collection, banking: l.services.banking ?? eraServices(era).banking });
 
 const agreementsOf = (l: FinanceLedger, characterId: string) => l.agreements.filter((a) => a.characterId === characterId);
 const copy = (l: FinanceLedger): FinanceLedger => structuredClone(l);
@@ -69,11 +71,10 @@ const audit = (a: FinancingAgreement, cycle: number, actor: string, action: stri
   a.version += 1;
 };
 const hasKey = (l: FinanceLedger, key: string) => l.journal.some((j) => j.key === key);
-function spend(p: FinanceProfile, amount: number): boolean {
-  if (amount > funds(p)) return false;
-  const fromBank = Math.min(p.bank, amount);
-  p.bank -= fromBank;
-  p.cash -= amount - fromBank;
+/** Debit uses bank, cash uses cash: no silent fallback between the two balances (F18 unified procedure 2). */
+function spend(p: FinanceProfile, amount: number, from: "bank" | "cash" = "bank"): boolean {
+  if (amount > p[from]) return false;
+  p[from] -= amount;
   return true;
 }
 
@@ -97,11 +98,11 @@ export const attention = (l: FinanceLedger, characterId: string) => {
   return s === "overdue" || s === "suspended" || s === "default" || l.holds.some((h) => h.characterId === characterId);
 };
 
-export function personOf(l: FinanceLedger, characterId: string): FinancingPerson {
+export function personOf(l: FinanceLedger, characterId: string, payWith: "bank" | "cash" = "bank"): FinancingPerson {
   const p = l.profiles[characterId] ?? blankProfile(characterId);
   const active = agreementsOf(l, characterId).filter((a) => a.status === "active");
   return {
-    accessibleFunds: funds(p), netMonthlyIncome: p.netIncome, lifestyleExpense: p.lifestyle, otherDebtPayments: p.otherDebt,
+    accessibleFunds: p[payWith], netMonthlyIncome: p.netIncome, lifestyleExpense: p.lifestyle, otherDebtPayments: p.otherDebt,
     existingFinancingPayments: active.reduce((s, a) => s + Math.max(0, ...a.installments.filter((i) => i.state !== "paid" && i.state !== "waived" && i.state !== "settled").map((i) => i.amount)), 0),
     means: p.means, unpaidInstallments: active.reduce((s, a) => s + unpaidCount(a), 0), repossessions: l.repossessions.filter((r) => r.characterId === characterId).length,
   };
@@ -142,6 +143,8 @@ export interface NewAgreement {
   reviewed?: boolean;
   gmRequiredDown?: number;
   era: EraKey;
+  /** Which balance pays the down payment and upfront charges. Default bank (debit). */
+  payWith?: "bank" | "cash";
   /** Marketplace stock and access, true when the GM enters the agreement by hand. */
   retailerAvailable?: boolean;
   inStock?: boolean;
@@ -151,7 +154,7 @@ export function checkNew(l: FinanceLedger, n: NewAgreement): FinancingCheck {
     upfrontCharges: n.upfrontCharges ?? 0, gmRequiredDown: n.gmRequiredDown ?? 0, newFinancingAvailable: effectiveServices(l, n.era).newFinancing, retailerAvailable: n.retailerAvailable ?? true,
     inStock: n.inStock ?? true, gmApproved: n.gmApproved, reviewed: n.reviewed === true,
   };
-  return checkFinancing(n.input, personOf(l, n.characterId), ctx, l.config);
+  return checkFinancing(n.input, personOf(l, n.characterId, n.payWith ?? "bank"), ctx, l.config);
 }
 
 /** Create an agreement. Deducts only the down payment and upfront charges: no loan money reaches the wallet, and the asset is not granted before delivery. */
@@ -163,7 +166,7 @@ export function createAgreement(l: FinanceLedger, n: NewAgreement): Result {
   const q = check.quote;
   const next = copy(l);
   const p = next.profiles[n.characterId] ?? blankProfile(n.characterId);
-  if (!spend(p, q.down + (n.upfrontCharges ?? 0))) return fail("Accessible funds do not cover the down payment and upfront charges.");
+  if (!spend(p, q.down + (n.upfrontCharges ?? 0), n.payWith ?? "bank")) return fail("Accessible funds do not cover the down payment and upfront charges.");
   next.profiles[n.characterId] = p;
   const installments: Installment[] = q.schedule.map((amount, i) => ({ n: i + 1, dueCycle: next.cycle + 1 + i, amount, state: "scheduled", paidCycle: null, txKey: "" }));
   const a: FinancingAgreement = {
@@ -199,7 +202,12 @@ function settleInstallments(l: FinanceLedger, p: FinanceProfile, c: number, coll
   for (const a of mine) {
     const i = a.installments.find((x) => x.dueCycle === c && x.state === "scheduled");
     if (!i) continue;
-    if (!collectionOn || a.collectionSuspended) { i.state = "deferred"; a.version += 1; continue; }
+    if (!collectionOn || a.collectionSuspended) {
+      // Suspension or an outage defers the installment without a miss: every remaining due cycle moves one month later (F18 unified procedure 4).
+      for (const x of a.installments) if (x.state === "scheduled" && x.dueCycle >= c) x.dueCycle += 1;
+      audit(a, c, "system", "deferred", `Installment ${i.n} deferred; schedule shifted one cycle.`);
+      continue;
+    }
     if (pay(l, a, i, p, c, `inst:${a.id}:${c}`, "installment")) { closeIfPaid(a); a.version += 1; }
     else { i.state = "unpaid"; audit(a, c, "system", "unpaid", `Installment ${i.n} could not be paid.`); notes.push(`${p.characterId}: installment ${i.n} of ${a.asset.name} unpaid.`); }
   }
@@ -225,10 +233,10 @@ export function advanceTo(l: FinanceLedger, target: number, era: EraKey): Result
       const due = agreementsOf(next, id).filter((a) => a.status === "active" && !a.collectionSuspended && a.installments.some((i) => i.dueCycle === c && i.state === "scheduled"));
       const dueTotal = due.reduce((s, a) => s + (a.installments.find((i) => i.dueCycle === c && i.state === "scheduled")?.amount ?? 0), 0);
       const payable = collectionOn;
-      if (funds(p) < base && payable && dueTotal > 0) { next.holds.push({ characterId: id, cycle: c, kind: "base" }); held = true; continue; }
-      if (payable && due.length > 1 && funds(p) - base < dueTotal) { next.holds.push({ characterId: id, cycle: c, kind: "order" }); held = true; continue; }
+      if (p.bank < base && payable && dueTotal > 0) { next.holds.push({ characterId: id, cycle: c, kind: "base" }); held = true; continue; }
+      if (payable && due.length > 1 && p.bank - base < dueTotal) { next.holds.push({ characterId: id, cycle: c, kind: "order" }); held = true; continue; }
       if (spend(p, base)) next.journal.push({ key: baseKey, cycle: c, characterId: id, kind: "expense", amount: base, agreementId: "" });
-      else { const all = funds(p); spend(p, all); next.journal.push({ key: baseKey, cycle: c, characterId: id, kind: "expense", amount: all, agreementId: "" }); notes.push(`${id}: income did not cover lifestyle and debts in cycle ${c}; funds are zero, nothing went negative.`); }
+      else { const all = p.bank; spend(p, all); next.journal.push({ key: baseKey, cycle: c, characterId: id, kind: "expense", amount: all, agreementId: "" }); notes.push(`${id}: income did not cover lifestyle and debts in cycle ${c}; the bank balance is zero, nothing went negative.`); }
       settleInstallments(next, p, c, payable, "oldest", notes);
     }
     next.cycle = c;
@@ -248,7 +256,7 @@ export function resolveHold(l: FinanceLedger, characterId: string, choice: HoldC
   const base = p.lifestyle + p.otherDebt;
   const collectionOn = effectiveServices(next, era).collection;
   const baseKey = `base:${characterId}:${c}`;
-  const takeBase = () => { const amt = Math.min(base, funds(p)); spend(p, amt); next.journal.push({ key: baseKey, cycle: c, characterId, kind: "expense", amount: amt, agreementId: "" }); };
+  const takeBase = () => { const amt = Math.min(base, p.bank); spend(p, amt); next.journal.push({ key: baseKey, cycle: c, characterId, kind: "expense", amount: amt, agreementId: "" }); };
   if (h.kind === "base") {
     if (choice === "installments-first") { settleInstallments(next, p, c, collectionOn, "oldest", notes); takeBase(); }
     else if (choice === "lifestyle-first") { takeBase(); settleInstallments(next, p, c, collectionOn, "oldest", notes); }
@@ -301,7 +309,7 @@ export function settleEarly(l: FinanceLedger, e: Edit): Result {
     if (a.status !== "active") return "The agreement is closed.";
     const p = next.profiles[a.characterId];
     const owed = outstandingBalance(a);
-    if (!p || funds(p) < owed) return `Funds do not cover the remaining balance (${owed} cents).`;
+    if (!p || p.bank < owed) return `Funds do not cover the remaining balance (${owed} cents).`;
     for (const i of a.installments) if (i.state !== "paid" && i.state !== "waived" && i.state !== "settled") {
       if (!spend(p, i.amount)) return "Funds do not cover the remaining balance.";
       i.state = "paid"; i.paidCycle = next.cycle; i.txKey = `settle:${a.id}:${i.n}`;
@@ -367,6 +375,106 @@ export function repossess(l: FinanceLedger, r: RepoRequest): Result {
   return { ok: true, ledger: next, notes: [] };
 }
 
+
+// ---- basic banking (F18 unified financial procedure) --------------------------------------------------------------
+
+export interface BankRequest {
+  /** Stable request ID: a replay does nothing. */
+  requestId: string;
+  characterId: string;
+  amount: number;
+  actor: string;
+  date?: string;
+  era: EraKey;
+  note?: string;
+  /** The GM judged that the character can actually reach a bank, ATM or authorised service (deposits and withdrawals). */
+  accessConfirmed?: boolean;
+}
+const dup = (l: FinanceLedger, id: string) => l.journal.some((j) => j.key.startsWith(`bank:${id}:`));
+const positive = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n > 0 && n <= MAX_MINOR_UNITS;
+function bankGate(l: FinanceLedger, r: BankRequest, needsAccess: boolean): string | null {
+  if (!r.requestId) return "A request ID is required.";
+  if (!positive(r.amount)) return "The amount must be a positive whole number of cents.";
+  if (!l.profiles[r.characterId]) return "No balances are recorded for this character.";
+  if (!effectiveServices(l, r.era).banking) return "Banking service is not available.";
+  if (needsAccess && !r.accessConfirmed) return "Confirm that the character can reach a bank, ATM or authorised banking service.";
+  return null;
+}
+const entry = (l: FinanceLedger, r: BankRequest, suffix: string, kind: JournalKind, characterId: string, counterpartyId = ""): JournalEntry => ({
+  key: `bank:${r.requestId}:${suffix}`, cycle: l.cycle, characterId, kind, amount: r.amount, agreementId: "", counterpartyId, note: r.note ?? "", date: r.date ?? "", actor: r.actor, currency: "USD",
+});
+
+/** Move cash to the existing bank balance. Total funds do not change. */
+export function deposit(l: FinanceLedger, r: BankRequest): Result {
+  if (dup(l, r.requestId)) return { ok: true, ledger: l, notes: ["Duplicate request: already applied."] };
+  const bad = bankGate(l, r, true);
+  if (bad) return fail(bad);
+  if (l.profiles[r.characterId].cash < r.amount) return fail("Not enough physical cash.");
+  const next = copy(l);
+  const p = next.profiles[r.characterId];
+  p.cash -= r.amount; p.bank += r.amount;
+  next.journal.push(entry(next, r, "dep", "deposit", r.characterId));
+  return { ok: true, ledger: next, notes: [] };
+}
+/** Move bank funds to physical cash. Total funds do not change. */
+export function withdraw(l: FinanceLedger, r: BankRequest): Result {
+  if (dup(l, r.requestId)) return { ok: true, ledger: l, notes: ["Duplicate request: already applied."] };
+  const bad = bankGate(l, r, true);
+  if (bad) return fail(bad);
+  if (l.profiles[r.characterId].bank < r.amount) return fail("Not enough in the bank balance.");
+  const next = copy(l);
+  const p = next.profiles[r.characterId];
+  p.bank -= r.amount; p.cash += r.amount;
+  next.journal.push(entry(next, r, "wd", "withdrawal", r.characterId));
+  return { ok: true, ledger: next, notes: [] };
+}
+/** Bank-to-bank transfer between two characters of this campaign. Needs the sender's consent; it is not income. */
+export function transfer(l: FinanceLedger, r: BankRequest & { toCharacterId: string; consent: boolean }): Result {
+  if (dup(l, r.requestId)) return { ok: true, ledger: l, notes: ["Duplicate request: already applied."] };
+  const bad = bankGate(l, r, false);
+  if (bad) return fail(bad);
+  if (!r.consent) return fail("The sender must consent to the transfer.");
+  if (r.toCharacterId === r.characterId) return fail("A character cannot send money to themselves.");
+  if (!l.profiles[r.toCharacterId]) return fail("The recipient is not a character of this campaign.");
+  if (l.profiles[r.characterId].bank < r.amount) return fail("Not enough in the bank balance.");
+  const next = copy(l);
+  next.profiles[r.characterId].bank -= r.amount;
+  next.profiles[r.toCharacterId].bank += r.amount;
+  next.journal.push(entry(next, r, "out", "transfer-out", r.characterId, r.toCharacterId), entry(next, r, "in", "transfer-in", r.toCharacterId, r.characterId));
+  return { ok: true, ledger: next, notes: [] };
+}
+/** A purchase paid by debit (bank) or in cash. Never falls back to the other balance. Outright purchases are unaffected by financing history. */
+export function purchase(l: FinanceLedger, r: BankRequest & { method: "debit" | "cash" }): Result {
+  if (dup(l, r.requestId)) return { ok: true, ledger: l, notes: ["Duplicate request: already applied."] };
+  if (!r.requestId || !positive(r.amount) || !l.profiles[r.characterId]) return fail("Invalid purchase.");
+  if (r.method === "debit" && !effectiveServices(l, r.era).banking) return fail("Banking service is not available for debit.");
+  const from = r.method === "debit" ? "bank" : "cash";
+  const next = copy(l);
+  if (!spend(next.profiles[r.characterId], r.amount, from)) return fail(r.method === "debit" ? "Not enough in the bank balance." : "Not enough physical cash.");
+  next.journal.push(entry(next, r, "buy", r.method === "debit" ? "debit" : "cash-payment", r.characterId));
+  return { ok: true, ledger: next, notes: [] };
+}
+/** An audited GM correction of one balance (positive adds, negative removes). Never below zero; always needs a reason. */
+export function adjustBalance(l: FinanceLedger, r: { requestId: string; characterId: string; account: "cash" | "bank"; delta: number; note: string; actor: string; date?: string }): Result {
+  if (dup(l, r.requestId)) return { ok: true, ledger: l, notes: ["Duplicate request: already applied."] };
+  if (!r.requestId || !Number.isSafeInteger(r.delta) || r.delta === 0 || Math.abs(r.delta) > MAX_MINOR_UNITS) return fail("Enter a non-zero whole-cent amount.");
+  if (!r.note.trim()) return fail("A GM adjustment needs a written reason.");
+  const p0 = l.profiles[r.characterId];
+  if (!p0) return fail("No balances are recorded for this character.");
+  if (p0[r.account] + r.delta < 0) return fail("That would make the balance negative.");
+  const next = copy(l);
+  next.profiles[r.characterId][r.account] += r.delta;
+  next.journal.push({ key: `bank:${r.requestId}:adj`, cycle: next.cycle, characterId: r.characterId, kind: "adjustment", amount: Math.abs(r.delta), agreementId: "", counterpartyId: "", note: `${r.account} ${r.delta > 0 ? "+" : "-"}: ${r.note.trim()}`, date: r.date ?? "", actor: r.actor, currency: "USD" });
+  return { ok: true, ledger: next, notes: [] };
+}
+/** Owned funds minus anything unreachable now: with banking unavailable only physical cash is spendable. Owned balances stay recorded. */
+export function accessibleFunds(l: FinanceLedger, characterId: string, era: EraKey): number {
+  const p = l.profiles[characterId];
+  return !p ? 0 : p.cash + (effectiveServices(l, era).banking ? p.bank : 0);
+}
+/** Transaction history for one character, newest first. Records tracked exceptions, not itemised bills. */
+export const historyOf = (l: FinanceLedger, characterId: string): JournalEntry[] => l.journal.filter((j) => j.characterId === characterId).reverse();
+
 // ---- persistence ---------------------------------------------------------------------------------------------------
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -408,13 +516,13 @@ export function normalizeLedger(raw: unknown, campaignId: string): FinanceLedger
     previousStatus: r.previousStatus === "completed" || r.previousStatus === "repossessed" ? r.previousStatus : "active", unpaidAtEvent: cyc(r.unpaidAtEvent), outstandingAtEvent: money(r.outstandingAtEvent),
     settlement: r.settlement === "residual" ? "residual" : "closed", residualAmount: money(r.residualAmount), gmReason: str(r.gmReason),
   }));
-  const journal = (Array.isArray(raw.journal) ? raw.journal : []).filter(isObj).filter((j) => str(j.key)).map((j): JournalEntry => ({ key: str(j.key), cycle: cyc(j.cycle), characterId: str(j.characterId), kind: (["income", "expense", "installment", "down", "settle", "arrears"].includes(String(j.kind)) ? j.kind : "expense") as JournalKind, amount: money(j.amount), agreementId: str(j.agreementId) }));
+  const journal = (Array.isArray(raw.journal) ? raw.journal : []).filter(isObj).filter((j) => str(j.key)).map((j): JournalEntry => ({ key: str(j.key), cycle: cyc(j.cycle), characterId: str(j.characterId), kind: (JOURNAL_KINDS.includes(j.kind as JournalKind) ? j.kind : "expense") as JournalKind, amount: money(j.amount), agreementId: str(j.agreementId), counterpartyId: str(j.counterpartyId), note: str(j.note), date: str(j.date), actor: str(j.actor), currency: str(j.currency) || "USD" }));
   const sv = isObj(raw.services) ? raw.services : {};
   const tri = (v: unknown) => (typeof v === "boolean" ? v : null);
   return {
     ...base, cycle: cyc(raw.cycle), profiles, agreements: unique, repossessions, journal,
     holds: (Array.isArray(raw.holds) ? raw.holds : []).filter(isObj).filter((h) => str(h.characterId)).map((h): Hold => ({ characterId: str(h.characterId), cycle: cyc(h.cycle), kind: h.kind === "order" ? "order" : "base" })),
     requests: Array.isArray(raw.requests) ? raw.requests.filter((x): x is string => typeof x === "string") : [],
-    services: { newFinancing: tri(sv.newFinancing), collection: tri(sv.collection) },
+    services: { newFinancing: tri(sv.newFinancing), collection: tri(sv.collection), banking: tri(sv.banking) },
   };
 }

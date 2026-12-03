@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   advanceTo, attention, characterStatus, checkNew, createAgreement, deliverAsset, emptyLedger, funds, hasRepo, monthlyFigures, normalizeLedger, payArrears, repossess, resolveHold, setCollectionSuspended,
-  setProfile, settleEarly, waiveInstallment, blankProfile, type FinanceLedger, type NewAgreement, type Result, type RepoRequest,
+  setProfile, settleEarly, deposit, withdraw, transfer, purchase, historyOf, adjustBalance, accessibleFunds, waiveInstallment, blankProfile, type FinanceLedger, type NewAgreement, type Result, type RepoRequest,
 } from "./financeLedger";
 
 const ok = (r: Result): FinanceLedger => { if (!r.ok) throw new Error(r.error); return r.ledger; };
@@ -50,7 +50,7 @@ describe("creating an agreement", () => {
   it("is not available by default in Signal Lost or Dead Zone", () => {
     expect(checkNew(base(), car({ era: "signal-lost" })).eligible).toBe(false);
     expect(checkNew(base(), car({ era: "dead-zone" })).eligible).toBe(false);
-    const on = ok(createAgreement({ ...base(), services: { newFinancing: true, collection: null } }, car({ era: "signal-lost" })));
+    const on = ok(createAgreement({ ...base(), services: { newFinancing: true, collection: null, banking: null } }, car({ era: "signal-lost" })));
     expect(on.agreements).toHaveLength(1);
   });
   it("counts several agreements against the 25% limit", () => {
@@ -140,14 +140,17 @@ describe("monthly processing", () => {
     let l = ok(setCollectionSuspended(withCar(), { agreementId: "agr1", actor: "GM", suspended: true }));
     l = ok(advanceTo(l, 4, "core"));
     expect(characterStatus(l, "ana").unpaid).toBe(0);
-    expect(l.agreements[0].installments.filter((i) => i.state === "deferred")).toHaveLength(4);
-    expect(l.agreements[0].installments.filter((i) => i.state === "scheduled")).toHaveLength(44);
+    // nothing is missed and no lump sum builds up: the whole schedule just shifts later, one cycle per deferred month
+    expect(l.agreements[0].installments.filter((i) => i.state === "scheduled")).toHaveLength(48);
+    expect(l.agreements[0].installments[0].dueCycle).toBe(5);
+    expect(l.agreements[0].installments[47].dueCycle).toBe(52);
     expect(monthlyFigures(l, "ana").financing).toBe(0);
   });
   it("Dead Zone disables automatic collection by default and keeps the record", () => {
     const l = ok(advanceTo(withCar(), 3, "dead-zone"));
     expect(characterStatus(l, "ana").unpaid).toBe(0);
-    expect(l.agreements[0].installments.slice(0, 3).every((i) => i.state === "deferred")).toBe(true);
+    expect(l.agreements[0].installments.every((i) => i.state === "scheduled")).toBe(true);
+    expect(l.agreements[0].installments[0].dueCycle).toBe(4);
     expect(l.agreements[0].status).toBe("active");
     expect(funds(l.profiles.ana)).toBe(5_000_000 - 240_000 + 3 * 140_000);
   });
@@ -317,5 +320,145 @@ describe("campaign and character isolation", () => {
     const n = normalizeLedger({ agreements: [{ id: "x", campaignId: "camp1", characterId: "a", category: "consumable", installments: [{}] }, { id: "", campaignId: "camp1" }, 5] }, "camp1");
     expect(n.agreements).toEqual([]);
     expect(blankProfile("a").means).toBe(false);
+  });
+});
+
+describe("basic banking", () => {
+  const two = () => ok(setProfile(ok(setProfile(emptyLedger("camp1"), "ana", { cash: 50_000, bank: 200_000, netIncome: 400_000, lifestyle: 260_000 })), "ben", { cash: 0, bank: 10_000 }));
+  const rq = (o: object = {}) => ({ requestId: "t1", characterId: "ana", amount: 30_000, actor: "GM", era: "core" as const, accessConfirmed: true, ...o });
+  const total = (l: FinanceLedger) => Object.values(l.profiles).reduce((s, p) => s + p.cash + p.bank, 0);
+  it("a deposit moves cash to the bank and creates no money (the $500/$2,000 example)", () => {
+    const l = ok(deposit(two(), rq()));
+    expect(l.profiles.ana).toMatchObject({ cash: 20_000, bank: 230_000 });
+    expect(total(l)).toBe(total(two()));
+  });
+  it("a withdrawal moves bank funds to cash and creates no money", () => {
+    const l = ok(withdraw(two(), rq({ amount: 40_000 })));
+    expect(l.profiles.ana).toMatchObject({ cash: 90_000, bank: 160_000 });
+    expect(total(l)).toBe(total(two()));
+  });
+  it("rejects insufficient funds, zero, negative, fractional amounts and unknown characters without changing anything", () => {
+    expect(deposit(two(), rq({ amount: 50_001 })).ok).toBe(false);
+    expect(withdraw(two(), rq({ amount: 200_001 })).ok).toBe(false);
+    for (const amount of [0, -5, 1.5, NaN, 1e13]) expect(deposit(two(), rq({ amount })).ok).toBe(false);
+    expect(deposit(two(), rq({ characterId: "nobody" })).ok).toBe(false);
+  });
+  it("a deposit or withdrawal needs confirmed access to a bank, ATM or service", () => {
+    expect(deposit(two(), rq({ accessConfirmed: false })).ok).toBe(false);
+    expect(withdraw(two(), rq({ accessConfirmed: undefined })).ok).toBe(false);
+  });
+  it("a transfer moves bank money between two characters of the campaign and conserves the total", () => {
+    const l = ok(transfer(two(), { ...rq({ amount: 50_000 }), toCharacterId: "ben", consent: true }));
+    expect(l.profiles.ana.bank).toBe(150_000);
+    expect(l.profiles.ben.bank).toBe(60_000);
+    expect(total(l)).toBe(total(two()));
+    expect(historyOf(l, "ben")[0]).toMatchObject({ kind: "transfer-in", counterpartyId: "ana", amount: 50_000 });
+    expect(historyOf(l, "ana")[0]).toMatchObject({ kind: "transfer-out", counterpartyId: "ben" });
+  });
+  it("rejects transfers without consent, to self, to a stranger or beyond the bank balance", () => {
+    expect(transfer(two(), { ...rq(), toCharacterId: "ben", consent: false }).ok).toBe(false);
+    const self = transfer(two(), { ...rq(), toCharacterId: "ana", consent: true });
+    expect(self.ok).toBe(false);
+    expect(transfer(two(), { ...rq(), toCharacterId: "someone-in-another-campaign", consent: true }).ok).toBe(false);
+    expect(transfer(two(), { ...rq({ amount: 200_001 }), toCharacterId: "ben", consent: true }).ok).toBe(false);
+    // cash is never used to cover a transfer
+    expect(transfer(ok(setProfile(two(), "ana", { bank: 10_000 })), { ...rq({ amount: 30_000 }), toCharacterId: "ben", consent: true }).ok).toBe(false);
+  });
+  it("a replayed request cannot move money twice", () => {
+    const l = ok(deposit(two(), rq()));
+    const again = deposit(l, rq());
+    expect(again.ok && again.ledger).toBe(l);
+    const t = ok(transfer(two(), { ...rq({ requestId: "x" }), toCharacterId: "ben", consent: true }));
+    const t2 = transfer(t, { ...rq({ requestId: "x" }), toCharacterId: "ben", consent: true });
+    expect(t2.ok && t2.ledger).toBe(t);
+    const restored = normalizeLedger(JSON.parse(JSON.stringify(t)), "camp1");
+    const t3 = transfer(restored, { ...rq({ requestId: "x" }), toCharacterId: "ben", consent: true });
+    expect(t3.ok && t3.ledger.profiles.ben.bank).toBe(t.profiles.ben.bank);
+  });
+  it("sequential spending can never overspend", () => {
+    let l = two();
+    let ok1 = 0;
+    for (let i = 0; i < 5; i++) { const r = withdraw(l, rq({ requestId: "w" + i, amount: 60_000 })); if (r.ok) { l = r.ledger; ok1++; } }
+    expect(ok1).toBe(3);
+    expect(l.profiles.ana.bank).toBe(20_000);
+  });
+  it("banking is unavailable in Dead Zone by default, available in Signal Lost, and balances persist", () => {
+    expect(deposit(two(), rq({ era: "dead-zone" })).ok).toBe(false);
+    expect(transfer(two(), { ...rq({ era: "dead-zone" }), toCharacterId: "ben", consent: true }).ok).toBe(false);
+    expect(deposit(two(), rq({ era: "signal-lost" })).ok).toBe(true);
+    const off = { ...two(), services: { newFinancing: null, collection: null, banking: false } };
+    expect(deposit(off, rq()).ok).toBe(false);
+    expect(off.profiles.ana.bank).toBe(200_000);
+    expect(deposit({ ...two(), services: { newFinancing: null, collection: null, banking: true } }, rq({ era: "dead-zone" })).ok).toBe(true);
+  });
+  it("debit uses the bank, cash uses cash, and neither falls back to the other", () => {
+    const l = two();
+    expect(purchase(l, { ...rq({ amount: 60_000 }), method: "cash" }).ok).toBe(false);
+    expect(purchase(l, { ...rq({ amount: 250_000 }), method: "debit" }).ok).toBe(false);
+    const d = ok(purchase(l, { ...rq({ amount: 100_000 }), method: "debit" }));
+    expect(d.profiles.ana).toMatchObject({ cash: 50_000, bank: 100_000 });
+    const c = ok(purchase(l, { ...rq({ requestId: "c", amount: 20_000 }), method: "cash" }));
+    expect(c.profiles.ana).toMatchObject({ cash: 30_000, bank: 200_000 });
+    expect(purchase(l, { ...rq({ era: "dead-zone", amount: 100 }), method: "debit" }).ok).toBe(false);
+    expect(purchase(l, { ...rq({ era: "dead-zone", amount: 100 }), method: "cash" }).ok).toBe(true);
+  });
+  it("transfers and deposits do not change recurring income or financing eligibility", () => {
+    const l = ok(transfer(two(), { ...rq({ amount: 50_000 }), toCharacterId: "ben", consent: true }));
+    expect(l.profiles.ben.netIncome).toBe(0);
+    expect(createAgreement(l, car({ characterId: "ben", id: "b1" })).ok).toBe(false);
+  });
+  it("direct deposit posts once and the remainder is never credited again (the $2,000 to $2,905 example)", () => {
+    let l = ok(setProfile(emptyLedger("camp1"), "ana", { bank: 200_000, netIncome: 400_000, lifestyle: 260_000 }));
+    l = ok(createAgreement({ ...l, profiles: { ana: { ...l.profiles.ana, bank: 440_000 } } }, car({ input: { price: 2_400_000, down: 240_000, term: 48, category: "vehicle" } })));
+    expect(l.profiles.ana.bank).toBe(200_000);
+    l = ok(advanceTo(l, 1, "core"));
+    expect(l.profiles.ana.bank).toBe(290_500);
+    expect(l.journal.filter((j) => j.kind === "income")).toHaveLength(1);
+    expect(advanceTo(l, 1, "core").ok && (advanceTo(l, 1, "core") as { ledger: FinanceLedger }).ledger.profiles.ana.bank).toBe(290_500);
+  });
+  it("autopay never takes physical cash", () => {
+    let l = withCar(base(400_000, 0, 5_000_000));
+    l = ok(setProfile(l, "ana", { bank: 0, cash: 1_000_000, netIncome: 0, lifestyle: 0 }));
+    l = ok(advanceTo(l, 1, "core"));
+    expect(l.agreements[0].installments[0].state).toBe("unpaid");
+    expect(l.profiles.ana.cash).toBe(1_000_000);
+    expect(l.profiles.ana.bank).toBe(0);
+  });
+  it("a negative remainder never overdrafts", () => {
+    let l = withCar();
+    l = ok(setProfile(l, "ana", { bank: 10_000, netIncome: 100_000, lifestyle: 260_000 }));
+    l = ok(advanceTo(l, 1, "core"));
+    expect(l.profiles.ana.bank).toBeGreaterThanOrEqual(0);
+    expect(l.profiles.ana.bank + l.profiles.ana.cash).toBeGreaterThanOrEqual(0);
+  });
+  it("a down payment by cash takes only cash, and a debit down payment only bank", () => {
+    const l = ok(setProfile(base(), "ana", { cash: 300_000, bank: 5_000_000 }));
+    const byCash = ok(createAgreement(l, car({ payWith: "cash" })));
+    expect(byCash.profiles.ana).toMatchObject({ cash: 60_000, bank: 5_000_000 });
+    const poorCash = ok(setProfile(l, "ana", { cash: 100_000 }));
+    expect(createAgreement(poorCash, car({ payWith: "cash" })).ok).toBe(false);
+  });
+  it("migrating an old ledger keeps balances and grants no new starting funds", () => {
+    const l = deposit(two(), rq());
+    const back = normalizeLedger(JSON.parse(JSON.stringify(ok(l))), "camp1");
+    expect(total(back)).toBe(total(two()));
+  });
+  it("another campaign's ledger shares no balances or history", () => {
+    const l = ok(deposit(two(), rq()));
+    const other = normalizeLedger({ ...JSON.parse(JSON.stringify(l)), journal: l.journal.map((j) => ({ ...j })) }, "camp2");
+    expect(other.agreements).toEqual([]);
+    expect(historyOf(emptyLedger("camp2"), "ana")).toEqual([]);
+  });
+  it("a GM adjustment is audited, needs a reason and cannot go negative", () => {
+    expect(adjustBalance(two(), { requestId: "a", characterId: "ana", account: "bank", delta: 100, note: " ", actor: "GM" }).ok).toBe(false);
+    expect(adjustBalance(two(), { requestId: "a", characterId: "ana", account: "cash", delta: -50_001, note: "x", actor: "GM" }).ok).toBe(false);
+    const l = ok(adjustBalance(two(), { requestId: "a", characterId: "ana", account: "cash", delta: -1000, note: "dropped wallet", actor: "GM", date: "day 4" }));
+    expect(l.profiles.ana.cash).toBe(49_000);
+    expect(historyOf(l, "ana")[0]).toMatchObject({ kind: "adjustment", actor: "GM", date: "day 4" });
+  });
+  it("owned funds stay recorded but are not accessible while banking is unavailable", () => {
+    expect(accessibleFunds(two(), "ana", "core")).toBe(250_000);
+    expect(accessibleFunds(two(), "ana", "dead-zone")).toBe(50_000);
+    expect(two().profiles.ana.bank).toBe(200_000);
   });
 });
