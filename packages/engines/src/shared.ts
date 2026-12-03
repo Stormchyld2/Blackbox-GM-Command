@@ -45,8 +45,8 @@ export function playerContacts(npcs: Row[], characterId: string, name: string): 
 
 /** A pin the GM chose to show players: position, number, label and category only. Never the note, the link or GM-only pins. */
 export interface SharedPin { id: string; n: number; x: number; y: number; label: string; category: string }
-export interface SharedMap { id: string; name: string; source: string; era: string; assets: SharedAsset[]; pins: SharedPin[] }
-export interface MapInput { id: string; name: string; source: string; era: string; revealed: boolean; to: string; imageId: string; pins: { id: string; n: number; x: number; y: number; label: string; category: string; gmOnly: boolean; showPlayers: boolean }[] }
+export interface SharedMap { id: string; name: string; source: string; era: string; /** The GM is showing this map to the table right now (Live Map). */ live: boolean; assets: SharedAsset[]; pins: SharedPin[] }
+export interface MapInput { id: string; name: string; source: string; era: string; revealed: boolean; live?: boolean; to: string; imageId: string; pins: { id: string; n: number; x: number; y: number; label: string; category: string; gmOnly: boolean; showPlayers: boolean }[] }
 
 /**
  * The maps one character may hold. A map is shared only when the GM revealed it, and only to the characters it names (blank means
@@ -57,7 +57,7 @@ export function playerMaps(maps: MapInput[], characterId: string, name: string, 
   return maps.filter((m) => m.revealed && sharedWith(m.to, characterId, name)).map((m) => {
     const a = m.imageId ? assetOf(m.imageId) : undefined;
     return {
-      id: m.id, name: m.name, source: m.source, era: m.era, assets: a ? [a] : [],
+      id: m.id, name: m.name, source: m.source, era: m.era, live: m.live === true, assets: a ? [a] : [],
       pins: m.pins.filter((p) => p.showPlayers && !p.gmOnly).map((p) => ({ id: p.id, n: p.n, x: p.x, y: p.y, label: p.label, category: p.category })),
     };
   });

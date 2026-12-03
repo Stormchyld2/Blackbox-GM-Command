@@ -56,7 +56,11 @@ describe("playerMaps", () => {
   const asset = () => ({ id: "h".repeat(64), mime: "image/png", size: 8 });
   it("sends revealed maps with only the player-visible pins and no notes or flags", () => {
     const r = playerMaps([map()] as never, "ana", "Ana", asset);
-    expect(r).toEqual([{ id: "m1", name: "Harbor", source: "", era: "", assets: [asset()], pins: [{ id: "p", n: 1, x: 0.1, y: 0.2, label: "Pier", category: "shop" }] }]);
+    expect(r).toEqual([{ id: "m1", name: "Harbor", source: "", era: "", live: false, assets: [asset()], pins: [{ id: "p", n: 1, x: 0.1, y: 0.2, label: "Pier", category: "shop" }] }]);
+  });
+  it("marks the live map and never a hidden one", () => {
+    expect(playerMaps([map({ live: true })] as never, "ana", "Ana", asset)[0]!.live).toBe(true);
+    expect(playerMaps([map({ live: true, revealed: false })] as never, "ana", "Ana", asset)).toEqual([]);
   });
   it("skips hidden maps and maps for other characters, and survives a missing image", () => {
     expect(playerMaps([map({ revealed: false })] as never, "ana", "Ana", asset)).toEqual([]);

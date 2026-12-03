@@ -55,6 +55,8 @@ export interface MapRecord {
   source: string;
   revealed: boolean;
   revealedAt: string;
+  /** Live Map: the one map the GM is showing to the table now. At most one map is live, and only a revealed map can be. */
+  live: boolean;
   /** Who holds this map once it is revealed: blank is the whole party, otherwise character names or ids separated by commas. */
   to: string;
   /** Free tags for finding the map later. Lowercase, no commas. */
@@ -104,6 +106,7 @@ export function normalizeMap(raw: unknown): MapRecord {
     source: str(r.source),
     revealed: r.revealed === true,
     revealedAt: str(r.revealedAt),
+    live: r.live === true && r.revealed === true,
     to: str(r.to).slice(0, 400),
     tags: cleanTags(r.tags),
     era: isEra(r.era) ? r.era : "",
@@ -200,9 +203,21 @@ class MapStore {
     this.patch(id, (m) => {
       const next = { ...m, ...patch };
       if (patch.revealed === true && !m.revealedAt) next.revealedAt = new Date().toISOString().slice(0, 10);
-      if (patch.revealed === false) next.revealedAt = "";
+      if (patch.revealed === false) { next.revealedAt = ""; next.live = false; }
       return next;
     });
+  }
+  /** Make one map the live map (or none). Going live reveals nothing by itself: a hidden map is refused. */
+  setLive(id: string | null): string {
+    if (id) {
+      const m = this.byId(id);
+      if (!m) return "That map is gone.";
+      if (!m.revealed) return "Reveal this map to players before making it live.";
+      if (!m.imageId) return "Add an image to this map first.";
+    }
+    this.list = this.list.map((m) => ({ ...m, live: m.id === id }));
+    this.save();
+    return "";
   }
   addTag(id: string, tag: string) {
     const t = cleanTag(tag);

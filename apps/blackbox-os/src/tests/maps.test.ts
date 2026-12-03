@@ -143,6 +143,13 @@ describe("Maps screen", () => {
     expect(screen.getByTestId("map-missing").textContent).toContain("downloading");
     expect(loadMapBook(st, os.scope).markers["s:g1"]![0]!.label).toBe("My spot");
   });
+  it("pins the live map at the top and says so in the viewer", async () => {
+    const view = { name: "Ana", campaignId: "c1", characterId: "ana", balances: { bank: 0, cash: 0, accessible: 0 }, sync: { era: "core", day: 1, revision: 1, epoch: "e" }, maps: [{ id: "g1", name: "Harbor", source: "", era: "", live: true, assets: [], pins: [] }, { id: "g2", name: "Old", source: "", era: "", live: false, assets: [], pins: [] }] };
+    setup(mem({ "bb-os-profiles": JSON.stringify([{ token: key, base: "http://x", name: "" }]), ["bb-os-state:" + key]: JSON.stringify(view) }));
+    await waitFor(() => expect(screen.getByTestId("live-map").textContent).toContain("Harbor"));
+    await fireEvent.click(screen.getByTestId("live-map"));
+    await waitFor(() => expect(screen.getByTestId("map-live-badge")).toBeTruthy());
+  });
   it("says so for an older GM Command and for nothing shared", async () => {
     const st = mem({ "bb-os-profiles": JSON.stringify([{ token: key, base: "http://x", name: "" }]), ["bb-os-state:" + key]: JSON.stringify({ name: "Ana", balances: { bank: 0, cash: 0, accessible: 0 } }) });
     setup(st);

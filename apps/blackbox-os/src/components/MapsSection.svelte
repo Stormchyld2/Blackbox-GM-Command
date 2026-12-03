@@ -34,6 +34,7 @@
   onDestroy(() => { for (const u of made) URL.revokeObjectURL(u); });
 
   const sharedMaps = $derived(os.view?.maps ?? []);
+  const live = $derived(sharedMaps.find((m) => m.live));
   const mine = $derived(visibleMaps(book, folder, query));
   const gm = $derived(sharedMaps.find((m) => sharedKey(m.id) === openKey));
   const own = $derived(book.maps.find((m) => personalKey(m.id) === openKey));
@@ -126,6 +127,7 @@
     <article class="card" data-testid="map-viewer">
       <h2>{title}</h2>
       {#if gm?.source}<p class="muted">Source: {gm.source}</p>{/if}
+      {#if gm?.live}<p class="status" data-testid="map-live-badge">Live: your GM is showing this map to the table now. It updates when you sync.</p>{/if}
       {#if gm}<p class="muted">Shared by your GM. Your markers below are private and stay when the GM updates the map.</p>{/if}
       <div class="tools" role="toolbar" aria-label="Map view">
         <button class="chip" data-testid="map-zoom-in" onclick={() => (view = zoomBy(view, 1.25))}>Zoom in</button>
@@ -210,6 +212,7 @@
       {:else if !sharedMaps.length}
         <p class="muted" data-testid="maps-shared-empty">Nothing shared yet.</p>
       {/if}
+      {#if live}<button class="row live" data-testid="live-map" onclick={() => openMap(sharedKey(live.id))}><strong>● Live map: {live.name || "Untitled map"}</strong><span class="muted">Your GM is showing this to the table now</span></button>{/if}
       <ul class="list">
         {#each sharedMaps as m (m.id)}
           <li><button class="row" data-testid="shared-map-item" onclick={() => openMap(sharedKey(m.id))}><strong>{m.name || "Untitled map"}</strong><span class="muted">From your GM{m.era ? ` · ${m.era}` : ""}</span></button></li>
@@ -250,6 +253,7 @@
   p { margin: 0; }
   .card { background: var(--color-panel); border: 1px solid var(--color-line); border-radius: 8px; padding: 12px; display: grid; gap: 8px; }
   .muted { color: var(--color-text-muted); font-size: var(--text-sm); }
+  .status { font-size: var(--text-sm); border-left: 3px solid var(--accent-text); padding-left: 8px; }
   .error { color: var(--color-critical); }
   .top, .tools, .tabs { display: flex; gap: 6px; flex-wrap: wrap; align-items: end; }
   .search { flex: 1 1 140px; }
@@ -270,6 +274,7 @@
   .marker, .gmpin { position: absolute; font-size: var(--text-sm); }
   .marker { background: var(--color-panel); color: var(--color-text); border: 1px solid var(--accent-text); border-radius: 6px; padding: 2px 6px; cursor: pointer; font: inherit; white-space: nowrap; }
   .marker.on { background: var(--accent-text); color: var(--color-bg); }
+  .live { border-color: var(--accent-text); }
   .gmpin { background: var(--color-panel); color: var(--color-text); border: 1px solid var(--color-line); border-radius: 999px; padding: 2px 8px; white-space: nowrap; pointer-events: none; }
   em { font-style: normal; margin-left: 4px; }
 </style>

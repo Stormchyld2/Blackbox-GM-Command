@@ -627,9 +627,16 @@ describe("evidence and contacts shared by the GM", () => {
     maps.edit(mid, { to: "" });
     await companion.tick();
     expect(view(B).maps.map((x: { id: string }) => x.id)).toEqual([mid]);
+    expect(view(B).maps[0].live).toBe(false);
+    expect(maps.setLive(mid)).toBe("");
+    await companion.tick();
+    expect(view(A).maps[0].live).toBe(true);
+    expect(view(B).maps[0].live).toBe(true);
     maps.edit(mid, { revealed: false });
+    expect(maps.byId(mid)!.live).toBe(false);
     await companion.tick();
     expect(view(A).maps).toEqual([]);
+    expect(maps.setLive(mid)).toContain("Reveal");
   });
 });
 

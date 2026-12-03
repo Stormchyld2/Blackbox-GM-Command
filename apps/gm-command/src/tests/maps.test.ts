@@ -258,3 +258,20 @@ describe("Maps screens", () => {
     expect(screen.getByTestId("cast-maps-hidden").textContent).toMatch(/1 hidden map/);
   });
 });
+
+describe("live map", () => {
+  it("only a revealed map with an image can go live, only one is live, and hiding it ends it", () => {
+    maps.list = normalizeMaps([{ id: "a", name: "A", imageId: "img1", revealed: true }, { id: "b", name: "B", imageId: "img2", revealed: true }, { id: "c", name: "C", imageId: "img3" }, { id: "d", name: "D", revealed: true }]);
+    expect(maps.setLive("c")).toContain("Reveal");
+    expect(maps.setLive("d")).toContain("image");
+    expect(maps.setLive("zz")).toContain("gone");
+    expect(maps.setLive("a")).toBe("");
+    expect(maps.setLive("b")).toBe("");
+    expect(maps.list.filter((m) => m.live).map((m) => m.id)).toEqual(["b"]);
+    maps.edit("b", { revealed: false });
+    expect(maps.byId("b")!.live).toBe(false);
+    expect(normalizeMaps([{ id: "x", live: true }])[0]!.live).toBe(false);
+    maps.setLive("a"); maps.setLive(null);
+    expect(maps.list.some((m) => m.live)).toBe(false);
+  });
+});
