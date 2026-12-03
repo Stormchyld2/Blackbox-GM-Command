@@ -223,3 +223,35 @@ describe("character handoff card", () => {
     expect(JSON.parse(posts[0])).toMatchObject({ kind: "character-submit", characterId: "ana", campaignId: "c1" });
   });
 });
+
+describe("shop with no connection", () => {
+  it("browses the bundled catalogue, filters it, and points to Add profile for orders", async () => {
+    characters.list = [];
+    open();
+    go("#/shop");
+    await waitFor(() => expect(screen.getByTestId("shop-browse")).toBeTruthy());
+    expect(screen.getByTestId("shop-count").textContent).toContain("of 945 products");
+    expect(screen.getAllByTestId("shop-item").length).toBeGreaterThan(0);
+    await fireEvent.input(screen.getByTestId("shop-search"), { target: { value: "zzzz-no-such-product" } });
+    await waitFor(() => expect(screen.getByTestId("shop-count").textContent).toContain("0 of 945"));
+    await fireEvent.input(screen.getByTestId("shop-search"), { target: { value: "" } });
+    await fireEvent.change(screen.getByTestId("shop-retailer"), { target: { value: "CircuitPoint" } });
+    await waitFor(() => expect(screen.getByTestId("shop-count").textContent).not.toContain("945 of 945"));
+    expect(screen.queryByTestId("finance-frame")).toBeNull();
+  });
+  it("a Dead Zone character sees that its Suppliers directory is not in this build, not the Core shop", async () => {
+    characters.list = [];
+    characters.add({ name: "Ana", setting: "DZ" });
+    open();
+    go("#/shop");
+    await waitFor(() => expect(screen.getByTestId("shop-deadzone")).toBeTruthy());
+    expect(screen.queryByTestId("shop-search")).toBeNull();
+  });
+  it("with a profile the shop opens the full page with the cart", async () => {
+    characters.list = [];
+    open({ "bb-os-profiles": JSON.stringify([{ token: key, base: "http://x", name: "" }]) });
+    go("#/shop");
+    await waitFor(() => expect(screen.getByTestId("finance-frame")).toBeTruthy());
+    expect(screen.queryByTestId("shop-browse")).toBeNull();
+  });
+});

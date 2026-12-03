@@ -16,7 +16,7 @@ export interface Section {
 export const SECTIONS: Section[] = [
   { id: "characters", label: "Characters", standalone: true, built: true },
   { id: "inventory", label: "Inventory", standalone: false, built: false },
-  { id: "shop", label: "Shop Online", standalone: false, built: true },
+  { id: "shop", label: "Shop Online", standalone: true, built: true },
   { id: "financial", label: "Financial", standalone: false, built: true },
   { id: "dice", label: "Dice Tray", standalone: true, built: true },
   { id: "evidence", label: "Evidence", standalone: false, built: false },

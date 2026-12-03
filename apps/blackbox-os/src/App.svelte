@@ -7,6 +7,7 @@
   import FinancialFrame from "./components/FinancialFrame.svelte";
   import DiceSection from "./components/DiceSection.svelte";
   import CharactersSection from "./components/CharactersSection.svelte";
+  import ShopBrowse from "./components/ShopBrowse.svelte";
   import { provideOs } from "./lib/context";
   import { OsState } from "./lib/os.svelte";
   import { nav } from "./lib/nav.svelte";
@@ -50,6 +51,8 @@
     <CharactersSection />
   {:else if (section.id === "financial" || section.id === "shop") && os.profile}
     <FinancialFrame focus={section.id === "shop" ? "shop" : ""} />
+  {:else if section.id === "shop"}
+    <ShopBrowse />
   {:else}
     <main class="page"><EmptyState {section} /></main>
   {/if}
