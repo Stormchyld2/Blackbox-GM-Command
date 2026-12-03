@@ -21,7 +21,7 @@ export const SECTIONS: Section[] = [
   { id: "dice", label: "Dice Tray", standalone: true, built: true },
   { id: "evidence", label: "Evidence", standalone: true, built: true },
   { id: "notes", label: "Notes", standalone: true, built: true },
-  { id: "missions", label: "Missions & Jobs", standalone: false, built: false },
+  { id: "missions", label: "Missions & Jobs", standalone: false, built: true },
   { id: "maps", label: "Maps", standalone: false, built: false },
   { id: "mailbox", label: "Mailbox", standalone: false, built: false, dock: true },
   { id: "contacts", label: "Contacts", standalone: true, built: true, dock: true },

@@ -16,8 +16,10 @@ export interface Submission {
   version: number;
   status: SubmissionStatus;
   message: string;
+  /** What this request is. Entries saved before applications existed have none and are characters. */
+  kind?: "character-submit" | "mission-apply";
   /** The envelope to (re)send until GM Command has received it. */
-  env: { id: string; campaignId: string; characterId: string; kind: "character-submit"; payload: { sheetId: string; version: number; sheet: unknown } };
+  env: { id: string; campaignId: string; characterId: string; kind: "character-submit" | "mission-apply"; payload: Record<string, unknown> };
 }
 export interface Ack { id: string; status: string; message: string }
 type Post = (url: string, init: { method: "POST"; headers: Record<string, string>; body: string }) => Promise<{ status: number }>;
@@ -31,7 +33,7 @@ export function loadSubmissions(store: Store, token: string): Submission[] {
   }
 }
 const save = (store: Store, token: string, list: Submission[]): string => {
-  try { store.setItem(key(token), JSON.stringify(list.slice(-10))); return ""; } catch { return "This device could not save the request. Free some space and try again."; }
+  try { store.setItem(key(token), JSON.stringify(list.slice(-40))); return ""; } catch { return "This device could not save the request. Free some space and try again."; }
 };
 
 /** Queue a character. The link must have synced once, because that is where the campaign and character slot come from. */
@@ -47,6 +49,18 @@ export function queueSubmission(store: Store, token: string, view: CachedView | 
   const entry: Submission = { id, sheetId: character.id, name: character.name || "Unnamed", version: character.version, status: "queued", message: "Waiting to reach GM Command.",
     env: { id, campaignId: v.campaignId, characterId: v.characterId, kind: "character-submit", payload: { sheetId: character.id, version: character.version, sheet: body } } };
   return save(store, token, [...list.filter((s) => s.id !== id), entry]);
+}
+
+/** Queue an application for a job on the GM's board. One waiting application per job; a declined one can be sent again. */
+export function queueApplication(store: Store, token: string, view: CachedView | null, job: { id: string; title: string }, note: string, now = Date.now()): string {
+  const v = view as (CachedView & { campaignId?: string; characterId?: string }) | null;
+  if (!v?.campaignId || !v.characterId) return "Connect to GM Command once first, so your GM knows which character this is.";
+  const list = loadSubmissions(store, token);
+  if (list.some((s) => s.kind === "mission-apply" && s.env.payload.missionId === job.id && s.status !== "rejected")) return "You already applied for this job.";
+  const id = `ap-${job.id}-${now.toString(36)}`;
+  const entry: Submission = { id, kind: "mission-apply", sheetId: "", name: job.title, version: 0, status: "queued", message: "Waiting to reach GM Command.",
+    env: { id, campaignId: v.campaignId, characterId: v.characterId, kind: "mission-apply", payload: { missionId: job.id, note: note.trim().slice(0, 500) } } };
+  return save(store, token, [...list, entry]);
 }
 
 /** Send what has not been received yet, then take GM Command's answers from the confirmed view. Offline just leaves it queued. */

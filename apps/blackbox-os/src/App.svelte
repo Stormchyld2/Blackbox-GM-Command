@@ -10,6 +10,7 @@
   import NotesSection from "./components/NotesSection.svelte";
   import ContactsSection from "./components/ContactsSection.svelte";
   import EvidenceSection from "./components/EvidenceSection.svelte";
+  import MissionsSection from "./components/MissionsSection.svelte";
   import ShopBrowse from "./components/ShopBrowse.svelte";
   import { provideOs } from "./lib/context";
   import { OsState } from "./lib/os.svelte";
@@ -65,6 +66,8 @@
     <Settings />
   {:else if section.id === "dice"}
     <DiceSection />
+  {:else if section.id === "missions"}
+    <MissionsSection />
   {:else if section.id === "evidence"}
     <EvidenceSection />
   {:else if section.id === "contacts"}

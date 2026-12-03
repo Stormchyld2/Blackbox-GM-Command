@@ -63,6 +63,21 @@ export interface Reference {
   kits: Record<string, KitEntry>;
   /** Pregenerated characters (notes/PREGENERATED-CHARACTERS.md). */
   pregens: PregenEntry[];
+  /** The 30 sample missions (notes/MISSION-BOARDS.md): ten per era. Dead Zone entries are "proposed", not approved. */
+  missionBoards: MissionTemplate[];
+}
+
+export interface MissionTemplate {
+  id: string;
+  era: "core" | "signal-lost" | "dead-zone";
+  status: "approved" | "proposed";
+  where: string;
+  client: string;
+  job: string;
+  stakes: string;
+  approaches: string[];
+  /** Pay in kind, as the source words it. No amounts are approved. */
+  pay: string;
 }
 
 export interface PregenEntry {

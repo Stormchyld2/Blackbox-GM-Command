@@ -8,9 +8,10 @@ import { outstandingBalance, paidCount, remainingCount, unpaidCount, paymentStat
 import {
   accessibleFunds, deposit, historyOf, monthlyFigures, settleEarly, transfer, withdraw, type Ack, type EraKey, type FinanceLedger, type PendingRequest, type Result, characterStatus, hasRepo,
 } from "./financeLedger";
+import { MISSION_APPLY, parseApplication } from "./missions";
 import { confirmCheckout, type Catalogue, type CheckoutRequest } from "./marketplace";
 
-export type RequestKind = "deposit" | "withdraw" | "transfer" | "settle-early" | "checkout" | "character-submit";
+export type RequestKind = "deposit" | "withdraw" | "transfer" | "settle-early" | "checkout" | "character-submit" | "mission-apply";
 export interface Envelope {
   /** Stable request ID chosen by the player app; the idempotency key. */
   id: string;
@@ -37,13 +38,14 @@ const reject = (l: FinanceLedger, e: Envelope, status: Ack["status"], message: s
  * Apply one request. `authenticated` is the character the transport has authenticated: a request for anyone else is rejected.
  * Financing and restricted goods are never auto-approved: a checkout that needs the GM is parked as pending.
  */
-export function applyRequest(l: FinanceLedger, cat: Catalogue, e: Envelope, ctx: { authenticated: string; era: EraKey; date?: string }): Applied {
+export function applyRequest(l: FinanceLedger, cat: Catalogue, e: Envelope, ctx: { authenticated: string; era: EraKey; date?: string; /** Whether a job is on the board for this character; supplied by the GM host, which owns the campaign. */ jobOpen?: (characterId: string, missionId: string) => boolean }): Applied {
   const known = l.commerce.acks[e.id];
   if (known) return { ledger: l, ack: { ...known, status: known.status === "pending" ? "pending" : "duplicate" } };
   if (!e.id || typeof e.id !== "string") return { ledger: l, ack: { id: String(e.id ?? ""), characterId: e.characterId, status: "rejected", message: "A request ID is required.", cycle: l.cycle } };
   if (e.campaignId !== l.campaignId) return reject(l, e, "rejected", "This request is for a different campaign.");
   if (e.characterId !== ctx.authenticated) return reject(l, e, "rejected", "You can only act for your own character.");
   if (e.kind === "character-submit") return parkSubmission(l, e);
+  if (e.kind === MISSION_APPLY) return parkApplication(l, e, ctx.jobOpen);
   if (!l.profiles[e.characterId]) return reject(l, e, "rejected", "Your character has no recorded finances.");
   const base = { requestId: e.id, characterId: e.characterId, actor: "player", era: ctx.era, date: ctx.date };
   let result: Result;
@@ -166,4 +168,30 @@ export function playerView(l: FinanceLedger, characterId: string, era: EraKey, n
     pending: l.commerce.pending.filter((p) => p.characterId === characterId).map((p) => ({ id: p.id, kind: p.kind })),
     acks: Object.values(l.commerce.acks).filter((a) => a.characterId === characterId),
   };
+}
+
+
+/**
+ * A player's application for a published job, parked for the GM. It changes nothing until the GM accepts. Only a job that is
+ * on the board for this character can be applied to, and a repeat for the same job gets the answer already waiting.
+ */
+function parkApplication(l: FinanceLedger, e: Envelope, jobOpen?: (characterId: string, missionId: string) => boolean): Applied {
+  const a = parseApplication(e);
+  if (!a) return reject(l, e, "rejected", "Choose a job to apply for.");
+  if (!jobOpen || !jobOpen(e.characterId, a.missionId)) return reject(l, e, "rejected", "That job is not on the board any more.");
+  const again = l.commerce.pending.find((x) => x.kind === MISSION_APPLY && x.characterId === e.characterId && (JSON.parse(x.payload) as { missionId?: string }).missionId === a.missionId);
+  if (again) return withAck(l, { id: e.id, characterId: e.characterId, status: "pending", message: "You have already applied for this job. Waiting for the GM.", cycle: l.cycle });
+  const pending: PendingRequest = { id: e.id, characterId: e.characterId, kind: MISSION_APPLY, payload: JSON.stringify(a), cycle: l.cycle };
+  return withAck({ ...l, commerce: { ...l.commerce, pending: [...l.commerce.pending, pending] } }, { id: e.id, characterId: e.characterId, status: "pending", message: "Applied. Waiting for the GM.", cycle: l.cycle });
+}
+
+/** GM decision on an application. Neither choice can run twice; a decline carries the GM's reason back to the player. */
+export function resolveApplication(l: FinanceLedger, id: string, d: { accept: boolean; reason?: string }): Applied | { error: string } {
+  const pend = l.commerce.pending.find((x) => x.id === id && x.kind === MISSION_APPLY);
+  if (!pend) return { error: "That application is no longer waiting." };
+  const rest = { ...l, commerce: { ...l.commerce, pending: l.commerce.pending.filter((x) => x.id !== id), acks: Object.fromEntries(Object.entries(l.commerce.acks).filter(([k]) => k !== id)) } };
+  const reason = (d.reason ?? "").trim().slice(0, 500);
+  return d.accept
+    ? withAck(rest, { id, characterId: pend.characterId, status: "accepted", message: "The GM accepted you for this job.", cycle: l.cycle })
+    : withAck(rest, { id, characterId: pend.characterId, status: "rejected", message: reason ? `The GM did not take you on for this job: ${reason}` : "The GM did not take you on for this job.", cycle: l.cycle });
 }

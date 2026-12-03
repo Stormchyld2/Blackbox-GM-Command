@@ -49,7 +49,7 @@
         <button class="primary" data-testid="send-go" onclick={send}>Send to my GM</button>
       </div>
       {#if error}<p class="error" role="alert" data-testid="send-error">{error}</p>{/if}
-      {#each os.submissions as s (s.id)}
+      {#each os.submissions.filter((x) => x.kind !== "mission-apply") as s (s.id)}
         <p class="status" data-testid="send-status"><strong>{s.name}</strong> (version {s.version}): {WORD[s.status] ?? s.status}{s.status === "rejected" || s.status === "accepted" ? `. ${s.message}` : ""}</p>
       {/each}
     </section>

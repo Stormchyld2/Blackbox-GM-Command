@@ -4,7 +4,7 @@
  * applies each through the same persist-first path as the GM's own actions, then publishes a privacy-filtered view per
  * character. Players only ever see what was confirmed here. Off until the GM turns it on.
  */
-import { applyRequest, playerView, type Envelope } from "@blackbox/engines";
+import { applyRequest, playerMissions, playerView, type Envelope, type MissionItem } from "@blackbox/engines";
 import { era, ledger, pcRows, runFinance } from "./finance.svelte";
 import { product } from "./market.svelte";
 import { market } from "@blackbox/rules";
@@ -12,6 +12,7 @@ import { RevisionCounter, stampView } from "@blackbox/synchronization";
 import { campaign } from "./campaign.svelte";
 import { playerSheet } from "@blackbox/sheet-ui";
 import { characters } from "./characters.svelte";
+import { jobOpen, missionItems, weeklyJobs } from "./missions.svelte";
 
 type Invoke = <T>(cmd: string, args?: unknown) => Promise<T>;
 const tauriInvoke = (): Invoke | null => (globalThis as { __TAURI_INTERNALS__?: { invoke?: Invoke } }).__TAURI_INTERNALS__?.invoke ?? null;
@@ -77,13 +78,15 @@ class Companion {
     this.busy = true;
     try {
       this.ensureTokens();
+      weeklyJobs();
       const items = await invoke<{ authenticated: string; envelope: Envelope }[]>("companion_take");
       for (const item of items) {
-        const r = runFinance((l) => ({ ok: true as const, ledger: applyRequest(l, product, item.envelope, { authenticated: item.authenticated, era: era() }).ledger, notes: [] }));
+        const r = runFinance((l) => ({ ok: true as const, ledger: applyRequest(l, product, item.envelope, { authenticated: item.authenticated, era: era(), jobOpen }).ledger, notes: [] }));
         // A failed save changes nothing; the player app still holds the request and sends it again.
         if (r.ok) this.applied++; else this.error = r.error;
       }
       const l = ledger();
+      const jobs: MissionItem[] = missionItems();
       const names = Object.fromEntries(pcRows().map((r) => [r.id, r.name]));
       const tokens: Record<string, string> = {}, views: Record<string, string> = {};
       for (const r of pcRows()) {
@@ -92,7 +95,7 @@ class Companion {
         // The revision follows the view's own content, so the clock stamp never causes a bump by itself.
         // The linked sheet goes through an allow-list (never GM notes, approvals or campaign rules).
         const sheet = characters.list.find((c) => c.partyId === r.id);
-        const view = { ...playerView(l, r.id, era(), names), character: sheet ? playerSheet(sheet) : null };
+        const view = { ...playerView(l, r.id, era(), names), character: sheet ? playerSheet(sheet) : null, missions: playerMissions(jobs, l, r.id, r.name) };
         const revision = this.revisions.next(r.id, JSON.stringify(view));
         views[r.id] = JSON.stringify(stampView(view, { era: era(), day: campaign.value.calendar.day, revision, epoch: this.revisions.epoch }));
       }

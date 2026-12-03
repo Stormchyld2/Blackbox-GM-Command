@@ -11,7 +11,7 @@ import { imageIds } from "./handoutImages";
 import { STANDING_MAX, STANDING_MIN, STANDING_START, STANDING_STEPS, isValidStanding, moveStanding, type StandingTier } from "@blackbox/engines";
 import { COLLECTIONS, COLLECTION_BY_KEY, blankItem, normalizeItem, type CollectionKey, type Item } from "./collections";
 import { isEra, type EraId } from "./era";
-import { emptyLedger, normalizeLedger, type FinanceLedger } from "@blackbox/engines";
+import { defaultMissionSettings, emptyLedger, normalizeLedger, normalizeMissionSettings, type FinanceLedger, type MissionSettings } from "@blackbox/engines";
 import { readJson, writeJson } from "./storage";
 
 export const CAMPAIGN_KEY = "blackbox-gm-command:campaign";
@@ -119,6 +119,8 @@ export interface Campaign extends Record<CollectionKey, Item[]> {
   factions: Faction[];
   /** Cindrix Financial ledger (F18B): agreements, payments and repossessions of THIS campaign only. Added in schema 3; older saves start empty. */
   finance: FinanceLedger;
+  /** Weekly job generator settings (F26 default: two jobs per in-game week). Added after schema 3; older saves get the defaults. */
+  missionSettings: MissionSettings;
 }
 
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -143,6 +145,7 @@ export function emptyCampaign(): Campaign {
     factions: [] as Faction[],
   } as Campaign;
   c.finance = emptyLedger(c.id);
+  c.missionSettings = defaultMissionSettings();
   for (const spec of COLLECTIONS) c[spec.key] = [];
   return c;
 }
@@ -266,6 +269,7 @@ export function normalizeCampaign(raw: unknown): Campaign {
   }
   c.factions = (Array.isArray(r.factions) ? r.factions : []).filter((o) => o && typeof o === "object").map(normalizeFaction);
   c.finance = normalizeLedger(r.finance, c.id);
+  c.missionSettings = normalizeMissionSettings(r.missionSettings);
   c.encounters = (Array.isArray(r.encounters) ? r.encounters : []).filter((o) => o && typeof o === "object").map(normalizeEncounter);
   c.npcs = c.npcs.map(n => {
     const linked = c.factions.find(f => f.id === n.factionId);

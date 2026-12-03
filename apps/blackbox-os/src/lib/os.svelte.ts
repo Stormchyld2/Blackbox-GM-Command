@@ -1,6 +1,6 @@
 import { resolveEra, type OsEra, type ResolvedEra } from "@blackbox/synchronization";
 import { activeToken, addProfile, cachedView, listProfiles, pendingRequests, removeProfile, setActive, type CachedView, type Profile, type Store } from "./profiles";
-import { loadSubmissions, queueSubmission, syncSubmissions, type Submission } from "./submit";
+import { loadSubmissions, queueApplication, queueSubmission, syncSubmissions, type Submission } from "./submit";
 import { activeCharacter, adoptLegacy, dataScope, linkCharacter, linkedToken, pruneLinks, setActiveCharacter, tokenOwner, unlinkCharacter, type RosterItem } from "./identity";
 import { idbBlobs, type BlobStore } from "./blobs";
 import { applyPrefs, loadPrefs, savePrefs, type Prefs } from "./prefs";
@@ -154,6 +154,14 @@ export class OsState {
   sendCharacter(c: { id: string; name: string; version: number }): string {
     if (!this.profile) return "Add a profile first.";
     const err = queueSubmission(this.store, this.profile.token, this.view, c);
+    this.refresh();
+    if (!err) void this.sync();
+    return err;
+  }
+  /** Apply for a job on the board. The request waits on this device with a stable id and goes out when GM Command is reachable. */
+  apply(job: { id: string; title: string }, note: string): string {
+    if (!this.profile) return "Link this character to GM Command first.";
+    const err = queueApplication(this.store, this.profile.token, this.view, job, note);
     this.refresh();
     if (!err) void this.sync();
     return err;

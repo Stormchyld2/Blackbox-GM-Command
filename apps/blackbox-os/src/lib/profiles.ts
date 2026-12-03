@@ -88,5 +88,7 @@ export interface CachedView {
   balances?: { bank: number; cash: number; accessible: number };
   sync?: { era: string; day: number; revision: number; epoch: string };
   character?: { occupation?: string; conditions?: string[]; portrait?: string; setting?: string } | null;
+  /** The jobs this character may see (undefined when GM Command is too old to share them). */
+  missions?: import("@blackbox/engines").PlayerMission[];
 }
 export const cachedView = (store: Store, token: string): CachedView | null => load<CachedView | null>(store, stateKey(token), null);

@@ -4,6 +4,7 @@
   import CalendarSection from "./CalendarSection.svelte";
   import CollectionEditor from "./CollectionEditor.svelte";
   import FactionSection from "./FactionSection.svelte";
+  import MissionsSection from "./MissionsSection.svelte";
   import EncounterSection from "./EncounterSection.svelte";
 
   let { id, compact = false }: { id: string; compact?: boolean } = $props();
@@ -14,6 +15,8 @@
   <CalendarSection {compact} />
 {:else if id === "factions"}
   <FactionSection {compact} />
+{:else if id === "missions"}
+  <MissionsSection {compact} />
 {:else if id === "encounters"}
   <EncounterSection {compact} />
 {:else if section?.collection}

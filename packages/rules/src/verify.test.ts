@@ -27,6 +27,7 @@ describe.skipIf(!available)("reference data matches Blackbox-Protocol", () => {
     expect(reference.kits).toEqual(fresh.kits);
     expect(reference.pregens).toEqual(fresh.pregens);
     expect(reference.kitsStatus).toBe(fresh.kitsStatus);
+    expect(reference.missionBoards).toEqual(fresh.missionBoards);
   });
 });
 

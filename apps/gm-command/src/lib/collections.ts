@@ -41,7 +41,8 @@ export type CollectionKey =
   | "threads"
   | "events"
   | "handouts"
-  | "markets";
+  | "markets"
+  | "missions";
 
 export type FieldType = "text" | "long" | "select" | "number" | "date" | "bool";
 export interface Option {
@@ -375,6 +376,44 @@ export const COLLECTIONS: CollectionSpec[] = [
       const row = scarcityRows.find((r) => r[0] === str(i.scarcity));
       return row ? [`${row[0]}: price guidance ${row[1]}. ${row[2]}. This is market guidance, not a global era-wide price change.`] : [];
     },
+  },
+  {
+    key: "missions",
+    testId: "mission",
+    title: "Missions and jobs",
+    singular: "job",
+    empty: "No jobs yet. Add one, or let the weekly jobs appear as the calendar moves on.",
+    fields: [
+      { key: "title", label: "The job", type: "text", wide: true },
+      { key: "status", label: "Status", type: "select", options: opts(["draft", "published", "withdrawn", "closed"]), default: "draft" },
+      { key: "where", label: "Where", type: "text" },
+      { key: "client", label: "Client", type: "text" },
+      { key: "stakes", label: "Stakes and deadline", type: "text", wide: true },
+      { key: "deadlineDay", label: "Deadline (calendar day, 0 for none)", type: "number", min: 0, max: 99999, default: 0 },
+      { key: "approaches", label: "Approaches (comma separated)", type: "text", wide: true },
+      { key: "pay", label: "Pay in kind (what the GM offers)", type: "text", wide: true },
+      { key: "payAmount", label: "Money to pay each assigned character, optional ($)", type: "text", default: "" },
+      { key: "payAccount", label: "Pay into", type: "select", options: opts(["bank", "cash"]), default: "bank" },
+      { key: "summary", label: "Details players can read", type: "long", wide: true },
+      { key: "audience", label: "Who sees it", type: "select", options: [{ value: "public", label: "Everyone on the board" }, { value: "targeted", label: "Only the characters named below" }], default: "public" },
+      { key: "targets", label: "Characters named (names, comma separated)", type: "text", wide: true },
+      { key: "outcome", label: "Outcome players can read (when closing)", type: "long", wide: true },
+      { key: "gmNotes", label: "GM notes (never sent to players)", type: "long", wide: true },
+      { key: "source", label: "Source", type: "select", options: opts(["gm", "generated"]), default: "gm", hidden: true },
+      { key: "templateId", label: "Template", type: "text", hidden: true },
+      { key: "week", label: "Week", type: "number", min: 0, max: 99999, default: 0, hidden: true },
+      { key: "assigned", label: "Assigned", type: "text", hidden: true },
+      { key: "declined", label: "Declined", type: "text", hidden: true },
+      { key: "paidCents", label: "Paid", type: "number", min: 0, max: 100000000000, default: 0, hidden: true },
+    ],
+    summary: (i) => str(i.title) || "Untitled job",
+    badges: (i) => [str(i.status), ...(i.source === "generated" ? ["weekly job"] : []), ...(str(i.assigned) ? [`${str(i.assigned).split(",").filter(Boolean).length} assigned`] : []), ...(i.audience === "targeted" ? ["named characters only"] : [])],
+    hints: (i) => (i.status === "published" ? ["On the board now: players with sharing on can see this and apply."] : i.status === "draft" ? ["A draft is not shown to players until you publish it."] : []),
+    actions: [
+      { id: "publish", label: "Publish", run: (i) => (i.status === "published" ? null : { status: "published" }) },
+      { id: "withdraw", label: "Withdraw", run: (i) => (i.status === "published" ? { status: "withdrawn" } : null) },
+      { id: "close", label: "Close", run: (i) => (i.status === "closed" ? null : { status: "closed" }) },
+    ],
   },
 ];
 

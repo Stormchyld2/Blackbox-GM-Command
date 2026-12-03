@@ -4,6 +4,7 @@ import { buildOccupations } from "./occupations.mjs";
 import { buildCompetencies } from "./competencies.mjs";
 import { buildPregens } from "./pregens.mjs";
 import { buildEquipment, buildKits } from "./equipment.mjs";
+import { buildMissionBoards, MISSION_BOARDS_SOURCE } from "./missionBoards.mjs";
 
 /**
  * Build the reference data from source documents.
@@ -74,6 +75,7 @@ export function buildReference(read, commit) {
   const equipment = buildEquipment(read(EQUIPMENT_SOURCE));
   const { status: kitsStatus, kits } = buildKits(read(KITS_SOURCE), equipment, occupations);
   const pregens = buildPregens(read(PREGENS_SOURCE), skills, occupations, competencies, kits);
+  const missionBoards = buildMissionBoards(read(MISSION_BOARDS_SOURCE));
   return {
     source: { repo: SOURCE_REPO, commit },
     panels: PANELS.map(buildPanel),
@@ -85,5 +87,6 @@ export function buildReference(read, commit) {
     kitsStatus,
     kits,
     pregens,
+    missionBoards,
   };
 }

@@ -13,3 +13,8 @@ Receive authorized listings and assignments from GM Command; browse/apply/accept
 
 ## Delivery gate
 Audit existing GM Command functions against these requirements before implementation; reuse existing code and implement only gaps. Coordinate with Claude's GM Command work. Verify weekly generation, manual publishing, access filtering, application/assignment, time advancement, completion, compensation, duplicate-safe synchronization and offline recovery end to end. Do not mark complete until native/runtime integration verified.
+
+## Implementation status (2026-12-03)
+Built: the 30 sample missions are extracted from `notes/MISSION-BOARDS.md` (`reference.missionBoards`; Core and Signal Lost approved, Dead Zone still proposed). GM Command has a Missions and jobs section (GM-written jobs only: draft, publish, withdraw, close; public or named characters; pay in kind as text; optional money amount paid through the existing ledger, once), applications from players that wait for the GM, and the weekly generator (default two per in-game week, configurable, 0 is off, drafts or straight to the board, no repeat for a week, at most four weeks caught up after a long jump). Dead Zone sample jobs are used only when the GM turns the proposed entries on. Blackbox OS shows the board, My jobs and Past, works offline from the last confirmed copy, and queues applications with stable ids.
+
+Open: no expiry is applied to generated jobs (the source gives none); GM closes them. Accepting or declining a targeted assignment from the phone, personal objectives, progress notes and reports, attachments, and notifications are not built. Money pay is whatever the GM types; Signal Lost and Dead Zone compensation in goods or barter stays text (D3).

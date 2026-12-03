@@ -13,6 +13,7 @@ import { campaign } from "../lib/campaign.svelte";
 import { runFinance } from "../lib/finance.svelte";
 import { companion } from "../lib/companion.svelte";
 import { settings } from "../lib/settings.svelte";
+import { acceptApplication, declineApplication, payJob, waitingJobs, weeklyJobs } from "../lib/missions.svelte";
 import { acceptSubmission, declineSubmission, waitingSubmissions } from "../lib/submissions.svelte";
 
 const html = readFileSync(resolve(process.cwd(), "../blackbox-os-web/player.html"), "utf8");
@@ -386,3 +387,110 @@ describe("Blackbox OS companion", () => {
     });
   });
 });
+
+describe("missions and jobs", () => {
+  const view = (who: string) => JSON.parse(srv.s.views[who]);
+  const jobsOf = (who: string): any[] => view(who).missions;
+  const apply = (id: string, who: string, missionId: string, note = "") =>
+    srv.s.inbox.push({ authenticated: who, envelope: { id, campaignId: campaign.value.finance.campaignId, characterId: who, kind: "mission-apply", payload: { missionId, note } } });
+  const ack = (who: string, id: string) => view(who).acks.find((a: { id: string }) => a.id === id);
+  const gmJob = (patch: Record<string, unknown> = {}) => {
+    const id = campaign.add("missions", { title: "Fix the generator", where: "Alder Crossing", client: "Fire captain", pay: "Goods, fair tickets", status: "published", gmNotes: "SECRET: the captain is skimming", ...patch });
+    return id;
+  };
+
+  it("adds this week's two jobs once, however often the loop or calendar runs, and more when the week changes", async () => {
+    await companion.tick(); await companion.tick();
+    expect(campaign.value.missions.length).toBe(2);
+    expect(campaign.value.missions.every((m) => m.source === "generated" && m.status === "published" && /^B-/.test(String(m.templateId)))).toBe(true);
+    expect(weeklyJobs()).toBe(0);
+    campaign.update({ calendar: { ...campaign.value.calendar, day: 8 } });
+    await companion.tick(); await companion.tick();
+    expect(campaign.value.missions.length).toBe(4);
+    expect(new Set(campaign.value.missions.map((m) => m.templateId)).size).toBe(4);
+    expect(jobsOf(A).length).toBe(4);
+  });
+
+  it("the GM can turn the weekly jobs off", async () => {
+    campaign.update({ missions: [], missionSettings: { ...campaign.value.missionSettings, perWeek: 0, generatedThrough: 0 } });
+    campaign.update({ calendar: { ...campaign.value.calendar, day: 15 } });
+    await companion.tick();
+    expect(campaign.value.missions).toEqual([]);
+  });
+
+  it("publishes only what the GM publishes, never GM notes, and targets named characters only", async () => {
+    campaign.update({ missions: [], missionSettings: { ...campaign.value.missionSettings, perWeek: 0 } });
+    const open = gmJob();
+    gmJob({ title: "Hidden draft", status: "draft" });
+    gmJob({ title: "For Ben", audience: "targeted", targets: "Ben Okoye" });
+    await companion.tick();
+    expect(jobsOf(A).map((j) => j.title)).toEqual(["Fix the generator"]);
+    expect(jobsOf(B).map((j) => j.title).sort()).toEqual(["Fix the generator", "For Ben"]);
+    for (const raw of [srv.s.views[A], srv.s.views[B]]) { expect(raw).not.toContain("SECRET"); expect(raw).not.toContain("gmNotes"); expect(raw).not.toContain("Hidden draft"); }
+    expect(open).toBeTruthy();
+  });
+
+  it("an application waits for the GM; accepting assigns the character and answers; the board shows the state", async () => {
+    campaign.update({ missions: [], missionSettings: { ...campaign.value.missionSettings, perWeek: 0 } });
+    const id = gmJob();
+    apply("ap-1", A, id, "I can repair it");
+    await companion.tick(); await companion.tick();
+    expect(ack(A, "ap-1").status).toBe("pending");
+    expect(jobsOf(A)[0].mine).toBe("applied");
+    expect(jobsOf(B)[0].mine).toBe("none");
+    expect(waitingJobs()).toMatchObject([{ id: "ap-1", pcName: "Ana Reyes", jobTitle: "Fix the generator", note: "I can repair it" }]);
+    expect(acceptApplication("ap-1")).toBe("");
+    await companion.tick();
+    expect(ack(A, "ap-1").status).toBe("accepted");
+    expect(campaign.value.missions[0].assigned).toBe(A);
+    expect(jobsOf(A)[0].mine).toBe("assigned");
+    expect(waitingJobs()).toEqual([]);
+    // a replay of the same request changes nothing
+    apply("ap-1", A, id); await companion.tick(); await companion.tick();
+    expect(waitingJobs()).toEqual([]);
+    expect(campaign.value.missions[0].assigned).toBe(A);
+  });
+
+  it("declining carries the reason back and marks the job declined for that player only", async () => {
+    campaign.update({ missions: [], missionSettings: { ...campaign.value.missionSettings, perWeek: 0 } });
+    const id = gmJob();
+    apply("ap-2", B, id);
+    await companion.tick(); await companion.tick();
+    expect(declineApplication("ap-2", "Already staffed")).toBe("");
+    await companion.tick();
+    expect(ack(B, "ap-2").message).toContain("Already staffed");
+    expect(jobsOf(B)[0].mine).toBe("declined");
+    expect(jobsOf(A)[0].mine).toBe("none");
+  });
+
+  it("refuses applications for drafts, withdrawn jobs, other people's targeted jobs and unknown ids", async () => {
+    campaign.update({ missions: [], missionSettings: { ...campaign.value.missionSettings, perWeek: 0 } });
+    const draft = gmJob({ status: "draft" });
+    const forBen = gmJob({ audience: "targeted", targets: "Ben Okoye" });
+    apply("x1", A, draft); apply("x2", A, forBen); apply("x3", A, "nope");
+    await companion.tick(); await companion.tick();
+    for (const id of ["x1", "x2", "x3"]) expect(ack(A, id).status).toBe("rejected");
+    expect(waitingJobs()).toEqual([]);
+  });
+
+  it("pays the money the GM entered to each assigned character once", async () => {
+    campaign.update({ missions: [], missionSettings: { ...campaign.value.missionSettings, perWeek: 0 } });
+    const id = gmJob({ payAmount: "150", payAccount: "bank" });
+    apply("ap-3", A, id); await companion.tick(); await companion.tick();
+    expect(acceptApplication("ap-3")).toBe("");
+    expect(payJob(id)).toBe("");
+    expect(campaign.value.finance.profiles[A].bank).toBe(500_000 + 15_000);
+    expect(campaign.value.finance.profiles[B].bank).toBe(777_700);
+    expect(payJob(id)).toContain("already been paid");
+    expect(campaign.value.finance.profiles[A].bank).toBe(515_000);
+  });
+
+  it("will not pay with no amount or nobody assigned", async () => {
+    campaign.update({ missions: [], missionSettings: { ...campaign.value.missionSettings, perWeek: 0 } });
+    const noAmount = gmJob();
+    const nobody = gmJob({ payAmount: "10" });
+    expect(payJob(noAmount)).toContain("amount");
+    expect(payJob(nobody)).toContain("Nobody");
+  });
+});
+
