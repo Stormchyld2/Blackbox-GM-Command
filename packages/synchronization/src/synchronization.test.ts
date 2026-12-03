@@ -72,3 +72,37 @@ describe("asset store", () => {
     await expect(new AssetStore(full).save(ref, new Blob([new Uint8Array(3)]))).rejects.toThrow("full");
   });
 });
+
+import { STOREFRONT, resolveEra, type OsEra } from "./index";
+
+describe("era resolution (ERA-SELECTION.md)", () => {
+  const eras: OsEra[] = ["core", "signal-lost", "dead-zone"];
+  it("standalone or never linked uses the sheet's era, for all three eras", () => {
+    for (const e of eras) {
+      const r = resolveEra({ sheetEra: e }, { connected: false });
+      expect(r).toEqual({ era: e, source: "sheet", mismatch: false });
+      expect(r.confirmedEra).toBeUndefined();
+    }
+  });
+  it("connected follows the GM's era and records it as last confirmed", () => {
+    const r = resolveEra({ sheetEra: "core" }, { connected: true, gmEra: "dead-zone" });
+    expect(r).toMatchObject({ era: "dead-zone", source: "gm", mismatch: true, confirmedEra: "dead-zone" });
+    expect(resolveEra({ sheetEra: "core" }, { connected: true, gmEra: "core" }).mismatch).toBe(false);
+  });
+  it("offline keeps the last confirmed era, and falls back to the sheet if none was ever confirmed", () => {
+    expect(resolveEra({ sheetEra: "core", lastConfirmedEra: "signal-lost" }, { connected: false })).toMatchObject({ era: "signal-lost", source: "last-confirmed", mismatch: true });
+    expect(resolveEra({ sheetEra: "core" }, { connected: false }).source).toBe("sheet");
+  });
+  it("ignores a GM era when not connected and when connected without an era", () => {
+    expect(resolveEra({ sheetEra: "core" }, { connected: false, gmEra: "dead-zone" }).era).toBe("core");
+    expect(resolveEra({ sheetEra: "core", lastConfirmedEra: "signal-lost" }, { connected: true }).era).toBe("signal-lost");
+  });
+  it("resolves each profile independently", () => {
+    const a = resolveEra({ sheetEra: "core", lastConfirmedEra: "core" }, { connected: false });
+    const b = resolveEra({ sheetEra: "dead-zone" }, { connected: false });
+    expect([a.era, b.era]).toEqual(["core", "dead-zone"]);
+  });
+  it("routes each era to its storefront", () => {
+    expect(STOREFRONT).toEqual({ core: "cindrix-marketplace", "signal-lost": "shared-marketplace", "dead-zone": "dead-zone-suppliers" });
+  });
+});
