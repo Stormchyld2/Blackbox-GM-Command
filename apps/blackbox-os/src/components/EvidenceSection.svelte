@@ -117,6 +117,7 @@
       <label class="chip primary pickbtn">Take a photo<input type="file" accept="image/*" capture="environment" data-testid="evidence-camera" onchange={(e) => pick(e, "capture")} /></label>
       <label class="chip pickbtn">Import a file<input type="file" data-testid="evidence-import" onchange={(e) => pick(e, "import")} /></label>
     </div>
+    <p class="muted">If "Take a photo" opens your phone's file picker instead of the camera, choose the camera there, or take the photo first and use "Import a file".</p>
     <label>Search<input type="search" data-testid="evidence-search" bind:value={query} autocomplete="off" /></label>
     <nav class="folders" aria-label="Cases">
       <button class="chip" aria-pressed={folder === null} data-testid="evidence-all" onclick={() => (folder = null)}>All</button>

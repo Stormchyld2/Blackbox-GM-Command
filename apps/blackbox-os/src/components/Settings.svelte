@@ -4,7 +4,7 @@
   import { ERA_LABEL } from "@blackbox/sheet-ui";
   import { useOs } from "../lib/context";
   import { nav } from "../lib/nav.svelte";
-  import { clearCache, makeBackup, parseBackup, restoreBackup, type KeyedStore } from "../lib/backup";
+  import { addFilesToBackup, clearCache, makeBackup, parseBackup, restoreBackup, restoreFiles, type KeyedStore } from "../lib/backup";
 
   const os = useOs();
   const PANELS = [
@@ -33,13 +33,14 @@
     navigator.storage.estimate().then((e) => { if (e.usage != null) usage = `${(e.usage / 1024 / 1024).toFixed(1)} MB used on this device`; }).catch(() => {});
   });
 
-  function backup() {
+  async function backup() {
     const b = makeBackup(os.store as KeyedStore);
+    const f = await addFilesToBackup(b, os.store as KeyedStore, os.blobs);
     const url = URL.createObjectURL(new Blob([JSON.stringify(b)], { type: "application/json" }));
     const a = document.createElement("a");
     a.href = url; a.download = `blackbox-os-backup-${b.savedAt.slice(0, 10)}.json`; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    note = "Backup saved. It holds your profiles, waiting requests, preferences, characters, notes, contacts and evidence records. Photos and files you added to Evidence are not in the backup yet.";
+    note = `Backup saved. It holds your profiles, waiting requests, preferences, characters, notes, contacts, evidence records and ${f.included} photo${f.included === 1 ? "" : "s"} or file${f.included === 1 ? "" : "s"}.${f.missing ? ` ${f.missing} file${f.missing === 1 ? " was" : "s were"} missing from this phone and could not be included.` : ""}`;
   }
   let pendingRestore = $state<ReturnType<typeof parseBackup> | null>(null);
   async function pick(e: Event) {
@@ -48,9 +49,9 @@
     pendingRestore = parseBackup(await f.text());
     if (typeof pendingRestore === "string") note = pendingRestore;
   }
-  function restore() {
+  async function restore() {
     if (!pendingRestore || typeof pendingRestore === "string") return;
-    const err = restoreBackup(os.store, pendingRestore);
+    const err = restoreBackup(os.store, pendingRestore) || (await restoreFiles(os.blobs, pendingRestore));
     note = err || "Restored. Waiting requests carry their own ids, so GM Command never applies one twice.";
     pendingRestore = null;
     os.refresh();

@@ -34,3 +34,44 @@ describe("backup", () => {
     expect([...s.m.keys()].sort()).toEqual(["blackbox-character-creator:characters", "bb-os-prefs", "bb-os-profiles", "bb-os-queue:k", "other-app"].sort());
   });
 });
+
+import { addFilesToBackup, evidenceFileIds, restoreFiles } from "../lib/backup";
+import { memoryBlobs } from "../lib/blobs";
+
+describe("backup of evidence files", () => {
+  const withRecords = () => {
+    const s = store();
+    s.setItem("bb-os-evidence:ana", JSON.stringify({ version: 1, folders: [], records: [{ id: "e1" }, { id: "e2" }] }));
+    s.setItem("bb-os-evidence:bo", JSON.stringify({ version: 1, folders: [], records: [{ id: "e3" }] }));
+    return s;
+  };
+  it("includes the files of every character, reports ones that are missing, and restores them on a new phone", async () => {
+    const s = withRecords();
+    const blobs = memoryBlobs();
+    await blobs.put("e1", new Blob(["hello"], { type: "text/plain" }));
+    await blobs.put("e3", new Blob([new Uint8Array([0, 255, 7])], { type: "image/png" }));
+    expect(evidenceFileIds(s).sort()).toEqual(["e1", "e2", "e3"]);
+    const b = makeBackup(s);
+    expect(await addFilesToBackup(b, s, blobs)).toEqual({ included: 2, missing: 1 });
+    const again = parseBackup(JSON.stringify(b));
+    if (typeof again === "string") throw new Error(again);
+    const fresh = memoryBlobs();
+    expect(await restoreFiles(fresh, again)).toBe("");
+    expect(await (await fresh.get("e1"))!.text()).toBe("hello");
+    expect((await fresh.get("e3"))!.type).toBe("image/png");
+    expect(await fresh.get("e2")).toBeUndefined();
+  });
+  it("old backups without files still restore, and unsafe file ids are dropped", async () => {
+    const old = parseBackup(JSON.stringify({ format: "blackbox-os-backup", version: 1, savedAt: "", entries: {} }));
+    if (typeof old === "string") throw new Error(old);
+    expect(await restoreFiles(memoryBlobs(), old)).toBe("");
+    const bad = parseBackup(JSON.stringify({ format: "blackbox-os-backup", version: 1, savedAt: "", entries: {}, files: { "../x": { type: "a", data: "" }, ok1: { type: "a", data: "" } } }));
+    if (typeof bad === "string") throw new Error(bad);
+    expect(Object.keys(bad.files!)).toEqual(["ok1"]);
+  });
+  it("reports a full disk while restoring files", async () => {
+    const b = parseBackup(JSON.stringify({ format: "blackbox-os-backup", version: 1, savedAt: "", entries: {}, files: { f1: { type: "text/plain", data: "aGk=" } } }));
+    if (typeof b === "string") throw new Error(b);
+    expect(await restoreFiles({ ...memoryBlobs(), put: async () => { throw new Error("quota"); } }, b)).toContain("ran out of space");
+  });
+});
