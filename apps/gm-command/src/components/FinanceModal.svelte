@@ -304,7 +304,7 @@
   .agr { border: 1px solid var(--color-line); border-radius: var(--radius-m); padding: var(--space-3); margin-bottom: var(--space-3); display: grid; gap: var(--space-2); }
   .agr header { display: grid; }
   .acts { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
-  .repo-btn { border-color: var(--color-critical); color: var(--color-critical); }
+  .repo-btn { border-color: var(--color-critical); color: var(--color-text); background: color-mix(in srgb, var(--color-critical) 28%, var(--color-panel)); }
   .repo-btn:disabled { opacity: 0.45; }
   .link { background: none; border: 0; color: var(--accent-text); text-align: left; padding: 0; cursor: pointer; }
   table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); } th, td { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--color-line-soft); }

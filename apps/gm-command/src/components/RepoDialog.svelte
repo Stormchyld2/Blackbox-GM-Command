@@ -87,5 +87,5 @@
   fieldset { border: 1px solid var(--color-line); border-radius: var(--radius-s); display: grid; gap: var(--space-2); }
   .small { font-size: var(--text-xs); margin: 0; } .muted { color: var(--color-text-muted); } .err { color: var(--color-critical); margin: 0; }
   .acts { display: flex; justify-content: flex-end; gap: var(--space-2); }
-  .danger { border-color: var(--color-critical); color: var(--color-critical); }
+  .danger { border-color: var(--color-critical); color: var(--color-text); background: color-mix(in srgb, var(--color-critical) 28%, var(--color-panel)); }
 </style>
