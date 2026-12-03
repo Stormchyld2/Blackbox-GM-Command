@@ -15,6 +15,7 @@ import { companion } from "../lib/companion.svelte";
 import { settings } from "../lib/settings.svelte";
 import { addImage } from "../lib/handoutImages";
 import { maps } from "../lib/maps.svelte";
+import { setFogRenderer } from "../lib/fogImage";
 import { storeGmAttachments, composeFromGm, held, inbox, release, discard } from "../lib/mail.svelte";
 import { acceptApplication, declineApplication, payJob, waitingJobs, weeklyJobs } from "../lib/missions.svelte";
 import { acceptSubmission, declineSubmission, waitingSubmissions } from "../lib/submissions.svelte";
@@ -716,6 +717,60 @@ describe("evidence and contacts shared by the GM", () => {
     expect(view(B).clues).toEqual([]);
     for (const raw of [srv.s.views[A], srv.s.views[B]]) for (const secret of ["SECRET", "CONCLUSION", "SOURCE", "RELIABLE", "Hidden clue", "nope", "shareClue"]) expect(raw).not.toContain(secret);
     campaign.update({ clues: [] });
+  });
+
+  it("with fog on, players get only the fogged render and the pins in uncovered ground; the clean image is never granted", async () => {
+    clean(); maps.list = [];
+    const old = setFogRenderer(async (_src, fog) => new Blob([new Uint8Array(8).fill(fog.rects.length + 1)], { type: "image/png" }));
+    try {
+      const img = await addImage(png());
+      if ("error" in img) throw new Error(img.error);
+      const mid = maps.add("Harbor")!;
+      maps.list = maps.list.map((m) => (m.id === mid ? { ...m, imageId: img.id } : m));
+      const near = maps.addPin(mid, 0.1, 0.1)!, far = maps.addPin(mid, 0.9, 0.9)!;
+      maps.editPin(mid, near, { label: "Pier 3", showPlayers: true });
+      maps.editPin(mid, far, { label: "Vault", showPlayers: true });
+      maps.edit(mid, { revealed: true, to: "" });
+      await companion.tick();
+      const cleanHash = view(A).maps[0].assets[0].id;           // fog off: the clean image
+      maps.setFog(mid, true);
+      await companion.tick();
+      expect(view(A).maps[0].pins.map((p: { label: string }) => p.label)).toEqual([]);     // everything covered
+      const covered = view(A).maps[0].assets[0].id;
+      expect(covered).not.toBe(cleanHash);
+      expect(maps.revealArea(mid, { x: 0, y: 0, w: 0.3, h: 0.3 })).toBe(true);
+      await companion.tick();
+      const m = view(A).maps[0];
+      expect(m.pins.map((p: { label: string }) => p.label)).toEqual(["Pier 3"]);
+      expect(m.assets[0].id).not.toBe(covered);
+      expect(srv.s.assets[A].map((f) => f[0])).toEqual([m.assets[0].id]);                  // only the fogged file is granted now
+      expect(srv.s.assets[A].map((f) => f[0])).not.toContain(cleanHash);
+      expect(srv.s.views[A]).not.toContain("Vault");
+      // an uncovered area can be covered again, and fog off shares the whole map as before
+      maps.coverAll(mid);
+      await companion.tick();
+      expect(view(A).maps[0].assets[0].id).toBe(covered);
+      maps.setFog(mid, false);
+      await companion.tick();
+      expect(view(A).maps[0].assets[0].id).toBe(cleanHash);
+      expect(view(A).maps[0].pins).toHaveLength(2);
+    } finally { setFogRenderer(old); }
+  });
+
+  it("if the fogged picture cannot be drawn, the player gets no image at all, not the clean one", async () => {
+    clean(); maps.list = [];
+    const old = setFogRenderer(async () => null);
+    try {
+      const img = await addImage(png());
+      if ("error" in img) throw new Error(img.error);
+      const mid = maps.add("Harbor")!;
+      maps.list = maps.list.map((m) => (m.id === mid ? { ...m, imageId: img.id } : m));
+      maps.edit(mid, { revealed: true });
+      maps.setFog(mid, true);
+      await companion.tick();
+      expect(view(A).maps[0].assets).toEqual([]);
+      expect(srv.s.assets[A] ?? []).toEqual([]);
+    } finally { setFogRenderer(old); }
   });
 });
 

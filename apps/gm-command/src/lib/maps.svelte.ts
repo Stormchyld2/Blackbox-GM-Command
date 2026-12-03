@@ -9,6 +9,9 @@
  * the GM's window only. Casting sends the raw image bytes, so a cast map is
  * always the clean map, and a hidden map cannot be cast at all.
  */
+import { normalizeFog, type Fog, type FogRect, MAX_FOG_RECTS } from "@blackbox/engines";
+import { renderFogged } from "./fogImage";
+import { imageBlob } from "./handoutImages";
 import { cast } from "./cast.svelte";
 import { isEra, type EraId } from "./era";
 import { addImage, removeImage } from "./handoutImages";
@@ -57,6 +60,8 @@ export interface MapRecord {
   revealedAt: string;
   /** Live Map: the one map the GM is showing to the table now. At most one map is live, and only a revealed map can be. */
   live: boolean;
+  /** Fog of war: with it on, players get the map with every covered area painted over, and pins in covered ground are not sent. */
+  fog: Fog;
   /** Who holds this map once it is revealed: blank is the whole party, otherwise character names or ids separated by commas. */
   to: string;
   /** Free tags for finding the map later. Lowercase, no commas. */
@@ -108,6 +113,7 @@ export function normalizeMap(raw: unknown): MapRecord {
     revealedAt: str(r.revealedAt),
     live: r.live === true && r.revealed === true,
     to: str(r.to).slice(0, 400),
+    fog: normalizeFog(r.fog),
     tags: cleanTags(r.tags),
     era: isEra(r.era) ? r.era : "",
     imageId: /^[a-z0-9-]{1,64}$/i.test(imageId) ? imageId : "",
@@ -219,6 +225,16 @@ class MapStore {
     this.save();
     return "";
   }
+  setFog(id: string, enabled: boolean) { this.patch(id, (m) => ({ ...m, fog: { ...m.fog, enabled } })); }
+  /** Uncover an area. Returns false when the map already holds as many uncovered areas as it can. */
+  revealArea(id: string, rect: FogRect): boolean {
+    const m = this.byId(id);
+    if (!m || m.fog.rects.length >= MAX_FOG_RECTS) return false;
+    this.patch(id, (mm) => ({ ...mm, fog: normalizeFog({ ...mm.fog, rects: [...mm.fog.rects, rect] }) }));
+    return true;
+  }
+  coverArea(id: string, index: number) { this.patch(id, (m) => ({ ...m, fog: { ...m.fog, rects: m.fog.rects.filter((_, i) => i !== index) } })); }
+  coverAll(id: string) { this.patch(id, (m) => ({ ...m, fog: { ...m.fog, rects: [] } })); }
   addTag(id: string, tag: string) {
     const t = cleanTag(tag);
     if (!t) return;
@@ -340,7 +356,15 @@ export async function castMap(id: string): Promise<boolean> {
     return false;
   }
   cast.error = "";
-  await cast.showImage(m.imageId, m.name || "Map");
+  if (m.fog.enabled) {
+    // The cast display gets the fogged picture, never the clean one.
+    const clean = await imageBlob(m.imageId);
+    const fogged = clean ? await renderFogged(clean, m.fog) : null;
+    if (!fogged) { cast.error = "The fogged picture could not be drawn. The map was not cast."; return false; }
+    await cast.showBlob(m.name || "Map", fogged);
+  } else {
+    await cast.showImage(m.imageId, m.name || "Map");
+  }
   if (cast.error) return false;
   // Casting is a reveal: record it, like a cast handout.
   if (!m.revealedAt) maps.edit(m.id, { revealed: true });

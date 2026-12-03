@@ -12,7 +12,7 @@ import { RevisionCounter, stampView } from "@blackbox/synchronization";
 import { campaign } from "./campaign.svelte";
 import { playerSheet } from "@blackbox/sheet-ui";
 import { characters } from "./characters.svelte";
-import { prepareImages, revealedImageIds } from "./sharing.svelte";
+import { prepareFogged, prepareImages, revealedImageIds } from "./sharing.svelte";
 import { maps } from "./maps.svelte";
 import { deliverFromPlayer, mailList, prepareIncomingMail } from "./mail.svelte";
 import { jobOpen, missionItems, weeklyJobs } from "./missions.svelte";
@@ -94,6 +94,7 @@ class Companion {
       const l = ledger();
       const jobs: MissionItem[] = missionItems();
       const prepared = await prepareImages(revealedImageIds());
+      await prepareFogged(prepared);
       const handouts = $state.snapshot(campaign.value.handouts) as never[];
       const npcs = $state.snapshot(campaign.value.npcs) as never[];
       const clueRows = $state.snapshot(campaign.value.clues) as never[];

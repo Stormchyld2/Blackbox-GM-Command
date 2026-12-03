@@ -22,8 +22,11 @@ Character map library: receive authorized GM maps, import supported images/docum
 **Live Map, not built.** Moving tokens or a tactical grid: ruled out for the companion app (see below). Updates travel with the normal sync interval; they are not instant.
 
 ### Owner rulings on the questions above (2026-12-03, owner-directed; see BLACKBOX-OS-APPROVED-DECISIONS.md)
-- Partial reveal: a fog-of-war style reveal (to build; the image must be cropped or masked on the GM host so hidden areas are never transmitted).
+- Partial reveal: a fog-of-war style reveal (built, see below).
 - Tokens and a tactical grid: not in the companion app; they live in GM Command only. Not built here.
 - Players can share their own map with the party or named characters, under the same sharing and filtering rules.
 - A player-facing clue type is wanted (tracked with Evidence; only player-safe fields).
+
+### Fog of war (built 2026-12-03, owner ruling R5)
+In GM Command, a map has a "Fog of war" switch. With it on, the GM drags rectangles on the map to uncover areas, and can cover any area again or everything at once. The GM sees covered ground dimmed. Players, and the cast display, get a picture drawn on the GM device that is black everywhere except the uncovered areas, so covered ground is not in the file a phone receives and cannot be recovered from it. The clean image is never prepared or offered while fog is on. Pins in covered ground are not sent, even if the GM turned them on for players. Each change of what is uncovered produces a new file that replaces the player's copy on the next sync. If the fogged picture cannot be drawn, the player gets no image rather than the clean one, and casting is refused. With fog off, the whole map is shared as before. With fog on and nothing uncovered, players see a black map. Covered by an engine allow-list test, a two-character test of the files granted, and GM Command screen tests. Not built: soft edges, polygon or freehand reveal, and revealing by walking a character through the map.
 

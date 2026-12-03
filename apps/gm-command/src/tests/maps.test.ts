@@ -6,6 +6,7 @@ import { cast } from "../lib/cast.svelte";
 import { exportImages, imageBlob } from "../lib/handoutImages";
 import { castMap, castProblem, mapMatches, maps, normalizeMaps } from "../lib/maps.svelte";
 import { nav } from "../lib/nav.svelte";
+import { setFogRenderer } from "../lib/fogImage";
 import { shortcutFor } from "../lib/shortcuts";
 import { ui } from "../lib/ui.svelte";
 
@@ -273,5 +274,55 @@ describe("live map", () => {
     expect(normalizeMaps([{ id: "x", live: true }])[0]!.live).toBe(false);
     maps.setLive("a"); maps.setLive(null);
     expect(maps.list.some((m) => m.live)).toBe(false);
+  });
+});
+
+describe("fog of war", () => {
+  it("uncovers and covers areas, ignores specks, caps the count and clears with the map's reveal state intact", () => {
+    const id = maps.add("Harbour")!;
+    expect(maps.byId(id)!.fog).toEqual({ enabled: false, rects: [] });
+    maps.setFog(id, true);
+    expect(maps.revealArea(id, { x: 0.1, y: 0.1, w: 0.3, h: 0.2 })).toBe(true);
+    expect(maps.revealArea(id, { x: 0.5, y: 0.5, w: 0.001, h: 0.2 })).toBe(true);
+    expect(maps.byId(id)!.fog.rects).toHaveLength(1);
+    maps.coverArea(id, 0);
+    expect(maps.byId(id)!.fog.rects).toEqual([]);
+    maps.revealArea(id, { x: 0, y: 0, w: 0.5, h: 0.5 });
+    maps.coverAll(id);
+    expect(maps.byId(id)!.fog).toEqual({ enabled: true, rects: [] });
+    expect(normalizeMaps([{ id: "x", fog: { enabled: true, rects: [{ x: 2, y: 2, w: 1, h: 1 }] } }])[0]!.fog).toEqual({ enabled: true, rects: [] });
+  });
+  it("casting a fogged map shows the fogged picture, never the clean one, and refuses if it cannot be drawn", async () => {
+    const id = maps.add("Harbour")!;
+    await maps.setImage(id, png());
+    maps.edit(id, { revealed: true });
+    maps.setFog(id, true);
+    const shown: Blob[] = [];
+    const spy = vi.spyOn(cast, "showBlob").mockImplementation(async (_n, b) => void shown.push(b));
+    const foggedBlob = new Blob([new Uint8Array(4)], { type: "image/png" });
+    const old = setFogRenderer(async () => foggedBlob);
+    expect(await castMap(id)).toBe(true);
+    expect(shown[0]).toBe(foggedBlob);
+    expect(shown[0]).not.toBe(await imageBlob(maps.byId(id)!.imageId));
+    setFogRenderer(async () => null);
+    expect(await castMap(id)).toBe(false);
+    expect(cast.error).toContain("fogged picture");
+    expect(shown).toHaveLength(1);
+    setFogRenderer(old);
+    spy.mockRestore();
+  });
+  it("the panel shows the fog controls and lists uncovered areas with a way to cover each again", async () => {
+    const id = maps.add("Harbour")!;
+    render(App);
+    ui.openMaps();
+    await screen.findByTestId("fog-section");
+    expect(screen.queryByTestId("fog-reveal")).toBeNull();
+    await fireEvent.click(screen.getByTestId("fog-enabled"));
+    expect(screen.getByTestId("fog-note").textContent).toContain("black map");
+    maps.revealArea(id, { x: 0.2, y: 0.2, w: 0.3, h: 0.3 });
+    await waitFor(() => expect(screen.getAllByTestId("fog-area")).toHaveLength(1));
+    expect(screen.getByTestId("fog-note").textContent).toContain("painted over");
+    await fireEvent.click(screen.getByTestId("fog-cover"));
+    await waitFor(() => expect(screen.queryAllByTestId("fog-area")).toHaveLength(0));
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { grantedAssets, playerContacts, playerEvidence, playerClues, playerMaps, sharedWith } from "./index";
+import { grantedAssets, playerContacts, playerEvidence, fogKey, fogSig, normalizeFog, pixelRects, playerClues, pointRevealed, rectBetween, playerMaps, sharedWith } from "./index";
 
 const A1 = "a".repeat(64), A2 = "b".repeat(64);
 const assetOf = (id: string) => (id === "img1" ? { id: A1, mime: "image/png", size: 10 } : id === "img2" ? { id: A2, mime: "image/jpeg", size: 20 } : undefined);
@@ -82,5 +82,37 @@ describe("playerClues", () => {
     expect(playerClues([clue({ clueTo: "Ben" })], "ana", "Ana")).toEqual([]);
     expect(playerClues([clue({ clueTo: "ana" })], "ana", "Ana")).toHaveLength(1);
     expect(playerClues([clue({ clueTitle: "", clueText: "  " })], "ana", "Ana")).toEqual([]);
+  });
+});
+
+describe("fog of war in shared maps", () => {
+  const pin = (o = {}) => ({ id: "p", n: 1, x: 0.1, y: 0.1, label: "Pier", category: "shop", gmOnly: false, showPlayers: true, ...o });
+  const map = (o = {}) => ({ id: "m1", name: "Harbor", source: "", era: "", revealed: true, to: "", imageId: "img", pins: [pin(), pin({ id: "q", x: 0.8, y: 0.8, label: "Vault" })], ...o });
+  const asked: string[] = [];
+  const asset = (id: string) => { asked.push(id); return { id: "h".repeat(64), mime: "image/png", size: 8 }; };
+  it("asks for the fogged render, never the clean image, and sends only pins in uncovered ground", () => {
+    asked.length = 0;
+    const fog = { enabled: true, rects: [{ x: 0, y: 0, w: 0.3, h: 0.3 }] };
+    const r = playerMaps([map({ fog })] as never, "ana", "Ana", asset);
+    expect(asked).toEqual([fogKey("m1", normalizeFog(fog))]);
+    expect(asked[0]).not.toContain("img");
+    expect(r[0]!.pins.map((p) => p.label)).toEqual(["Pier"]);
+    expect(JSON.stringify(r)).not.toContain("Vault");
+  });
+  it("with everything covered there are no pins, and with fog off the whole map is shared as before", () => {
+    asked.length = 0;
+    expect(playerMaps([map({ fog: { enabled: true, rects: [] } })] as never, "ana", "Ana", asset)[0]!.pins).toEqual([]);
+    expect(playerMaps([map({ fog: { enabled: false, rects: [{ x: 0, y: 0, w: 0.1, h: 0.1 }] } })] as never, "ana", "Ana", asset)[0]!.pins).toHaveLength(2);
+    expect(asked[1]).toBe("img");
+  });
+  it("normalizes, measures, labels and converts to pixels", () => {
+    expect(normalizeFog({ enabled: true, rects: [{ x: 0.9, y: -1, w: 0.5, h: 0.4 }, { x: 0, y: 0, w: 0.001, h: 0.5 }, "bad", null] })).toEqual({ enabled: true, rects: [{ x: 0.9, y: 0, w: expect.closeTo(0.1, 9), h: 0.4 }] });
+    expect(rectBetween({ x: 0.5, y: 0.6 }, { x: 0.2, y: 0.1 })).toEqual({ x: 0.2, y: 0.1, w: expect.closeTo(0.3, 9), h: expect.closeTo(0.5, 9) });
+    expect(rectBetween({ x: 0.5, y: 0.5 }, { x: 0.505, y: 0.9 })).toBeNull();
+    expect(pointRevealed({ enabled: true, rects: [{ x: 0, y: 0, w: 0.5, h: 0.5 }] }, 0.6, 0.1)).toBe(false);
+    expect(fogSig({ enabled: false, rects: [] })).toBe("off");
+    expect(fogSig({ enabled: true, rects: [] })).toBe("covered");
+    expect(fogSig({ enabled: true, rects: [{ x: 0.1, y: 0.2, w: 0.3, h: 0.4 }] })).not.toBe(fogSig({ enabled: true, rects: [{ x: 0.1, y: 0.2, w: 0.3, h: 0.5 }] }));
+    expect(pixelRects({ enabled: true, rects: [{ x: 0.25, y: 0.5, w: 0.5, h: 0.6 }] }, 200, 100)).toEqual([{ x: 50, y: 50, w: 100, h: 50 }]);
   });
 });
