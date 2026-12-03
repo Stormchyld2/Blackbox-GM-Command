@@ -1,0 +1,5 @@
+# Blackbox OS — Maps
+
+Status: approved design, 2026-12-03; implementation pending.
+
+Character map library: receive authorized GM maps, import supported images/documents, photograph physical maps, pan/zoom/rotate, personal markers/labels/notes/freehand annotations, planned routes, links to missions/evidence/contacts, explicit sharing, folders and offline retention. Preserve source map separately from personal annotations. Support world/regional/local/tactical maps across all eras without restricting imports. GM can distribute to individual characters or party, update shared maps and reveal information. Never transmit unrevealed areas, hidden markers or GM-only annotations. Live Map displays synchronized player-visible tactical map during sessions; reuse existing GM Command map engine rather than create a separate VTT. Audit existing host capabilities and implement only gaps. Android/browser parity where platform permits, profile isolation and offline persistence. Verify authorized distribution, redaction, updates, annotations, import/capture, sharing and live synchronization. No new tabletop mechanics.
