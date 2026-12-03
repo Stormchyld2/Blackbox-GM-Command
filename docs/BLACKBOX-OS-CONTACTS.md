@@ -1,0 +1,5 @@
+# Blackbox OS — Contacts
+
+Status: approved design, 2026-12-03; implementation pending.
+
+Character-specific address book for known PCs, NPCs and organizations. Fields: name, portrait/logo, known occupation and affiliation, in-game contact information, relationship, last known location, personal notes and linked evidence/missions/notes. Receive authorized GM-shared contacts; create/edit personal contacts; search, categorize, favorite, initiate Mailbox correspondence, attach camera captures/imports, edit personal records offline. Personal relationship labels are organizational only, not mechanical reputation modifiers. Keep GM-authoritative fields separate from player observations; never transmit undiscovered NPC details, hidden affiliations or confidential standings. Reuse existing GM Command contact/NPC records and components where practical; no separate NPC engine. Core digital address book; Signal Lost same with applicable communications restrictions; Dead Zone personal contact/settlement directory. Shared Android/browser functionality, profile isolation and offline persistence. Verify access filtering, personal edits, links, sharing and era presentation.
