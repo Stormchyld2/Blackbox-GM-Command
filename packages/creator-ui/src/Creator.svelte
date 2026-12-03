@@ -264,7 +264,15 @@
   .fix .issues { margin: 0; padding-left: 18px; color: var(--accent-text); }
   .summary details > summary { cursor: pointer; font-weight: 700; margin-bottom: var(--space-2); }
   @media (max-width: 1000px) {
-    .layout { grid-template-columns: 1fr; }
+    /* minmax(0, 1fr), not 1fr: a plain 1fr track grows to the step strip's full width and pushes the page sideways. */
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .steps { min-width: 0; }
     .steps ol { grid-auto-flow: column; grid-auto-columns: minmax(110px, 1fr); overflow-x: auto; }
+  }
+  @media (max-width: 600px) {
+    .top, .modes, .campaign, .fix { padding-left: var(--space-3); padding-right: var(--space-3); }
+    .layout { padding: var(--space-3); gap: var(--space-3); }
+    .step { padding: var(--space-3); }
+    .fix input { min-width: 0; width: 100%; }
   }
 </style>

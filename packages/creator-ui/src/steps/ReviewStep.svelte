@@ -57,6 +57,9 @@
 {/if}
 
 <style>
+  /* The printed sheet keeps its page layout; on a narrow screen it scrolls inside its own box, never the whole page. */
+  .print-target { max-width: 100%; overflow-x: auto; }
+  @media print { .print-target { overflow: visible; } }
   .pages { display: inline-flex; gap: 8px; align-items: center; font-size: var(--text-sm); }
   .checklist ul { margin: 0; padding-left: 18px; font-size: var(--text-sm); }
   .checklist .error { color: var(--accent-text); }

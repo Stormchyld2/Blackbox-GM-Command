@@ -255,3 +255,25 @@ describe("shop with no connection", () => {
     expect(screen.queryByTestId("shop-browse")).toBeNull();
   });
 });
+
+describe("home widget for a character made on this device", () => {
+  it("shows the created character instead of the empty box, with no GM Command link", async () => {
+    characters.list = [];
+    characters.add({ name: "Ana Reyes", occupation: "Medic", conditions: ["Unwell"] });
+    open();
+    await waitFor(() => expect(screen.getByTestId("widget-profile").textContent).toContain("Ana Reyes"));
+    expect(screen.getByTestId("widget-profile").textContent).toContain("Medic");
+    expect(screen.getByTestId("widget-profile").textContent).toContain("Blackbox Protocol");
+    expect(screen.queryByTestId("widget-profile-empty")).toBeNull();
+    expect(screen.getByTestId("widget-connection").textContent).toContain("Not connected");
+    expect(screen.getByTestId("widget-conditions").textContent).toContain("Unwell");
+    expect(screen.queryByTestId("widget-funds")).toBeNull();
+  });
+  it("with nothing yet it offers both Add profile and Make a character", async () => {
+    characters.list = [];
+    open();
+    expect(screen.getByTestId("widget-profile-empty")).toBeTruthy();
+    await fireEvent.click(screen.getByTestId("make-character"));
+    await waitFor(() => expect(screen.getByTestId("characters-section")).toBeTruthy());
+  });
+});

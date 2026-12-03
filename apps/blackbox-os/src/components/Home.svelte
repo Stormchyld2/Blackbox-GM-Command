@@ -4,6 +4,7 @@
   import { nav } from "../lib/nav.svelte";
   import { useOs } from "../lib/context";
   import { ERA_LABEL } from "@blackbox/sheet-ui";
+  import { characters } from "@blackbox/creator-ui";
 
   const ICONS: Record<SectionId, typeof Package> = {
     characters: UserRound, inventory: Package, shop: ShoppingBag, financial: Wallet, dice: Dices, evidence: FileSearch,
@@ -14,6 +15,9 @@
   const era = $derived(os.era);
   const v = $derived(os.view);
   const linkText = $derived(os.link === "connected" ? "Connected to GM Command" : os.link === "offline" ? "Offline: showing what GM Command last confirmed" : "Not connected");
+  // A character made on this device, even with no GM Command link: the widget shows it instead of the empty box.
+  const local = $derived(characters.list.find((c) => c.id === characters.selectedId) ?? characters.list[0]);
+  const portrait = $derived(os.profile ? v?.character?.portrait : local?.portrait);
   const eraName = $derived(ERA_LABEL[era.era]);
 </script>
 
@@ -23,13 +27,28 @@
   <section class="widget" aria-label="Profile">
     {#if os.profile}
       <button class="widget__main" data-testid="widget-profile" onclick={() => nav.open("characters")}>
-        <strong>{v?.name || "Linked character"}</strong>
-        <span class="muted">{v?.character?.occupation || "Occupation not shared yet"} · {eraName}</span>
+        {#if portrait}<img class="avatar" src={portrait} alt="" />{/if}
+        <span class="who">
+          <strong>{v?.name || local?.name || "Linked character"}</strong>
+          <span class="muted">{v?.character?.occupation || local?.occupation || "Occupation not shared yet"} · {eraName}</span>
+        </span>
       </button>
       <div class="widget__row">
         <button class="chip" data-testid="widget-connection" onclick={() => nav.open("settings", "connection")}>{linkText}</button>
         {#if v?.balances}<button class="chip" data-testid="widget-funds" onclick={() => nav.open("financial")}>Funds {money(v.balances.accessible)}{os.link === "connected" ? "" : " (last confirmed)"}</button>{/if}
         {#if v?.character?.conditions?.length}<button class="chip" data-testid="widget-conditions" onclick={() => nav.open("characters")}>Conditions: {v.character.conditions.join(", ")}</button>{/if}
+      </div>
+    {:else if local}
+      <button class="widget__main" data-testid="widget-profile" onclick={() => nav.open("characters")}>
+        {#if portrait}<img class="avatar" src={portrait} alt="" />{/if}
+        <span class="who">
+          <strong>{local.name || "Unnamed character"}</strong>
+          <span class="muted">{local.occupation || "No occupation yet"} · {eraName}</span>
+        </span>
+      </button>
+      <div class="widget__row">
+        <button class="chip" data-testid="widget-connection" onclick={() => nav.open("settings", "add-profile")}>Not connected: add a profile to link to your GM</button>
+        {#if local.conditions.length}<button class="chip" data-testid="widget-conditions" onclick={() => nav.open("characters")}>Conditions: {local.conditions.join(", ")}</button>{/if}
       </div>
     {:else}
       <div class="widget__main" data-testid="widget-profile-empty">
@@ -38,6 +57,7 @@
       </div>
       <div class="widget__row">
         <button class="primary" data-testid="add-profile" onclick={() => nav.open("settings", "add-profile")}>Add profile</button>
+        <button class="chip" data-testid="make-character" onclick={() => nav.open("characters")}>Make a character</button>
       </div>
     {/if}
   </section>
@@ -73,14 +93,18 @@
 </main>
 
 <style>
-  .home { max-width: 520px; margin: 0 auto; padding: 16px; display: grid; gap: 14px; min-height: 100dvh; align-content: start; grid-template-rows: auto auto auto 1fr auto; }
+  .home { max-width: 520px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; min-height: 100dvh; }
+  /* The dock sits at the bottom whatever else is showing; it never takes the spare height itself. */
+  .dock { margin-top: auto; }
   .brand { display: flex; justify-content: center; padding: 6px 0; }
   /* The logo stays Blackbox red in every theme. */
   .logo { color: var(--color-brand); letter-spacing: 0.22em; font-weight: 700; font-size: var(--text-lg); }
   .logo b { font-weight: 800; }
   .widget { background: var(--color-panel); border: 1px solid var(--color-line); border-radius: 8px; padding: 12px; display: grid; gap: 8px; }
-  .widget__main { all: unset; box-sizing: border-box; display: grid; gap: 2px; cursor: pointer; }
-  div.widget__main { cursor: default; }
+  .widget__main { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .who { display: grid; gap: 2px; min-width: 0; }
+  .avatar { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; border: 1px solid var(--color-line); flex: none; }
+  div.widget__main { cursor: default; display: grid; gap: 2px; }
   .widget__main:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
   .widget__row { display: flex; flex-wrap: wrap; gap: 6px; }
   .muted { color: var(--color-text-muted); font-size: var(--text-sm); }
