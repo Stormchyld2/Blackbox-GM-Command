@@ -16,3 +16,4 @@ export * from "./financing";
 export * from "./financeLedger";
 export * from "./marketplace";
 export * from "./mailbox";
+export * from "./inventory";
