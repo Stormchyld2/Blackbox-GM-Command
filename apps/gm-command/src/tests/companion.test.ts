@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { setProfile } from "@blackbox/engines";
+import { advanceTo, setProfile } from "@blackbox/engines";
 import { characters } from "../lib/characters.svelte";
 import { market } from "@blackbox/rules";
 import { campaign } from "../lib/campaign.svelte";
@@ -681,6 +681,30 @@ describe("evidence and contacts shared by the GM", () => {
     expect(mailOf(A)[0].attachments).toHaveLength(1);
     expect(mailOf(B)).toEqual([]);
     expect(srv.s.assets[B] ?? []).toEqual([]);
+  });
+
+  it("writes system notices for orders, statements and job payments to the character they concern only", async () => {
+    clean(); campaign.update({ mail: [], mailSettings: { hold: false } });
+    const next = campaign.value.finance.cycle + 1;
+    expect(runFinance((l) => advanceTo(l, next, "core")).ok).toBe(true);
+    await companion.tick();
+    const statements = mailOf(A).filter((m) => m.subject === `Statement for month ${next}`);
+    expect(statements).toHaveLength(1);
+    expect(statements[0]).toMatchObject({ direction: "in", kind: "system", from: "Cindrix Financial" });
+    expect(campaign.value.mail.filter((m) => m.to === B && m.kind === "system").length).toBe(mailOf(B).filter((m) => m.kind === "system").length);
+    const before = campaign.value.mail.length;
+    // a repeat of the same event adds nothing
+    runFinance((l) => advanceTo(l, next, "core"));
+    expect(campaign.value.mail.length).toBe(before);
+    // a job payment
+    campaign.update({ missions: [] });
+    const id = campaign.add("missions", { title: "Fix the generator", client: "Fire captain", status: "closed", assigned: A, payAmount: "150", payAccount: "cash" });
+    expect(payJob(id)).toBe("");
+    await companion.tick();
+    const n = mailOf(A).find((m) => m.subject === "Payment received")!;
+    expect(n).toMatchObject({ from: "Fire captain", kind: "system" });
+    expect(n.body).toContain("$150.00");
+    expect(mailOf(B).some((m) => m.subject === "Payment received")).toBe(false);
   });
 });
 

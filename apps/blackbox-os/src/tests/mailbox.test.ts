@@ -113,6 +113,15 @@ describe("Mailbox screen", () => {
     await fireEvent.click(screen.getByTestId("mail-remove"));
     await waitFor(() => expect(loadMailState(st, key).removed).toEqual(["m-1"]));
   });
+  it("shows a system notice from the software with no Reply button", async () => {
+    open(store(view([msg({ id: "sys-order-1-confirmed", kind: "system", from: "Cindrix Market", fromId: "", subject: "Order confirmed", body: "Total: $55.98" })])));
+    go("#/mailbox");
+    await waitFor(() => expect(screen.getByTestId("mail-item").textContent).toContain("Order confirmed"));
+    await fireEvent.click(screen.getByTestId("mail-item"));
+    expect(screen.getByTestId("mail-text").textContent).toContain("$55.98");
+    expect(screen.queryByTestId("mail-reply")).toBeNull();
+    expect(screen.getByTestId("mail-forward")).toBeTruthy();
+  });
   it("shows a held message of mine as waiting for the GM", async () => {
     open(store(view([msg({ id: "m-9", direction: "out", from: "Ana Reyes", to: "Ben Okoye", toId: "ben", state: "held", subject: "Held one" })])));
     go("#/mailbox");

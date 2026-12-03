@@ -153,7 +153,7 @@
           {#if open.state === "rejected"}
             <button class="primary" data-testid="mail-edit-rejected" onclick={() => backToDrafts(open)}>Edit and try again</button>
           {:else if open.requestId === ""}
-            {#if open.direction === "in"}<button class="primary" data-testid="mail-reply" onclick={() => compose(replyDraft(open))}>Reply</button>{/if}
+            {#if open.direction === "in" && open.kind !== "system"}<button class="primary" data-testid="mail-reply" onclick={() => compose(replyDraft(open))}>Reply</button>{/if}
             <button class="chip" data-testid="mail-forward" onclick={() => compose(forwardDraft(open))}>Forward</button>
             <button class="chip" data-testid="mail-archive" onclick={() => { persist(archive(st, open.id, !st.archived.includes(open.id))); openId = ""; }}>{st.archived.includes(open.id) ? "Move to Inbox" : "Archive"}</button>
           {/if}

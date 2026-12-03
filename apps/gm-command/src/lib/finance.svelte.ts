@@ -2,7 +2,7 @@
  * Glue between the campaign and the Cindrix Financial ledger (packages/engines). The ledger functions are pure; this
  * runs one, saves the whole campaign, and reports success only after the save worked.
  */
-import type { FinanceLedger, Result, EraKey } from "@blackbox/engines";
+import { addNotices, systemNotices, type FinanceLedger, type MailMessage, type Result, type EraKey } from "@blackbox/engines";
 import { campaign } from "./campaign.svelte";
 import { settings } from "./settings.svelte";
 import { characters } from "./characters.svelte";
@@ -30,7 +30,11 @@ export function runFinance(op: (l: FinanceLedger) => Result): Outcome {
   if (!result.ok) return { ok: false, error: result.error };
   // A no-op (duplicate request, already processed) hands back the same ledger: nothing to save.
   if (JSON.stringify(result.ledger) === JSON.stringify($state.snapshot(campaign.value.finance))) return { ok: true, notes: result.notes };
-  if (!campaign.commitFinance(result.ledger)) return { ok: false, error: (campaign.persistenceError || "Save failed") + " Nothing was changed." };
+  // Orders and monthly statements this change caused are written to the mailbox in the same save.
+  const before = $state.snapshot(campaign.value.finance) as FinanceLedger;
+  const mailNow = $state.snapshot(campaign.value.mail) as MailMessage[];
+  const withNotices = addNotices(mailNow, systemNotices(before, result.ledger, era(), campaign.value.calendar.day));
+  if (!campaign.commitFinance(result.ledger, withNotices === mailNow ? undefined : withNotices)) return { ok: false, error: (campaign.persistenceError || "Save failed") + " Nothing was changed." };
   return { ok: true, notes: result.notes };
 }
 

@@ -19,4 +19,5 @@ export * from "./mailbox";
 export * from "./missions";
 export * from "./shared";
 export * from "./mail";
+export * from "./notices";
 export * from "./inventory";
