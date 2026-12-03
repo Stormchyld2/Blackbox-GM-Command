@@ -30,6 +30,10 @@ export interface ReferenceSection {
   tables: ReferenceTable[];
   /** Procedure steps or bullet points, word for word from the source. */
   lists: ReferenceList[];
+  /** Block quotes (for example a handout's player-facing text), one array of lines each. */
+  quotes?: string[][];
+  /** Fenced template blocks, each with the label above it. */
+  code?: { label: string; lines: string[] }[];
   notes: string[];
 }
 

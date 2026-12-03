@@ -12,7 +12,7 @@ export function plain(text) {
 /** The lines under a `## heading` (or `### heading`), up to the next heading of the same or a higher level. */
 export function section(markdown, heading) {
   const lines = markdown.split(/\r?\n/);
-  const head = (line) => /^(#{2,3})\s+(.*)$/.exec(line);
+  const head = (line) => /^(#{1,3})\s+(.*)$/.exec(line);
   const start = lines.findIndex((line) => { const m = head(line); return !!m && plain(m[2]) === heading; });
   if (start < 0) throw new Error(`Heading not found: "${heading}"`);
   const level = head(lines[start])[1].length;
@@ -67,6 +67,35 @@ export function lists(lines) {
     } else if (current) {
       current.items[current.items.length - 1] += " " + plain(line);
     }
+  }
+  return found;
+}
+
+/** Block quotes (consecutive lines starting with ">"), as arrays of plain lines. A bare ">" is a blank line. */
+export function quotes(lines) {
+  const found = [];
+  let current = null;
+  for (const line of lines) {
+    const m = /^>\s?(.*)$/.exec(line.trim());
+    if (m) {
+      if (!current) { current = []; found.push(current); }
+      current.push(plain(m[1]));
+    } else current = null;
+  }
+  return found;
+}
+
+/** Fenced code blocks, as { label, lines }: label is the nearest non-blank line above the fence, as plain text. */
+export function fences(lines) {
+  const found = [];
+  let open = null;
+  let label = "";
+  for (const line of lines) {
+    if (line.trim().startsWith("```")) {
+      if (open) { found.push({ label: plain(open.label), lines: open.lines }); open = null; }
+      else open = { label, lines: [] };
+    } else if (open) open.lines.push(line.replace(/\s+$/, ""));
+    else if (line.trim()) label = line;
   }
   return found;
 }
