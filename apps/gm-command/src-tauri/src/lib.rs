@@ -7,6 +7,7 @@
 //! page with `?cast=1`, so it needs no network.
 
 mod cast_server;
+mod companion;
 mod dlna;
 
 use serde::Serialize;
@@ -131,6 +132,59 @@ fn lan_cast_blank(state: tauri::State<'_, LanCast>) -> Result<(), String> {
     Ok(())
 }
 
+/// The optional Blackbox OS companion link (player page + per-character requests).
+#[derive(Default)]
+struct Companion(Mutex<Option<companion::Server>>);
+
+#[derive(Serialize)]
+struct CompanionInfo {
+    port: u16,
+    /// Base addresses players open; the page then needs an access key (`?t=`).
+    urls: Vec<String>,
+}
+
+#[tauri::command]
+fn companion_start(state: tauri::State<'_, Companion>) -> Result<CompanionInfo, String> {
+    let mut slot = state.0.lock().map_err(|e| e.to_string())?;
+    if slot.is_none() {
+        *slot = Some(companion::Server::start(8788).map_err(|e| e.to_string())?);
+    }
+    let port = slot.as_ref().unwrap().port;
+    let urls = cast_server::lan_ip().map(|ip| vec![format!("http://{}:{}/", ip, port)]).unwrap_or_default();
+    Ok(CompanionInfo { port, urls })
+}
+
+#[tauri::command]
+fn companion_stop(state: tauri::State<'_, Companion>) -> Result<(), String> {
+    *state.0.lock().map_err(|e| e.to_string())? = None;
+    Ok(())
+}
+
+/// GM Command's own tokens and already-filtered views. Never a campaign.
+#[tauri::command]
+fn companion_publish(state: tauri::State<'_, Companion>, tokens: std::collections::HashMap<String, String>, views: std::collections::HashMap<String, String>) -> Result<(), String> {
+    match state.0.lock().map_err(|e| e.to_string())?.as_ref() {
+        Some(server) => server.publish(tokens, views),
+        None => Ok(()),
+    }
+}
+
+#[tauri::command]
+fn companion_catalogue(state: tauri::State<'_, Companion>, json: String) -> Result<(), String> {
+    match state.0.lock().map_err(|e| e.to_string())?.as_ref() {
+        Some(server) => server.publish_catalogue(json),
+        None => Ok(()),
+    }
+}
+
+#[tauri::command]
+fn companion_take(state: tauri::State<'_, Companion>) -> Result<Vec<serde_json::Value>, String> {
+    match state.0.lock().map_err(|e| e.to_string())?.as_ref() {
+        Some(server) => server.take(),
+        None => Ok(Vec::new()),
+    }
+}
+
 /// TVs found by the last search. The webview picks one by id, so it can never
 /// aim the app at an address of its own choosing.
 #[derive(Default)]
@@ -176,7 +230,8 @@ pub fn run() {
     tauri::Builder::default()
         .manage(LanCast::default())
         .manage(Dlna::default())
-        .invoke_handler(tauri::generate_handler![list_monitors, open_cast_window, close_cast_window, lan_cast_start, lan_cast_stop, lan_cast_show, lan_cast_blank, dlna_discover, dlna_push, dlna_stop])
+        .manage(Companion::default())
+        .invoke_handler(tauri::generate_handler![list_monitors, open_cast_window, close_cast_window, lan_cast_start, lan_cast_stop, lan_cast_show, lan_cast_blank, dlna_discover, dlna_push, dlna_stop, companion_start, companion_stop, companion_publish, companion_catalogue, companion_take])
         .run(tauri::generate_context!())
         .expect("error while running Blackbox GM Command");
 }

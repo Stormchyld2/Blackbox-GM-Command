@@ -7,6 +7,8 @@
   } from "@blackbox/engines";
   import { era, ledger, money, newId, pcRows, runFinance, sheetSeed, toCents } from "../lib/finance.svelte";
   import RepoDialog from "./RepoDialog.svelte";
+  import { advanceOrder, cancelOrder, returnOrder } from "@blackbox/engines";
+  import { product } from "../lib/market.svelte";
   import { campaign } from "../lib/campaign.svelte";
 
   let { pcId, onclose }: { pcId: string; onclose: () => void } = $props();
@@ -92,6 +94,14 @@
     done(r, "Agreement created.");
     if (r.ok) nf = { ...nf, item: "", price: "", down: "", term: "", approved: false, reviewed: false, sku: "" };
   }
+
+  // ---- orders and holdings
+  const orders = $derived(L.commerce.orders.filter((o) => o.characterId === pcId).slice().reverse());
+  const held = $derived(L.commerce.inventory.filter((h) => h.characterId === pcId));
+  let ret = $state<Record<string, { refund: string; note: string }>>({});
+  const step = (id: string, to: "processing" | "dispatched" | "delivered" | "collected") => done(runFinance((l) => advanceOrder(l, { orderId: id, to, actor })), "Order updated.");
+  const isCollection = (c: string) => c === "local_collection" || c === "controlled_collection";
+  void product;
 
   // ---- focus and keyboard
   onMount(() => { opener = document.activeElement; dialog.focus(); return () => { if (opener instanceof HTMLElement) opener.focus(); }; });
@@ -269,6 +279,32 @@
     {#each repos as r (r.id)}
       <p data-testid="repo-event-{r.agreementId}"><strong>{L.agreements.find((a) => a.id === r.agreementId)?.asset.name ?? r.assetInstanceId}</strong> · month {r.cycle} · {r.date} · {r.unpaidAtEvent} unpaid, {money(r.outstandingAtEvent)} outstanding · {r.settlement === "residual" ? `residual ${money(r.residualAmount)}` : "closed and settled"}{#if r.gmReason} · GM note: {r.gmReason}{/if}</p>
     {/each}
+  </section>
+
+  <section aria-labelledby="h-ord">
+    <h4 id="h-ord">Orders and items held</h4>
+    {#if orders.length === 0}<p class="muted" data-testid="no-orders">No marketplace orders.</p>{/if}
+    {#each orders as o (o.id)}
+      <article class="agr" data-testid="order-{o.id}">
+        <header><strong>{o.seller}</strong> <span class="muted small">{o.id} · {o.shippingClass.replace("_", " ")} · {o.lines.map((x) => `${x.qty} × ${x.name}`).join(", ")}</span></header>
+        <p class="small">State <b data-testid="order-state-{o.id}">{o.state}</b> · total {money(o.total)} · paid {money(o.paid)}{o.refunded ? ` · refunded ${money(o.refunded)}` : ""}{o.financed ? ` · financed (down ${money(o.financed.down)})` : ""}</p>
+        <div class="acts">
+          {#if o.state === "paid"}<button type="button" onclick={() => step(o.id, "processing")}>Start processing</button>{/if}
+          {#if (o.state === "paid" || o.state === "processing") && isCollection(o.shippingClass)}<button type="button" data-testid="collect-{o.id}" onclick={() => step(o.id, "collected")}>Collected</button>{/if}
+          {#if (o.state === "paid" || o.state === "processing") && !isCollection(o.shippingClass)}<button type="button" data-testid="dispatch-{o.id}" onclick={() => step(o.id, "dispatched")}>Dispatch</button>{/if}
+          {#if o.state === "dispatched"}<button type="button" data-testid="deliver-{o.id}" onclick={() => step(o.id, "delivered")}>Delivered</button>{/if}
+          {#if o.state === "paid" || o.state === "processing"}<button type="button" data-testid="cancel-{o.id}" onclick={() => done(runFinance((l) => cancelOrder(l, { orderId: o.id, actor })), "Order cancelled and refunded.")}>Cancel and refund</button>{/if}
+          {#if o.state === "dispatched" || o.state === "delivered" || o.state === "collected"}
+            <input aria-label="Refund ($)" placeholder="Refund ($)" data-testid="ret-refund-{o.id}" value={ret[o.id]?.refund ?? ""} oninput={(e) => (ret[o.id] = { refund: e.currentTarget.value, note: ret[o.id]?.note ?? "" })} />
+            <input aria-label="Reason" placeholder="Reason" data-testid="ret-note-{o.id}" value={ret[o.id]?.note ?? ""} oninput={(e) => (ret[o.id] = { refund: ret[o.id]?.refund ?? "", note: e.currentTarget.value })} />
+            <button type="button" data-testid="return-{o.id}" onclick={() => { const r = ret[o.id]; done(runFinance((l) => returnOrder(l, { orderId: o.id, refundCents: toCents(r?.refund || "0") ?? 0, actor, note: r?.note ?? "" })), "Return recorded."); }}>Record return</button>
+          {/if}
+        </div>
+      </article>
+    {/each}
+    {#if held.length}
+      <ul data-testid="holdings">{#each held as h (h.instanceId)}<li>{h.qty} × {h.name} <span class="muted small">{h.instanceId} · {h.custody === "character" ? "held" : h.custody}</span></li>{/each}</ul>
+    {/if}
   </section>
 
   <section aria-labelledby="h-hist">

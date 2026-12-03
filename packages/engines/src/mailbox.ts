@@ -1,0 +1,129 @@
+/**
+ * Player requests over the store-and-forward mailbox (F33). The player app only submits requests; GM Command validates and
+ * commits them on the authoritative ledger and answers with an acknowledgment. Everything here is pure and idempotent: a
+ * replayed or out-of-order request gets the stored answer and never moves money twice. `playerView` is the ONLY data a
+ * player client may receive, so GM-only fields never leave the GM host.
+ */
+import { outstandingBalance, paidCount, remainingCount, unpaidCount, paymentStatus, monthlyObligation } from "./financing";
+import {
+  accessibleFunds, deposit, historyOf, monthlyFigures, settleEarly, transfer, withdraw, type Ack, type EraKey, type FinanceLedger, type PendingRequest, type Result, characterStatus, hasRepo,
+} from "./financeLedger";
+import { confirmCheckout, type Catalogue, type CheckoutRequest } from "./marketplace";
+
+export type RequestKind = "deposit" | "withdraw" | "transfer" | "settle-early" | "checkout";
+export interface Envelope {
+  /** Stable request ID chosen by the player app; the idempotency key. */
+  id: string;
+  campaignId: string;
+  characterId: string;
+  kind: RequestKind;
+  /** Version of the agreement the player last saw (settle-early); a mismatch is stale. */
+  baseVersion?: number;
+  payload: Record<string, unknown>;
+}
+export interface Applied { ledger: FinanceLedger; ack: Ack }
+
+const MAX_ACKS = 500;
+const num = (v: unknown) => (typeof v === "number" && Number.isSafeInteger(v) ? v : NaN);
+const withAck = (l: FinanceLedger, ack: Ack): Applied => {
+  const keys = Object.keys(l.commerce.acks);
+  const acks = { ...l.commerce.acks, [ack.id]: ack };
+  for (const k of keys.slice(0, Math.max(0, keys.length + 1 - MAX_ACKS))) delete acks[k];
+  return { ledger: { ...l, commerce: { ...l.commerce, acks } }, ack };
+};
+const reject = (l: FinanceLedger, e: Envelope, status: Ack["status"], message: string): Applied => withAck(l, { id: e.id, characterId: e.characterId, status, message, cycle: l.cycle });
+
+/**
+ * Apply one request. `authenticated` is the character the transport has authenticated: a request for anyone else is rejected.
+ * Financing and restricted goods are never auto-approved: a checkout that needs the GM is parked as pending.
+ */
+export function applyRequest(l: FinanceLedger, cat: Catalogue, e: Envelope, ctx: { authenticated: string; era: EraKey; date?: string }): Applied {
+  const known = l.commerce.acks[e.id];
+  if (known) return { ledger: l, ack: { ...known, status: known.status === "pending" ? "pending" : "duplicate" } };
+  if (!e.id || typeof e.id !== "string") return { ledger: l, ack: { id: String(e.id ?? ""), characterId: e.characterId, status: "rejected", message: "A request ID is required.", cycle: l.cycle } };
+  if (e.campaignId !== l.campaignId) return reject(l, e, "rejected", "This request is for a different campaign.");
+  if (e.characterId !== ctx.authenticated) return reject(l, e, "rejected", "You can only act for your own character.");
+  if (!l.profiles[e.characterId]) return reject(l, e, "rejected", "Your character has no recorded finances.");
+  const base = { requestId: e.id, characterId: e.characterId, actor: "player", era: ctx.era, date: ctx.date };
+  let result: Result;
+  const p = e.payload ?? {};
+  switch (e.kind) {
+    case "deposit": case "withdraw": {
+      const amount = num(p.amountCents);
+      if (!(amount > 0)) return reject(l, e, "rejected", "Enter an amount greater than zero.");
+      // A player's own request counts as claiming access; the GM host still gates on the banking service.
+      result = (e.kind === "deposit" ? deposit : withdraw)(l, { ...base, amount, accessConfirmed: p.access === true });
+      break;
+    }
+    case "transfer": {
+      const amount = num(p.amountCents);
+      if (!(amount > 0)) return reject(l, e, "rejected", "Enter an amount greater than zero.");
+      const to = typeof p.toCharacterId === "string" ? p.toCharacterId : "";
+      result = transfer(l, { ...base, amount, toCharacterId: to, consent: p.consent === true });
+      break;
+    }
+    case "settle-early": {
+      const agr = l.agreements.find((a) => a.id === p.agreementId && a.characterId === e.characterId);
+      if (!agr) return reject(l, e, "rejected", "That agreement was not found.");
+      if (e.baseVersion !== undefined && e.baseVersion !== agr.version) return reject(l, e, "stale", "That agreement changed since you last synced. Refresh and try again.");
+      result = settleEarly(l, { agreementId: agr.id, actor: "player" });
+      break;
+    }
+    case "checkout": {
+      const r: CheckoutRequest = { checkoutId: e.id, characterId: e.characterId, cart: Array.isArray(p.cart) ? (p.cart as CheckoutRequest["cart"]) : [], method: p.method === "cash" ? "cash" : "debit", finance: p.finance as CheckoutRequest["finance"], options: p.options as CheckoutRequest["options"], actor: "player", era: ctx.era, date: ctx.date };
+      result = confirmCheckout(l, cat, r);
+      if (!result.ok && /GM (approval|authorization|freight|delivery|expedited)|Still needed|GM review/.test(result.error)) {
+        const pending: PendingRequest = { id: e.id, characterId: e.characterId, kind: "checkout", payload: JSON.stringify(p), cycle: l.cycle };
+        const parked = withAck({ ...l, commerce: { ...l.commerce, pending: [...l.commerce.pending, pending] } }, { id: e.id, characterId: e.characterId, status: "pending", message: "Waiting for the GM: " + result.error, cycle: l.cycle });
+        return parked;
+      }
+      break;
+    }
+    default: return reject(l, e, "rejected", "Unknown request.");
+  }
+  if (!result.ok) return reject(l, e, "rejected", result.error);
+  return withAck(result.ledger, { id: e.id, characterId: e.characterId, status: "accepted", message: result.notes[0] ?? "Done.", cycle: l.cycle });
+}
+
+/** GM decision on a parked checkout. Approving runs it with the GM's approvals; declining rejects it. Neither can run twice. */
+export function resolvePending(l: FinanceLedger, cat: Catalogue, id: string, d: { approve: boolean; approvedProducts?: string[]; gmApprovedFinancing?: boolean; reviewedRepo?: boolean; gmQuotes?: Record<string, number>; era: EraKey; actor: string }): Applied | { error: string } {
+  const pend = l.commerce.pending.find((x) => x.id === id);
+  if (!pend) return { error: "That request is no longer waiting." };
+  const rest = { ...l, commerce: { ...l.commerce, pending: l.commerce.pending.filter((x) => x.id !== id), acks: Object.fromEntries(Object.entries(l.commerce.acks).filter(([k]) => k !== id)) } };
+  const e = { id, characterId: pend.characterId };
+  if (!d.approve) return withAck(rest, { ...e, status: "rejected", message: "The GM declined this request.", cycle: l.cycle });
+  const p = JSON.parse(pend.payload) as Record<string, unknown>;
+  const r = confirmCheckout(rest, cat, {
+    checkoutId: id, characterId: pend.characterId, cart: (p.cart as CheckoutRequest["cart"]) ?? [], method: p.method === "cash" ? "cash" : "debit", finance: p.finance as CheckoutRequest["finance"],
+    options: { ...(p.options as object), gmQuotes: { ...((p.options as { gmQuotes?: object })?.gmQuotes ?? {}), ...(d.gmQuotes ?? {}) } }, approvedProducts: d.approvedProducts, gmApprovedFinancing: d.gmApprovedFinancing, reviewedRepo: d.reviewedRepo, actor: d.actor, era: d.era,
+  });
+  if (!r.ok) return { error: r.error };
+  return withAck(r.ledger, { ...e, status: "accepted", message: "Approved by the GM.", cycle: l.cycle });
+}
+
+/** The ONLY data a player client receives: their own finances, never the GM's notes or anyone else's records. */
+export function playerView(l: FinanceLedger, characterId: string, era: EraKey, names: Record<string, string> = {}) {
+  const f = monthlyFigures(l, characterId);
+  const st = characterStatus(l, characterId);
+  const mine = l.agreements.filter((a) => a.characterId === characterId);
+  const title = (id: string) => names[id] ?? "";
+  return {
+    campaignId: l.campaignId, cycle: l.cycle, characterId, name: title(characterId),
+    balances: { cash: f.cash, bank: f.bank, owned: f.funds, accessible: accessibleFunds(l, characterId, era) },
+    monthly: { income: f.netIncome, lifestyle: f.lifestyle, otherDebt: f.otherDebt, financing: f.financing, totalExpenses: f.totalExpenses, remaining: f.remaining },
+    status: { payment: paymentStatus(st.unpaid, st.active > 0, l.config), unpaid: st.unpaid, activeAgreements: st.active, repo: hasRepo(l, characterId) },
+    agreements: mine.map((a) => ({
+      id: a.id, version: a.version, asset: a.asset.name, status: a.status, lender: a.lender, price: a.price, down: a.down, principal: a.principal, charge: a.charge, total: a.total, term: a.term, installment: a.installment,
+      outstanding: outstandingBalance(a), paid: paidCount(a), remaining: remainingCount(a), overdue: unpaidCount(a), nextDue: a.installments.find((i) => i.state === "scheduled" || i.state === "unpaid")?.dueCycle ?? null,
+      collectionSuspended: a.collectionSuspended, monthly: monthlyObligation(a), assetCustody: a.asset.custody, recoveryPending: a.recovery === "pending", residual: a.residual,
+    })),
+    repossessions: l.repossessions.filter((r) => r.characterId === characterId).map((r) => ({ agreementId: r.agreementId, cycle: r.cycle, date: r.date, settlement: r.settlement, residualAmount: r.residualAmount })),
+    history: historyOf(l, characterId).slice(0, 200).map((h) => ({ key: h.key, cycle: h.cycle, date: h.date ?? "", kind: h.kind, amount: h.amount, with: h.counterpartyId ? title(h.counterpartyId) : "", reference: h.agreementId || (h.note?.startsWith("order") ? h.note : "") })),
+    orders: l.commerce.orders.filter((o) => o.characterId === characterId).map((o) => ({ id: o.id, seller: o.seller, state: o.state, total: o.total, paid: o.paid, refunded: o.refunded, lines: o.lines.map((x) => ({ name: x.name, qty: x.qty })) })),
+    holdings: l.commerce.inventory.filter((h) => h.characterId === characterId).map((h) => ({ instanceId: h.instanceId, name: h.name, qty: h.qty, custody: h.custody })),
+    /** Minimum identity only: no balances, no finances of anyone else. */
+    recipients: Object.keys(l.profiles).filter((id) => id !== characterId).map((id) => ({ id, name: title(id) })),
+    pending: l.commerce.pending.filter((p) => p.characterId === characterId).map((p) => ({ id: p.id, kind: p.kind })),
+    acks: Object.values(l.commerce.acks).filter((a) => a.characterId === characterId),
+  };
+}
