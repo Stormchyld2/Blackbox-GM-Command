@@ -706,5 +706,16 @@ describe("evidence and contacts shared by the GM", () => {
     expect(n.body).toContain("$150.00");
     expect(mailOf(B).some((m) => m.subject === "Payment received")).toBe(false);
   });
+
+  it("shares a clue's player-facing text only, to the characters named, and never the GM's clue fields", async () => {
+    clean(); campaign.update({ clues: [] });
+    campaign.add("clues", { description: "SECRET: forged by the captain", conclusion: "CONCLUSION hidden", source: "SOURCE hidden", reliability: "RELIABLE hidden", shareClue: true, clueTo: "Ana Reyes", clueTitle: "Torn ledger page", clueText: "Three crates are marked in red.", clueWhere: "Behind the dock office" });
+    campaign.add("clues", { description: "Not shared", shareClue: false, clueTitle: "Hidden clue", clueText: "nope" });
+    await companion.tick();
+    expect(view(A).clues).toEqual([{ id: expect.any(String), title: "Torn ledger page", text: "Three crates are marked in red.", where: "Behind the dock office" }]);
+    expect(view(B).clues).toEqual([]);
+    for (const raw of [srv.s.views[A], srv.s.views[B]]) for (const secret of ["SECRET", "CONCLUSION", "SOURCE", "RELIABLE", "Hidden clue", "nope", "shareClue"]) expect(raw).not.toContain(secret);
+    campaign.update({ clues: [] });
+  });
 });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { grantedAssets, playerContacts, playerEvidence, playerMaps, sharedWith } from "./index";
+import { grantedAssets, playerContacts, playerEvidence, playerClues, playerMaps, sharedWith } from "./index";
 
 const A1 = "a".repeat(64), A2 = "b".repeat(64);
 const assetOf = (id: string) => (id === "img1" ? { id: A1, mime: "image/png", size: 10 } : id === "img2" ? { id: A2, mime: "image/jpeg", size: 20 } : undefined);
@@ -67,5 +67,20 @@ describe("playerMaps", () => {
     expect(playerMaps([map({ to: "Ben" })] as never, "ana", "Ana", asset)).toEqual([]);
     expect(playerMaps([map({ to: "ana" })] as never, "ana", "Ana", asset)).toHaveLength(1);
     expect(playerMaps([map()] as never, "ana", "Ana", () => undefined)[0]!.assets).toEqual([]);
+  });
+});
+
+describe("playerClues", () => {
+  const clue = (o: Record<string, string | number | boolean> = {}) => ({ id: "c1", description: "SECRET: the captain forged it", conclusion: "Captain is guilty", source: "Informant", reliability: "Solid", shareClue: true, clueTo: "", clueTitle: "Torn ledger page", clueText: "Three crates are marked in red.", clueWhere: "Behind the dock office", ...o });
+  it("sends only the three player-facing fields, never the GM's own clue fields", () => {
+    expect(playerClues([clue()], "ana", "Ana")).toEqual([{ id: "c1", title: "Torn ledger page", text: "Three crates are marked in red.", where: "Behind the dock office" }]);
+    const raw = JSON.stringify(playerClues([clue()], "ana", "Ana"));
+    for (const secret of ["SECRET", "Captain", "Informant", "Solid"]) expect(raw).not.toContain(secret);
+  });
+  it("shares only when the GM turned it on and the character is named, and sends nothing with no player text", () => {
+    expect(playerClues([clue({ shareClue: false })], "ana", "Ana")).toEqual([]);
+    expect(playerClues([clue({ clueTo: "Ben" })], "ana", "Ana")).toEqual([]);
+    expect(playerClues([clue({ clueTo: "ana" })], "ana", "Ana")).toHaveLength(1);
+    expect(playerClues([clue({ clueTitle: "", clueText: "  " })], "ana", "Ana")).toEqual([]);
   });
 });

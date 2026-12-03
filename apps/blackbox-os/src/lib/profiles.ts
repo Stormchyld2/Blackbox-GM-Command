@@ -93,6 +93,8 @@ export interface CachedView {
   /** Handouts the GM shared with this character, and the contacts the GM chose to share. Undefined for an older GM Command. */
   evidence?: import("@blackbox/engines").SharedEvidence[];
   contacts?: import("@blackbox/engines").SharedContact[];
+  /** Clues the GM shared (title, text and place only). Undefined for an older GM Command. */
+  clues?: import("@blackbox/engines").SharedClue[];
   /** This character's mail and who they can write to. Undefined for an older GM Command. */
   /** Maps the GM shared with this character (clean image plus the pins the GM turned on). Undefined for an older GM Command. */
   maps?: import("@blackbox/engines").SharedMap[];

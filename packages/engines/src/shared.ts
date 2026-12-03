@@ -16,6 +16,8 @@ export const sharedWith = (to: unknown, characterId: string, name: string): bool
 
 export interface SharedAsset { id: string; mime: string; size: number }
 export interface SharedEvidence { id: string; title: string; body: string; assets: SharedAsset[] }
+/** A clue as a player sees it: only the three player-facing fields the GM wrote. Never the GM's evidence text, conclusion, source, reliability, links or notes. */
+export interface SharedClue { id: string; title: string; text: string; where: string }
 export interface SharedContact { id: string; name: string; occupation: string; affiliation: string; reach: string; location: string }
 
 /** `assetOf` turns a handout's local image id into the content-hashed file the server grants, or undefined when it cannot be sent. */
@@ -41,6 +43,14 @@ export function playerContacts(npcs: Row[], characterId: string, name: string): 
       reach: String(n.contactReach ?? ""),
       location: String(n.contactLocation ?? ""),
     }));
+}
+
+/** Clues the GM turned sharing on for. Only the player-facing title, text and place are sent; if the GM wrote neither title nor text, nothing is sent. */
+export function playerClues(clues: Row[], characterId: string, name: string): SharedClue[] {
+  return clues
+    .filter((c) => c.shareClue === true && sharedWith(c.clueTo, characterId, name))
+    .map((c) => ({ id: c.id, title: String(c.clueTitle ?? "").trim(), text: String(c.clueText ?? "").trim(), where: String(c.clueWhere ?? "").trim() }))
+    .filter((c) => c.title || c.text);
 }
 
 /** A pin the GM chose to show players: position, number, label and category only. Never the note, the link or GM-only pins. */

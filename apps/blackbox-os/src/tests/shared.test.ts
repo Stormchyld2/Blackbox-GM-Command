@@ -89,6 +89,14 @@ describe("shared evidence and contacts on the phone", () => {
     await fireEvent.input(screen.getByTestId("gm-contact-note"), { target: { value: "Seemed nervous" } });
     expect(JSON.parse(st.getItem("bb-os-gmcontacts:tokenAAAAAAAA")!)).toEqual({ n1: "Seemed nervous" });
   });
+  it("shows the clues the GM shared in Evidence, with only the player-facing text", async () => {
+    const clues = [{ id: "c1", title: "Torn ledger page", text: "Three crates are marked in red.", where: "Behind the dock office" }];
+    render(App, { state: new OsState(store(view({ evidence: [], clues })), offline as never, memoryBlobs()) });
+    go("#/evidence");
+    await waitFor(() => expect(screen.getByTestId("gm-clue").textContent).toContain("Torn ledger page"));
+    expect(screen.getByTestId("gm-clue").textContent).toContain("Three crates are marked in red.");
+    expect(screen.getByTestId("gm-clue").textContent).toContain("Behind the dock office");
+  });
   it("no GM section without a profile", async () => {
     render(App, { state: new OsState(mem(), offline as never, memoryBlobs()) });
     go("#/contacts");
