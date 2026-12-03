@@ -45,6 +45,8 @@ export interface MapPin {
   note: string;
   /** A GM-only pin can be hidden from the screen with one toggle. Neither kind is ever cast. */
   gmOnly: boolean;
+  /** Show this pin (label and place only) on the copies of this map that players hold. Off by default; the note and link are never sent. */
+  showPlayers: boolean;
 }
 export interface MapRecord {
   id: string;
@@ -53,6 +55,8 @@ export interface MapRecord {
   source: string;
   revealed: boolean;
   revealedAt: string;
+  /** Who holds this map once it is revealed: blank is the whole party, otherwise character names or ids separated by commas. */
+  to: string;
   /** Free tags for finding the map later. Lowercase, no commas. */
   tags: string[];
   /** The era this map belongs to, or "" for every era. */
@@ -80,6 +84,7 @@ export function normalizePin(raw: unknown, fallbackN: number): MapPin {
     targetId: kind === "note" ? "" : str(r.targetId),
     note: str(r.note),
     gmOnly: r.gmOnly === true,
+    showPlayers: r.showPlayers === true && r.gmOnly !== true,
   };
 }
 /** Tidy a tag: lowercase, single spaces, no commas. Empty when nothing is left. */
@@ -99,6 +104,7 @@ export function normalizeMap(raw: unknown): MapRecord {
     source: str(r.source),
     revealed: r.revealed === true,
     revealedAt: str(r.revealedAt),
+    to: str(r.to).slice(0, 400),
     tags: cleanTags(r.tags),
     era: isEra(r.era) ? r.era : "",
     imageId: /^[a-z0-9-]{1,64}$/i.test(imageId) ? imageId : "",
@@ -190,7 +196,7 @@ class MapStore {
     this.select(m.id);
     return m.id;
   }
-  edit(id: string, patch: Partial<Pick<MapRecord, "name" | "source" | "revealed" | "era">>) {
+  edit(id: string, patch: Partial<Pick<MapRecord, "name" | "source" | "revealed" | "era" | "to">>) {
     this.patch(id, (m) => {
       const next = { ...m, ...patch };
       if (patch.revealed === true && !m.revealedAt) next.revealedAt = new Date().toISOString().slice(0, 10);

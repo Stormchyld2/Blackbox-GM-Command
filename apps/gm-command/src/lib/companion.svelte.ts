@@ -4,7 +4,7 @@
  * applies each through the same persist-first path as the GM's own actions, then publishes a privacy-filtered view per
  * character. Players only ever see what was confirmed here. Off until the GM turns it on.
  */
-import { applyRequest, grantedAssets, playerContacts, playerEvidence, playerMail, playerMissions, playerView, type Envelope, type MissionItem } from "@blackbox/engines";
+import { applyRequest, grantedAssets, playerContacts, playerEvidence, playerMail, playerMaps, playerMissions, playerView, type Envelope, type MissionItem } from "@blackbox/engines";
 import { era, ledger, pcRows, runFinance } from "./finance.svelte";
 import { product } from "./market.svelte";
 import { market } from "@blackbox/rules";
@@ -13,6 +13,7 @@ import { campaign } from "./campaign.svelte";
 import { playerSheet } from "@blackbox/sheet-ui";
 import { characters } from "./characters.svelte";
 import { prepareImages, revealedImageIds } from "./sharing.svelte";
+import { maps } from "./maps.svelte";
 import { deliverFromPlayer, mailList } from "./mail.svelte";
 import { jobOpen, missionItems, weeklyJobs } from "./missions.svelte";
 
@@ -105,14 +106,15 @@ class Companion {
         const sheet = characters.list.find((c) => c.partyId === r.id);
         const evidence = playerEvidence(handouts, r.id, r.name, (id) => prepared.get(id)?.ref);
         // Grant the files first, so the manifest is ready by the time the view that mentions them is published.
-        const granted = grantedAssets(evidence);
+        const sharedMaps = playerMaps($state.snapshot(maps.list) as never, r.id, r.name, (id) => prepared.get(id)?.ref);
+        const granted = grantedAssets([...evidence, ...sharedMaps]);
         const sig = granted.map((a) => a.id).join(",");
         if (this.assetSig[r.id] !== sig) {
           const byId = new Map([...prepared.values()].map((p) => [p.ref.id, p]));
           await invoke("companion_publish_assets", { character: r.id, files: granted.map((a) => [a.id, a.mime, byId.get(a.id)!.base64]) });
           this.assetSig[r.id] = sig;
         }
-        const view = { ...playerView(l, r.id, era(), names), character: sheet ? playerSheet(sheet) : null, missions: playerMissions(jobs, l, r.id, r.name), evidence, contacts: playerContacts(npcs, r.id, r.name), mail: playerMail(mail, r.id, (id) => names[id] ?? ""), mailTo: pcRows().filter((p) => p.id !== r.id).map((p) => ({ id: p.id, name: p.name })) };
+        const view = { ...playerView(l, r.id, era(), names), character: sheet ? playerSheet(sheet) : null, missions: playerMissions(jobs, l, r.id, r.name), evidence, contacts: playerContacts(npcs, r.id, r.name), mail: playerMail(mail, r.id, (id) => names[id] ?? ""), maps: sharedMaps, mailTo: pcRows().filter((p) => p.id !== r.id).map((p) => ({ id: p.id, name: p.name })) };
         const revision = this.revisions.next(r.id, JSON.stringify(view));
         views[r.id] = JSON.stringify(stampView(view, { era: era(), day: campaign.value.calendar.day, revision, epoch: this.revisions.epoch }));
       }

@@ -1,6 +1,7 @@
 import type { Store } from "./profiles";
 import type { BlobStore } from "./blobs";
 import { EVIDENCE_PREFIX } from "./evidence";
+import { MAPS_PREFIX } from "./maps";
 
 /**
  * Backup and restore of everything Blackbox OS keeps on this device: profiles, pending requests, cached views, preferences
@@ -72,14 +73,15 @@ export function clearCache(store: KeyedStore): number {
   return drop.length;
 }
 
-/** Ids of every file the evidence records of every character on this device point to. */
+/** Ids of every file the evidence records and personal maps of every character on this device point to. */
 export function evidenceFileIds(store: KeyedStore): string[] {
   const ids = new Set<string>();
   for (let i = 0; i < store.length; i++) {
     const k = store.key(i);
-    if (!k || !k.startsWith(EVIDENCE_PREFIX)) continue;
+    if (!k || !(k.startsWith(EVIDENCE_PREFIX) || k.startsWith(MAPS_PREFIX))) continue;
     try {
-      const recs = (JSON.parse(store.getItem(k) ?? "{}") as { records?: { id?: unknown }[] }).records ?? [];
+      const book = JSON.parse(store.getItem(k) ?? "{}") as { records?: { id?: unknown }[]; maps?: { id?: unknown }[] };
+      const recs = k.startsWith(MAPS_PREFIX) ? book.maps ?? [] : book.records ?? [];
       for (const r of recs) if (typeof r.id === "string") ids.add(r.id);
     } catch { /* a damaged list has no files to add */ }
   }

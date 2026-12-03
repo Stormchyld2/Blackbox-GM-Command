@@ -11,6 +11,7 @@
   import ContactsSection from "./components/ContactsSection.svelte";
   import EvidenceSection from "./components/EvidenceSection.svelte";
   import MailboxSection from "./components/MailboxSection.svelte";
+  import MapsSection from "./components/MapsSection.svelte";
   import MissionsSection from "./components/MissionsSection.svelte";
   import ShopBrowse from "./components/ShopBrowse.svelte";
   import { provideOs } from "./lib/context";
@@ -69,6 +70,8 @@
     <DiceSection />
   {:else if section.id === "missions"}
     <MissionsSection />
+  {:else if section.id === "maps"}
+    <MapsSection />
   {:else if section.id === "mailbox"}
     <MailboxSection />
   {:else if section.id === "evidence"}

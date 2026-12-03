@@ -53,12 +53,12 @@ describe("opens to the real program, not a connect screen", () => {
 
   it("the home button and browser Back return to the home screen", async () => {
     open();
-    await fireEvent.click(screen.getByTestId("icon-maps"));
-    await waitFor(() => expect(screen.getByTestId("empty-maps")).toBeTruthy());
+    await fireEvent.click(screen.getByTestId("icon-inventory"));
+    await waitFor(() => expect(screen.getByTestId("empty-inventory")).toBeTruthy());
     await fireEvent.click(screen.getByTestId("home-button"));
     await waitFor(() => expect(screen.getByTestId("home")).toBeTruthy());
-    go("#/maps");
-    await waitFor(() => expect(screen.getByTestId("empty-maps")).toBeTruthy());
+    go("#/inventory");
+    await waitFor(() => expect(screen.getByTestId("empty-inventory")).toBeTruthy());
     history.back();
     go("");
     await waitFor(() => expect(screen.getByTestId("home")).toBeTruthy());

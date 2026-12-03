@@ -14,6 +14,7 @@ import { runFinance } from "../lib/finance.svelte";
 import { companion } from "../lib/companion.svelte";
 import { settings } from "../lib/settings.svelte";
 import { addImage } from "../lib/handoutImages";
+import { maps } from "../lib/maps.svelte";
 import { composeFromGm, held, inbox, release, discard } from "../lib/mail.svelte";
 import { acceptApplication, declineApplication, payJob, waitingJobs, weeklyJobs } from "../lib/missions.svelte";
 import { acceptSubmission, declineSubmission, waitingSubmissions } from "../lib/submissions.svelte";
@@ -600,6 +601,35 @@ describe("evidence and contacts shared by the GM", () => {
     await companion.tick();
     expect(mailOf(A)).toMatchObject([{ direction: "in", from: "Cindrix Financial", kind: "npc" }]);
     expect(mailOf(B)[0].to).toBe("The whole party");
+  });
+
+  it("shares a revealed map's clean image and only the pins turned on for players, to the named characters", async () => {
+    clean(); maps.list = [];
+    const img = await addImage(png());
+    if ("error" in img) throw new Error(img.error);
+    const mid = maps.add("Harbor")!;
+    maps.list = maps.list.map((m) => (m.id === mid ? { ...m, imageId: img.id } : m));
+    const open = maps.addPin(mid, 0.2, 0.3)!, hidden = maps.addPin(mid, 0.5, 0.5)!, gm = maps.addPin(mid, 0.7, 0.7)!;
+    maps.editPin(mid, open, { label: "Pier 3", showPlayers: true, category: "shop", note: "SECRET: smugglers" });
+    maps.editPin(mid, hidden, { label: "Vault", note: "SECRET vault" });
+    maps.editPin(mid, gm, { label: "Trap", gmOnly: true, showPlayers: true });
+    await companion.tick();
+    expect(view(A).maps ?? []).toEqual([]);                         // hidden maps are not shared at all
+    maps.edit(mid, { revealed: true, to: "Ana Reyes" });
+    await companion.tick();
+    const m = view(A).maps[0];
+    expect(m).toMatchObject({ id: mid, name: "Harbor", pins: [{ label: "Pier 3", x: 0.2, y: 0.3, category: "shop" }] });
+    expect(m.assets.length).toBe(1);
+    expect(srv.s.assets[A].length).toBe(1);
+    expect(view(B).maps).toEqual([]);
+    expect(srv.s.assets[B] ?? []).toEqual([]);
+    for (const raw of [srv.s.views[A], srv.s.views[B]]) for (const secret of ["SECRET", "Vault", "Trap", "gmOnly", "showPlayers"]) expect(raw).not.toContain(secret);
+    maps.edit(mid, { to: "" });
+    await companion.tick();
+    expect(view(B).maps.map((x: { id: string }) => x.id)).toEqual([mid]);
+    maps.edit(mid, { revealed: false });
+    await companion.tick();
+    expect(view(A).maps).toEqual([]);
   });
 });
 

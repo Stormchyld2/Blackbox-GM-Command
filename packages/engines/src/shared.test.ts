@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { grantedAssets, playerContacts, playerEvidence, sharedWith } from "./index";
+import { grantedAssets, playerContacts, playerEvidence, playerMaps, sharedWith } from "./index";
 
 const A1 = "a".repeat(64), A2 = "b".repeat(64);
 const assetOf = (id: string) => (id === "img1" ? { id: A1, mime: "image/png", size: 10 } : id === "img2" ? { id: A2, mime: "image/jpeg", size: 20 } : undefined);
@@ -47,5 +47,21 @@ describe("shared contacts", () => {
     const n = [npc({ contactTo: "Ben Okoye" })];
     expect(playerContacts(n, "ana", "Ana Reyes")).toEqual([]);
     expect(playerContacts(n, "ben", "Ben Okoye").length).toBe(1);
+  });
+});
+
+describe("playerMaps", () => {
+  const pin = (o = {}) => ({ id: "p", n: 1, x: 0.1, y: 0.2, label: "Pier", category: "shop", gmOnly: false, showPlayers: true, ...o });
+  const map = (o = {}) => ({ id: "m1", name: "Harbor", source: "", era: "", revealed: true, to: "", imageId: "img", pins: [pin(), pin({ id: "q", showPlayers: false }), pin({ id: "r", gmOnly: true })], ...o });
+  const asset = () => ({ id: "h".repeat(64), mime: "image/png", size: 8 });
+  it("sends revealed maps with only the player-visible pins and no notes or flags", () => {
+    const r = playerMaps([map()] as never, "ana", "Ana", asset);
+    expect(r).toEqual([{ id: "m1", name: "Harbor", source: "", era: "", assets: [asset()], pins: [{ id: "p", n: 1, x: 0.1, y: 0.2, label: "Pier", category: "shop" }] }]);
+  });
+  it("skips hidden maps and maps for other characters, and survives a missing image", () => {
+    expect(playerMaps([map({ revealed: false })] as never, "ana", "Ana", asset)).toEqual([]);
+    expect(playerMaps([map({ to: "Ben" })] as never, "ana", "Ana", asset)).toEqual([]);
+    expect(playerMaps([map({ to: "ana" })] as never, "ana", "Ana", asset)).toHaveLength(1);
+    expect(playerMaps([map()] as never, "ana", "Ana", () => undefined)[0]!.assets).toEqual([]);
   });
 });

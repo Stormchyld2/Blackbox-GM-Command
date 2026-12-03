@@ -94,6 +94,8 @@ export interface CachedView {
   evidence?: import("@blackbox/engines").SharedEvidence[];
   contacts?: import("@blackbox/engines").SharedContact[];
   /** This character's mail and who they can write to. Undefined for an older GM Command. */
+  /** Maps the GM shared with this character (clean image plus the pins the GM turned on). Undefined for an older GM Command. */
+  maps?: import("@blackbox/engines").SharedMap[];
   mail?: import("@blackbox/engines").PlayerMail[];
   mailTo?: { id: string; name: string }[];
 }

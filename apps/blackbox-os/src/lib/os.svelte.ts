@@ -205,7 +205,7 @@ export class OsState {
       this.lastSync = new Date().toISOString();
       try { this.store.setItem("bb-os-state:" + p.token, JSON.stringify(v)); } catch { /* cache is optional */ }
       await this.sync();
-      this.filesMissing = await downloadAssets(this.fetchFn, p.base, p.token, v.evidence ?? [], this.blobs);
+      this.filesMissing = await downloadAssets(this.fetchFn, p.base, p.token, [...(v.evidence ?? []), ...(v.maps ?? [])], this.blobs);
       this.filesTick++;
     } catch {
       if (p.token === this.active) this.link = "offline";

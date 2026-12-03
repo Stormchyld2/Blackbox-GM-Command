@@ -211,6 +211,12 @@
           <button type="button" class="mp__btn mp__btn--danger" data-testid="map-delete" onclick={() => (confirmDelete = true)}><Trash2 size={15} aria-hidden="true" /> Delete map</button>
         {/if}
       </div>
+      {#if current.revealed}
+        <label class="pe__note">Shared with (blank is the whole party; character names separated by commas)
+          <input data-testid="map-to" value={current.to} oninput={(e) => maps.edit(current.id, { to: e.currentTarget.value })} />
+        </label>
+        <p class="mp__hint" data-testid="map-share-note">Players with sharing on hold a copy of the clean image plus only the pins you turn on for players. Notes, links and GM-only pins are never sent.</p>
+      {/if}
       <p class="mp__hint" data-testid="map-cast-note">
         {#if problem && current.imageId}{problem}{:else if cast.error}{cast.error}{:else}Casting shows only the image. Pins and notes stay on this screen.{/if}
         {#if current.revealedAt} Revealed {current.revealedAt}.{/if}
@@ -285,6 +291,7 @@
           </div>
           <label class="pe__note">GM-only note<textarea rows="3" data-testid="pin-note" value={pin.note} oninput={(e) => maps.editPin(current.id, pin.id, { note: e.currentTarget.value })}></textarea></label>
           <div class="pe__row">
+            <label class="pe__check"><input type="checkbox" data-testid="pin-players" checked={pin.showPlayers} disabled={pin.gmOnly} onchange={(e) => maps.editPin(current.id, pin.id, { showPlayers: e.currentTarget.checked })} /> Show this pin to players (label and place only)</label>
             <label class="pe__check"><input type="checkbox" data-testid="pin-gm" checked={pin.gmOnly} onchange={(e) => maps.editPin(current.id, pin.id, { gmOnly: e.currentTarget.checked })} /> GM-only pin (can be hidden from the screen)</label>
             <button type="button" class="mp__btn mp__btn--danger" data-testid="pin-delete" onclick={() => { maps.removePin(current.id, pin.id); selectedPin = null; }}><Trash2 size={15} aria-hidden="true" /> Delete pin</button>
           </div>

@@ -4,6 +4,7 @@
  * characters it is shared with as content-hashed files over the companion's asset endpoints. Everything is built here, on the
  * GM host, from allow-lists in @blackbox/engines: a player device never receives anything it was not granted.
  */
+import { maps } from "./maps.svelte";
 import { sha256Hex, isAssetType, MAX_ASSET_BYTES } from "@blackbox/synchronization";
 import type { SharedAsset } from "@blackbox/engines";
 import { campaign } from "./campaign.svelte";
@@ -20,8 +21,8 @@ const toBase64 = (blob: Blob) => new Promise<string>((resolve, reject) => {
   r.readAsDataURL(blob);
 });
 
-/** Every image of every revealed handout. */
-export const revealedImageIds = (): string[] => [...new Set(campaign.value.handouts.filter((h) => h.revealed === true).flatMap((h) => imageIds(h.images)))];
+/** Every image of every revealed handout and every revealed map. */
+export const revealedImageIds = (): string[] => [...new Set([...campaign.value.handouts.filter((h) => h.revealed === true).flatMap((h) => imageIds(h.images)), ...maps.list.filter((m) => m.revealed && m.imageId).map((m) => m.imageId)])];
 
 /** Reads, hashes and encodes the images that can be sent. Images that are gone, too large or not a plain raster are left out. */
 export async function prepareImages(localIds: string[]): Promise<Map<string, Prepared>> {

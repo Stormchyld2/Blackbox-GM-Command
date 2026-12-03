@@ -1,5 +1,4 @@
 import { isAssetId, sha256Hex, type AssetRef } from "@blackbox/synchronization";
-import type { SharedEvidence } from "@blackbox/engines";
 import type { BlobStore } from "./blobs";
 
 /** Where a shared file is kept on this phone. The id is the file's SHA-256, so the same file is stored once. */
@@ -12,7 +11,7 @@ type Get = (url: string, init?: { headers?: Record<string, string>; signal?: Abo
  * announced size and hash before it is stored, so a damaged or swapped file is dropped and tried again next time. Returns how many
  * granted files are still missing, so the screen can say so honestly. Offline simply leaves them for the next sync.
  */
-export async function downloadAssets(get: Get | null, base: string, token: string, evidence: SharedEvidence[], blobs: BlobStore): Promise<number> {
+export async function downloadAssets(get: Get | null, base: string, token: string, evidence: { assets: AssetRef[] }[], blobs: BlobStore): Promise<number> {
   const wanted = new Map<string, AssetRef>();
   for (const e of evidence) for (const a of e.assets) if (isAssetId(a.id)) wanted.set(a.id, a);
   let missing = 0;
