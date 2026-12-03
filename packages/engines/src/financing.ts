@@ -185,7 +185,7 @@ export interface Installment {
   /** Stable transaction key of the payment, or "". */
   txKey: string;
 }
-export type AgreementStatus = "active" | "completed" | "repossessed";
+export type AgreementStatus = "active" | "completed" | "repossessed" | "cancelled";
 export type AssetCustody = "pending-delivery" | "character" | "lender";
 export interface Asset {
   sku: string;

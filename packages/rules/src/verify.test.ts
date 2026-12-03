@@ -9,6 +9,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildReference } from "./build.mjs";
 import { reference } from "./index";
+import { buildMarket, MARKET_SOURCE } from "./market.mjs";
+import { market } from "./index";
 
 const dir = process.env.BLACKBOX_PROTOCOL_DIR;
 const available = !!dir && existsSync(join(dir, "docs/gm-support"));
@@ -25,5 +27,13 @@ describe.skipIf(!available)("reference data matches Blackbox-Protocol", () => {
     expect(reference.kits).toEqual(fresh.kits);
     expect(reference.pregens).toEqual(fresh.pregens);
     expect(reference.kitsStatus).toBe(fresh.kitsStatus);
+  });
+});
+
+describe.skipIf(!available)("market catalogue matches Blackbox-Protocol", () => {
+  it("every product is identical to notes/MARKET-PRODUCTS.json", () => {
+    const fresh = buildMarket(readFileSync(join(dir!, MARKET_SOURCE), "utf8"));
+    expect(market.products).toEqual(fresh.products);
+    expect(market.retailers).toEqual(fresh.retailers);
   });
 });

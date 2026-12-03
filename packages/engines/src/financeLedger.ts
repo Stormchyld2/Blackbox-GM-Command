@@ -32,6 +32,36 @@ const JOURNAL_KINDS: JournalKind[] = ["income", "expense", "installment", "down"
 export type HoldKind = "base" | "order";
 /** A cycle the ledger will not settle by itself: obligations exceed funds and F18 gives no priority, so the GM decides. */
 export interface Hold { characterId: string; cycle: number; kind: HoldKind }
+/** Where an item bought through the marketplace is, once delivered. Financed assets keep their agreement link. */
+export interface Holding { instanceId: string; characterId: string; productId: string; name: string; qty: number; orderId: string; lineId: string; agreementId: string; custody: "character" | "lender" | "returned" }
+export type OrderState = "draft" | "quoted" | "reserved" | "paid" | "processing" | "dispatched" | "delivered" | "collected" | "cancelled" | "failed" | "returned";
+export interface OrderLine { lineId: string; productId: string; name: string; qty: number; unitCents: number }
+export interface Order {
+  id: string; checkoutId: string; characterId: string; seller: string; shippingClass: string; state: OrderState; lines: OrderLine[];
+  merchandise: number; tax: number; shipping: number; total: number; method: "debit" | "cash"; financed: { agreementId: string; down: number; principal: number } | null;
+  /** Cash actually paid at checkout (down payment plus upfront charges, or the full total). */
+  paid: number; refunded: number; createdCycle: number; history: { state: OrderState; cycle: number; actor: string; note: string }[];
+}
+export interface CommerceState {
+  /** Units still available per `seller|productId` (absent = the catalogue's starting stock). Reserved units are already taken out. */
+  stock: Record<string, number>;
+  orders: Order[];
+  inventory: Holding[];
+  /** GM-declared finance category per product (financing is explicit, never inferred from the seller). */
+  financeable: Record<string, PurchaseCategory>;
+  tax: { enabled: boolean; generalBp: number; groceryBp: number; medicalBp: number };
+  /** GM override for whether storefronts are live; null follows the era (Core on, Signal Lost and Dead Zone off). */
+  storefront: boolean | null;
+  checkouts: string[];
+  /** Mailbox: the authoritative answer to each player request (so a replay gets the same answer) and requests waiting for the GM. */
+  acks: Record<string, Ack>;
+  pending: PendingRequest[];
+}
+export type AckStatus = "accepted" | "rejected" | "pending" | "stale" | "duplicate";
+export interface Ack { id: string; characterId: string; status: AckStatus; message: string; cycle: number }
+export interface PendingRequest { id: string; characterId: string; kind: string; payload: string; cycle: number }
+export const emptyCommerce = (): CommerceState => ({ stock: {}, orders: [], inventory: [], financeable: {}, tax: { enabled: false, generalBp: 600, groceryBp: 0, medicalBp: 0 }, storefront: null, checkouts: [], acks: {}, pending: [] });
+
 export interface FinanceLedger {
   schemaVersion: number;
   campaignId: string;
@@ -46,13 +76,14 @@ export interface FinanceLedger {
   requests: string[];
   services: FinanceServices;
   config: FinancingConfig;
+  commerce: CommerceState;
 }
 export type Result = { ok: true; ledger: FinanceLedger; notes: string[] } | { ok: false; error: string };
 const fail = (error: string): Result => ({ ok: false, error });
 
 export const emptyLedger = (campaignId: string): FinanceLedger => ({
   schemaVersion: FINANCING_SCHEMA_VERSION, campaignId, cycle: 0, profiles: {}, agreements: [], repossessions: [], journal: [], holds: [], requests: [],
-  services: { newFinancing: null, collection: null, banking: null }, config: FINANCING_DEFAULTS,
+  services: { newFinancing: null, collection: null, banking: null }, config: FINANCING_DEFAULTS, commerce: emptyCommerce(),
 });
 
 export const blankProfile = (characterId: string, seed: Partial<FinanceProfile> = {}): FinanceProfile => ({ characterId, cash: 0, bank: 0, netIncome: 0, lifestyle: 0, otherDebt: 0, means: false, ...seed });
@@ -372,6 +403,7 @@ export function repossess(l: FinanceLedger, r: RepoRequest): Result {
   b.residual = event.settlement === "residual" ? { amount: event.residualAmount, terms: (r.residualTerms ?? "").trim() } : null;
   audit(b, next.cycle, r.actor, "repossessed", event.settlement === "residual" ? `Residual ${event.residualAmount}` : "Closed and settled", r.date);
   next.repossessions.push(event);
+  for (const h of next.commerce.inventory) if (h.agreementId === b.id && h.custody === "character") h.custody = "lender";
   return { ok: true, ledger: next, notes: [] };
 }
 
@@ -495,10 +527,40 @@ function normalizeAgreement(raw: unknown, campaignId: string): FinancingAgreemen
     orderLineIds: Array.isArray(raw.orderLineIds) ? raw.orderLineIds.filter((x): x is string => typeof x === "string") : [],
     asset: { sku: str(asset.sku), name: str(asset.name), instanceId: str(asset.instanceId), custody: asset.custody === "character" || asset.custody === "lender" ? asset.custody : "pending-delivery" },
     currency: str(raw.currency) || "USD", category: raw.category as PurchaseCategory, price: money(raw.price), down: money(raw.down), principal: money(raw.principal), charge: money(raw.charge), total: money(raw.total), term: cyc(raw.term),
-    installment: money(raw.installment), installments, createdCycle: cyc(raw.createdCycle), status: raw.status === "completed" || raw.status === "repossessed" ? raw.status : "active", collectionSuspended: raw.collectionSuspended === true,
+    installment: money(raw.installment), installments, createdCycle: cyc(raw.createdCycle), status: raw.status === "completed" || raw.status === "repossessed" || raw.status === "cancelled" ? raw.status : "active", collectionSuspended: raw.collectionSuspended === true,
     recovery: raw.recovery === "pending" ? "pending" : "none", residual, version: Math.max(1, cyc(raw.version)),
     audit: (Array.isArray(raw.audit) ? raw.audit : []).filter(isObj).map((x): Audit => ({ at: str(x.at), cycle: cyc(x.cycle), actor: str(x.actor), action: str(x.action), note: str(x.note) })),
   };
+}
+
+const ORDER_STATES: OrderState[] = ["draft", "quoted", "reserved", "paid", "processing", "dispatched", "delivered", "collected", "cancelled", "failed", "returned"];
+function normalizeCommerce(raw: unknown, _known: string[]): CommerceState {
+  const base = emptyCommerce();
+  if (!isObj(raw)) return base;
+  const strs = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+  const stock: Record<string, number> = {};
+  if (isObj(raw.stock)) for (const [k, v] of Object.entries(raw.stock)) if (typeof v === "number" && Number.isSafeInteger(v) && v >= 0) stock[k] = v;
+  const financeable: Record<string, PurchaseCategory> = {};
+  if (isObj(raw.financeable)) for (const [k, v] of Object.entries(raw.financeable)) if (PURCHASE_CATEGORIES.includes(v as PurchaseCategory) && v !== "consumable") financeable[k] = v as PurchaseCategory;
+  const orders = (Array.isArray(raw.orders) ? raw.orders : []).filter(isObj).filter((o) => str(o.id) && str(o.characterId)).map((o): Order => ({
+    id: str(o.id), checkoutId: str(o.checkoutId), characterId: str(o.characterId), seller: str(o.seller), shippingClass: str(o.shippingClass), state: ORDER_STATES.includes(o.state as OrderState) ? (o.state as OrderState) : "failed",
+    lines: (Array.isArray(o.lines) ? o.lines : []).filter(isObj).map((l): OrderLine => ({ lineId: str(l.lineId), productId: str(l.productId), name: str(l.name), qty: cyc(l.qty), unitCents: money(l.unitCents) })),
+    merchandise: money(o.merchandise), tax: money(o.tax), shipping: money(o.shipping), total: money(o.total), method: o.method === "cash" ? "cash" : "debit",
+    financed: isObj(o.financed) ? { agreementId: str(o.financed.agreementId), down: money(o.financed.down), principal: money(o.financed.principal) } : null,
+    paid: money(o.paid), refunded: money(o.refunded), createdCycle: cyc(o.createdCycle),
+    history: (Array.isArray(o.history) ? o.history : []).filter(isObj).map((h) => ({ state: ORDER_STATES.includes(h.state as OrderState) ? (h.state as OrderState) : "failed", cycle: cyc(h.cycle), actor: str(h.actor), note: str(h.note) })),
+  }));
+  const ids = new Set<string>();
+  const inventory = (Array.isArray(raw.inventory) ? raw.inventory : []).filter(isObj).filter((h) => str(h.instanceId) && !ids.has(str(h.instanceId)) && !!ids.add(str(h.instanceId))).map((h): Holding => ({
+    instanceId: str(h.instanceId), characterId: str(h.characterId), productId: str(h.productId), name: str(h.name), qty: Math.max(1, cyc(h.qty)), orderId: str(h.orderId), lineId: str(h.lineId), agreementId: str(h.agreementId),
+    custody: h.custody === "lender" || h.custody === "returned" ? h.custody : "character",
+  }));
+  const acks: Record<string, Ack> = {};
+  if (isObj(raw.acks)) for (const [k, v] of Object.entries(raw.acks)) if (isObj(v) && str(v.id)) acks[k] = { id: str(v.id), characterId: str(v.characterId), status: (["accepted", "rejected", "pending", "stale", "duplicate"].includes(String(v.status)) ? v.status : "rejected") as AckStatus, message: str(v.message), cycle: cyc(v.cycle) };
+  const pending = (Array.isArray(raw.pending) ? raw.pending : []).filter(isObj).filter((x) => str(x.id)).map((x): PendingRequest => ({ id: str(x.id), characterId: str(x.characterId), kind: str(x.kind), payload: str(x.payload), cycle: cyc(x.cycle) }));
+  const t = isObj(raw.tax) ? raw.tax : {};
+  const bp = (v: unknown, d: number) => (typeof v === "number" && Number.isSafeInteger(v) && v >= 0 && v <= 10_000 ? v : d);
+  return { stock, orders, inventory, financeable, tax: { enabled: t.enabled === true, generalBp: bp(t.generalBp, 600), groceryBp: bp(t.groceryBp, 0), medicalBp: bp(t.medicalBp, 0) }, storefront: typeof raw.storefront === "boolean" ? raw.storefront : null, checkouts: strs(raw.checkouts), acks, pending };
 }
 
 /** Accept anything saved or imported. Records of another campaign are dropped; an old save with no ledger starts empty. */
@@ -524,5 +586,6 @@ export function normalizeLedger(raw: unknown, campaignId: string): FinanceLedger
     holds: (Array.isArray(raw.holds) ? raw.holds : []).filter(isObj).filter((h) => str(h.characterId)).map((h): Hold => ({ characterId: str(h.characterId), cycle: cyc(h.cycle), kind: h.kind === "order" ? "order" : "base" })),
     requests: Array.isArray(raw.requests) ? raw.requests.filter((x): x is string => typeof x === "string") : [],
     services: { newFinancing: tri(sv.newFinancing), collection: tri(sv.collection), banking: tri(sv.banking) },
+    commerce: normalizeCommerce(raw.commerce, agreements.map((a) => a.characterId)),
   };
 }
