@@ -7,6 +7,8 @@
   import FinancialFrame from "./components/FinancialFrame.svelte";
   import DiceSection from "./components/DiceSection.svelte";
   import CharactersSection from "./components/CharactersSection.svelte";
+  import NotesSection from "./components/NotesSection.svelte";
+  import ContactsSection from "./components/ContactsSection.svelte";
   import ShopBrowse from "./components/ShopBrowse.svelte";
   import { provideOs } from "./lib/context";
   import { OsState } from "./lib/os.svelte";
@@ -47,6 +49,10 @@
     <Settings />
   {:else if section.id === "dice"}
     <DiceSection />
+  {:else if section.id === "contacts"}
+    <ContactsSection />
+  {:else if section.id === "notes"}
+    <NotesSection />
   {:else if section.id === "characters"}
     <CharactersSection />
   {:else if (section.id === "financial" || section.id === "shop") && os.profile}
