@@ -28,6 +28,14 @@
   function persist() {
     error = saveContacts(os.store, scope, $state.snapshot(book) as ContactBook) ? "" : "This device could not save your contacts. Free some space; your last change is not stored yet.";
   }
+  const obsKey = $derived("bb-os-gmcontacts:" + scope);
+  const observations = $derived.by((): Record<string, string> => { try { return JSON.parse(os.store.getItem(obsKey) ?? "{}") as Record<string, string>; } catch { return {}; } });
+  let obsLocal = $state<Record<string, string>>({});
+  function saveObservation(id: string, text: string) {
+    const next = { ...observations, ...obsLocal, [id]: text };
+    obsLocal = next;
+    try { os.store.setItem(obsKey, JSON.stringify(next)); error = ""; } catch { error = "This device could not save your notes. Free some space; your last change is not stored yet."; }
+  }
   function touch() { if (open) open.updated = Date.now(); persist(); }
   function create(kind: ContactKind) { openId = addContact(book, kind).id; persist(); }
   function remove(id: string) {
@@ -40,6 +48,25 @@
   {#if error}<p class="err" role="alert" data-testid="contacts-error">{error}</p>{/if}
   {#if !open}
     <h2>{bookTitle(os.era.era)}</h2>
+    {#if os.profile}
+      <section class="gmbox" aria-label="From your GM" data-testid="gm-contacts">
+        <h3>From your GM</h3>
+        {#if os.view?.contacts === undefined}<p class="muted">The GM Command you are linked to does not share contacts yet.</p>
+        {:else if !os.view.contacts.length}<p class="muted" data-testid="gm-contacts-empty">Nothing shared with you yet.</p>{/if}
+        {#each os.view?.contacts ?? [] as c (c.id)}
+          <article class="gm" data-testid="gm-contact">
+            <strong>{c.name || "Unnamed contact"}</strong>
+            <span class="muted">{[c.occupation, c.affiliation].filter(Boolean).join(" · ")}</span>
+            {#if c.reach}<span>How to reach them: {c.reach}</span>{/if}
+            {#if c.location}<span class="muted">Last known location: {c.location}</span>{/if}
+            <label>Your observations (private to you)
+              <textarea rows="2" data-testid="gm-contact-note" value={observations[c.id] ?? ""} oninput={(e) => saveObservation(c.id, e.currentTarget.value)}></textarea>
+            </label>
+          </article>
+        {/each}
+        <p class="muted">What your GM has told your character. You cannot change it; your own notes go under it.</p>
+      </section>
+    {/if}
     <div class="top">
       <button class="chip" data-testid="contact-new-person" onclick={() => create("person")}>New person</button>
       <button class="chip" data-testid="contact-new-org" onclick={() => create("organization")}>New organization</button>
@@ -92,6 +119,9 @@
   input, select, textarea { background: var(--color-bg); color: var(--color-text); border: 1px solid var(--color-line); border-radius: 6px; padding: 8px; font: inherit; max-width: 100%; box-sizing: border-box; }
   input[type="checkbox"] { padding: 0; }
   textarea { resize: vertical; width: 100%; }
+  .gmbox { background: var(--color-panel); border: 1px solid var(--color-line); border-radius: 8px; padding: 12px; display: grid; gap: 8px; }
+  .gmbox h3 { margin: 0; font-size: var(--text-base); }
+  .gm { display: grid; gap: 2px; padding-top: 8px; border-top: 1px solid var(--color-line); }
   .chip { border: 1px solid var(--color-line); background: var(--color-panel-raised); color: var(--color-text); border-radius: 6px; padding: 8px 12px; cursor: pointer; font: inherit; }
   .chip[aria-pressed="true"] { border-color: var(--accent-text); }
   .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }

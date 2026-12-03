@@ -4,6 +4,7 @@
    * character. A capture is the player's own record and never counts as found or verified by the GM.
    */
   import { onDestroy } from "svelte";
+  import { assetKey } from "../lib/assets";
   import { useOs } from "../lib/context";
   import {
     addEvidenceFolder, addRecord, checkFile, deleteEvidenceFolder, deleteRecord, evidenceTitle, isImage, loadEvidence,
@@ -29,6 +30,10 @@
   let draft = $state<{ file: File; source: "capture" | "import"; url: string; title: string; description: string; folder: string } | null>(null);
   let previews = $state<Record<string, string>>({});
 
+  const shared = $derived(os.view?.evidence ?? []);
+  let sharedUrls = $state<Record<string, string>>({});
+  // Look for shared files now and again after each sync, since a file may have just arrived.
+  $effect(() => { void os.filesTick; for (const e of shared) for (const a of e.assets) if (!sharedUrls[a.id]) void os.blobs.get(assetKey(a.id)).then((b) => { if (b) sharedUrls[a.id] = makeUrl(b); }).catch(() => {}); });
   const list = $derived(visibleEvidence(book, folder, query));
   const open = $derived(book.records.find((r) => r.id === openId));
 
@@ -113,6 +118,25 @@
       </div>
     </section>
   {:else if !open}
+    {#if os.profile}
+      <section class="card" aria-label="From your GM" data-testid="gm-evidence">
+        <h2>From your GM</h2>
+        {#if os.view?.evidence === undefined}<p class="muted">The GM Command you are linked to does not share evidence yet.</p>
+        {:else if !shared.length}<p class="muted" data-testid="gm-evidence-empty">Nothing shared with you yet.</p>{/if}
+        {#each shared as e (e.id)}
+          <article class="gm" data-testid="gm-evidence-item">
+            <strong>{e.title || "Untitled"}</strong>
+            {#if e.body}<p>{e.body}</p>{/if}
+            {#each e.assets as a (a.id)}
+              {#if sharedUrls[a.id]}
+                {#if a.mime === "application/pdf"}<a href={sharedUrls[a.id]} target="_blank" rel="noopener">Open the PDF</a>{:else}<img class="preview" src={sharedUrls[a.id]} alt={e.title} data-testid="gm-evidence-image" />{/if}
+              {:else}<p class="muted" data-testid="gm-evidence-pending">A file is waiting to download. It needs GM Command to be reachable.</p>{/if}
+            {/each}
+          </article>
+        {/each}
+        <p class="muted">These are what your GM has shown your character. Your own records are below.</p>
+      </section>
+    {/if}
     <div class="top">
       <label class="chip primary pickbtn">Take a photo<input type="file" accept="image/*" capture="environment" data-testid="evidence-camera" onchange={(e) => pick(e, "capture")} /></label>
       <label class="chip pickbtn">Import a file<input type="file" data-testid="evidence-import" onchange={(e) => pick(e, "import")} /></label>
@@ -170,6 +194,8 @@
   .pickbtn { display: inline-block; position: relative; overflow: hidden; }
   .pickbtn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
   .card { background: var(--color-panel); border: 1px solid var(--color-line); border-radius: 8px; padding: 12px; display: grid; gap: 8px; }
+  .gm { display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid var(--color-line); }
+  .gm p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
   .preview { max-width: 100%; max-height: 50dvh; object-fit: contain; border-radius: 6px; background: var(--color-bg); }
   .list, .plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
   .row { width: 100%; text-align: left; display: grid; gap: 2px; background: var(--color-panel); color: var(--color-text); border: 1px solid var(--color-line); border-radius: 6px; padding: 10px 12px; cursor: pointer; font: inherit; }

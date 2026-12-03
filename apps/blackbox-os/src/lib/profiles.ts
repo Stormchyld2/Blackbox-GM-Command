@@ -90,5 +90,8 @@ export interface CachedView {
   character?: { occupation?: string; conditions?: string[]; portrait?: string; setting?: string } | null;
   /** The jobs this character may see (undefined when GM Command is too old to share them). */
   missions?: import("@blackbox/engines").PlayerMission[];
+  /** Handouts the GM shared with this character, and the contacts the GM chose to share. Undefined for an older GM Command. */
+  evidence?: import("@blackbox/engines").SharedEvidence[];
+  contacts?: import("@blackbox/engines").SharedContact[];
 }
 export const cachedView = (store: Store, token: string): CachedView | null => load<CachedView | null>(store, stateKey(token), null);

@@ -3,6 +3,7 @@ import { activeToken, addProfile, cachedView, listProfiles, pendingRequests, rem
 import { loadSubmissions, queueApplication, queueSubmission, syncSubmissions, type Submission } from "./submit";
 import { activeCharacter, adoptLegacy, dataScope, linkCharacter, linkedToken, pruneLinks, setActiveCharacter, tokenOwner, unlinkCharacter, type RosterItem } from "./identity";
 import { idbBlobs, type BlobStore } from "./blobs";
+import { downloadAssets } from "./assets";
 import { applyPrefs, loadPrefs, savePrefs, type Prefs } from "./prefs";
 
 /** localStorage where it exists, memory where it does not (private windows, blocked storage). */
@@ -19,7 +20,7 @@ export function safeStore(): Store & { length: number; key(i: number): string | 
 }
 
 export type Link = "none" | "connected" | "offline";
-type FetchFn = (url: string, init?: { method?: string; body?: string; headers?: Record<string, string>; signal?: AbortSignal }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
+type FetchFn = (url: string, init?: { method?: string; body?: string; headers?: Record<string, string>; signal?: AbortSignal }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown>; blob?(): Promise<Blob> }>;
 
 /** Shared state of the shell: profiles, connection to GM Command, preferences, effective era. */
 export class OsState {
@@ -34,6 +35,10 @@ export class OsState {
   submissions = $state<Submission[]>([]);
   /** A short confirmation shown on the home screen (for example after saving a character). */
   notice = $state("");
+  /** Shared files this phone still has to download (they need GM Command to be reachable). */
+  filesMissing = $state(0);
+  /** Counts finished downloads, so a screen showing shared files looks again for ones that just arrived. */
+  filesTick = $state(0);
   /** The era of the character sheet made on this device, if any (Era Selection: standalone uses the sheet's era). */
   sheetEra = $state<OsEra>("core");
   /** The characters on this device. Each one is a profile; the active one decides what the whole app shows. */
@@ -191,6 +196,8 @@ export class OsState {
       this.lastSync = new Date().toISOString();
       try { this.store.setItem("bb-os-state:" + p.token, JSON.stringify(v)); } catch { /* cache is optional */ }
       await this.sync();
+      this.filesMissing = await downloadAssets(this.fetchFn, p.base, p.token, v.evidence ?? [], this.blobs);
+      this.filesTick++;
     } catch {
       if (p.token === this.active) this.link = "offline";
     }

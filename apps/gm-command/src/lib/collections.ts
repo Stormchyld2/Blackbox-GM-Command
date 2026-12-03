@@ -246,6 +246,13 @@ export const COLLECTIONS: CollectionSpec[] = [
       { key: "standing", label: `Standing (${STANDING_MIN} to +${STANDING_MAX})`, type: "number", min: STANDING_MIN, max: STANDING_MAX, default: STANDING_START },
       { key: "visibility", label: "Who knows", type: "select", options: VISIBILITY, default: "gm" },
       { key: "notes", label: "Motive, boundary, leverage", type: "long", wide: true },
+      // What the GM chooses to tell players about this NPC as a contact. Only these fields are ever sent; nothing above is.
+      { key: "shareContact", label: "Share as a contact with players", type: "bool", default: false },
+      { key: "contactTo", label: "Contact shared with (character names, comma separated; blank is the whole party)", type: "text", wide: true },
+      { key: "contactOccupation", label: "Contact: occupation they know", type: "text" },
+      { key: "contactAffiliation", label: "Contact: affiliation they know", type: "text" },
+      { key: "contactReach", label: "Contact: how to reach them", type: "text", wide: true },
+      { key: "contactLocation", label: "Contact: last known location", type: "text" },
     ],
     summary: (i) => str(i.name) || "Unnamed NPC",
     badges: (i) => [str(i.attitude), ...(num(i.standing) !== 0 ? [`${standingBand(num(i.standing)).label} ${num(i.standing) > 0 ? "+" : ""}${num(i.standing)}`] : []), ...(i.archetype ? [str(i.archetype)] : []), ...visBadge(i)].filter(Boolean),
@@ -343,6 +350,7 @@ export const COLLECTIONS: CollectionSpec[] = [
     fields: [
       { key: "title", label: "Title", type: "text" },
       { key: "revealed", label: "Revealed to players", type: "bool", default: false },
+      { key: "to", label: "Shared with (character names, comma separated; blank is the whole party)", type: "text", wide: true },
       { key: "body", label: "Text", type: "long", wide: true },
       // Comma-separated ids of images kept on this device (lib/handoutImages.ts).
       { key: "images", label: "Images", type: "text", hidden: true },

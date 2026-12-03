@@ -4,7 +4,7 @@
  * applies each through the same persist-first path as the GM's own actions, then publishes a privacy-filtered view per
  * character. Players only ever see what was confirmed here. Off until the GM turns it on.
  */
-import { applyRequest, playerMissions, playerView, type Envelope, type MissionItem } from "@blackbox/engines";
+import { applyRequest, grantedAssets, playerContacts, playerEvidence, playerMissions, playerView, type Envelope, type MissionItem } from "@blackbox/engines";
 import { era, ledger, pcRows, runFinance } from "./finance.svelte";
 import { product } from "./market.svelte";
 import { market } from "@blackbox/rules";
@@ -12,6 +12,7 @@ import { RevisionCounter, stampView } from "@blackbox/synchronization";
 import { campaign } from "./campaign.svelte";
 import { playerSheet } from "@blackbox/sheet-ui";
 import { characters } from "./characters.svelte";
+import { prepareImages, revealedImageIds } from "./sharing.svelte";
 import { jobOpen, missionItems, weeklyJobs } from "./missions.svelte";
 
 type Invoke = <T>(cmd: string, args?: unknown) => Promise<T>;
@@ -28,6 +29,8 @@ class Companion {
   tokens = $state<Record<string, string>>({});
   private timer: ReturnType<typeof setInterval> | null = null;
   private last = "";
+  /** What each character was last granted, so files are re-sent only when the set changes. */
+  private assetSig: Record<string, string> = {};
   private busy = false;
   /** New each time the GM turns sharing on, so a player device can tell a restarted session from a stale cache. */
   private revisions = new RevisionCounter();
@@ -68,7 +71,7 @@ class Companion {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
     await tauriInvoke()?.("companion_stop").catch(() => {});
-    this.on = false; this.urls = []; this.last = ""; this.revisions = new RevisionCounter();
+    this.on = false; this.urls = []; this.last = ""; this.assetSig = {}; this.revisions = new RevisionCounter();
   }
 
   /** Apply what players sent, then publish. Safe to call at any time; overlapping calls are skipped. */
@@ -87,6 +90,9 @@ class Companion {
       }
       const l = ledger();
       const jobs: MissionItem[] = missionItems();
+      const prepared = await prepareImages(revealedImageIds());
+      const handouts = $state.snapshot(campaign.value.handouts) as never[];
+      const npcs = $state.snapshot(campaign.value.npcs) as never[];
       const names = Object.fromEntries(pcRows().map((r) => [r.id, r.name]));
       const tokens: Record<string, string> = {}, views: Record<string, string> = {};
       for (const r of pcRows()) {
@@ -95,7 +101,16 @@ class Companion {
         // The revision follows the view's own content, so the clock stamp never causes a bump by itself.
         // The linked sheet goes through an allow-list (never GM notes, approvals or campaign rules).
         const sheet = characters.list.find((c) => c.partyId === r.id);
-        const view = { ...playerView(l, r.id, era(), names), character: sheet ? playerSheet(sheet) : null, missions: playerMissions(jobs, l, r.id, r.name) };
+        const evidence = playerEvidence(handouts, r.id, r.name, (id) => prepared.get(id)?.ref);
+        // Grant the files first, so the manifest is ready by the time the view that mentions them is published.
+        const granted = grantedAssets(evidence);
+        const sig = granted.map((a) => a.id).join(",");
+        if (this.assetSig[r.id] !== sig) {
+          const byId = new Map([...prepared.values()].map((p) => [p.ref.id, p]));
+          await invoke("companion_publish_assets", { character: r.id, files: granted.map((a) => [a.id, a.mime, byId.get(a.id)!.base64]) });
+          this.assetSig[r.id] = sig;
+        }
+        const view = { ...playerView(l, r.id, era(), names), character: sheet ? playerSheet(sheet) : null, missions: playerMissions(jobs, l, r.id, r.name), evidence, contacts: playerContacts(npcs, r.id, r.name) };
         const revision = this.revisions.next(r.id, JSON.stringify(view));
         views[r.id] = JSON.stringify(stampView(view, { era: era(), day: campaign.value.calendar.day, revision, epoch: this.revisions.epoch }));
       }

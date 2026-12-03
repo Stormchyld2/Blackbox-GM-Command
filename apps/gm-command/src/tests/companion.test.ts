@@ -13,6 +13,7 @@ import { campaign } from "../lib/campaign.svelte";
 import { runFinance } from "../lib/finance.svelte";
 import { companion } from "../lib/companion.svelte";
 import { settings } from "../lib/settings.svelte";
+import { addImage } from "../lib/handoutImages";
 import { acceptApplication, declineApplication, payJob, waitingJobs, weeklyJobs } from "../lib/missions.svelte";
 import { acceptSubmission, declineSubmission, waitingSubmissions } from "../lib/submissions.svelte";
 
@@ -25,12 +26,13 @@ new Function(script)();
 
 /** In-memory stand-in for src-tauri/src/companion.rs. */
 function fakeServer() {
-  const s = { catalogue: "", tokens: {} as Record<string, string>, views: {} as Record<string, string>, inbox: [] as any[], up: true, posts: 0 };
+  const s = { catalogue: "", tokens: {} as Record<string, string>, views: {} as Record<string, string>, inbox: [] as any[], up: true, posts: 0, assets: {} as Record<string, [string, string, string][]>, assetCalls: 0 };
   const invoke = vi.fn(async (cmd: string, args?: any) => {
     if (cmd === "companion_start") return { port: 1, urls: ["http://192.168.1.5:8788/"] };
     if (cmd === "companion_catalogue") { s.catalogue = args.json; return; }
     if (cmd === "companion_take") return s.inbox.splice(0);
     if (cmd === "companion_publish") { s.tokens = args.tokens; s.views = args.views; return; }
+    if (cmd === "companion_publish_assets") { s.assets[args.character] = args.files; s.assetCalls++; return; }
     return undefined;
   });
   const fetch = async (url: string, init: any = {}) => {
@@ -491,6 +493,59 @@ describe("missions and jobs", () => {
     const nobody = gmJob({ payAmount: "10" });
     expect(payJob(noAmount)).toContain("amount");
     expect(payJob(nobody)).toContain("Nobody");
+  });
+});
+
+describe("evidence and contacts shared by the GM", () => {
+  const view = (who: string) => JSON.parse(srv.s.views[who]);
+  const png = () => new File([new Uint8Array([137, 80, 78, 71, 1, 2, 3, 4])], "map.png", { type: "image/png" });
+  const clean = () => campaign.update({ handouts: [], npcs: [], missions: [], missionSettings: { ...campaign.value.missionSettings, perWeek: 0 } });
+
+  it("shares only revealed handouts, to the characters named, and never anything else of the handout", async () => {
+    clean();
+    campaign.add("handouts", { title: "Manifest", body: "Crate 4 left at dawn.", revealed: true });
+    campaign.add("handouts", { title: "Unrevealed", body: "SECRET twist", revealed: false });
+    campaign.add("handouts", { title: "For Ben", body: "Private note", revealed: true, to: "Ben Okoye" });
+    await companion.tick();
+    expect(view(A).evidence.map((e: { title: string }) => e.title)).toEqual(["Manifest"]);
+    expect(view(B).evidence.map((e: { title: string }) => e.title).sort()).toEqual(["For Ben", "Manifest"]);
+    expect(srv.s.views[A]).not.toContain("SECRET");
+    expect(srv.s.views[A]).not.toContain("Private note");
+    expect(Object.keys(view(A).evidence[0]).sort()).toEqual(["assets", "body", "id", "title"]);
+  });
+
+  it("grants a revealed handout's image to the right characters only, as a content-hashed file, once", async () => {
+    clean();
+    const img = await addImage(png());
+    if ("error" in img) throw new Error(img.error);
+    const id = campaign.add("handouts", { title: "Map", revealed: true, images: img.id, to: "Ana Reyes" });
+    await companion.tick();
+    const granted = srv.s.assets[A];
+    expect(granted.length).toBe(1);
+    expect(granted[0][0]).toMatch(/^[0-9a-f]{64}$/);
+    expect(granted[0][1]).toBe("image/png");
+    expect(view(A).evidence[0].assets).toEqual([{ id: granted[0][0], mime: "image/png", size: 8 }]);
+    expect(srv.s.assets[B] ?? []).toEqual([]);
+    expect(view(B).evidence).toEqual([]);
+    const calls = srv.s.assetCalls;
+    await companion.tick(); await companion.tick();
+    expect(srv.s.assetCalls).toBe(calls);
+    // hiding the handout withdraws the file
+    campaign.edit("handouts", id, { revealed: false });
+    await companion.tick();
+    expect(srv.s.assets[A]).toEqual([]);
+    expect(view(A).evidence).toEqual([]);
+  });
+
+  it("shares only the contact details the GM wrote, for NPCs the GM turned sharing on for", async () => {
+    clean();
+    campaign.add("npcs", { name: "Mara Voss", faction: "Dock Union", attitude: "Hostile", standing: -7, notes: "SECRET: sells us out", location: "Docks", shareContact: true, contactOccupation: "Harbor clerk", contactAffiliation: "Port office", contactReach: "Pier 3", contactLocation: "Port Aldane" });
+    campaign.add("npcs", { name: "Hidden Informant", notes: "SECRET too", shareContact: false });
+    campaign.add("npcs", { name: "Ben's Fence", shareContact: true, contactTo: "Ben Okoye", contactReach: "Back door" });
+    await companion.tick();
+    expect(view(A).contacts).toEqual([{ id: expect.any(String), name: "Mara Voss", occupation: "Harbor clerk", affiliation: "Port office", reach: "Pier 3", location: "Port Aldane" }]);
+    expect(view(B).contacts.map((c: { name: string }) => c.name).sort()).toEqual(["Ben's Fence", "Mara Voss"]);
+    for (const raw of [srv.s.views[A], srv.s.views[B]]) for (const secret of ["SECRET", "Dock Union", "Hostile", "Hidden Informant", "Docks"]) expect(raw).not.toContain(secret);
   });
 });
 
