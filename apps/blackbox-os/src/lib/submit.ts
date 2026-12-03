@@ -17,9 +17,9 @@ export interface Submission {
   status: SubmissionStatus;
   message: string;
   /** What this request is. Entries saved before applications existed have none and are characters. */
-  kind?: "character-submit" | "mission-apply";
+  kind?: "character-submit" | "mission-apply" | "message-send";
   /** The envelope to (re)send until GM Command has received it. */
-  env: { id: string; campaignId: string; characterId: string; kind: "character-submit" | "mission-apply"; payload: Record<string, unknown> };
+  env: { id: string; campaignId: string; characterId: string; kind: "character-submit" | "mission-apply" | "message-send"; payload: Record<string, unknown> };
 }
 export interface Ack { id: string; status: string; message: string }
 type Post = (url: string, init: { method: "POST"; headers: Record<string, string>; body: string }) => Promise<{ status: number }>;
@@ -61,6 +61,25 @@ export function queueApplication(store: Store, token: string, view: CachedView |
   const entry: Submission = { id, kind: "mission-apply", sheetId: "", name: job.title, version: 0, status: "queued", message: "Waiting to reach GM Command.",
     env: { id, campaignId: v.campaignId, characterId: v.characterId, kind: "mission-apply", payload: { missionId: job.id, note: note.trim().slice(0, 500) } } };
   return save(store, token, [...list, entry]);
+}
+
+/** Queue a message for the GM or another character. The id is stable, so a resend never makes a second copy. */
+export function queueMessage(store: Store, token: string, view: CachedView | null, m: { to: string; fromName: string; subject: string; body: string; replyTo?: string }, now = Date.now()): string {
+  const v = view as (CachedView & { campaignId?: string; characterId?: string }) | null;
+  if (!v?.campaignId || !v.characterId) return "Connect to GM Command once first, so your messages know where to go.";
+  if (!m.to) return "Choose who the message is for.";
+  if (!m.subject.trim() && !m.body.trim()) return "Write a subject or a message first.";
+  if (m.subject.length > 120) return "The subject is longer than 120 characters.";
+  if (m.body.length > 4000) return "The message is longer than 4000 characters.";
+  const list = loadSubmissions(store, token);
+  const id = `ms-${now.toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+  const entry: Submission = { id, kind: "message-send", sheetId: "", name: m.subject.trim() || "(no subject)", version: 0, status: "queued", message: "Waiting to reach GM Command.",
+    env: { id, campaignId: v.campaignId, characterId: v.characterId, kind: "message-send", payload: { to: m.to, fromName: m.fromName, subject: m.subject.trim(), body: m.body.trim(), replyTo: m.replyTo ?? "" } } };
+  return save(store, token, [...list, entry]);
+}
+/** Forget one queued request (for example a rejected message moved back to drafts). */
+export function dropSubmission(store: Store, token: string, id: string): void {
+  save(store, token, loadSubmissions(store, token).filter((s) => s.id !== id));
 }
 
 /** Send what has not been received yet, then take GM Command's answers from the confirmed view. Offline just leaves it queued. */

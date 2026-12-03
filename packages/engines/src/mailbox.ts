@@ -8,10 +8,11 @@ import { outstandingBalance, paidCount, remainingCount, unpaidCount, paymentStat
 import {
   accessibleFunds, deposit, historyOf, monthlyFigures, settleEarly, transfer, withdraw, type Ack, type EraKey, type FinanceLedger, type PendingRequest, type Result, characterStatus, hasRepo,
 } from "./financeLedger";
+import { type Delivery, type PlayerSend } from "./mail";
 import { MISSION_APPLY, parseApplication } from "./missions";
 import { confirmCheckout, type Catalogue, type CheckoutRequest } from "./marketplace";
 
-export type RequestKind = "deposit" | "withdraw" | "transfer" | "settle-early" | "checkout" | "character-submit" | "mission-apply";
+export type RequestKind = "deposit" | "withdraw" | "transfer" | "settle-early" | "checkout" | "character-submit" | "mission-apply" | "message-send";
 export interface Envelope {
   /** Stable request ID chosen by the player app; the idempotency key. */
   id: string;
@@ -38,7 +39,7 @@ const reject = (l: FinanceLedger, e: Envelope, status: Ack["status"], message: s
  * Apply one request. `authenticated` is the character the transport has authenticated: a request for anyone else is rejected.
  * Financing and restricted goods are never auto-approved: a checkout that needs the GM is parked as pending.
  */
-export function applyRequest(l: FinanceLedger, cat: Catalogue, e: Envelope, ctx: { authenticated: string; era: EraKey; date?: string; /** Whether a job is on the board for this character; supplied by the GM host, which owns the campaign. */ jobOpen?: (characterId: string, missionId: string) => boolean }): Applied {
+export function applyRequest(l: FinanceLedger, cat: Catalogue, e: Envelope, ctx: { authenticated: string; era: EraKey; date?: string; /** Whether a job is on the board for this character; supplied by the GM host, which owns the campaign. */ jobOpen?: (characterId: string, missionId: string) => boolean; /** Stores a player's message on the GM host (the campaign owns the mailbox). Idempotent by message id. */ deliver?: (m: PlayerSend) => Delivery }): Applied {
   const known = l.commerce.acks[e.id];
   if (known) return { ledger: l, ack: { ...known, status: known.status === "pending" ? "pending" : "duplicate" } };
   if (!e.id || typeof e.id !== "string") return { ledger: l, ack: { id: String(e.id ?? ""), characterId: e.characterId, status: "rejected", message: "A request ID is required.", cycle: l.cycle } };
@@ -46,6 +47,7 @@ export function applyRequest(l: FinanceLedger, cat: Catalogue, e: Envelope, ctx:
   if (e.characterId !== ctx.authenticated) return reject(l, e, "rejected", "You can only act for your own character.");
   if (e.kind === "character-submit") return parkSubmission(l, e);
   if (e.kind === MISSION_APPLY) return parkApplication(l, e, ctx.jobOpen);
+  if (e.kind === "message-send") return sendMessage(l, e, ctx.deliver);
   if (!l.profiles[e.characterId]) return reject(l, e, "rejected", "Your character has no recorded finances.");
   const base = { requestId: e.id, characterId: e.characterId, actor: "player", era: ctx.era, date: ctx.date };
   let result: Result;
@@ -194,4 +196,15 @@ export function resolveApplication(l: FinanceLedger, id: string, d: { accept: bo
   return d.accept
     ? withAck(rest, { id, characterId: pend.characterId, status: "accepted", message: "The GM accepted you for this job.", cycle: l.cycle })
     : withAck(rest, { id, characterId: pend.characterId, status: "rejected", message: reason ? `The GM did not take you on for this job: ${reason}` : "The GM did not take you on for this job.", cycle: l.cycle });
+}
+
+
+/** A player's message. Delivery is automatic; the GM host decides only whether the GM has asked to hold messages for release. */
+function sendMessage(l: FinanceLedger, e: Envelope, deliver?: (m: PlayerSend) => Delivery): Applied {
+  const p = e.payload ?? {};
+  const str = (v: unknown) => (typeof v === "string" ? v : "");
+  if (!deliver) return reject(l, e, "rejected", "Messages are not available right now.");
+  const d = deliver({ id: e.id, from: e.characterId, fromName: str(p.fromName), to: str(p.to), subject: str(p.subject), body: str(p.body), replyTo: str(p.replyTo) });
+  if (!d.ok) return reject(l, e, "rejected", d.error);
+  return withAck(l, { id: e.id, characterId: e.characterId, status: "accepted", message: d.held ? "Sent. Your GM has to release it before it is delivered." : "Delivered.", cycle: l.cycle });
 }

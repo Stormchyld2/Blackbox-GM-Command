@@ -4,7 +4,7 @@
  * applies each through the same persist-first path as the GM's own actions, then publishes a privacy-filtered view per
  * character. Players only ever see what was confirmed here. Off until the GM turns it on.
  */
-import { applyRequest, grantedAssets, playerContacts, playerEvidence, playerMissions, playerView, type Envelope, type MissionItem } from "@blackbox/engines";
+import { applyRequest, grantedAssets, playerContacts, playerEvidence, playerMail, playerMissions, playerView, type Envelope, type MissionItem } from "@blackbox/engines";
 import { era, ledger, pcRows, runFinance } from "./finance.svelte";
 import { product } from "./market.svelte";
 import { market } from "@blackbox/rules";
@@ -13,6 +13,7 @@ import { campaign } from "./campaign.svelte";
 import { playerSheet } from "@blackbox/sheet-ui";
 import { characters } from "./characters.svelte";
 import { prepareImages, revealedImageIds } from "./sharing.svelte";
+import { deliverFromPlayer, mailList } from "./mail.svelte";
 import { jobOpen, missionItems, weeklyJobs } from "./missions.svelte";
 
 type Invoke = <T>(cmd: string, args?: unknown) => Promise<T>;
@@ -84,7 +85,7 @@ class Companion {
       weeklyJobs();
       const items = await invoke<{ authenticated: string; envelope: Envelope }[]>("companion_take");
       for (const item of items) {
-        const r = runFinance((l) => ({ ok: true as const, ledger: applyRequest(l, product, item.envelope, { authenticated: item.authenticated, era: era(), jobOpen }).ledger, notes: [] }));
+        const r = runFinance((l) => ({ ok: true as const, ledger: applyRequest(l, product, item.envelope, { authenticated: item.authenticated, era: era(), jobOpen, deliver: deliverFromPlayer }).ledger, notes: [] }));
         // A failed save changes nothing; the player app still holds the request and sends it again.
         if (r.ok) this.applied++; else this.error = r.error;
       }
@@ -93,6 +94,7 @@ class Companion {
       const prepared = await prepareImages(revealedImageIds());
       const handouts = $state.snapshot(campaign.value.handouts) as never[];
       const npcs = $state.snapshot(campaign.value.npcs) as never[];
+      const mail = mailList();
       const names = Object.fromEntries(pcRows().map((r) => [r.id, r.name]));
       const tokens: Record<string, string> = {}, views: Record<string, string> = {};
       for (const r of pcRows()) {
@@ -110,7 +112,7 @@ class Companion {
           await invoke("companion_publish_assets", { character: r.id, files: granted.map((a) => [a.id, a.mime, byId.get(a.id)!.base64]) });
           this.assetSig[r.id] = sig;
         }
-        const view = { ...playerView(l, r.id, era(), names), character: sheet ? playerSheet(sheet) : null, missions: playerMissions(jobs, l, r.id, r.name), evidence, contacts: playerContacts(npcs, r.id, r.name) };
+        const view = { ...playerView(l, r.id, era(), names), character: sheet ? playerSheet(sheet) : null, missions: playerMissions(jobs, l, r.id, r.name), evidence, contacts: playerContacts(npcs, r.id, r.name), mail: playerMail(mail, r.id, (id) => names[id] ?? ""), mailTo: pcRows().filter((p) => p.id !== r.id).map((p) => ({ id: p.id, name: p.name })) };
         const revision = this.revisions.next(r.id, JSON.stringify(view));
         views[r.id] = JSON.stringify(stampView(view, { era: era(), day: campaign.value.calendar.day, revision, epoch: this.revisions.epoch }));
       }

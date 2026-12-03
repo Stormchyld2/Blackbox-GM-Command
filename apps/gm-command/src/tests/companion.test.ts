@@ -14,6 +14,7 @@ import { runFinance } from "../lib/finance.svelte";
 import { companion } from "../lib/companion.svelte";
 import { settings } from "../lib/settings.svelte";
 import { addImage } from "../lib/handoutImages";
+import { composeFromGm, held, inbox, release, discard } from "../lib/mail.svelte";
 import { acceptApplication, declineApplication, payJob, waitingJobs, weeklyJobs } from "../lib/missions.svelte";
 import { acceptSubmission, declineSubmission, waitingSubmissions } from "../lib/submissions.svelte";
 
@@ -546,6 +547,59 @@ describe("evidence and contacts shared by the GM", () => {
     expect(view(A).contacts).toEqual([{ id: expect.any(String), name: "Mara Voss", occupation: "Harbor clerk", affiliation: "Port office", reach: "Pier 3", location: "Port Aldane" }]);
     expect(view(B).contacts.map((c: { name: string }) => c.name).sort()).toEqual(["Ben's Fence", "Mara Voss"]);
     for (const raw of [srv.s.views[A], srv.s.views[B]]) for (const secret of ["SECRET", "Dock Union", "Hostile", "Hidden Informant", "Docks"]) expect(raw).not.toContain(secret);
+  });
+
+  const send = (id: string, who: string, to: string, subject = "Hello", body = "Meet at the docks", extra: Record<string, unknown> = {}) =>
+    srv.s.inbox.push({ authenticated: who, envelope: { id, campaignId: campaign.value.finance.campaignId, characterId: who, kind: "message-send", payload: { to, subject, body, ...extra } } });
+  const ack = (who: string, id: string) => view(who).acks.find((a: { id: string }) => a.id === id);
+  const mailOf = (who: string): any[] => view(who).mail;
+
+  it("delivers a message between characters at once, to the recipient only, and keeps a single copy on replay", async () => {
+    clean(); campaign.update({ mail: [], mailSettings: { hold: false } });
+    send("ms-1", A, B, "Docks", "Meet at the docks");
+    await companion.tick(); await companion.tick();
+    expect(ack(A, "ms-1").status).toBe("accepted");
+    expect(mailOf(B)).toMatchObject([{ direction: "in", from: "Ana Reyes", subject: "Docks", body: "Meet at the docks" }]);
+    expect(mailOf(A)).toMatchObject([{ direction: "out", to: "Ben Okoye", state: "delivered" }]);
+    send("ms-1", A, B); await companion.tick(); await companion.tick();
+    expect(campaign.value.mail.length).toBe(1);
+  });
+
+  it("messages to the GM are stored for the GM and visible to the sender only", async () => {
+    clean(); campaign.update({ mail: [], mailSettings: { hold: true } });
+    send("ms-2", A, "gm", "Question", "Can I buy a car?");
+    await companion.tick(); await companion.tick();
+    expect(ack(A, "ms-2").message).toBe("Delivered.");
+    expect(inbox().map((m) => m.subject)).toEqual(["Question"]);
+    expect(mailOf(B)).toEqual([]);
+    expect(srv.s.views[B]).not.toContain("Can I buy a car");
+  });
+
+  it("hold for release keeps a message from the recipient until the GM releases it, and a discard never delivers it", async () => {
+    clean(); campaign.update({ mail: [], mailSettings: { hold: true } });
+    send("ms-3", A, B, "Held", "secret plan"); send("ms-4", A, B, "Junk", "ignore me");
+    await companion.tick(); await companion.tick();
+    expect(ack(A, "ms-3").message).toContain("release");
+    expect(mailOf(B)).toEqual([]);
+    expect(mailOf(A).map((m) => m.state)).toEqual(["held", "held"]);
+    expect(held().length).toBe(2);
+    release("m-ms-3"); discard("m-ms-4");
+    await companion.tick();
+    expect(mailOf(B).map((m) => m.subject)).toEqual(["Held"]);
+    expect(mailOf(A).map((m) => m.subject)).toEqual(["Held"]);
+  });
+
+  it("rejects a message to nobody, to oneself or an empty one, and the GM can write as an NPC or to the whole party", async () => {
+    clean(); campaign.update({ mail: [], mailSettings: { hold: false } });
+    send("ms-5", A, A); send("ms-6", A, "nobody"); send("ms-7", A, B, "", "");
+    await companion.tick(); await companion.tick();
+    for (const id of ["ms-5", "ms-6", "ms-7"]) expect(ack(A, id).status).toBe("rejected");
+    expect(campaign.value.mail).toEqual([]);
+    expect(composeFromGm({ to: "party", asName: "Cindrix Financial", npc: true, subject: "Statement", body: "Your statement is ready.", })).toBe("");
+    expect(composeFromGm({ to: B, asName: "", npc: false, subject: "", body: "" })).not.toBe("");
+    await companion.tick();
+    expect(mailOf(A)).toMatchObject([{ direction: "in", from: "Cindrix Financial", kind: "npc" }]);
+    expect(mailOf(B)[0].to).toBe("The whole party");
   });
 });
 

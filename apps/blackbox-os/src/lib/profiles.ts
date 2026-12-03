@@ -93,5 +93,8 @@ export interface CachedView {
   /** Handouts the GM shared with this character, and the contacts the GM chose to share. Undefined for an older GM Command. */
   evidence?: import("@blackbox/engines").SharedEvidence[];
   contacts?: import("@blackbox/engines").SharedContact[];
+  /** This character's mail and who they can write to. Undefined for an older GM Command. */
+  mail?: import("@blackbox/engines").PlayerMail[];
+  mailTo?: { id: string; name: string }[];
 }
 export const cachedView = (store: Store, token: string): CachedView | null => load<CachedView | null>(store, stateKey(token), null);

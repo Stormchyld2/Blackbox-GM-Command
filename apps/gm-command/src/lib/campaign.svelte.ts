@@ -11,7 +11,7 @@ import { imageIds } from "./handoutImages";
 import { STANDING_MAX, STANDING_MIN, STANDING_START, STANDING_STEPS, isValidStanding, moveStanding, type StandingTier } from "@blackbox/engines";
 import { COLLECTIONS, COLLECTION_BY_KEY, blankItem, normalizeItem, type CollectionKey, type Item } from "./collections";
 import { isEra, type EraId } from "./era";
-import { defaultMissionSettings, emptyLedger, normalizeLedger, normalizeMissionSettings, type FinanceLedger, type MissionSettings } from "@blackbox/engines";
+import { defaultMissionSettings, emptyLedger, normalizeLedger, normalizeMail, normalizeMissionSettings, type FinanceLedger, type MailMessage, type MissionSettings } from "@blackbox/engines";
 import { readJson, writeJson } from "./storage";
 
 export const CAMPAIGN_KEY = "blackbox-gm-command:campaign";
@@ -121,6 +121,10 @@ export interface Campaign extends Record<CollectionKey, Item[]> {
   finance: FinanceLedger;
   /** Weekly job generator settings (F26 default: two jobs per in-game week). Added after schema 3; older saves get the defaults. */
   missionSettings: MissionSettings;
+  /** The mailbox (docs/BLACKBOX-OS-MAILBOX.md): every message sent to the GM, between characters, or by the GM. */
+  mail: MailMessage[];
+  /** When "hold" is on, messages between characters wait for the GM to release them. Off by default. */
+  mailSettings: { hold: boolean };
 }
 
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -146,6 +150,8 @@ export function emptyCampaign(): Campaign {
   } as Campaign;
   c.finance = emptyLedger(c.id);
   c.missionSettings = defaultMissionSettings();
+  c.mail = [];
+  c.mailSettings = { hold: false };
   for (const spec of COLLECTIONS) c[spec.key] = [];
   return c;
 }
@@ -270,6 +276,8 @@ export function normalizeCampaign(raw: unknown): Campaign {
   c.factions = (Array.isArray(r.factions) ? r.factions : []).filter((o) => o && typeof o === "object").map(normalizeFaction);
   c.finance = normalizeLedger(r.finance, c.id);
   c.missionSettings = normalizeMissionSettings(r.missionSettings);
+  c.mail = normalizeMail(r.mail);
+  c.mailSettings = { hold: (r.mailSettings as { hold?: unknown } | undefined)?.hold === true };
   c.encounters = (Array.isArray(r.encounters) ? r.encounters : []).filter((o) => o && typeof o === "object").map(normalizeEncounter);
   c.npcs = c.npcs.map(n => {
     const linked = c.factions.find(f => f.id === n.factionId);

@@ -1,6 +1,6 @@
 import { resolveEra, type OsEra, type ResolvedEra } from "@blackbox/synchronization";
 import { activeToken, addProfile, cachedView, listProfiles, pendingRequests, removeProfile, setActive, type CachedView, type Profile, type Store } from "./profiles";
-import { loadSubmissions, queueApplication, queueSubmission, syncSubmissions, type Submission } from "./submit";
+import { dropSubmission, loadSubmissions, queueApplication, queueMessage, queueSubmission, syncSubmissions, type Submission } from "./submit";
 import { activeCharacter, adoptLegacy, dataScope, linkCharacter, linkedToken, pruneLinks, setActiveCharacter, tokenOwner, unlinkCharacter, type RosterItem } from "./identity";
 import { idbBlobs, type BlobStore } from "./blobs";
 import { downloadAssets } from "./assets";
@@ -171,6 +171,15 @@ export class OsState {
     if (!err) void this.sync();
     return err;
   }
+  /** Send a message. It waits on this device with a stable id and goes out when GM Command is reachable. */
+  sendMail(m: { to: string; subject: string; body: string; replyTo?: string }): string {
+    if (!this.profile) return "Link this character to GM Command first.";
+    const err = queueMessage(this.store, this.profile.token, this.view, { ...m, fromName: this.character?.name ?? "" });
+    this.refresh();
+    if (!err) void this.sync();
+    return err;
+  }
+  dropRequest(id: string) { if (this.profile) { dropSubmission(this.store, this.profile.token, id); this.refresh(); } }
   private async sync() {
     const p = this.profile;
     if (!p || !this.fetchFn) return;
