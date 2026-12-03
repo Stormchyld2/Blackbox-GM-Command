@@ -567,6 +567,9 @@ function normalizeCommerce(raw: unknown, _known: string[]): CommerceState {
 export function normalizeLedger(raw: unknown, campaignId: string): FinanceLedger {
   const base = emptyLedger(campaignId);
   if (!isObj(raw)) return base;
+  // A ledger belongs to exactly one campaign. One stamped for another campaign is never merged in, so balances, journal
+  // entries and holds cannot cross over with an agreement or order filter that only looks at some of the records.
+  if (typeof raw.campaignId === "string" && raw.campaignId && raw.campaignId !== campaignId) return base;
   const profiles: Record<string, FinanceProfile> = {};
   if (isObj(raw.profiles)) for (const [id, v] of Object.entries(raw.profiles)) if (isObj(v) && id) profiles[id] = { characterId: id, cash: money(v.cash), bank: money(v.bank), netIncome: money(v.netIncome), lifestyle: money(v.lifestyle), otherDebt: money(v.otherDebt), means: v.means === true };
   const agreements = (Array.isArray(raw.agreements) ? raw.agreements : []).map((a) => normalizeAgreement(a, campaignId)).filter((a): a is FinancingAgreement => !!a);
