@@ -249,6 +249,20 @@ describe("shop with no connection", () => {
     await waitFor(() => expect(screen.getByTestId("shop-deadzone")).toBeTruthy());
     expect(screen.queryByTestId("shop-search")).toBeNull();
   });
+  it("when the GM's era is Dead Zone a linked player gets the Suppliers note, not the Core cart; Financial is unchanged", async () => {
+    characters.list = [];
+    const dz = { "bb-os-profiles": JSON.stringify([{ token: key, base: "http://x", name: "" }]), ["bb-os-state:" + key]: JSON.stringify(view({ sync: { era: "dead-zone", day: 1, revision: 1, epoch: "e" } })) };
+    open(dz);
+    go("#/shop");
+    await waitFor(() => expect(screen.getByTestId("shop-deadzone")).toBeTruthy());
+    expect(screen.queryByTestId("finance-frame")).toBeNull();
+  });
+  it("Financial stays the same page when the GM's era is Dead Zone", async () => {
+    characters.list = [];
+    open({ "bb-os-profiles": JSON.stringify([{ token: key, base: "http://x", name: "" }]), ["bb-os-state:" + key]: JSON.stringify(view({ sync: { era: "dead-zone", day: 1, revision: 1, epoch: "e" } })) });
+    go("#/financial");
+    await waitFor(() => expect(screen.getByTestId("finance-frame")).toBeTruthy());
+  });
   it("with a profile the shop opens the full page with the cart", async () => {
     characters.list = [];
     open({ "bb-os-profiles": JSON.stringify([{ token: key, base: "http://x", name: "" }]) });
