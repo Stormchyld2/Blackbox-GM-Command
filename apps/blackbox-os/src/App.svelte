@@ -1,0 +1,63 @@
+<script lang="ts">
+  import { onMount } from "svelte";
+  import { Home as HomeIcon } from "lucide-svelte";
+  import Home from "./components/Home.svelte";
+  import Settings from "./components/Settings.svelte";
+  import EmptyState from "./components/EmptyState.svelte";
+  import FinancialFrame from "./components/FinancialFrame.svelte";
+  import DiceSection from "./components/DiceSection.svelte";
+  import CharactersSection from "./components/CharactersSection.svelte";
+  import { provideOs } from "./lib/context";
+  import { OsState } from "./lib/os.svelte";
+  import { nav } from "./lib/nav.svelte";
+  import { sectionById } from "./lib/sections";
+  import { ERA_SETTING } from "@blackbox/sheet-ui";
+  import { characters } from "@blackbox/creator-ui";
+
+  let { state: injected }: { state?: OsState } = $props();
+  // svelte-ignore state_referenced_locally
+  const os = injected ?? new OsState();
+  provideOs(os);
+
+  // The era of the character made on this device decides the standalone era (Era Selection).
+  $effect(() => {
+    const setting = characters.list.find((c) => c.id === characters.selectedId)?.setting ?? characters.list[0]?.setting;
+    const era = (Object.entries(ERA_SETTING).find(([, s]) => s === setting)?.[0] ?? "core") as "core" | "signal-lost" | "dead-zone";
+    os.sheetEra = era;
+  });
+
+  onMount(() => {
+    void os.poll();
+    const t = setInterval(() => { if (!document.hidden) { os.refresh(); void os.poll(); } }, 3000);
+    return () => clearInterval(t);
+  });
+
+  const section = $derived(nav.current === "home" ? null : sectionById(nav.current));
+</script>
+
+{#if !section}
+  <Home />
+{:else}
+  <header class="bar">
+    <button class="homebtn" data-testid="home-button" aria-label="Blackbox OS home" onclick={() => nav.home()}><HomeIcon size={20} aria-hidden="true" /> Home</button>
+    <h1>{section.label}</h1>
+  </header>
+  {#if section.id === "settings"}
+    <Settings />
+  {:else if section.id === "dice"}
+    <DiceSection />
+  {:else if section.id === "characters"}
+    <CharactersSection />
+  {:else if (section.id === "financial" || section.id === "shop") && os.profile}
+    <FinancialFrame focus={section.id === "shop" ? "shop" : ""} />
+  {:else}
+    <main class="page"><EmptyState {section} /></main>
+  {/if}
+{/if}
+
+<style>
+  .bar { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--color-line); background: var(--color-panel); position: sticky; top: 0; z-index: 5; }
+  h1 { margin: 0; font-size: var(--text-lg); }
+  .homebtn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--color-line); background: var(--color-panel-raised); border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  .page { max-width: 640px; margin: 0 auto; padding: 16px; }
+</style>

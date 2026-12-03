@@ -41,7 +41,7 @@ describe("Blackbox OS offline guardrail", () => {
     expect(urls(rs)).toEqual([]);
   });
 
-  it("the Android shell bundles the page and its policy allows no https or wildcard host", () => {
+  it("the Android shell bundles the Blackbox OS app and its policy allows no https or wildcard host", () => {
     const conf = JSON.parse(read("apps/blackbox-os-android/src-tauri/tauri.conf.json"));
     const csp: string = conf.app.security.csp;
     expect(csp).toContain("default-src 'self'");
@@ -52,7 +52,8 @@ describe("Blackbox OS offline guardrail", () => {
     expect(withHttp.map((d) => d.split(" ")[0])).toEqual(["connect-src"]);
     expect(conf.build.frontendDist).toBe("../dist");
     const build = read("apps/blackbox-os-android/build.mjs");
-    expect(build).toContain("player.html");
+    expect(build).toContain("blackbox-os");
+    expect(csp.replace("'wasm-unsafe-eval'", "")).not.toMatch(/unsafe-eval/); // only wasm-unsafe-eval, for the dice physics WebAssembly
     expect(urls(build)).toEqual([]);
   });
 });
