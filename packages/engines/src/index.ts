@@ -12,3 +12,5 @@ export * from "./conditions";
 export * from "./resolve";
 export * from "./age";
 export * from "./encumbrance";
+
+export * from "./inventory";
