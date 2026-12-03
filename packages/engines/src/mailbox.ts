@@ -108,7 +108,7 @@ export function playerView(l: FinanceLedger, characterId: string, era: EraKey, n
   const mine = l.agreements.filter((a) => a.characterId === characterId);
   const title = (id: string) => names[id] ?? "";
   return {
-    campaignId: l.campaignId, cycle: l.cycle, characterId,
+    campaignId: l.campaignId, cycle: l.cycle, characterId, name: title(characterId),
     balances: { cash: f.cash, bank: f.bank, owned: f.funds, accessible: accessibleFunds(l, characterId, era) },
     monthly: { income: f.netIncome, lifestyle: f.lifestyle, otherDebt: f.otherDebt, financing: f.financing, totalExpenses: f.totalExpenses, remaining: f.remaining },
     status: { payment: paymentStatus(st.unpaid, st.active > 0, l.config), unpaid: st.unpaid, activeAgreements: st.active, repo: hasRepo(l, characterId) },

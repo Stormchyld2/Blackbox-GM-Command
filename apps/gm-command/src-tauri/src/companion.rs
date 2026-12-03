@@ -33,6 +33,8 @@ pub struct Shared {
     pub views: HashMap<String, String>,
     /// { "authenticated": <character id>, "envelope": <json> }
     pub inbox: Vec<serde_json::Value>,
+    /// Slim product list (JSON array) for the player's shop. Public reference data, same for everyone.
+    pub catalogue: String,
 }
 
 pub struct Server {
@@ -70,6 +72,11 @@ impl Server {
         let mut s = self.shared.lock().map_err(|e| e.to_string())?;
         s.tokens = tokens;
         s.views = views;
+        Ok(())
+    }
+
+    pub fn publish_catalogue(&self, json: String) -> Result<(), String> {
+        self.shared.lock().map_err(|e| e.to_string())?.catalogue = json;
         Ok(())
     }
 
@@ -149,6 +156,10 @@ fn handle(mut conn: TcpStream, shared: &Mutex<Shared>) {
                 None => respond(&mut conn, "404 Not Found", "application/json", b"{\"error\":\"no view yet\"}"),
             }
         }
+        ("GET", "/api/catalogue") => {
+            let c = shared.lock().map(|s| s.catalogue.clone()).unwrap_or_default();
+            if c.is_empty() { respond(&mut conn, "404 Not Found", "application/json", b"[]") } else { respond(&mut conn, "200 OK", "application/json", c.as_bytes()) }
+        }
         ("POST", "/api/request") => {
             let len: usize = header(&head, "content-length").and_then(|v| v.parse().ok()).unwrap_or(0);
             if len == 0 || len > MAX_BODY {
@@ -218,6 +229,15 @@ mod tests {
         assert!(get(s.port, "/api/state", Some("nope")).0.starts_with("HTTP/1.1 401"));
         assert!(post(s.port, None, "{}").0.starts_with("HTTP/1.1 401"));
         assert!(s.take().unwrap().is_empty());
+    }
+
+    #[test]
+    fn catalogue_is_served_to_any_valid_token_only() {
+        let s = server();
+        assert!(get(s.port, "/api/catalogue", Some("tok-a")).0.starts_with("HTTP/1.1 404"));
+        s.publish_catalogue("[{\"id\":\"SKU-1\"}]".into()).unwrap();
+        assert_eq!(get(s.port, "/api/catalogue", Some("tok-b")).1, "[{\"id\":\"SKU-1\"}]");
+        assert!(get(s.port, "/api/catalogue", None).0.starts_with("HTTP/1.1 401"));
     }
 
     #[test]

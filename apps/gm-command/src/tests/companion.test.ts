@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { setProfile } from "@blackbox/engines";
+import { market } from "@blackbox/rules";
 import { campaign } from "../lib/campaign.svelte";
 import { runFinance } from "../lib/finance.svelte";
 import { companion } from "../lib/companion.svelte";
@@ -21,9 +22,10 @@ new Function(script)();
 
 /** In-memory stand-in for src-tauri/src/companion.rs. */
 function fakeServer() {
-  const s = { tokens: {} as Record<string, string>, views: {} as Record<string, string>, inbox: [] as any[], up: true, posts: 0 };
+  const s = { catalogue: "", tokens: {} as Record<string, string>, views: {} as Record<string, string>, inbox: [] as any[], up: true, posts: 0 };
   const invoke = vi.fn(async (cmd: string, args?: any) => {
     if (cmd === "companion_start") return { port: 1, urls: ["http://192.168.1.5:8788/"] };
+    if (cmd === "companion_catalogue") { s.catalogue = args.json; return; }
     if (cmd === "companion_take") return s.inbox.splice(0);
     if (cmd === "companion_publish") { s.tokens = args.tokens; s.views = args.views; return; }
     return undefined;
@@ -34,6 +36,7 @@ function fakeServer() {
     const who = s.tokens[t];
     const res = (status: number, body: unknown) => ({ ok: status < 300, status, json: async () => body });
     if (!who) return res(401, { error: "unauthorized" });
+    if (url.endsWith("/api/catalogue")) return s.catalogue ? res(200, JSON.parse(s.catalogue)) : res(404, []);
     if (url.endsWith("/api/state")) return s.views[who] ? res(200, JSON.parse(s.views[who])) : res(404, {});
     s.posts++;
     s.inbox.push({ authenticated: who, envelope: JSON.parse(init.body) });
@@ -42,7 +45,7 @@ function fakeServer() {
   return { s, invoke, fetch };
 }
 
-const storage = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), m }; };
+const storage = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k), m }; };
 const money = (c: number) => g.BBPlayer.money(c);
 let A = "", B = "";
 let srv: ReturnType<typeof fakeServer>;
@@ -117,7 +120,7 @@ describe("Blackbox OS companion", () => {
     srv.s.up = false;
     type("amt", "100"); click("#wd"); click('[data-testid="confirm-ok"]');
     await Promise.resolve(); await Promise.resolve();
-    expect(JSON.parse(store.m.get("bb-os-queue")!)).toHaveLength(1);
+    expect(JSON.parse(store.m.get(`bb-os-queue:${companion.tokens[A]}`)!)).toHaveLength(1);
     expect(document.getElementById("sync")!.textContent).toContain("Offline");
     // phone restarted: a new page instance reads the stored queue
     srv.s.up = true;
@@ -181,6 +184,95 @@ describe("Blackbox OS companion", () => {
     expect(companion.tokens[A]).not.toBe(old);
     expect((await srv.fetch("/api/state", { headers: { Authorization: "Bearer " + old } })).status).toBe(401);
     expect((await srv.fetch("/api/state", { headers: { Authorization: "Bearer " + companion.tokens[A] } })).status).toBe(200);
+  });
+
+  it("orders from the phone: search, cart, confirm, then the GM loop debits the bank and records the order", async () => {
+    const item = market.products.find((p) => p.stock > 0 && !p.gmApproval && !p.freightQuote && p.shippingClass === "parcel" && p.kind === "equipment" && p.priceCents > 1000 && p.priceCents < 40_000)!;
+    const { app } = player(A);
+    await app.sync(); await app.sync();
+    type("q", item.name); (document.getElementById("q") as HTMLInputElement).dispatchEvent(new Event("input"));
+    click(`[data-add="${item.id}"]`);
+    expect(document.querySelector('[data-testid="cart"]')!.textContent).toContain(item.name);
+    click('[data-testid="order"]'); click('[data-testid="confirm-ok"]');
+    expect(document.querySelector('[data-testid="cart"]')).toBeNull();
+    const bankBefore = campaign.value.finance.profiles[A].bank;
+    await companion.tick(); await app.sync();
+    const l = campaign.value.finance.commerce;
+    expect(l.orders).toHaveLength(1);
+    expect(l.orders[0].characterId).toBe(A);
+    expect(campaign.value.finance.profiles[A].bank).toBeLessThan(bankBefore - item.priceCents + 1);
+    expect(document.body.textContent).toContain(item.name);
+    expect(app.queue()).toHaveLength(0);
+  });
+
+  it("a refresh from the GM never wipes what the player is typing", async () => {
+    const { app } = player(A);
+    await app.sync();
+    type("amt", "42.5");
+    await app.sync(); // same state: page untouched
+    expect((document.getElementById("amt") as HTMLInputElement).value).toBe("42.5");
+    await companion.regenerate(B); await companion.tick(); // other character's change republishes
+    expect((document.getElementById("amt") as HTMLInputElement).value).toBe("42.5");
+  });
+
+  it("a bundled copy of the page connects to a typed GM address and key", async () => {
+    document.body.innerHTML = '<main id="app"><p id="sync"></p><div id="toasts"></div><div id="body"></div></main>';
+    const urls: string[] = [];
+    const store = storage();
+    g.BBPlayer.start({ storage: store, document, fetch: (u: string, i: any) => { urls.push(u); return srv.fetch(u, i); } });
+    (document.getElementById("tok") as HTMLInputElement).value = companion.tokens[A];
+    (document.getElementById("adr") as HTMLInputElement).value = "http://192.168.1.5:8788/";
+    click('[data-testid="connect"]');
+    await new Promise((r) => setTimeout(r, 10));
+    expect(urls[0]).toBe("http://192.168.1.5:8788/api/state");
+    expect(JSON.parse(store.m.get("bb-os-profiles")!)[0].base).toBe("http://192.168.1.5:8788");
+    expect(document.querySelector('[data-testid="bank"]')!.textContent).toBe("$5,000.00");
+  });
+
+  it("adding a pasted link signs in; several characters live side by side with their own queue and cached view", async () => {
+    document.body.innerHTML = '<main id="app"><p id="sync"></p><div id="toasts"></div><div id="body"></div></main>';
+    const store = storage();
+    const app: any = g.BBPlayer.start({ storage: store, document, fetch: srv.fetch });
+    expect(document.querySelector('[data-testid="token"]')).not.toBeNull(); // nothing added yet
+    expect(app.add("not a link")).toMatch(/does not look like/);
+    expect(app.add(companion.link(A))).toBe("");
+    await app.sync();
+    expect(document.querySelector('[data-testid="bank"]')!.textContent).toBe("$5,000.00");
+    expect(document.querySelector('[data-testid="profile-select"]')!.textContent).toContain("Ana Reyes");
+    type("amt", "100"); click("#dep"); click('[data-testid="confirm-ok"]'); // Ana's request, waiting
+    expect(app.queue()).toHaveLength(1);
+    app.add(companion.link(B));
+    await app.sync();
+    expect(app.queue()).toHaveLength(0); // Ben starts with his own empty queue
+    expect(document.querySelector('[data-testid="bank"]')!.textContent).toBe("$7,777.00");
+    expect(JSON.parse(store.m.get("bb-os-profiles")!).map((p: any) => p.name).sort()).toEqual(["Ana Reyes", "Ben Okoye"]);
+    expect(document.querySelector('[data-testid="profile-select"]')!.textContent).toContain("Ana Reyes (1 waiting)");
+    // Ana is not active, yet her saved request is still delivered in the background
+    await app.syncAll();
+    await companion.tick();
+    expect(campaign.value.finance.profiles[A].bank).toBe(510_000);
+    expect(campaign.value.finance.profiles[B].bank).toBe(777_700);
+    await app.syncAll();
+    // switching back shows Ana's confirmed result, and nothing of Ben's
+    await app.activate(companion.tokens[A]);
+    expect(document.querySelector('[data-testid="bank"]')!.textContent).toBe("$5,100.00");
+    expect(document.body.textContent).not.toContain("7,777");
+    // a restart remembers who was signed in
+    const again: any = g.BBPlayer.start({ storage: store, document, fetch: srv.fetch });
+    expect(again.profiles()).toHaveLength(2);
+    expect(again.state().characterId).toBe(A);
+  });
+
+  it("a link that later points at a different character is refused, and removing a profile wipes its stored data", async () => {
+    const { app, store } = player(A);
+    await app.sync();
+    srv.s.views[A] = JSON.stringify({ ...JSON.parse(srv.s.views[A]), characterId: "someone-else", balances: { cash: 1, bank: 999_999_999, owned: 1, accessible: 1 } });
+    await app.sync();
+    expect(document.querySelector('[data-testid="toast"]')!.textContent).toContain("different campaign or character");
+    expect(JSON.parse(store.m.get(`bb-os-state:${companion.tokens[A]}`)!).characterId).toBe(A); // cache untouched
+    click('[data-testid="remove-profile"]'); click('[data-testid="confirm-ok"]');
+    expect(store.m.has(`bb-os-state:${companion.tokens[A]}`) || store.m.get(`bb-os-state:${companion.tokens[A]}`)).toBeFalsy();
+    expect(JSON.parse(store.m.get("bb-os-profiles")!)).toHaveLength(0);
   });
 
   it("formats and parses money exactly in whole cents", () => {

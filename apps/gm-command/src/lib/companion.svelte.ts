@@ -7,6 +7,7 @@
 import { applyRequest, playerView, type Envelope } from "@blackbox/engines";
 import { era, ledger, pcRows, runFinance } from "./finance.svelte";
 import { product } from "./market.svelte";
+import { market } from "@blackbox/rules";
 
 type Invoke = <T>(cmd: string, args?: unknown) => Promise<T>;
 const tauriInvoke = (): Invoke | null => (globalThis as { __TAURI_INTERNALS__?: { invoke?: Invoke } }).__TAURI_INTERNALS__?.invoke ?? null;
@@ -51,6 +52,7 @@ class Companion {
       this.on = true;
       this.error = info.urls.length ? "" : "Could not find this PC's Wi-Fi address.";
       this.last = "";
+      await invoke("companion_catalogue", { json: JSON.stringify(market.products.map((p) => ({ id: p.id, name: p.name, retailer: p.retailer, priceCents: p.priceCents, department: p.department }))) });
       await this.tick();
       this.timer ??= setInterval(() => void this.tick(), 2000);
     } catch (e) { this.error = String(e); }
