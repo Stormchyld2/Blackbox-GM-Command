@@ -213,5 +213,5 @@ Tier 1 and 2 are built (see docs/design/CAMPAIGN-PLAN.md): the Campaign tab hold
 
 ## v1 additions (2026-12-02)
 - Reference modals for GM-11 to GM-18 (Random tables Ctrl+9, Rewards, Handouts & props with the full Zero Day handout texts and blank templates, First session, Resolution desk, Session zero, Optional circumstances, Campaign creation) and the new GM-02 sections in the Combat column. All extracted word for word from Blackbox-Protocol.
-- Live stress tracking on Party at a glance (GM-04 section 6): WIL and CON give P, the three thresholds and the current band; "Apply stress event" turns intensity plus WIL outcome into Stress (F14, never above 100) and writes a log line. The recovery table is still read from the Stress panel by hand.
+- Live stress tracking on Party at a glance (GM-04 section 6): WIL and CON give P, the three thresholds and the current band; "Apply stress event" turns intensity plus WIL outcome into Stress (F14, never above 100) and writes a log line. Recovery buttons (quiet hour, eight-hour sleep, supportive interaction) read their amounts from the verified GM-04 recovery table.
 - Market tracker (GM-10 local market card): a Campaign section (Ctrl+Shift+X on the GM Screen) with one record per market listing and the verified scarcity guidance.

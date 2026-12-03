@@ -94,6 +94,29 @@ const SCARCITY = scarcityRows.map((r) => r[0]);
 
 export const INJURIES: InjurySeverity[] = ["none", "minor", "moderate", "severe", "critical"];  // same scale as the sheet package
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** GM-04 recovery table, read from the verified data: [situation, reduction]. The number is the first "−N" in the reduction text. */
+const recoveryRows = reference.panels.find((p) => p.id === "stress")!.sections.find((x) => x.id === "stress-recovery")!.tables[0].rows;
+const recoveryAmount = (row: string[] | undefined) => {
+  const m = /[−-]\s?(\d+)/.exec(row?.[1] ?? "");
+  return m ? Number(m[1]) : 0;
+};
+const recoveryRow = (word: string) => recoveryRows.find((r) => r[0].toLowerCase().includes(word));
+function recover(id: string, label: string, word: string, note: string) {
+  return {
+    id,
+    label: `${label} (${-recoveryAmount(recoveryRow(word))})`,
+    run: (i: Item): Partial<Item> | null => {
+      const amount = recoveryAmount(recoveryRow(word));
+      if (!amount) return null;
+      const before = num(i.stress);
+      const after = clampStress(before - amount);
+      const p = stressP(i);
+      const band = p > 0 ? ` (${bandName(stressBand(after, thresholds(p)))})` : "";
+      const line = `${new Date().toISOString().slice(0, 10)} ${label}: -${amount}. Stress ${before} to ${after}${band}. ${note}`.trim();
+      return { stress: after, stressLog: [str(i.stressLog), line].filter(Boolean).join("\n") };
+    },
+  };
+}
 const INTENSITIES = Object.keys(INTENSITY) as Intensity[];
 const OUTCOMES = Object.keys(OUTCOME_LABELS) as Outcome[];
 const bandName = (b: string) => cap(b);
@@ -108,7 +131,7 @@ function stressHints(i: Item): string[] {
     out.push(`Resilience P = ${p}. Strained at ${t.strained}, pressured at ${t.pressured}, overwhelmed at ${t.overwhelmed}. Now ${bandName(band)} (${BAND_PENALTY[band]} to relevant tasks only; a band is not a blanket penalty).`);
   } else out.push("Enter WIL and CON to see this character's thresholds and band.");
   const gain = stressGained(str(i.stressIntensity) as Intensity, str(i.stressOutcome) as Outcome);
-  out.push(`Applying this event adds ${gain} Stress (${str(i.stressIntensity)} intensity, ${OUTCOME_LABELS[str(i.stressOutcome) as Outcome].toLowerCase()}). Roll only for a meaningful, distinct event.`);
+  out.push(`Applying this event adds ${gain} Stress (${str(i.stressIntensity)} intensity, ${OUTCOME_LABELS[str(i.stressOutcome) as Outcome].toLowerCase()}). Roll only for a meaningful, distinct event. Recovery buttons follow the GM-04 table; no recovery during an ongoing acute threat.`);
   return out;
 }
 const str = (v: Value | undefined) => (typeof v === "string" ? v : "");
@@ -187,6 +210,9 @@ export const COLLECTIONS: CollectionSpec[] = [
           return { stress: after, stressNote: "", stressLog: [str(i.stressLog), line].filter(Boolean).join("\n") };
         },
       },
+      recover("stress-quiet-hour", "Quiet hour", "quiet hour", ""),
+      recover("stress-sleep", "Eight-hour sleep", "eight-hour sleep", "Instead of hourly recovery for those same hours."),
+      recover("stress-support", "Supportive interaction", "supportive", "Once daily, only if the appropriate skill succeeds."),
     ],
     badges: (i) => [`HP ${num(i.hp)}/${num(i.maxHp)}`, `Stress ${num(i.stress)}${stressP(i) ? " " + bandName(stressBand(num(i.stress), thresholds(stressP(i)))) : ""}`, ...(i.injury && i.injury !== "none" ? [cap(str(i.injury))] : [])],
     hints: (i) => {

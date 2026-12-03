@@ -151,6 +151,27 @@ describe("Campaign tab", () => {
     expect(campaign.value.pcs[0].stress).toBe(10);
   });
 
+  it("stress recovery buttons use the verified GM-04 recovery table", async () => {
+    campaign.add("pcs", { name: "Cy", wil: 50, con: 40, stress: 50 });
+    render(App);
+    await openSection("party");
+    await fireEvent.click(screen.getByTestId("stress-quiet-hour"));
+    await tick();
+    expect(campaign.value.pcs[0].stress).toBe(45);
+    await fireEvent.click(screen.getByTestId("stress-sleep"));
+    await tick();
+    expect(campaign.value.pcs[0].stress).toBe(25);
+    await fireEvent.click(screen.getByTestId("stress-support"));
+    await tick();
+    expect(campaign.value.pcs[0].stress).toBe(20);
+    campaign.edit("pcs", campaign.value.pcs[0].id, { stress: 3 });
+    await tick();
+    await fireEvent.click(screen.getByTestId("stress-sleep"));
+    await tick();
+    expect(campaign.value.pcs[0].stress).toBe(0);
+    expect(String(campaign.value.pcs[0].stressLog)).toContain("Eight-hour sleep: -20.");
+  });
+
   it("market tracker records a listing with the verified scarcity guidance", async () => {
     render(App);
     await openSection("markets");
