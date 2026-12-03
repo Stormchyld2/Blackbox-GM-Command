@@ -9,6 +9,8 @@ on:
     paths:
       - "apps/blackbox-os-android/**"
       - "apps/blackbox-os-web/**"
+      - "apps/blackbox-os/**"
+      - "packages/**"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/blackbox-os-android.yml"
