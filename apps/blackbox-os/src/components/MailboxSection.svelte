@@ -4,6 +4,9 @@
    * offline from the last confirmed copy. Writing works offline too: a message waits in the Outbox with a stable id and
    * goes out when GM Command is reachable. Attachments, and any era-specific delivery limits, are not part of this block.
    */
+  import { onDestroy } from "svelte";
+  import { assetKey } from "../lib/assets";
+  import { MAX_ATTACHMENTS, prepareAttachments, type OutgoingPicture } from "../lib/attachments";
   import { useOs } from "../lib/context";
   import { nav } from "../lib/nav.svelte";
   import {
@@ -23,6 +26,33 @@
   let draft = $state<Draft | null>(null);
   let error = $state("");
   let confirmRemove = $state("");
+  let pictures = $state<OutgoingPicture[]>([]);
+  let attachError = $state("");
+  let urls = $state<Record<string, string>>({});
+  const made = new Set<string>();
+  onDestroy(() => { for (const u of made) URL.revokeObjectURL(u); });
+  // Attachments the GM host granted arrive after a sync; look for each file again whenever a download finishes.
+  $effect(() => {
+    void os.filesTick;
+    for (const a of open?.attachments ?? []) if (open?.requestId === "" && !urls[a.id]) void os.blobs.get(assetKey(a.id)).then((b) => { if (b) { const u = URL.createObjectURL(b); made.add(u); urls[a.id] = u; } }).catch(() => {});
+  });
+  async function pickPictures(e: Event) {
+    const input = e.currentTarget as HTMLInputElement;
+    const files = [...(input.files ?? [])];
+    input.value = "";
+    if (!files.length) return;
+    attachError = "";
+    if (pictures.length + files.length > MAX_ATTACHMENTS) { attachError = `A message carries at most ${MAX_ATTACHMENTS} pictures.`; return; }
+    const r = await prepareAttachments([...pictures.map((p) => new File([Uint8Array.from(atob(p.data), (c) => c.charCodeAt(0))], p.name, { type: p.mime })), ...files]);
+    if ("error" in r) { attachError = r.error; return; }
+    pictures = r.items;
+  }
+  function save(a: { id: string; name: string }) {
+    const u = urls[a.id];
+    if (!u) return;
+    const link = document.createElement("a");
+    link.href = u; link.download = a.name || "picture"; link.click();
+  }
 
   const recipients = $derived([{ id: "gm", name: "GM" }, ...(os.view?.mailTo ?? [])]);
   const names = $derived(Object.fromEntries(recipients.map((r) => [r.id, r.name])));
@@ -39,16 +69,16 @@
     error = saveMailState(os.store, scope, $state.snapshot(next) as MailState) ? "" : "This device could not save your mailbox changes. Free some space.";
   }
   function show(r: Row) { openId = r.id; error = ""; if (r.unread) persist(markRead(st, r.id)); }
-  function compose(init: Partial<Draft> = {}) { draft = newDraft(init); openId = ""; error = ""; }
-  function edit(d: Draft) { draft = { ...d }; openId = ""; error = ""; }
+  function compose(init: Partial<Draft> = {}) { pictures = []; attachError = ""; draft = newDraft(init); openId = ""; error = ""; }
+  function edit(d: Draft) { pictures = []; attachError = ""; draft = { ...d }; openId = ""; error = ""; }
   const body = (r: Row) => r.body;
   function keepDraft() { if (!draft) return; if (draft.subject.trim() || draft.body.trim()) persist(saveDraft(st, { ...draft, updated: Date.now() })); draft = null; folder = "drafts"; }
   function send() {
     if (!draft) return;
-    error = os.sendMail({ to: draft.to, subject: draft.subject, body: draft.body, replyTo: draft.replyTo });
+    error = os.sendMail({ to: draft.to, subject: draft.subject, body: draft.body, replyTo: draft.replyTo, attachments: pictures });
     if (error) return;
     persist(deleteDraft(st, draft.id));
-    draft = null; folder = "outbox";
+    draft = null; pictures = []; folder = "outbox";
   }
   function remove(id: string) {
     if (confirmRemove !== id) { confirmRemove = id; return; }
@@ -87,6 +117,12 @@
         </label>
         <label>Subject<input data-testid="mail-subject" bind:value={draft.subject} maxlength="120" /></label>
         <label>Message<textarea rows="8" data-testid="mail-body" bind:value={draft.body} maxlength="4000"></textarea></label>
+        <label>Pictures (up to {MAX_ATTACHMENTS}; shrunk to fit)<input type="file" accept="image/*" multiple data-testid="mail-pictures" onchange={pickPictures} /></label>
+        {#if attachError}<p class="error" role="alert" data-testid="mail-attach-error">{attachError}</p>{/if}
+        {#each pictures as p, i (i)}
+          <p class="muted" data-testid="mail-picture">{p.name} · {Math.round(p.size / 1024)} KB <button class="chip" data-testid="mail-picture-remove" onclick={() => (pictures = pictures.filter((_, j) => j !== i))}>Remove</button></p>
+        {/each}
+        {#if pictures.length}<p class="muted">Pictures are not kept in drafts.</p>{/if}
         <div class="tabs">
           <button class="primary" data-testid="mail-send" onclick={send}>Send</button>
           <button class="chip" data-testid="mail-save-draft" onclick={keepDraft}>Save as draft</button>
@@ -101,6 +137,18 @@
         <p class="muted">{open.direction === "in" ? `From ${open.from}` : `To ${open.to}`}{open.day ? ` · day ${open.day}` : ""}</p>
         {#if stateText(open)}<p class="status" data-testid="mail-state">{stateText(open)}</p>{/if}
         <p class="text" data-testid="mail-text">{body(open)}</p>
+        {#each open.attachments as a (a.id)}
+          <figure data-testid="mail-attachment">
+            {#if open.requestId !== ""}
+              <figcaption>{a.name} ({Math.round(a.size / 1024)} KB)</figcaption>
+            {:else if urls[a.id]}
+              <img src={urls[a.id]} alt={a.name} />
+              <figcaption>{a.name} <button class="chip" data-testid="mail-attachment-save" onclick={() => save(a)}>Save to phone</button></figcaption>
+            {:else}
+              <figcaption data-testid="mail-attachment-pending">{a.name}: still downloading. Connect to GM Command to finish.</figcaption>
+            {/if}
+          </figure>
+        {/each}
         <div class="tabs">
           {#if open.state === "rejected"}
             <button class="primary" data-testid="mail-edit-rejected" onclick={() => backToDrafts(open)}>Edit and try again</button>
@@ -137,7 +185,7 @@
             <li>
               <button class="row" data-testid="mail-item" onclick={() => show(r)}>
                 <strong>{#if r.unread}<span data-testid="mail-unread" aria-label="Unread">● </span>{/if}{r.subject || "(no subject)"}</strong>
-                <span class="muted">{r.direction === "in" ? `From ${r.from}` : `To ${r.to}`}{r.day ? ` · day ${r.day}` : ""}{stateText(r) ? ` · ${stateText(r)}` : ""}</span>
+                <span class="muted">{r.direction === "in" ? `From ${r.from}` : `To ${r.to}`}{r.day ? ` · day ${r.day}` : ""}{r.attachments.length ? ` · ${r.attachments.length} picture${r.attachments.length === 1 ? "" : "s"}` : ""}{stateText(r) ? ` · ${stateText(r)}` : ""}</span>
               </button>
             </li>
           {/each}
@@ -166,4 +214,6 @@
   label { display: grid; gap: 2px; font-size: var(--text-sm); }
   input, select, textarea { background: var(--color-bg); color: var(--color-text); border: 1px solid var(--color-line); border-radius: 6px; padding: 8px; font: inherit; width: 100%; box-sizing: border-box; }
   textarea { resize: vertical; }
+  figure { margin: 0; display: grid; gap: 4px; } figure img { max-width: 100%; border-radius: 6px; }
+  figcaption { font-size: var(--text-sm); color: var(--color-text-muted); }
 </style>

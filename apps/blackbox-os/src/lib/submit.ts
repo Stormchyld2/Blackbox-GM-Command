@@ -64,7 +64,7 @@ export function queueApplication(store: Store, token: string, view: CachedView |
 }
 
 /** Queue a message for the GM or another character. The id is stable, so a resend never makes a second copy. */
-export function queueMessage(store: Store, token: string, view: CachedView | null, m: { to: string; fromName: string; subject: string; body: string; replyTo?: string }, now = Date.now()): string {
+export function queueMessage(store: Store, token: string, view: CachedView | null, m: { to: string; fromName: string; subject: string; body: string; replyTo?: string; attachments?: { name: string; mime: string; size: number; data: string }[] }, now = Date.now()): string {
   const v = view as (CachedView & { campaignId?: string; characterId?: string }) | null;
   if (!v?.campaignId || !v.characterId) return "Connect to GM Command once first, so your messages know where to go.";
   if (!m.to) return "Choose who the message is for.";
@@ -74,7 +74,7 @@ export function queueMessage(store: Store, token: string, view: CachedView | nul
   const list = loadSubmissions(store, token);
   const id = `ms-${now.toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
   const entry: Submission = { id, kind: "message-send", sheetId: "", name: m.subject.trim() || "(no subject)", version: 0, status: "queued", message: "Waiting to reach GM Command.",
-    env: { id, campaignId: v.campaignId, characterId: v.characterId, kind: "message-send", payload: { to: m.to, fromName: m.fromName, subject: m.subject.trim(), body: m.body.trim(), replyTo: m.replyTo ?? "" } } };
+    env: { id, campaignId: v.campaignId, characterId: v.characterId, kind: "message-send", payload: { to: m.to, fromName: m.fromName, subject: m.subject.trim(), body: m.body.trim(), replyTo: m.replyTo ?? "", attachments: (m.attachments ?? []).slice(0, 3) } } };
   return save(store, token, [...list, entry]);
 }
 /** Forget one queued request (for example a rejected message moved back to drafts). */
@@ -89,7 +89,7 @@ export async function syncSubmissions(store: Store, token: string, base: string,
     if (s.status !== "queued") continue;
     try {
       const res = await post(base.replace(/\/+$/, "") + "/api/request", { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify(s.env) });
-      if (res.status === 202) { s.status = "sent"; s.message = "Sent. Waiting for GM Command."; }
+      if (res.status === 202) { s.status = "sent"; s.message = "Sent. Waiting for GM Command."; if (Array.isArray(s.env.payload.attachments)) s.env.payload.attachments = (s.env.payload.attachments as { name: string; mime: string; size: number }[]).map((a) => ({ name: a.name, mime: a.mime, size: a.size })); }
     } catch { /* still queued; tried again at the next sync */ }
   }
   const byId = new Map(acks.map((a) => [a.id, a]));

@@ -8,6 +8,7 @@
   import { exportImages } from "../lib/handoutImages";
   import { replaceCampaignFile } from "../lib/campaignBackups";
   import { maps } from "../lib/maps.svelte";
+  import { mailImageIds } from "../lib/mail.svelte";
   import { ERAS, isEra } from "../lib/era";
   import { nav } from "../lib/nav.svelte";
   import { SECTIONS } from "../lib/sections";
@@ -22,7 +23,7 @@
   const slug = () => (c.name || "campaign").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "campaign";
 
   async function exportFile() {
-    const url = URL.createObjectURL(new Blob([maps.embed(campaign.toJson(await exportImages([...campaign.handoutImageIds(), ...maps.imageIds()])))], { type: "application/json" }));
+    const url = URL.createObjectURL(new Blob([maps.embed(campaign.toJson(await exportImages([...campaign.handoutImageIds(), ...maps.imageIds(), ...mailImageIds()])))], { type: "application/json" }));
     const a = document.createElement("a");
     a.href = url;
     a.download = `${slug()}.blackbox-campaign.json`;

@@ -14,7 +14,7 @@ import { playerSheet } from "@blackbox/sheet-ui";
 import { characters } from "./characters.svelte";
 import { prepareImages, revealedImageIds } from "./sharing.svelte";
 import { maps } from "./maps.svelte";
-import { deliverFromPlayer, mailList } from "./mail.svelte";
+import { deliverFromPlayer, mailList, prepareIncomingMail } from "./mail.svelte";
 import { jobOpen, missionItems, weeklyJobs } from "./missions.svelte";
 
 type Invoke = <T>(cmd: string, args?: unknown) => Promise<T>;
@@ -86,6 +86,7 @@ class Companion {
       weeklyJobs();
       const items = await invoke<{ authenticated: string; envelope: Envelope }[]>("companion_take");
       for (const item of items) {
+        await prepareIncomingMail(item.envelope);
         const r = runFinance((l) => ({ ok: true as const, ledger: applyRequest(l, product, item.envelope, { authenticated: item.authenticated, era: era(), jobOpen, deliver: deliverFromPlayer }).ledger, notes: [] }));
         // A failed save changes nothing; the player app still holds the request and sends it again.
         if (r.ok) this.applied++; else this.error = r.error;
@@ -107,14 +108,15 @@ class Companion {
         const evidence = playerEvidence(handouts, r.id, r.name, (id) => prepared.get(id)?.ref);
         // Grant the files first, so the manifest is ready by the time the view that mentions them is published.
         const sharedMaps = playerMaps($state.snapshot(maps.list) as never, r.id, r.name, (id) => prepared.get(id)?.ref);
-        const granted = grantedAssets([...evidence, ...sharedMaps]);
+        const myMail = playerMail(mail, r.id, (id) => names[id] ?? "", (id) => prepared.get(id)?.ref);
+        const granted = grantedAssets([...evidence, ...sharedMaps, ...myMail.map((m) => ({ assets: m.attachments }))]);
         const sig = granted.map((a) => a.id).join(",");
         if (this.assetSig[r.id] !== sig) {
           const byId = new Map([...prepared.values()].map((p) => [p.ref.id, p]));
           await invoke("companion_publish_assets", { character: r.id, files: granted.map((a) => [a.id, a.mime, byId.get(a.id)!.base64]) });
           this.assetSig[r.id] = sig;
         }
-        const view = { ...playerView(l, r.id, era(), names), character: sheet ? playerSheet(sheet) : null, missions: playerMissions(jobs, l, r.id, r.name), evidence, contacts: playerContacts(npcs, r.id, r.name), mail: playerMail(mail, r.id, (id) => names[id] ?? ""), maps: sharedMaps, mailTo: pcRows().filter((p) => p.id !== r.id).map((p) => ({ id: p.id, name: p.name })) };
+        const view = { ...playerView(l, r.id, era(), names), character: sheet ? playerSheet(sheet) : null, missions: playerMissions(jobs, l, r.id, r.name), evidence, contacts: playerContacts(npcs, r.id, r.name), mail: myMail, maps: sharedMaps, mailTo: pcRows().filter((p) => p.id !== r.id).map((p) => ({ id: p.id, name: p.name })) };
         const revision = this.revisions.next(r.id, JSON.stringify(view));
         views[r.id] = JSON.stringify(stampView(view, { era: era(), day: campaign.value.calendar.day, revision, epoch: this.revisions.epoch }));
       }

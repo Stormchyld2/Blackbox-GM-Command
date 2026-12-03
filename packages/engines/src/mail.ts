@@ -14,7 +14,12 @@ export const TO_PARTY = "party";
 export const MAX_SUBJECT = 120;
 export const MAX_BODY = 4000;
 export const MAX_MAIL = 5000;
+/** Pictures only for now (photos, scans, maps): the sharing server grants them as content-hashed files, like Evidence. */
+export const MAX_ATTACHMENTS = 3;
 export const MAIL_VIEW_LIMIT = 300;
+
+/** A picture attached to a message. `imageId` is the GM host's own local image id; it never leaves the host. */
+export interface MailAttachment { imageId: string; name: string; mime: string; size: number }
 
 export interface MailMessage {
   id: string;
@@ -29,9 +34,14 @@ export interface MailMessage {
   day: number;
   status: MailStatus;
   replyTo: string;
+  attachments: MailAttachment[];
 }
 
 const s = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
+function attachmentsOf(raw: unknown): MailAttachment[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.slice(0, MAX_ATTACHMENTS).filter((a) => a && typeof a.imageId === "string" && /^[a-z0-9-]{1,64}$/i.test(a.imageId)).map((a) => ({ imageId: a.imageId as string, name: s(a.name, 120), mime: s(a.mime, 60), size: typeof a.size === "number" && Number.isFinite(a.size) ? Math.max(0, Math.floor(a.size)) : 0 }));
+}
 export function normalizeMail(raw: unknown): MailMessage[] {
   if (!Array.isArray(raw)) return [];
   const seen = new Set<string>();
@@ -44,6 +54,7 @@ export function normalizeMail(raw: unknown): MailMessage[] {
       from: s(r.from, 80), fromName: s(r.fromName, 80), to: s(r.to, 80), subject: s(r.subject, MAX_SUBJECT), body: s(r.body, MAX_BODY),
       day: typeof r.day === "number" && Number.isFinite(r.day) ? Math.max(0, Math.floor(r.day)) : 0,
       status: (["delivered", "held", "discarded"] as const).includes(r.status as MailStatus) ? (r.status as MailStatus) : "delivered", replyTo: s(r.replyTo, 80),
+      attachments: attachmentsOf(r.attachments),
     });
   }
   return out;
@@ -58,7 +69,7 @@ export function checkOutgoing(m: Outgoing): string {
   return "";
 }
 
-export interface PlayerSend { id: string; from: string; fromName: string; to: string; subject: string; body: string; replyTo?: string }
+export interface PlayerSend { id: string; from: string; fromName: string; to: string; subject: string; body: string; replyTo?: string; attachments?: MailAttachment[] }
 export type Delivery = { ok: true; held: boolean } | { ok: false; error: string };
 
 /**
@@ -76,7 +87,7 @@ export function addPlayerMessage(mail: MailMessage[], m: PlayerSend, ctx: { reci
   if (!toGm && (!ctx.recipients[m.to] || m.to === m.from)) return { mail, delivery: { ok: false, error: "Choose who the message is for." } };
   // Mail to the GM is never held; mail to another character is held only when the GM has turned that on.
   const held = !toGm && ctx.hold;
-  const msg: MailMessage = { id, kind: "player", from: m.from, fromName: m.fromName, to: m.to, subject: m.subject.trim(), body: m.body.trim(), day: ctx.day, status: held ? "held" : "delivered", replyTo: m.replyTo ?? "" };
+  const msg: MailMessage = { id, kind: "player", from: m.from, fromName: m.fromName, to: m.to, subject: m.subject.trim(), body: m.body.trim(), day: ctx.day, status: held ? "held" : "delivered", replyTo: m.replyTo ?? "", attachments: attachmentsOf(m.attachments) };
   return { mail: [...mail, msg], delivery: { ok: true, held } };
 }
 
@@ -100,13 +111,15 @@ export interface PlayerMail {
   replyTo: string;
   /** Who it came from: a character, the GM, or an NPC or organization. */
   kind: MailKind;
+  /** Pictures on the message, as granted files (never the host's local ids). */
+  attachments: { id: string; name: string; mime: string; size: number }[];
 }
 
 /**
  * One character's mail: messages sent to them (delivered only) and messages they sent. Other characters' mail, held messages
  * meant for them, discarded messages and the GM's own correspondence with others are never included. Newest last, capped.
  */
-export function playerMail(mail: MailMessage[], characterId: string, nameOf: (id: string) => string): PlayerMail[] {
+export function playerMail(mail: MailMessage[], characterId: string, nameOf: (id: string) => string, assetOf: (imageId: string) => { id: string; mime: string; size: number } | undefined = () => undefined): PlayerMail[] {
   const out: PlayerMail[] = [];
   for (const m of mail) {
     if (m.status === "discarded") continue;
@@ -117,6 +130,7 @@ export function playerMail(mail: MailMessage[], characterId: string, nameOf: (id
     out.push({
       id: m.id, direction: incoming && !outgoing ? "in" : "out", fromId: m.kind === "player" ? m.from : "", toId: m.to, from: m.kind === "player" ? nameOf(m.from) || m.fromName : m.fromName || "GM", to: toName,
       subject: m.subject, body: m.body, day: m.day, state: m.status === "held" ? "held" : "delivered", replyTo: m.replyTo, kind: m.kind,
+      attachments: m.attachments.map((a) => { const f = assetOf(a.imageId); return f ? { id: f.id, name: a.name, mime: f.mime, size: f.size } : undefined; }).filter((a): a is PlayerMail["attachments"][number] => !!a),
     });
   }
   return out.slice(-MAIL_VIEW_LIMIT);

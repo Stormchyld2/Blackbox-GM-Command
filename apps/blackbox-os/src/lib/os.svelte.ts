@@ -172,7 +172,7 @@ export class OsState {
     return err;
   }
   /** Send a message. It waits on this device with a stable id and goes out when GM Command is reachable. */
-  sendMail(m: { to: string; subject: string; body: string; replyTo?: string }): string {
+  sendMail(m: { to: string; subject: string; body: string; replyTo?: string; attachments?: { name: string; mime: string; size: number; data: string }[] }): string {
     if (!this.profile) return "Link this character to GM Command first.";
     const err = queueMessage(this.store, this.profile.token, this.view, { ...m, fromName: this.character?.name ?? "" });
     this.refresh();
@@ -205,7 +205,7 @@ export class OsState {
       this.lastSync = new Date().toISOString();
       try { this.store.setItem("bb-os-state:" + p.token, JSON.stringify(v)); } catch { /* cache is optional */ }
       await this.sync();
-      this.filesMissing = await downloadAssets(this.fetchFn, p.base, p.token, [...(v.evidence ?? []), ...(v.maps ?? [])], this.blobs);
+      this.filesMissing = await downloadAssets(this.fetchFn, p.base, p.token, [...(v.evidence ?? []), ...(v.maps ?? []), ...(v.mail ?? []).map((m) => ({ assets: m.attachments ?? [] }))], this.blobs);
       this.filesTick++;
     } catch {
       if (p.token === this.active) this.link = "offline";

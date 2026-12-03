@@ -1,8 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import App from "../App.svelte";
 import { OsState } from "../lib/os.svelte";
-import { loadSubmissions, queueMessage } from "../lib/submit";
+import { loadSubmissions, queueMessage, syncSubmissions } from "../lib/submit";
+import { MAX_TOTAL_BYTES, prepareAttachments } from "../lib/attachments";
+import { assetKey } from "../lib/assets";
+import { memoryBlobs } from "../lib/blobs";
 import { emptyMailState, folderRows, forwardDraft, loadMailState, markRead, archive, outbox, replyDraft, rows, saveDraft, saveMailState, unreadCount } from "../lib/mailbox";
 
 const mem = (init: Record<string, string> = {}) => { const m = new Map<string, string>(Object.entries(init)); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k), get length() { return m.size; }, key: (i: number) => [...m.keys()][i] ?? null }; };
@@ -116,5 +119,73 @@ describe("Mailbox screen", () => {
     await waitFor(() => expect(screen.getByTestId("mail-folder-sent")).toBeTruthy());
     await fireEvent.click(screen.getByTestId("mail-folder-sent"));
     expect(screen.getByTestId("mail-item").textContent).toContain("Waiting for your GM to release it");
+  });
+});
+
+
+describe("attachments", () => {
+  const png = (name = "a.png", n = 100) => new File([new Uint8Array(n).fill(5)], name, { type: "image/png" });
+  it("prepares pictures for sending, shrinking big ones, and refuses non-pictures, too many and too large", async () => {
+    const shrunk: number[] = [];
+    const shrink = async (f: Blob, max: number) => { shrunk.push(max); return f.size > 5 * max ? null : new Blob([new Uint8Array(max - 1)], { type: "image/jpeg" }); };
+    const small = await prepareAttachments([png("a.png", 100)], shrink);
+    expect("items" in small && small.items[0]).toMatchObject({ name: "a.png", mime: "image/png", size: 100 });
+    expect(shrunk).toEqual([]);
+    const big = await prepareAttachments([png("b.png", MAX_TOTAL_BYTES + 10)], shrink);
+    expect("items" in big && big.items[0]).toMatchObject({ mime: "image/jpeg" });
+    expect("error" in (await prepareAttachments([new File([new Uint8Array(5)], "x.pdf", { type: "application/pdf" })], shrink))).toBe(true);
+    expect("error" in (await prepareAttachments([png(), png(), png(), png()], shrink))).toBe(true);
+    expect("error" in (await prepareAttachments([png("c.png", MAX_TOTAL_BYTES * 20)], shrink))).toBe(true);
+  });
+  it("queues the pictures in the request, and drops their bytes once the request is sent", async () => {
+    const v = view([]); const s = store(v);
+    const pics = [{ name: "a.png", mime: "image/png", size: 3, data: "AQID" }];
+    expect(queueMessage(s, key, v as never, { to: "gm", fromName: "Ana", subject: "Look", body: "x", attachments: pics }, 1000)).toBe("");
+    expect((loadSubmissions(s, key)[0]!.env.payload as { attachments: unknown[] }).attachments).toEqual(pics);
+    await syncSubmissions(s, key, "http://x", [], (async () => ({ status: 202 })) as never);
+    const after = loadSubmissions(s, key)[0]!;
+    expect(after.status).toBe("sent");
+    expect(after.env.payload.attachments).toEqual([{ name: "a.png", mime: "image/png", size: 3 }]);
+    expect(outbox([after], [], { gm: "GM" }, "Ana")[0]!.attachments).toHaveLength(1);
+  });
+});
+
+describe("Mailbox attachments on screen", () => {
+  beforeAll(() => {
+    (URL as unknown as { createObjectURL: () => string }).createObjectURL = () => "blob:test";
+    (URL as unknown as { revokeObjectURL: () => void }).revokeObjectURL = () => {};
+  });
+  const FILE = "c".repeat(64);
+  const withPic = () => view([msg({ attachments: [{ id: FILE, name: "clue.png", mime: "image/png", size: 4096 }] })]);
+  const run = (blobs = memoryBlobs()) => { render(App, { state: new OsState(store(withPic()), (() => Promise.reject(new TypeError("offline"))) as never, blobs) }); go("#/mailbox"); return blobs; };
+
+  it("says a picture is still downloading until the file is on the phone", async () => {
+    run();
+    await waitFor(() => expect(screen.getByTestId("mail-item").textContent).toContain("1 picture"));
+    await fireEvent.click(screen.getByTestId("mail-item"));
+    expect(screen.getByTestId("mail-attachment-pending").textContent).toContain("still downloading");
+  });
+  it("shows the picture and offers Save to phone once it is there", async () => {
+    const blobs = memoryBlobs();
+    await blobs.put(assetKey(FILE), new Blob([new Uint8Array(4)], { type: "image/png" }));
+    run(blobs);
+    await waitFor(() => expect(screen.getByTestId("mail-item")).toBeTruthy());
+    await fireEvent.click(screen.getByTestId("mail-item"));
+    await waitFor(() => expect(screen.getByTestId("mail-attachment-save")).toBeTruthy());
+    expect(screen.getByTestId("mail-attachment").querySelector("img")!.getAttribute("alt")).toBe("clue.png");
+  });
+  it("attaches a picture while writing, and can remove it", async () => {
+    run();
+    await waitFor(() => expect(screen.getByTestId("mail-new")).toBeTruthy());
+    await fireEvent.click(screen.getByTestId("mail-new"));
+    const input = screen.getByTestId("mail-pictures") as HTMLInputElement;
+    Object.defineProperty(input, "files", { value: [new File([new Uint8Array(500)], "photo.png", { type: "image/png" })], configurable: true });
+    await fireEvent.change(input);
+    await waitFor(() => expect(screen.getByTestId("mail-picture").textContent).toContain("photo.png"));
+    await fireEvent.click(screen.getByTestId("mail-picture-remove"));
+    expect(screen.queryByTestId("mail-picture")).toBeNull();
+    Object.defineProperty(input, "files", { value: [new File([new Uint8Array(5)], "x.pdf", { type: "application/pdf" })], configurable: true });
+    await fireEvent.change(input);
+    await waitFor(() => expect(screen.getByTestId("mail-attach-error").textContent).toContain("not a picture"));
   });
 });

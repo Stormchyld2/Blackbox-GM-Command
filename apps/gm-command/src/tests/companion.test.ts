@@ -15,7 +15,7 @@ import { companion } from "../lib/companion.svelte";
 import { settings } from "../lib/settings.svelte";
 import { addImage } from "../lib/handoutImages";
 import { maps } from "../lib/maps.svelte";
-import { composeFromGm, held, inbox, release, discard } from "../lib/mail.svelte";
+import { storeGmAttachments, composeFromGm, held, inbox, release, discard } from "../lib/mail.svelte";
 import { acceptApplication, declineApplication, payJob, waitingJobs, weeklyJobs } from "../lib/missions.svelte";
 import { acceptSubmission, declineSubmission, waitingSubmissions } from "../lib/submissions.svelte";
 
@@ -637,6 +637,50 @@ describe("evidence and contacts shared by the GM", () => {
     await companion.tick();
     expect(view(A).maps).toEqual([]);
     expect(maps.setLive(mid)).toContain("Reveal");
+  });
+
+  const b64 = (n: number) => { let t = ""; for (let i = 0; i < n; i++) t += "\u0007"; return btoa(t); };
+  const pic = (extra: Record<string, unknown> = {}) => ({ name: "clue.png", mime: "image/png", data: b64(8), ...extra });
+
+  it("stores a phone's picture on the GM host and grants it to the recipient and the sender only", async () => {
+    clean(); campaign.update({ mail: [], mailSettings: { hold: false } });
+    send("pa-1", A, B, "Look", "Found this", { attachments: [pic()] });
+    await companion.tick(); await companion.tick();
+    expect(ack(A, "pa-1").status).toBe("accepted");
+    expect(campaign.value.mail[0].attachments).toHaveLength(1);
+    const seen = mailOf(B)[0].attachments;
+    expect(seen).toEqual([{ id: expect.stringMatching(/^[0-9a-f]{64}$/), name: "clue.png", mime: "image/png", size: 8 }]);
+    expect(srv.s.assets[B].map((f) => f[0])).toEqual([seen[0].id]);
+    expect(srv.s.assets[A].map((f) => f[0])).toEqual([seen[0].id]);
+    expect(JSON.stringify(view(B))).not.toContain(campaign.value.mail[0].attachments[0].imageId);
+    // a replay stores nothing again
+    send("pa-1", A, B, "Look", "Found this", { attachments: [pic()] });
+    await companion.tick(); await companion.tick();
+    expect(campaign.value.mail).toHaveLength(1);
+  });
+
+  it("refuses pictures that are not pictures, too many, or too large, and stores no message", async () => {
+    clean(); campaign.update({ mail: [], mailSettings: { hold: false } });
+    send("pa-2", A, B, "x", "y", { attachments: [pic({ mime: "application/pdf" })] });
+    send("pa-3", A, B, "x", "y", { attachments: [pic(), pic(), pic(), pic()] });
+    send("pa-4", A, B, "x", "y", { attachments: [pic({ data: b64(210 * 1024) })] });
+    send("pa-5", A, B, "x", "y", { attachments: [pic({ data: "!!!" })], imageId: "evil" });
+    await companion.tick(); await companion.tick();
+    for (const id of ["pa-2", "pa-3", "pa-4", "pa-5"]) expect(ack(A, id).status).toBe("rejected");
+    expect(ack(A, "pa-2").message).toContain("Only pictures");
+    expect(ack(A, "pa-4").message).toContain("too large");
+    expect(campaign.value.mail).toEqual([]);
+  });
+
+  it("a picture the GM attaches reaches only the character it was written to", async () => {
+    clean(); campaign.update({ mail: [], mailSettings: { hold: false } });
+    const stored = await storeGmAttachments([new File([new Uint8Array(8).fill(3)], "map.png", { type: "image/png" })]);
+    if ("error" in stored) throw new Error(stored.error);
+    expect(composeFromGm({ to: A, asName: "", npc: false, subject: "For you", body: "see attached", attachments: stored.refs })).toBe("");
+    await companion.tick(); await companion.tick();
+    expect(mailOf(A)[0].attachments).toHaveLength(1);
+    expect(mailOf(B)).toEqual([]);
+    expect(srv.s.assets[B] ?? []).toEqual([]);
   });
 });
 

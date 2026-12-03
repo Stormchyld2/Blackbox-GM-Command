@@ -1,5 +1,6 @@
 import { campaign, parseCampaignFile, BACKUPS_KEPT } from "./campaign.svelte";
 import { maps } from "./maps.svelte";
+import { mailImageIds } from "./mail.svelte";
 import { exportImages, importImages } from "./handoutImages";
 import { settings } from "./settings.svelte";
 
@@ -32,7 +33,7 @@ export async function fullBackups(): Promise<FullBackup[]> {
   return (await transaction("readonly", s => s.getAll()) as FullBackup[]).sort((a,b)=>b.at-a.at);
 }
 export async function captureCampaign(): Promise<string> {
-  const ids = [...new Set([...campaign.handoutImageIds(), ...maps.imageIds()])];
+  const ids = [...new Set([...campaign.handoutImageIds(), ...maps.imageIds(), ...mailImageIds()])];
   const imageData = await exportImages(ids);
   if (ids.some(id => !Object.hasOwn(imageData, id))) throw new Error("A referenced image is missing. Complete backup cannot be made.");
   return maps.embed(campaign.toJson(imageData));
