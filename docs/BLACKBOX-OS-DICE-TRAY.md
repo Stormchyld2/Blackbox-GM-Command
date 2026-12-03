@@ -1,0 +1,3 @@
+# Blackbox OS — Dice Tray
+
+Status: approved, 2026-12-03. Integrate the existing standalone Android Blackbox dice tray as-is. Preserve its appearance, physics, animations, controls and existing functionality. Reuse the existing shared dice implementation for browser access. Do not redesign, add practice/gameplay modes or duplicate the dice engine. Limit new work to necessary host integration; verify compatibility with the planned Android WebView shell and offline operation. Any additional roll synchronization or history behavior must follow existing approved contracts rather than introduce new mechanics. Implementation and native verification pending.

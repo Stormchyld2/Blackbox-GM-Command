@@ -1,7 +1,7 @@
 {
   "source": {
     "repo": "Stormchyld2/Blackbox-Protocol",
-    "commit": "e0b7710ee66754366ffe809543fce64ecdd3491b"
+    "commit": "f0f2bf2ead56380684f383f7cdedce6b88b74c8b"
   },
   "panels": [
     {
@@ -1921,23 +1921,23 @@
               "rows": [
                 [
                   "Poverty",
-                  "Pending numeric calibration"
+                  "See F18A"
                 ],
                 [
                   "Modest",
-                  "Pending numeric calibration"
+                  "See F18A"
                 ],
                 [
                   "Comfortable",
-                  "Pending numeric calibration"
+                  "See F18A"
                 ],
                 [
                   "Affluent",
-                  "Pending numeric calibration"
+                  "See F18A"
                 ],
                 [
                   "Wealthy",
-                  "Pending numeric calibration"
+                  "See F18A"
                 ]
               ]
             }
