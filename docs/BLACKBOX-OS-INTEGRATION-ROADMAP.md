@@ -2,6 +2,23 @@
 
 Roadmap date: 2026-12-03. Built from [BLACKBOX-OS-CAPABILITY-AUDIT.md](BLACKBOX-OS-CAPABILITY-AUDIT.md) (read that first; its section numbers, decision IDs D1 to D9 and row classes are used here). Nothing in this roadmap is approved work until Jason says so. No new tabletop mechanics appear anywhere in it: every block reuses an existing engine, a canonical rule, or is pure plumbing.
 
+## 0. Approved decisions applied (2026-12-03)
+
+This roadmap is reconciled with `docs/BLACKBOX-OS-APPROVED-DECISIONS.md` (D1 to D11 approved). Approvals fix direction, not implementation status. The audit's section 8 holds the evidence and the unresolved items. Changes to the plan:
+
+- **Mandatory offline gate on every block.** A block is not done until its features have been tested with no network: actual offline launch (Android app), restart, reconnect, replay, and operation on an Android phone, plus a repository test that the built bundle (player UI, simulated storefront browser, world map, catalogue, images, dice assets) contains no external URL or runtime fetch. B0 extends the existing offline guard to the player page, the Android shell and the Vite build.
+- **D5:** the shared player UI is a Svelte/Vite build for both Android and browser. B2 builds it and moves the existing finance and shop page into it unchanged in behaviour; the Android `build.mjs` copy step is replaced by the Vite output.
+- **D1:** B4 makes F17 the only inventory engine and migrates finance `Holding`s and sheet equipment into it without data loss (migration test required).
+- **D2:** B6 adds a native retailer directory for Core and Signal Lost (era restrictions enforced) whose cards open storefronts in a lightweight simulated in-universe browser rendered inside the app; Dead Zone gets regional and settlement supplier directories with no browser chrome. Blocked on locating the existing Dead Zone Suppliers interface.
+- **D10:** B6 starts with a release-status re-check of the Protocol catalogue; no checkout against unreleased data; bundle catalogue and product images offline; GM Command controls campaign price, stock and availability.
+- **D3:** J1 stores GM-specified compensation per job (currency, goods, services, barter by era) and settles through finance and F17; no economic rule is added. Generated jobs use canonical era and location economy only.
+- **D4:** B2 embeds the existing creator and sheet as-is (shared components and rules); standalone creation and import, multiple profiles.
+- **D6/D7:** B1 builds the shared asset store and changed-assets-only transfer (hash or revision); B10 adds a bundled local world map after its source and licence are verified, no external map dependency, campaign maps and overlays transferred and cached offline. B12 covers Android phones and tablets as well as Windows.
+- **D9:** B11 is one engine for all eras.
+- **D11:** the home Condition Rating widget stays; its content waits on the canonical mechanic.
+- **Home screen:** native Android notifications in foreground and background, no internal notification center, standard branded wallpaper, fixed icon layout. B1 must therefore decide how a backgrounded app learns about changes without a WAN (periodic poll through a native background worker on the local network is the simplest candidate; verify on devices).
+- **Prerequisites:** PR #71 is merged. #67 then #68 are reconciled with main and re-run CI before merging (B0).
+
 ## 1. Ground rules for every block
 
 - One authority per thing. GM Command holds campaign state; Blackbox OS displays confirmed views and submits requests with stable IDs. The OS never keeps a ledger, inventory, calendar or rules table of its own.
@@ -45,7 +62,7 @@ Blocks are ordered by dependency first, then by how much each unlocks. Financial
 ### B0 — Baseline and decisions (docs and CI only)
 
 - **Purpose:** make the foundation safe to build on and settle the decisions that otherwise cause rework.
-- **Work:** Jason reviews and merges #71 (Android shell), #67 and decides #68's fate (D1, D8). Add `cargo test` for `companion.rs` (and `cast_server.rs`) to a workflow, so the five Rust tests run on every push. Extend the offline guard to scan `apps/blackbox-os-web/player.html` and the Android shell for external URLs. Answer D1 to D7 in a short decisions file.
+- **Work:** #71 is merged. Reconcile #67 (conflict in `packages/rules/src/generated/reference.json`) and then #68 (conflict in `packages/engines/src/index.ts`) against current main and merge each only after fresh CI (D8). Add `cargo test` for `companion.rs` (and `cast_server.rs`) to a workflow, so the five Rust tests run on every push. Extend the offline guard to scan `apps/blackbox-os-web/player.html` and the Android shell for external URLs. The decisions D1 to D11 are recorded in `BLACKBOX-OS-APPROVED-DECISIONS.md`.
 - **GM Command:** none. **Blackbox OS:** none. **Shared engines:** none.
 - **Preserve:** `companion.rs` behaviour and its tests; `player.html` contract; #70 marketplace and custody layer; CF-05 branch of the other thread.
 - **Acceptance:** CI runs the Rust tests and the extended offline scan and passes; decisions recorded; no code behaviour changes.
@@ -217,7 +234,11 @@ Run on real devices and record results in each PR; until then each block stays "
 - The other thread's CF-05 integration and privacy tests: B5 and B6 begin only after it merges, and add to its tests rather than replace them.
 - Guardrails: GM-only data filtered on the host, offline-first, one authoritative source per mechanic, rules never typed into code, backups before migration.
 
-## 6. What this roadmap asks Jason to decide first
+## 6. Decisions and remaining blockers (superseded by section 0)
+
+D1 to D11 are approved. Remaining items to report rather than assume: location of the existing Dead Zone Suppliers interface; CindrixOps map source, stack and licence (repository not readable from this session); canonical definition of Condition Rating; release of the expanded catalogue; a background-notification delivery mechanism. The original questions are kept below for traceability.
+
+### Original questions
 
 1. D1: which inventory model is the single authority (recommended: the F17 ledger, with marketplace delivery moved onto it).
 2. D2: where the existing Dead Zone Suppliers interface lives, or approval to build it from `data/dead-zone/*`.
