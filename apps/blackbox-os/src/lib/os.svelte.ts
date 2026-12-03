@@ -2,6 +2,7 @@ import { resolveEra, type OsEra, type ResolvedEra } from "@blackbox/synchronizat
 import { activeToken, addProfile, cachedView, listProfiles, pendingRequests, removeProfile, setActive, type CachedView, type Profile, type Store } from "./profiles";
 import { loadSubmissions, queueSubmission, syncSubmissions, type Submission } from "./submit";
 import { activeCharacter, adoptLegacy, dataScope, linkCharacter, linkedToken, pruneLinks, setActiveCharacter, tokenOwner, unlinkCharacter, type RosterItem } from "./identity";
+import { idbBlobs, type BlobStore } from "./blobs";
 import { applyPrefs, loadPrefs, savePrefs, type Prefs } from "./prefs";
 
 /** localStorage where it exists, memory where it does not (private windows, blocked storage). */
@@ -39,7 +40,7 @@ export class OsState {
   roster = $state<RosterItem[]>([]);
   characterId = $state("");
 
-  constructor(readonly store: Store = safeStore(), private fetchFn: FetchFn | null = typeof fetch === "function" ? (fetch.bind(globalThis) as FetchFn) : null) {
+  constructor(readonly store: Store = safeStore(), private fetchFn: FetchFn | null = typeof fetch === "function" ? (fetch.bind(globalThis) as FetchFn) : null, readonly blobs: BlobStore = idbBlobs()) {
     this.prefs = loadPrefs(store);
     this.refresh();
     if (typeof document !== "undefined") applyPrefs(document.documentElement, this.prefs);

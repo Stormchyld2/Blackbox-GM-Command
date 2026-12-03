@@ -1,6 +1,7 @@
 import type { Store } from "./profiles";
 import { NOTES_PREFIX } from "./notes";
 import { CONTACTS_PREFIX } from "./contacts";
+import { EVIDENCE_PREFIX } from "./evidence";
 
 /**
  * The character is the profile (Jason, 2026-12-03; Master Spec: "character is the sign-in identity"). Creating or importing
@@ -70,7 +71,7 @@ export const dataScope = (charId: string, token: string) => charId || token || "
 export function adoptLegacy(store: Store, scope: string, sources: string[]): boolean {
   if (!scope || scope === "device") return false;
   let copied = false;
-  for (const prefix of [NOTES_PREFIX, CONTACTS_PREFIX]) {
+  for (const prefix of [NOTES_PREFIX, CONTACTS_PREFIX, EVIDENCE_PREFIX]) {
     for (const from of sources) {
       if (!from || from === scope) continue;
       const src = prefix + from;

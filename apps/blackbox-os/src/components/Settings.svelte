@@ -39,7 +39,7 @@
     const a = document.createElement("a");
     a.href = url; a.download = `blackbox-os-backup-${b.savedAt.slice(0, 10)}.json`; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    note = "Backup saved. It holds your profiles, waiting requests, preferences and characters.";
+    note = "Backup saved. It holds your profiles, waiting requests, preferences, characters, notes, contacts and evidence records. Photos and files you added to Evidence are not in the backup yet.";
   }
   let pendingRestore = $state<ReturnType<typeof parseBackup> | null>(null);
   async function pick(e: Event) {

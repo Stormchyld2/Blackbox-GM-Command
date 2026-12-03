@@ -19,7 +19,7 @@ export const SECTIONS: Section[] = [
   { id: "shop", label: "Shop Online", standalone: true, built: true },
   { id: "financial", label: "Financial", standalone: false, built: true },
   { id: "dice", label: "Dice Tray", standalone: true, built: true },
-  { id: "evidence", label: "Evidence", standalone: false, built: false },
+  { id: "evidence", label: "Evidence", standalone: true, built: true },
   { id: "notes", label: "Notes", standalone: true, built: true },
   { id: "missions", label: "Missions & Jobs", standalone: false, built: false },
   { id: "maps", label: "Maps", standalone: false, built: false },

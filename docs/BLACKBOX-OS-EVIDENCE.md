@@ -1,6 +1,6 @@
 # Blackbox OS — Evidence
 
-Status: approved design, 2026-12-03; implementation pending.
+Status: approved design, 2026-12-03. Built so far (personal records only, per character, offline): take a photo or import a file, preview and retake, title/description/case, text annotations, search, delete. Files are kept in IndexedDB and are not yet in Settings backups. Not built yet: GM-distributed evidence (needs player-view evidence with server-side filtering), sharing and Mailbox transport, drawn annotations, audio.
 
 Character-specific evidence repository: receive GM-distributed evidence and handouts; view supported documents, images, maps, audio and attachments; organize named cases/folders; annotate; create personal evidence records; share subject to existing permissions; retain local copies offline. GM Command filters undiscovered and GM-only evidence before transmission. Reuse existing evidence contracts and components.
 
