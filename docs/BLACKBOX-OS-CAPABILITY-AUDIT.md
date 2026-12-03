@@ -1,0 +1,294 @@
+# Blackbox OS — GM Command capability audit
+
+Audit date: 2026-12-03. Audit only: no code was changed, nothing was rebuilt. Companion document: [BLACKBOX-OS-INTEGRATION-ROADMAP.md](BLACKBOX-OS-INTEGRATION-ROADMAP.md).
+
+## 1. Executive summary
+
+GM Command already has a strong, tested foundation for **two of the twelve sections** (Financial and the Core half of Shop Online) and a working **player companion slice** (sharing server, per-character links, offline request queue, Android shell) that carries only those two. Everything else the player is supposed to see in Blackbox OS is either GM-side only, or does not exist yet.
+
+| Result | Count of requirement rows (section 4) |
+|---|---|
+| VERIFIED (automated only, qualified in each row) | 26 |
+| IMPLEMENTED — UNVERIFIED | 4 |
+| PARTIAL | 17 |
+| MISSING | 45 |
+| BLOCKED | 2 |
+
+The most important findings:
+
+1. **The player page is a finance and shop page, not Blackbox OS.** `apps/blackbox-os-web/player.html` (262 lines, hand-written vanilla JS, titled "Cindrix Financial") shows banking, financing, orders and a shop. It has no character sheet, inventory, mailbox, evidence, notes, contacts, missions, maps, dice or settings page. The Android app (PR #71) bundles that same page unchanged.
+2. **The sharing channel carries one filtered JSON view per character and one request endpoint.** `GET /api/state` returns `playerView()` (finance only), `GET /api/catalogue` returns a slim product list, `POST /api/request` takes a ≤64 KB envelope. There is no era, no calendar, no attachments or images, no push, and no revision/epoch. Photos, maps, evidence and mail attachments cannot travel on it as built.
+3. **Two inventory models are about to exist.** Main has finance-ledger `Holding`s (`commerce.inventory`, written by marketplace delivery). Draft PR #68 adds an F17 `InventoryLedger` (lots, reservations, transfers, command IDs) that is **not merged and not connected to marketplace, finance or the character sheet**. Merging #68 as-is would create exactly the duplicate engine the guardrails forbid. This needs a decision before any inventory work (section 5, D1).
+4. **Persistence on the player side is `localStorage` only.** That is fine for the finance queue and cached view. It is not suitable for photos, attachments, maps or evidence (about 5 MB per origin, strings only). An IndexedDB/file store is a prerequisite for Evidence, Maps, Mailbox attachments and Notes attachments.
+5. **GM Command hosts the sharing server on Windows only** (`apps/gm-command/src-tauri/src/companion.rs`, desktop Tauri). There is no Android host, which matches the recorded decision that GM Command on Android waits until Windows is done. The requirement that GM Command "must support hosting the sharing server on Windows and Android" is therefore MISSING for Android.
+6. **Missions & Jobs does not exist at all.** There is no job or mission record, no weekly generator, no application/assignment flow, no split-party or chain-of-command code. The calendar is a free-text date plus an integer day counter. Compensation rules for Signal Lost and Dead Zone are a canon question, not a coding question (BLOCKED, D3).
+7. **The "existing Dead Zone Suppliers interface" could not be found** in either repository this audit can read. Blackbox-Protocol has the data (`data/dead-zone/supplier-branches.json`, `supplier-master-inventories.json`, plus `*.proposed.json` pricing, payments and operations). GM Command has no supplier UI and its extracted catalogue (`packages/rules/src/generated/market.json`) holds 945 Core products from 7 retailers and no Dead Zone supplier stock. Where the interface lives needs to be confirmed (D2).
+8. **No native or browser-in-the-field runtime verification exists for anything.** All "VERIFIED" rows mean automated tests pass (Vitest in jsdom, one Rust loopback suite) and CI builds succeed. No APK has been installed, no Windows exe has been run against a phone, no real browser has joined over Wi-Fi.
+
+## 2. How to read the classifications
+
+- **VERIFIED**: implemented and covered by relevant automated tests that passed in this audit (section 3). It does **not** mean run on a device. A separate "Native runtime" note appears wherever device behaviour matters, and it is always **not performed** in this audit.
+- **IMPLEMENTED — UNVERIFIED**: code exists, but its tests are missing, do not exercise the behaviour, or CI only proves it compiles.
+- **PARTIAL**: part of the requirement exists. The row says what.
+- **MISSING**: nothing implements it. Design documents, mockups and placeholder READMEs do not count (`packages/sharing-server`, `packages/synchronization`, `packages/mailbox`, `apps/blackbox-os-web/README.md` and `apps/blackbox-os-android/README.md` are "Planned" stubs).
+- **BLOCKED**: cannot proceed until a named dependency or decision is resolved.
+
+## 3. Repository, branch and test status
+
+### 3.1 Repository
+
+| Item | State |
+|---|---|
+| `main` | `f3b7c7d` "Consolidate Blackbox OS design and GM Command audit handoff". Last code merge is `f237cb6` PR #70 (marketplace checkout, custody, mailbox layer). PR #69 (finance foundation, dashboard, banking) merged earlier. The two newest docs-only commits on main had CI still running when checked; the last completed CI on a code commit, `f237cb6`, succeeded. |
+| Open PR #71 `claude/project-thread-b87dzf` @ `665016f` | "Blackbox OS for Android: app shell bundling the player page". Ready for review, not draft. CI, Blackbox OS Android build, GM Command Windows build and both Character Creator builds all succeeded. Awaiting Jason's OK. |
+| Open PR #68 `shared-inventory-engine` @ `d89b992` | Draft. "Shared inventory engine — F17 ledger foundation". Adds `packages/engines/src/inventory.ts` (92 lines) and `inventory.test.ts` (5 cases). CI success. Not merged, not wired to anything. |
+| Open PR #67 `claude/project-thread-57mkla` @ `c5f0fba` | "v1 GM aids (GM-11 to GM-18), stress tracking and market tracker". CI success. Awaiting Jason's OK. Adds the GM-11 random tables (which include job-flavoured tables usable as template input, see Missions & Jobs). |
+| Other remote branches | `chatgpt/campaign-accessibility`, `chatgpt/campaign-recoverable-deletion`, `chatgpt/campaign-versioned-persistence` (campaign hardening, Jason's area), `claude/creator-dashboard`, `claude/creator-save-flow`, `claude/creator-settings-dice`, `claude/initiative-modifier` (creator work, already merged or superseded by merged PRs). None touches Blackbox OS. |
+| Another thread | Finishing Cindrix Financial CF-05 integration and privacy tests. This audit does not touch code, so it cannot conflict with that branch. |
+| Branch for this audit | `claude/project-thread-sfetx8`, docs only. |
+| Other repos | `Stormchyld2/dice-tray-standalone` is **not readable** from this session (GitHub access not enabled for it). The in-repo `packages/dice-tray` is documented as a copy of it at `f89ecc9` (ADR 0002); that was not diffed against the original. Blackbox-Protocol (`c4f74dd` checked out) is readable and is the rules source; its own `dice-tray/` app and `dice-tray-android.yml` / `dice-tray-windows.yml` workflows exist. |
+
+### 3.2 Tests and checks run in this audit
+
+All run on `origin/main` @ `f3b7c7d` after `npm ci` (Node 22):
+
+| Check | Result |
+|---|---|
+| `npm run check` (svelte-check / tsc, all workspaces) | Passed. gm-command: 4130 files, 0 errors, 0 warnings. |
+| `npm test`, `@blackbox/gm-command` | 240 passed (18 files) |
+| `npm test`, `@blackbox/blackbox-character-creator` | 5 passed |
+| `npm test`, `@blackbox/creator-ui` | 158 passed (24 files) |
+| `npm test`, `@blackbox/dice-tray` | 134 passed (12 files) |
+| `npm test`, `@blackbox/engines` | 267 passed (16 files) |
+| `npm test`, `@blackbox/rules` | 10 passed, 4 skipped (the skipped ones need a Blackbox-Protocol checkout) |
+| `npm test`, `@blackbox/shared-ui` | 3 passed |
+| `BLACKBOX_PROTOCOL_DIR=<Blackbox-Protocol c4f74dd> npm run verify:rules` | 2 passed (extracted rules data matches the canonical source) |
+| `cargo test` on `companion.rs` (copied unchanged into a scratch crate, `include_str!` path adjusted, std + `serde_json` only) | 5 passed. **This suite is not run by any repository workflow**: CI runs `check`, `test`, `build` only, and the Windows workflow runs `tauri build`, not `cargo test`. |
+| `npm run build` | Not re-run locally; covered by CI on `f237cb6`. |
+| GitHub Actions | Read, not triggered. Latest CI and Windows builds on the latest code commit succeeded. The Android APK build on PR #71 succeeded (run 47141956018, includes "Initialise the Android project", cleartext-LAN patch, "Build the APK", unsigned or keystore signing, draft release). |
+
+Total passing automated tests in this run: **817** (plus 5 Rust). Every one of them is headless. Nothing was executed on Android, in a mobile browser, or on a Windows desktop session.
+
+**Environment limitations:** no Android SDK or emulator, no display, no second device on a LAN; `dice-tray-standalone` unreadable; Windows exe not runnable on this Linux container.
+
+## 4. Capability matrix
+
+Format per row: requirement → class → evidence. Evidence uses `path` (symbol) and test names. SHAs: main `f3b7c7d`, #71 `665016f`, #68 `d89b992`, #67 `c5f0fba`.
+
+### 4.0 Cross-cutting platform and sharing
+
+| Requirement | Class | Evidence |
+|---|---|---|
+| Local sharing server hosted by GM Command on Windows | IMPLEMENTED — UNVERIFIED | `apps/gm-command/src-tauri/src/companion.rs` (`Server::start/publish/take`, std `TcpListener`, `0.0.0.0`, port 8788 preferred then OS pick); Rust loopback tests pass (5), but are not in CI and no Windows runtime test with a phone. Commands `companion_start/stop/publish/catalogue/take` in `src-tauri/src/lib.rs`. Off until the GM turns it on (`companion.svelte.ts`). |
+| Sharing server hosted on Android | MISSING | `companion.rs` is desktop Tauri code; GM Command on Android is deferred by decision (2026-11-30). Nothing builds GM Command for Android. |
+| Android app bundles the shared player interface and launches offline | IMPLEMENTED — UNVERIFIED | PR #71: `apps/blackbox-os-android` (Tauri 2, `frontendDist`) bundles `player.html`; CSP allows `connect-src http:`. APK builds in CI. Never installed or launched on a device; offline launch unverified. |
+| Browser users reach the interface through the sharing server | IMPLEMENTED — UNVERIFIED | `GET /` serves `PAGE = include_str!("player.html")`; `page_is_public_but_data_needs_a_token` passes. No real browser on a real LAN; plain-HTTP offline relaunch not guaranteed (spec says so). |
+| QR or manual join | PARTIAL | Manual: link or key plus address (`addProfile`, companion test "adding a pasted link signs in…", "a bundled copy … connects to a typed GM address and key"). QR: MISSING (no QR code anywhere in the repository). |
+| Per-character authorization, server-side filtering | VERIFIED (finance only) | Token→character map in Rust; request attributed to the token, never the body (`requests_are_attributed_to_the_token_not_the_body`, companion test "a spoofed character id is rejected"); `playerView` tests "never includes GM-only notes…", "one character's view contains none of another character's…". Applies to finance and orders only because nothing else is projected yet. |
+| Persistent per-profile cache and queue; confirmed state separate from pending | VERIFIED (headless) | `player.html` keys `bb-os-queue:<token>`, `bb-os-state:<token>` in `localStorage`; companion tests "keeps requests offline, survives a restart, sends once…", "several characters live side by side with their own queue and cached view", "removing a profile wipes its stored data". Pending list shown apart from balances. |
+| Stable request IDs, duplicate-safe replay | VERIFIED | Client `rid()` IDs; `applyRequest` records acks in the ledger, so a replay answers `duplicate` even after a restore (`mailbox.test`: "a replayed request gets a duplicate answer… even after a restore", "a rejected request is remembered…"). |
+| Reconnect behaviour | VERIFIED (headless) | Unacked requests are re-sent every sync; "a failed save leaves the ledger untouched and the player's request is retried until it lands once". `syncAll` every 3 s also flushes other profiles in the background. |
+| Revision/epoch, stale snapshot marking | PARTIAL | Only `baseVersion` on early settlement (`stale` ack). Views carry `cycle`, no revision/epoch, and the page shows "Last confirmed … at" but does not mark a cached view stale beyond the offline notice. |
+| Era resolution (character era, campaign era, last confirmed era, mismatch flag) | MISSING | `playerView` has no era; the page never shows or caches one; `storefrontOpen(l, era)` is checked on the GM side only. `docs/BLACKBOX-OS-ERA-SELECTION.md` is design only. |
+| Campaign calendar in the shared view | MISSING | `Campaign.calendar` ({date: free text, day: int}) is not projected. |
+| Push or live updates | MISSING | Client polls every 3 s, GM applies every 2 s (`setInterval`). Acceptable for finance; Live Map needs a decision (see Maps). |
+| Attachment/image transport | MISSING | `MAX_BODY` is 64 KB; no binary endpoints; no asset endpoint. |
+| No mandatory internet, cloud or account | VERIFIED | `offline.test.ts` (GM Command) rejects external URLs and network calls; the sharing server is std-only and binds the LAN. The player page makes only same-origin or typed-address requests. Offline test does not yet cover `player.html`. |
+| macOS host, iOS browser | MISSING (future, per spec) | Not started; out of scope for the first blocks. |
+
+### 4.1 Characters
+
+| Requirement | Class | Evidence |
+|---|---|---|
+| Character creation, five-page sheet, pregens, Quick NPC, occupations, aging, equipment, encumbrance (shared rules) | VERIFIED | `packages/creator-ui` (24 test files, 158 tests), `packages/engines` (`character`, `equipment`, `encumbrance`, `training`, `age`, `advancement`, `conditions`), `packages/rules` (352 occupations, 550 competencies, verified against Blackbox-Protocol `c4f74dd`). Native: creator Windows and Android builds succeed in CI only. |
+| Standalone creation in Blackbox OS (no GM link) | PARTIAL | The creator exists as its own Tauri app (`apps/blackbox-character-creator`, Android workflow `character-creator-android.yml` builds an APK, runtime not performed). Blackbox OS itself cannot create or hold a character: `player.html` refuses to do anything without a GM link ("Not synced with GM Command yet. Connect once first."). The master spec asks to verify the standalone workflow against the existing creator; the integration route (embed `creator-ui` in the OS shell vs hand off a character file) is undecided (D4). |
+| Character as sign-in identity, multiple profiles, switch, remove with confirmation | VERIFIED (headless) | `profileBar`, `addProfile`, `removeProfile`; companion tests listed above. |
+| GM-issued link, link revocation | VERIFIED | `Companion.regenerate`; test "a new link revokes the old one immediately". Tokens persist in GM Command `localStorage` (`blackbox-gm-command:companion-tokens`) and are not part of campaign export. |
+| Character sheet visible to the player in Blackbox OS | MISSING | `playerView` carries finance only; `player.html` has no sheet view. `packages/sheet-ui` (`CharacterSheet.svelte`) is reusable but is Svelte, and the player page is not a Svelte build (see 4.6). |
+| Connected profile receives its sheet and updates from GM Command | MISSING | No character projection exists. GM Command holds sheets in `characters.svelte.ts` / `sheet-ui` store; `pcRows()` links campaign PCs to finance profiles by id. |
+| Character-sheet era vs campaign era mismatch shown | MISSING | See 4.0, era resolution. |
+
+### 4.2 Inventory
+
+| Requirement | Class | Evidence |
+|---|---|---|
+| Shared F17 inventory engine (lot/SKU identity, reserve/release/consume/transfer, idempotent command IDs, revision check) | PARTIAL | **Not on main.** PR #68 `inventory.ts`: `applyInventoryCommand`, `validateInventory`, `carriedWeightOz`; 5 tests pass in CI. Missing for the spec: equip, use, reload, drop, condition changes, named storage as a modelled concept (it has `locationId` only), weapon/ammunition link, persistence, authorization (`ownerId` is data, nothing authenticates an actor), campaign wiring. |
+| Character equipment and carry rules | VERIFIED | `packages/engines/src/equipment.ts`, `encumbrance.ts` (`equipment.test`, `encumbrance.test`, `f17a.test`), sheet pages 3 and 5, `encumbranceSheet.test`. These operate on the sheet's own equipment list. |
+| Marketplace purchase → inventory | PARTIAL (works for purchases; conflicts with #68) | `marketplace.ts` `confirmCheckout`, `advanceOrder`, `heldBy`; ledger type `Holding` (instance id, productId, qty, custody) in `commerce.inventory`. Tests: `market.test` "dispatch and delivery grant the item once; cancel refunds before dispatch". This is a second, finance-owned holdings list. |
+| Marketplace holdings ↔ character sheet equipment ↔ F17 lots reconciled | MISSING | Three models (sheet equipment, `Holding`, #68 `InventoryLot`) with no mapping between them. |
+| Player inventory UI (equipped, weapons, supplies, storage, inspect, weight, condition) | MISSING | The page lists "Orders and items" read-only (name, qty, custody). |
+| Equip/use/reload/transfer/move/drop as authoritative requests | MISSING | `RequestKind` is `deposit | withdraw | transfer | settle-early | checkout` only. |
+| Offline queue for inventory actions | MISSING | The queue mechanism exists and is generic; no inventory request kinds. |
+
+### 4.3 Mailbox
+
+| Requirement | Class | Evidence |
+|---|---|---|
+| Request/acknowledgement protocol (technical envelopes) | VERIFIED | `packages/engines/src/mailbox.ts` (`Envelope`, `applyRequest`, `resolvePending`, `playerView`), 14 cases in `mailbox.test.ts`. **Naming warning:** this is the *technical envelope* layer, not player correspondence. `packages/mailbox` is an empty "Planned" stub. |
+| Inbox, Sent, Outbox, Drafts, compose, reply, forward, archive, delete, search | MISSING | No message model anywhere. |
+| Private PC-to-PC delivery without GM approval | MISSING | The only player-to-player path is money transfer (`transfer`, requires consent, `recipients` lists names only). |
+| GM and NPC/organization correspondence, system notifications, financial statements | MISSING | Order states and history rows exist but are not messages; no statement document. |
+| Attachments (photos, maps, evidence, briefings) | MISSING | Transport limit and storage limit (4.0). |
+| Offline drafts and outbox | MISSING | Generic queue only. |
+| In-game delivery restrictions by era | MISSING | `eraServices` governs finance only. |
+
+### 4.4 Shop Online
+
+| Requirement | Class | Evidence |
+|---|---|---|
+| Canonical product records, one SKU across retailers | VERIFIED | `market.json` 945 products, 7 retailers, `SKU-xxxx` ids, source commit `f0f2bf2` of `notes/MARKET-PRODUCTS.json`; `marketplace.test`, `market.test` "lists the canonical catalogue, searches it and filters by seller"; rules verification passed. |
+| Cart quote, tax, shipping, stock reservation, debit/cash payment | VERIFIED | `quoteCart`, `confirmCheckout` (`marketplace.test`; `market.test`: debit purchase, cash purchase, short cash refused). |
+| Financing, GM approval for restricted goods, order lifecycle, cancel/return | VERIFIED | `market.test`: financed vehicle, approvals "waits on the dashboard until approved", dispatch/delivery once, cancel refunds. |
+| Player shop page (search, cart, pay with, place order) | VERIFIED (headless), PARTIAL against spec | Companion test "orders from the phone: search, cart, confirm, then the GM loop debits the bank and records the order". Spec gaps: no retailer or category browsing, filters, saved items, product images or descriptions, availability or stock display (slim catalogue is `id, name, retailer, priceCents, department`), results cap 15. |
+| Era routing: Core store, Signal Lost placeholder, Dead Zone suppliers | PARTIAL | Engine: `storefrontOpen` (core open by default, others closed unless GM opens; `market.test` "storefronts are offline outside Core unless the GM opens them"). Player side: no era known, always labelled "Cindrix Marketplace", no placeholder pages. |
+| Offline catalogue, persistent cart, purchase queue | PARTIAL | Catalogue cached (`bb-os-cat`, shared across profiles, fetched once and never refreshed once non-empty). Queue persists. **The cart is in memory only** (`cart = []` on `activate`; reset on restart and profile switch). |
+| Reconnect revalidation, changed-price handling, no silent acceptance | PARTIAL | GM-side revalidation exists (`confirmCheckout` recomputes). The player confirms an items-only total ("tax and shipping are added when GM Command confirms") and receives an accepted/rejected ack; there is no "price changed, confirm again" status and no `action required` state. |
+| Core resale page (eBay/Amazon style), Signal Lost resale, Dead Zone trade/barter board | MISSING | No listing, offer, counteroffer, reservation or settlement code. Depends on the inventory decision (D1) and several unsettled rules points listed in `BLACKBOX-OS-SHOP-TRADE.md`. |
+| Dead Zone Suppliers interface and catalogue brought in as-is | BLOCKED | Interface not found in either repository (D2). Data exists in Blackbox-Protocol (`data/dead-zone/*`, several `.proposed.json`). The extractor (`packages/rules/src/market.mjs`) reads Core `MARKET-PRODUCTS.json` only. Region/settlement navigation and settlement inventories have no GM Command code. |
+
+### 4.5 Financial
+
+| Requirement | Class | Evidence |
+|---|---|---|
+| Authoritative finance ledger and engines (cash, bank, journal, agreements, installments, repossession, residual) | VERIFIED | `financeLedger.ts` (591 lines), `financing.ts`; `financeLedger.test`, `financing.test`, GM `finance.test` (about 25 cases incl. restart, export/import, per-campaign isolation, failed-save rollback, legacy schema 2 migration). |
+| GM dashboard, character finance modal, banking, repo flow | VERIFIED | `FinanceView/FinanceModal/RepoDialog`, `finance.test`. |
+| Deposit, withdrawal, character transfer, early settlement, history from the player page | VERIFIED (headless) | Companion tests "changes nothing until GM Command confirms…", "sends money to another character by name…". |
+| Account overview with confirmed vs pending | VERIFIED (headless) | Balances come from the last ack'd view; pending kinds listed separately (`data-testid="pending"`). |
+| Statements | MISSING | History table only. |
+| Eligible early repayment | VERIFIED (headless) | `settleEarly`, stale-version path in `mailbox.test`. |
+| No savings accounts | VERIFIED | No savings code exists. |
+| Era routing: Cindrix Financial / Signal Lost restrictions / Dead Zone Wallet | PARTIAL | `eraServices`: Core all on; Signal Lost no new financing; Dead Zone no banking, no financing, no collection. Wallet UI with currency holdings and history: MISSING. The player page shows banking regardless of era except an "unavailable" notice when funds are inaccessible. Currency holdings per era (`currency` exists on `JournalEntry`) are not surfaced. |
+| No independent OS ledger | VERIFIED | The page only displays views and submits envelopes; the ledger is written only through `runFinance` (persist first). |
+
+### 4.6 Dice Tray
+
+| Requirement | Class | Evidence |
+|---|---|---|
+| Existing tray reused, not rewritten | VERIFIED | `packages/dice-tray` (ADR 0002), real single D100 (`d100Theme.test`, `d100Ray.test`, `quickRoll.test`), 134 tests; used by `DiceTrayModal` in GM Command. Original `dice-tray-standalone` unreadable here, so "identical to standalone" is not re-verified. |
+| Present in Blackbox OS (Android shell and browser page) | MISSING | `player.html` has no dice. The tray is a Svelte, three.js and WASM package built by Vite; the player page is a single hand-written HTML file embedded with `include_str!`. Bundling the tray means the OS front end needs a real build. This is the main architecture decision for the OS UI (D5). |
+| Android WebView compatibility, offline operation | IMPLEMENTED — UNVERIFIED | The standalone Android tray builds in Blackbox-Protocol CI (`dice-tray-android.yml`); the Blackbox OS WebView with the tray is untested. WebGL and WASM under the Tauri Android WebView with a custom CSP are unverified. |
+| Roll history or sync (only if an approved contract exists) | PARTIAL | `integration/rollRequests.ts`, `sessionHistory`, `visibility` exist in the package; no transport to the GM. Not required by the spec. |
+
+### 4.7 Evidence
+
+| Requirement | Class | Evidence |
+|---|---|---|
+| GM evidence records with reveal flag, attachments | PARTIAL | `handouts` collection (`title`, `revealed`, `body`, `images`), `clues`; images in IndexedDB, 12 per handout, embedded in export (`handoutImages.ts`, `handoutImages.test`). No folder, case, audio or document types. |
+| GM distribution to specific characters, undiscovered evidence filtered before transmission | MISSING | No evidence projection; no per-character targeting (`revealed` is global). The GM-only filter rule exists in `GUARDRAILS.md` but is only implemented for finance and for the campaign file player export (PR #44, `campaign.test`). |
+| Player repository, folders, annotations, personal records | MISSING | |
+| In-app camera capture and file import | MISSING | No camera code. Native route needs a Tauri camera/file plugin on Android; browser `getUserMedia` needs a secure context and will not work on plain-HTTP LAN, so `<input type="file" capture>` is the fallback the spec already allows. |
+| Offline local copies, profile isolation, explicit sharing | MISSING | Needs the binary store (4.0). |
+
+### 4.8 Notes
+
+| Requirement | Class | Evidence |
+|---|---|---|
+| Rich-text GM notes with autosave | VERIFIED (GM only) | `notes.svelte.ts`, `NotesModal`; one note per GM device in `localStorage`. |
+| Player notebook (folders, Markdown, pinned, search, attachments, links, Session Journal folder, share via Mailbox) | MISSING | The creator has a plain notes box (`NotesScreen.svelte`, character notes printed on page 1). Not a notebook and not in the OS. Reuse is limited to sanitising and searching ideas; the data model is new but small. |
+| Offline editing and profile isolation | MISSING | Mechanism available (per-token storage keys). |
+
+### 4.9 Contacts
+
+| Requirement | Class | Evidence |
+|---|---|---|
+| GM NPC records with a who-knows flag | VERIFIED (GM only) | `npcs` collection: `visibility` (`gm` default / `players`), `faction`/`factionId`, `standing`. Player-export leak of GM-only faction data fixed (PR #44, CT-06). |
+| GM-shared contacts to players, personal contacts, labels, mailbox hand-off, camera attach | MISSING | No contact projection or player model. `NPC` records have no portrait/contact-detail/occupation-known fields separate from GM-only fields (`notes` mixes motive, boundary, leverage), so a projection must be an explicit allow-list, never a field subtraction. |
+| Dead Zone settlement directory | MISSING | Depends on supplier and settlement data (D2). |
+
+### 4.10 Missions & Jobs
+
+| Requirement | Class | Evidence |
+|---|---|---|
+| Job or mission record (create, edit, publish, withdraw, expire) | MISSING | `threads` is a free-form plot-thread collection (title/notes), not a job. No job type anywhere. |
+| Public contracts, private/targeted distribution, group assignments, personal objectives | MISSING | |
+| Applications, acceptance, assignments, progress, completion | MISSING | |
+| Recurring employment without manual reposting | MISSING | |
+| Automatic two random jobs per in-game week | MISSING | No generator, no template set, no week boundary logic. |
+| Campaign calendar as the clock | PARTIAL | `Campaign.calendar` is `{date: string (free text), day: int}` with a "Next day" button (`CalendarSection.svelte`); it "applies no era change or clock rules (F11 owns elapsed time)". An integer day counter is enough to derive weeks, so no new calendar model is required, but the free-text date means in-game weekdays are not computable. Finance has its own monthly `cycle` (`advanceTo`), not linked to the calendar day. |
+| Duplicate-safe generation on save/load/reconnect/replay, multi-week advance | MISSING | Needs a persisted "generated through week N" watermark. The finance ledger shows the pattern (`advanceTo` processes each elapsed cycle once, in order, and ignores backward moves; tested). |
+| Era, region, settlement and economy-appropriate templates, grounded in canonical occupations | PARTIAL | 352 occupations with setting and family are extracted (`occupations.mjs`); GM-11 random tables with job-flavoured entries exist only on open PR #67. No settlement or region economy data in GM Command (`Campaign.location` is a string). |
+| Split-party time, chain of command | MISSING | No code references either concept. |
+| Compensation into the ledger (Core) | PARTIAL | Reusable primitive: `adjustBalance` (request id, cash or bank, delta, reason) and `deposit`. Core has net monthly income bands by occupation (`creator-ui/src/lib/income.ts`, F18A); the rules give Signal Lost and Dead Zone **no** dollar income. |
+| Compensation outside Core (Signal Lost, Dead Zone) | BLOCKED | Canon decision D3; no code should guess it. |
+| Player Missions & Jobs board, offline reads, queued applications | MISSING | |
+
+### 4.11 Maps
+
+| Requirement | Class | Evidence |
+|---|---|---|
+| GM map library: nesting, pins, categories, tags, era, search, GM-only pins, reveal flag | VERIFIED (GM only) | `maps.svelte.ts` (327 lines), `MapsView/MapsPanel/MapsModal`, `maps.test`; PRs #23, #24 merged. |
+| Hidden maps and GM-only pins never transmitted | VERIFIED for casting | `castMap` sends the raw clean image only and refuses hidden maps (`castProblem`); `cast.test`. No other map transmission exists, so there is nothing else to leak yet. A baked-in image can still contain GM-only drawing; the spec's "hidden layers" would need layers (Maps item 3, not built). |
+| Authorized distribution to individual characters or the party, updates, reveal | MISSING | Cast is one image to one screen (`cast_server.rs`, separate server with its own random key, raw image, no pins), not per-character. |
+| Player library, import, camera capture, pan/zoom/rotate, personal annotations, routes, links, folders, offline | MISSING | Needs the binary store (4.0) and a map viewer. A viewer exists in GM Command (`MapsPanel`) but is GM-tooling. |
+| Live Map synchronized to player devices | PARTIAL | The cast Wi-Fi page already shows the GM's currently shown image to LAN viewers behind a session key (built, never tested on a real TV or phone per `docs/v1/PUNCH-LIST.md`). Synchronised zoom/pan (Maps item 5) and fog (item 6) are not built. Whether Live Map rides the existing cast page, the companion server, or both is undecided (D6). |
+| Layers/floors, map-note search | MISSING | Maps follow-up items 3 and 4, paused by Jason on 2026-12-01. |
+
+### 4.12 Settings
+
+| Requirement | Class | Evidence |
+|---|---|---|
+| Profile add/switch/remove with confirmation, per-profile cleanup | VERIFIED (headless) | Companion tests; `confirmDialog`. |
+| Connection status, last sync, pending count, errors | PARTIAL | Single status line plus toasts (`#sync`). No manual reconnect/disconnect control, no error log. |
+| QR connect | MISSING | |
+| Preferences (light/dark, text size, notifications, sound, reduced motion) | MISSING | The page has one fixed dark theme. GM Command has its own Settings dialog (`SettingsDialog.svelte`, `settings.svelte.ts`), GM-side only. |
+| Storage and data (usage, backup/restore without duplicating transactions, import/export) | MISSING | Replay-safety on the GM side is verified, so a restored queue cannot double-apply; the player-side backup and restore UI does not exist. Clear-cache-keeps-records is a design point that matters once personal records exist. |
+| Information (version, guide, credits, licences) | MISSING | |
+
+## 5. Findings
+
+### 5.1 Existing engines and reusable components (reuse, do not duplicate)
+
+| Asset | Where | Reuse for |
+|---|---|---|
+| Finance ledger, financing, banking, journal, repossession | `packages/engines/src/financeLedger.ts`, `financing.ts` | Financial, Shop settlement, job pay (`adjustBalance`), Dead Zone Wallet (era service flags already model it) |
+| Marketplace and order lifecycle | `marketplace.ts` | Shop Online, resale settlement |
+| Request/ack protocol, `playerView` projection pattern | `mailbox.ts` | Template for every other projection and request kind (idempotence, token attribution, filtered view) |
+| Sharing server | `companion.rs`, `companion.svelte.ts` | Extend with more views and endpoints; do not fork |
+| Per-profile queue and cache | `player.html` (`BBPlayer.start`) | Generalise to more request kinds |
+| Rules data and extractor with verification | `packages/rules` | Occupations, competencies, equipment, market; anything new is added through `sources.mjs`, not typed in |
+| Character sheet, creator, quick NPC, pregens | `packages/creator-ui`, `sheet-ui`, `engines` | Characters |
+| Dice tray | `packages/dice-tray` | Dice Tray |
+| Maps, handouts, image store, cast | `maps.svelte.ts`, `handoutImages.ts`, `cast_server.rs` | Maps, Evidence |
+| Shared UI tokens and modal | `packages/shared-ui` | Any new Svelte front end |
+| Android build workflow | `.github/workflows/blackbox-os-android.yml` (PR #71) | Android packaging |
+
+### 5.2 Security, persistence and synchronisation findings
+
+1. **Filtering is by construction and works where it exists.** The Rust server never sees a campaign; it stores only the view GM Command published. The finance projection is an allow-list. Every future projection (evidence, contacts, maps, missions) should copy this pattern and be tested with a second character present.
+2. **Plain HTTP on the LAN with a bearer token.** Anyone on the same Wi-Fi who can observe traffic can read a token. This matches the approved local Wi-Fi/hotspot design; there is no TLS. Worth a line in the GM-facing help, not a redesign.
+3. **Token in the URL query (`?t=`).** The page strips it with `history.replaceState` after adding the profile, but it still reaches server and browser history on first open. The header form is already supported; the QR/link should keep working but the page should prefer the header. Low severity, easy to leave.
+4. **`Access-Control-Allow-Origin: *`** (PR #71) is needed because the bundled app is a different origin. It is safe only because tokens are headers, not cookies; the test `a_bundled_app_on_another_origin_can_preflight_and_still_needs_a_token` states exactly that. Keep it that way.
+5. **Server limits:** 64 KB request body, 500-request inbox cap (503 when full; clients keep and retry), thread-per-connection with no cap, no rate limiting, 5 s read timeout. Fine for finance; the body limit blocks every attachment feature until an upload path exists.
+6. **GM-side inbox is in memory.** If GM Command exits between `take` and the persisted apply, the player still holds the request (it is removed only when the ack arrives), so nothing is lost. This is a good property and must be preserved for new request kinds.
+7. **GM applies requests only while the app is open and the companion is on** (2 s timer). The companion is not auto-started; `on` is not persisted. Players see "Offline" when GM Command is closed, which is correct, but a GM who forgets to start sharing looks the same as a network fault.
+8. **Player storage is `localStorage`, one JSON string per key**, with every write wrapped in try/catch that silently ignores failure (`save()`), so a full quota loses a queue write without telling the player. Acceptable at current volume; unacceptable once drafts and notes exist.
+9. **The cached catalogue is never refreshed** after the first successful load (`loadCatalogue` returns if `catalogue` is set), so price or stock changes never reach a cached copy. Related to the changed-price requirement.
+10. **Stale views:** no revision or epoch. A reconnecting client replaces its cache with whatever the GM has, which is correct for finance, but the "last confirmed state vs pending" contract in `BLACKBOX-OS-MASTER-SPEC.md` asks for revision-aware replay across several domains.
+11. **No runtime verification:** the Rust server tests are not in CI; the player page is tested only in jsdom with a fake fetch and a fake storage (`companion.test.ts`); Android WebView storage persistence across app restarts and OS process kills is unverified.
+
+### 5.3 Android and browser limitations (known, not tested)
+
+- Browser offline launch over plain HTTP is not guaranteed (spec); only the Android bundle must launch offline.
+- Browser camera capture needs a secure context; LAN HTTP is not one. File-input capture is the fallback.
+- Android WebView needs cleartext allowance for the GM host (done by a CI patch step, not committed source: the Android project is generated in CI). That patch and the generated manifest were not inspected on a device.
+- Android background behaviour (queue flush while the app is suspended) is not designed; the page flushes only while open.
+- `localStorage` quotas and WebView storage eviction policy differ between Android WebView, Chrome, Safari.
+- GM Command hosting on Android is not built, and the std-only Rust server has never been compiled for Android.
+
+### 5.4 Outstanding dependencies and decisions
+
+| ID | Decision or dependency | Needed by |
+|---|---|---|
+| D1 | Which model is the inventory authority: finance `Holding`s, the F17 ledger (#68), or the sheet's equipment list? Recommendation in the roadmap: make the F17 ledger the single authority, migrate `Holding` delivery onto it, and project it to the sheet. Do not merge #68 into a state where both coexist unreferenced. | Inventory, Shop resale, order fulfilment |
+| D2 | Where is the "existing Dead Zone Suppliers interface"? Not in GM Command or Blackbox-Protocol. Need a link or a decision to build it from `data/dead-zone/*` (several of which are marked proposed). | Dead Zone shop, Wallet, directory |
+| D3 | Job compensation outside Core: the rules give Signal Lost and Dead Zone no dollar income. What is paid (supplies, barter, currency)? This is a canon decision; code must not invent it. | Missions & Jobs |
+| D4 | Standalone creation: embed the creator UI in the OS or exchange character files with the existing creator app? | Characters |
+| D5 | Player front-end architecture: keep the hand-written single `player.html` or move the OS to a Svelte/Vite build (needed for `dice-tray`, `sheet-ui` and `shared-ui` reuse; the Android shell today only copies the page with `build.mjs`, so a Vite build is new there and in the Android workflow). | Dice Tray, Characters, every new section |
+| D6 | Live Map transport: reuse the cast page, or add a map view to the companion server (affects hidden-information handling and polling cost). | Maps |
+| D7 | Binary store on the player side (IndexedDB wrapper) and an upload/download path on the server for images and attachments. | Evidence, Maps, Mailbox, Notes, Contacts |
+| D8 | Merge status of PRs #67, #68, #71 (awaiting Jason). #71 is the packaging base for everything in the roadmap. | Blocks 1 onward |
+| D9 | Core resale unsettled points listed in `BLACKBOX-OS-SHOP-TRADE.md` (item counteroffers, visibility, NPC participation, reservation semantics). Flag only when that block starts. | Resale |
+
+## 6. Appendix: row counts
+
+94 rows in section 4 (including the cross-cutting table). Rows with a split label are counted once: "VERIFIED (headless), PARTIAL against spec" counts as PARTIAL; "VERIFIED (GM only)", "VERIFIED (finance only)" and "VERIFIED for casting" count as VERIFIED because the qualifier states the limit; "MISSING (future, per spec)" counts as MISSING.
