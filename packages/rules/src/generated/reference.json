@@ -1,7 +1,7 @@
 {
   "source": {
     "repo": "Stormchyld2/Blackbox-Protocol",
-    "commit": "f0f2bf2ead56380684f383f7cdedce6b88b74c8b"
+    "commit": "eb0f2574fe193d8e8b4b25d2a75b02532d44d25e"
   },
   "panels": [
     {
@@ -655,7 +655,7 @@
           "notes": [
             "HP loss = max(0, D20 base + profile + degree − armor).",
             "Armor 0–3 applies once.",
-            "Stacked armor (provisional): several worn armor pieces add together, capped at 3; subtract the total once per hit.",
+            "Stacked armor (approved 2026-11-30; playtest required): several worn armor pieces add together, capped at 3; subtract the total once per hit.",
             "Environmental harm normally has no success-degree bonus."
           ]
         },
@@ -840,13 +840,13 @@
       "sections": [
         {
           "id": "injury-severity",
-          "title": "Injury from actual HP loss",
+          "title": "Injury from penetrating harm",
           "rule": "F13",
-          "heading": "Injury from actual HP loss",
+          "heading": "Injury from penetrating harm",
           "tables": [
             {
               "columns": [
-                "Post-armor HP loss in one event",
+                "Post-protection harm before HP clamp",
                 "Injury severity",
                 "Directly affected task penalty"
               ],
@@ -1095,9 +1095,9 @@
               ],
               "rows": [
                 [
-                  "ceil(P/2)",
-                  "P",
-                  "min(100, P+25)"
+                  "max(1, ceil(P/2))",
+                  "max(1, P)",
+                  "max(1, min(100, P+25))"
                 ]
               ]
             }
@@ -1212,7 +1212,7 @@
           ],
           "lists": [],
           "notes": [
-            "Use the highest applicable band only."
+            "Use the highest applicable band only, including coincident thresholds."
           ]
         },
         {
@@ -1953,13 +1953,48 @@
         },
         {
           "id": "deprivation",
-          "title": "Deprivation: draft, not approved",
-          "rule": "§7.3 draft",
-          "heading": "Provisional deprivation worksheet — NOT APPROVED AS FINAL",
-          "tables": [],
+          "title": "Deprivation (approved, playtest required)",
+          "rule": "§7.3",
+          "heading": "Deprivation quick reference — approved, playtest required",
+          "tables": [
+            {
+              "columns": [
+                "Condition",
+                "Water shortage counter",
+                "Food shortage counter",
+                "Effect"
+              ],
+              "align": [
+                "left",
+                "right",
+                "right",
+                "left"
+              ],
+              "rows": [
+                [
+                  "Deprived",
+                  "2+",
+                  "4+",
+                  "−10 to physical tasks; no HP recovery"
+                ],
+                [
+                  "Severely deprived",
+                  "3+",
+                  "7+",
+                  "−20 physical/sustained concentration; no HP recovery or sleep-based stamina recovery; sleep does not qualify for stress recovery"
+                ],
+                [
+                  "Critical deprivation",
+                  "5+",
+                  "21+",
+                  "−30 or infeasible; life-threatening condition only when GM establishes and records reason"
+                ]
+              ]
+            }
+          ],
           "lists": [],
           "notes": [
-            "Do not silently enforce this draft in a published game or claim its numbers are locked.",
+            "Use the following thresholds in all modes; Standard uses integer half-day ticks (two ticks per shortage day); Advanced/Simulation use fractional counters.",
             "GM boundary: Use existing injury, stress and environmental harm rules where applicable. No independent dehydration death clock or real-world treatment claims."
           ]
         }
@@ -4450,7 +4485,7 @@
           "tables": [],
           "lists": [],
           "notes": [
-            "Status: Owner-approved GM guidance (2026-12-01); reference scenarios passed; production and human playtest gates remain; F11, F16, F23, F24 and F26 remain authoritative. Reconstructed because the previously reported GM-18 was not found on main. No new dice, skill or mandatory objective."
+            "Status: Owner-approved GM guidance (2026-12-01); reference scenarios passed; production and human playtest gates remain; F11, F16, F23, F24 and F26 remain authoritative. Restored Stage 1 campaign guidance and optional starting-rank table alongside the later approved continuity rulings (2026-12-03). No new dice, skill or mandatory objective."
           ]
         },
         {
@@ -4466,19 +4501,79 @@
         },
         {
           "id": "guided-creation",
-          "title": "Guided creation",
+          "title": "Guided campaign creation: ten steps",
           "rule": "GM-18",
-          "heading": "Guided creation",
-          "tables": [],
-          "lists": [
+          "heading": "Guided Campaign Creation — ten steps",
+          "tables": [
             {
-              "ordered": true,
-              "items": [
-                "Choose era and starting date. 2. Define premise and scope. 3. Agree boundaries and optional rules. 4. Establish starting location and access. 5. Link characters and personal goals. 6. Establish organizations, relationships and authority if applicable. 7. Record resources and obligations. 8. Prepare optional opportunities and independent clue routes if applicable. 9. Set the shared clock and due events. 10. Review readiness and begin; no required combat, mission or predetermined outcome."
+              "columns": [
+                "Step",
+                "GM and player decisions",
+                "Record / readiness"
+              ],
+              "align": [
+                "left",
+                "left",
+                "left"
+              ],
+              "rows": [
+                [
+                  "1. Concept",
+                  "Agree what kind of life or activity interests the group. Choose sandbox, episodic, structured, persistent or generational format, or blend them. Discuss scale and desired duration, not a fixed plot.",
+                  "One-sentence premise, scale, preferred activities; F01/F03/F26"
+                ],
+                [
+                  "2. Starting world",
+                  "Choose era, year, locality, public knowledge, functioning services and relevant divergence. Decide whether future transition is even desired.",
+                  "F02/F24; starting location and dated world snapshot"
+                ],
+                [
+                  "3. Table agreement",
+                  "Discuss boundaries, tone, lethality, resources, complexity, optional modules and house rules. Session Zero recommended, not compulsory. Record unresolved decisions and revisit.",
+                  "GM-16, F27/F28/F28B; no default hero resource"
+                ],
+                [
+                  "4. Characters",
+                  "Create under F07–F10 or validate existing characters; establish actual credentials, occupations, personal connections, goals, resources and shared reason to play.",
+                  "Existing sheets, F10A goals, F18/F17 holdings; no extra grant"
+                ],
+                [
+                  "5. Local world",
+                  "Map only relevant places, routes, services, homes, workplaces and access. Establish observable facts versus private GM truth.",
+                  "GM-08 map/route notes, GM-06 when evidence matters; no compulsory grid"
+                ],
+                [
+                  "6. People and organizations",
+                  "Develop relevant NPC motives, relationships, actual authority, resources, objectives and independent plans. A friendly institution is as valid as a rival.",
+                  "GM-05/07/17, F16/F23; scoped standing if needed"
+                ],
+                [
+                  "7. Opportunities and commitments",
+                  "Ask each player what they want. Prepare reachable opportunities, existing obligations, optional contracts and likely effects if ignored. Include non-adventure activities.",
+                  "F10A/F18/F19D/F26; opportunity list; no compulsory mission"
+                ],
+                [
+                  "8. Time and consequences",
+                  "Set campaign clock and meaningful scheduled/triggered developments. Declare applicable supplies, financial reviews, projects and dependencies; avoid redundant records.",
+                  "F11/F24, GM-09/10/17; next meaningful event"
+                ],
+                [
+                  "9. Opening session",
+                  "Give public facts; ask for first intent. Prepare feasible alternatives and relevant references. Validate character sheets; use GM-14 selectively. No required clue, danger, opponent or dice roll.",
+                  "Opening situation; playable entry and fallback; F26"
+                ],
+                [
+                  "10. Continue or conclude",
+                  "After each session review actual consequences, progress, obligations, recovery and next player choices. Revisit scope, retire/replace characters or close by agreement. Transition only under existing criteria and GM adjudication if appropriate.",
+                  "Session close record below, F07A/F10/F24/F28"
+                ]
               ]
             }
           ],
-          "notes": []
+          "lists": [],
+          "notes": [
+            "A playable prequel is play with recorded consequences; Session Zero is agreement, not a source of free training, assets or history changes. Neither is required."
+          ]
         },
         {
           "id": "organizational-authority-f16-f23",
@@ -4732,8 +4827,8 @@
                 ],
                 [
                   "Sleepless",
-                  "An adequate eight-hour sleep restores only half the usual stress and stamina: the F14 full-sleep stress reduction becomes 10 instead of 20, and eight-hour stamina recovery is halved. Stress stays fully recoverable, only slower: quiet-hour recovery (5 per hour) and support (5 per day) are unchanged, and the character can still reach 0 stress over more rest.",
-                  "F14"
+                  "Illness may prevent adequate rest; determine eligibility under the existing recovery rules. Eight-hour stamina recovery is halved when otherwise eligible (existing proposed physical effect). Whenever rest qualifies, stress recovery follows F14 normally: 20 for adequate eight-hour sleep, 5 per eligible quiet hour or 5 for qualifying support under existing limits. No illness-specific stress recovery rate. Psychological ruling approved by Jason.",
+                  "F13/F14"
                 ]
               ]
             }
@@ -4765,7 +4860,7 @@
                 "General skills: 30 canonical skills; base floor(underlying governing attribute/2). Occupational total 100: BP primary 100 (30/25/20/15/10); SL primary 80 (25/20/15/10/10) and secondary 20; DZ primary 60 (20/15/10/10/5) and two secondary 20 each. Secondary distribution 10/5/5. Combined occupational cap 30 per skill; redistribute excess in relevant skills in increments of five. Personal general pool 100, maximum 20 per skill; underlying creation cap 85. Reallocate excess, do not convert pools. Custom occupations and unemployed characters use documented campaign-approved background allocation, not an automatic full professional package.",
                 "Occupations are backgrounds, not classes. Support documented prior careers and campaign-approved experience tiers (trainee through executive leadership where applicable). Secondary general-skill backgrounds do not automatically grant full credentials, advantages or equipment. Grant actual documented occupational competencies without an artificial competency count ceiling. Merge duplicate canonical competency IDs by highest justified level, not addition; validate prerequisite closure or documented equivalent prior learning. Record credentials and actual appointment separately.",
                 "Competencies: complexity c=1–7; acquired level L=0–5; occupational level O<=L. Personal cost c×[M(L)-M(O)], M(0)=0, M(L)=2^(L-1) otherwise. Budget BP10/SL15/DZ20; unspent competency points expire. Validate access, prerequisites and applicable CDR entry thresholds using validated grants and earlier eligible purchases, never the target's own award. Personal IV/V require documented history and GM approval. Occupational history grants are not retroactively CDR-gated. No independent legacy specialization track; contextual bonus B(L)=5×max(0,L−1), highest applicable only. CDR=sum(100×c×(2^L−1)) over unique acquired IDs; non-spendable. Slots use current era base 2/3/4 plus highest threshold bonus from CCDD-12; career retraining subset 1/1/2. No CDR conversion to skill points.",
-                "Derived statistics use effective attributes: health max=max(1,floor((STR+CON)/10)) for living characters; stamina=floor((CON+WIL)/2); resilience=floor((WIL+CON)/2); initiative=floor((DEX+PER)/2) (the Initiative stat; in an encounter each participant rolls a D20 and adds IM=floor((Initiative−50)/10), so the roll sets the turn order, F11 4.1, approved 2026-12-01); movement index=floor((STR+DEX+CON)/3); carrying reference=STR×0.5 kg; recovery index=floor((2×CON+WIL)/3). Stamina and resilience are distinct; resilience is not spendable. Recalculation never restores current pools; clamp to reduced maxima. Stress starts at zero unless agreed history.",
+                "Derived statistics use effective attributes: health max=max(1,floor((STR+CON)/10)) for living characters; stamina=floor((CON+WIL)/2); resilience=floor((WIL+CON)/2); initiative=floor((DEX+PER)/2) (the Initiative stat; in an encounter each participant rolls a D20 and adds IM=floor((Initiative−50)/10), so the roll sets the turn order, F11 4.1, approved 2026-12-01); movement index=floor((STR+DEX+CON)/3); base carrying reference=STR×1.10231 lb, rounded down to the ounce (F17A owns Athletics adjustment and load bands); recovery index=floor((2×CON+WIL)/3). Stamina and resilience are distinct; resilience is not spendable. Recalculation never restores current pools; clamp to reduced maxima. Stress starts at zero unless agreed history.",
                 "Native creation uses origin-era budgets. Transitional characters retain history, attributes, skills, competencies, CDR and actual surviving possessions; never receive a second creation budget. Document chronological training, adaptation and advancement with actual in-world time and evidence. Current era determines active slot capacity. No automatic skill loss or free later-era knowledge.",
                 "No mandatory alignment, party composition or future occupation skill locks. Player controls identity and goals. Pregens follow the same rules. Manual tabletop and digital creation must agree."
               ]
