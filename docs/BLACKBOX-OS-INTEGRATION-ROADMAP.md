@@ -266,3 +266,7 @@ Implementation (`apps/blackbox-os/src/lib/identity.ts`): `bb-os-links` maps char
 Migration, with nothing deleted: a link-only profile from before keeps working. If the phone holds the sheet the link's cached view names (same character id), the link attaches to it automatically; otherwise the player attaches it with one tap. Notes made before a character existed (or under an old link's key) are copied to the first character that opens them, or to the character the link is attached to; originals stay. Deleting a character drops only its link record, never the link's queue or cache. Disconnect removes the link, queue and cache after confirmation and keeps the character, notes and contacts.
 
 Open: a character has one GM link at a time (a replaced link stays listed as unattached until removed).
+
+## Status and owner rulings (2026-12-03, end of day)
+Built and tested on PR #74: Notes, Contacts, Evidence (personal and GM-shared, with backup), Missions & Jobs, Mailbox (text), Maps (GM distribution, personal library, first-slice Live Map). Owner answers to every open question are recorded in `BLACKBOX-OS-APPROVED-DECISIONS.md` (rulings R1 to R12) and close the questions listed in the Mailbox and Maps documents. Next, in small blocks: Mailbox attachments (view or save), system notifications, fog-of-war reveal, players sharing their own maps, a player-facing clue type, and the Dead Zone Suppliers switch driven by the selected character's era. Inventory waits on the owner's inventory engine.
+

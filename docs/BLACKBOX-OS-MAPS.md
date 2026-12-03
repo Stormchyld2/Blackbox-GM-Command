@@ -19,4 +19,11 @@ Character map library: receive authorized GM maps, import supported images/docum
 
 **Live Map, first slice (built).** The GM marks one revealed map as the live map ("Make live map" in the map toolbar; only a revealed map with an image can go live, only one at a time, and hiding it ends it). Players it is shared with see it pinned at the top of Maps as "Live map" with a Live badge, and it updates with the next sync, using the same clean image and player-visible pins as any shared map. Nothing extra is sent, so unrevealed areas, hidden pins and GM notes stay on the GM device.
 
-**Live Map, not built.** Moving tokens or a tactical grid: the existing engine has no token or grid concept, and adding one would be a new tabletop mechanism, so it needs an owner ruling first. Updates travel with the normal sync interval; they are not instant.
+**Live Map, not built.** Moving tokens or a tactical grid: ruled out for the companion app (see below). Updates travel with the normal sync interval; they are not instant.
+
+### Owner rulings on the questions above (2026-12-03, owner-directed; see BLACKBOX-OS-APPROVED-DECISIONS.md)
+- Partial reveal: a fog-of-war style reveal (to build; the image must be cropped or masked on the GM host so hidden areas are never transmitted).
+- Tokens and a tactical grid: not in the companion app; they live in GM Command only. Not built here.
+- Players can share their own map with the party or named characters, under the same sharing and filtering rules.
+- A player-facing clue type is wanted (tracked with Evidence; only player-safe fields).
+
