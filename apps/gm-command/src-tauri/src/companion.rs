@@ -95,7 +95,7 @@ impl Drop for Server {
 
 fn respond(conn: &mut TcpStream, status: &str, ctype: &str, body: &[u8]) {
     let head = format!(
-        "HTTP/1.1 {status}\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n",
+        "HTTP/1.1 {status}\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Headers: authorization, content-type\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nConnection: close\r\n\r\n",
         body.len()
     );
     let _ = conn.write_all(head.as_bytes());
@@ -140,6 +140,11 @@ fn handle(mut conn: TcpStream, shared: &Mutex<Shared>) {
     let (method, target) = (parts.next().unwrap_or(""), parts.next().unwrap_or(""));
     let path = target.split('?').next().unwrap_or("");
 
+    // The Android app is a different origin from this server, so its requests start with a preflight. It carries no
+    // data and grants nothing: every real request still needs a valid token (a header, never a cookie).
+    if method == "OPTIONS" {
+        return respond(&mut conn, "204 No Content", "text/plain", b"");
+    }
     // The page itself holds no data, so it needs no token.
     if method == "GET" && (path == "/" || path == "/index.html") {
         return respond(&mut conn, "200 OK", "text/html; charset=utf-8", PAGE.as_bytes());
@@ -229,6 +234,17 @@ mod tests {
         assert!(get(s.port, "/api/state", Some("nope")).0.starts_with("HTTP/1.1 401"));
         assert!(post(s.port, None, "{}").0.starts_with("HTTP/1.1 401"));
         assert!(s.take().unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_bundled_app_on_another_origin_can_preflight_and_still_needs_a_token() {
+        let s = server();
+        let (head, _) = call(s.port, "OPTIONS /api/request HTTP/1.1\r\nHost: x\r\nOrigin: http://tauri.localhost\r\nAccess-Control-Request-Headers: authorization\r\n\r\n");
+        assert!(head.starts_with("HTTP/1.1 204"));
+        assert!(head.contains("Access-Control-Allow-Origin: *") && head.contains("Access-Control-Allow-Headers: authorization, content-type"));
+        let (head, _) = get(s.port, "/api/state", Some("tok-a"));
+        assert!(head.contains("Access-Control-Allow-Origin: *"));
+        assert!(get(s.port, "/api/state", None).0.starts_with("HTTP/1.1 401"));
     }
 
     #[test]

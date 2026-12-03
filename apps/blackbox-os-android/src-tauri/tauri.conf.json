@@ -1,0 +1,27 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Blackbox OS",
+  "mainBinaryName": "blackbox-os",
+  "version": "0.1.0",
+  "identifier": "com.blackboxprotocol.os",
+  "build": {
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      { "label": "main", "title": "Blackbox OS", "width": 480, "height": 860, "resizable": true }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' http: ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "category": "Game",
+    "shortDescription": "Blackbox OS player companion",
+    "longDescription": "Blackbox OS for players: sign in with the link from your GM, then see and manage your character's finances. Works offline and sends your requests when GM Command is next reachable."
+  }
+}
