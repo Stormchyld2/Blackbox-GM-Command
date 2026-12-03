@@ -1,0 +1,93 @@
+/**
+ * Blackbox OS companion link, GM side (Cindrix Financial CF-04). The desktop app serves the player page on the Wi-Fi; this
+ * module is the only thing that touches the ledger on its behalf. Every 2 seconds it drains the requests players sent,
+ * applies each through the same persist-first path as the GM's own actions, then publishes a privacy-filtered view per
+ * character. Players only ever see what was confirmed here. Off until the GM turns it on.
+ */
+import { applyRequest, playerView, type Envelope } from "@blackbox/engines";
+import { era, ledger, pcRows, runFinance } from "./finance.svelte";
+import { product } from "./market.svelte";
+import { market } from "@blackbox/rules";
+
+type Invoke = <T>(cmd: string, args?: unknown) => Promise<T>;
+const tauriInvoke = (): Invoke | null => (globalThis as { __TAURI_INTERNALS__?: { invoke?: Invoke } }).__TAURI_INTERNALS__?.invoke ?? null;
+const TOKENS_KEY = "blackbox-gm-command:companion-tokens";
+const newToken = () => { const a = new Uint8Array(12); crypto.getRandomValues(a); return Array.from(a, (b) => b.toString(16).padStart(2, "0")).join(""); };
+
+class Companion {
+  on = $state(false);
+  urls = $state<string[]>([]);
+  error = $state("");
+  applied = $state(0);
+  /** character id -> access token */
+  tokens = $state<Record<string, string>>({});
+  private timer: ReturnType<typeof setInterval> | null = null;
+  private last = "";
+  private busy = false;
+
+  constructor() { try { this.tokens = JSON.parse(localStorage.getItem(TOKENS_KEY) ?? "{}"); } catch { this.tokens = {}; } }
+
+  private persist() { try { localStorage.setItem(TOKENS_KEY, JSON.stringify(this.tokens)); } catch { /* tokens just regenerate next time */ } }
+  /** A token for every player character that has none yet. */
+  private ensureTokens() {
+    const next = { ...this.tokens };
+    for (const r of pcRows()) if (!next[r.id]) next[r.id] = newToken();
+    if (Object.keys(next).length !== Object.keys(this.tokens).length) { this.tokens = next; this.persist(); }
+  }
+  /** Revoke a character's link at once and issue a new one. */
+  async regenerate(characterId: string) {
+    this.tokens = { ...this.tokens, [characterId]: newToken() };
+    this.persist();
+    this.last = "";
+    await this.tick();
+  }
+  link(characterId: string): string { const base = this.urls[0] ?? ""; return base && this.tokens[characterId] ? `${base}?t=${this.tokens[characterId]}` : ""; }
+
+  async start() {
+    const invoke = tauriInvoke();
+    if (!invoke) { this.error = "The player companion is part of the desktop app."; return; }
+    try {
+      const info = await invoke<{ urls: string[] }>("companion_start");
+      this.urls = info.urls;
+      this.on = true;
+      this.error = info.urls.length ? "" : "Could not find this PC's Wi-Fi address.";
+      this.last = "";
+      await invoke("companion_catalogue", { json: JSON.stringify(market.products.map((p) => ({ id: p.id, name: p.name, retailer: p.retailer, priceCents: p.priceCents, department: p.department }))) });
+      await this.tick();
+      this.timer ??= setInterval(() => void this.tick(), 2000);
+    } catch (e) { this.error = String(e); }
+  }
+  async stop() {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+    await tauriInvoke()?.("companion_stop").catch(() => {});
+    this.on = false; this.urls = []; this.last = "";
+  }
+
+  /** Apply what players sent, then publish. Safe to call at any time; overlapping calls are skipped. */
+  async tick() {
+    const invoke = tauriInvoke();
+    if (!invoke || this.busy) return;
+    this.busy = true;
+    try {
+      this.ensureTokens();
+      const items = await invoke<{ authenticated: string; envelope: Envelope }[]>("companion_take");
+      for (const item of items) {
+        const r = runFinance((l) => ({ ok: true as const, ledger: applyRequest(l, product, item.envelope, { authenticated: item.authenticated, era: era() }).ledger, notes: [] }));
+        // A failed save changes nothing; the player app still holds the request and sends it again.
+        if (r.ok) this.applied++; else this.error = r.error;
+      }
+      const l = ledger();
+      const names = Object.fromEntries(pcRows().map((r) => [r.id, r.name]));
+      const tokens: Record<string, string> = {}, views: Record<string, string> = {};
+      for (const r of pcRows()) {
+        if (!l.profiles[r.id] || !this.tokens[r.id]) continue;
+        tokens[this.tokens[r.id]] = r.id;
+        views[r.id] = JSON.stringify(playerView(l, r.id, era(), names));
+      }
+      const sig = JSON.stringify([tokens, views]);
+      if (sig !== this.last) { await invoke("companion_publish", { tokens, views }); this.last = sig; }
+    } catch (e) { this.error = String(e); } finally { this.busy = false; }
+  }
+}
+export const companion = new Companion();

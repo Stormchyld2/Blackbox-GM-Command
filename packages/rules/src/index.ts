@@ -175,3 +175,15 @@ export function dataSet(id: string): ReferencePanel {
   return found;
 }
 export * from "./optionalRules";
+
+import marketData from "./generated/market.json";
+
+export interface MarketProduct {
+  id: string; name: string; retailer: string; priceCents: number; weightOz: number;
+  shippingClass: "parcel" | "heavy_parcel" | "freight" | "local_collection" | "controlled_collection";
+  taxClass: "general" | "grocery" | "medical"; stock: number; condition: string; kind: "equipment" | "vehicle" | "animal";
+  availability: string; archetype: string | null; department: string; gmApproval: boolean; freightQuote: boolean;
+}
+/** The Cindrix Marketplace catalogue, extracted from Blackbox-Protocol (see market.mjs). */
+export const market = marketData as unknown as { commit: string; source: string; schema: number; count: number; retailers: string[]; products: MarketProduct[] };
+export const marketProduct = (id: string): MarketProduct | undefined => market.products.find((p) => p.id === id);
