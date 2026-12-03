@@ -1,6 +1,7 @@
 import { resolveEra, type OsEra, type ResolvedEra } from "@blackbox/synchronization";
 import { activeToken, addProfile, cachedView, listProfiles, pendingRequests, removeProfile, setActive, type CachedView, type Profile, type Store } from "./profiles";
 import { loadSubmissions, queueSubmission, syncSubmissions, type Submission } from "./submit";
+import { activeCharacter, adoptLegacy, dataScope, linkCharacter, linkedToken, pruneLinks, setActiveCharacter, tokenOwner, unlinkCharacter, type RosterItem } from "./identity";
 import { applyPrefs, loadPrefs, savePrefs, type Prefs } from "./prefs";
 
 /** localStorage where it exists, memory where it does not (private windows, blocked storage). */
@@ -34,6 +35,9 @@ export class OsState {
   notice = $state("");
   /** The era of the character sheet made on this device, if any (Era Selection: standalone uses the sheet's era). */
   sheetEra = $state<OsEra>("core");
+  /** The characters on this device. Each one is a profile; the active one decides what the whole app shows. */
+  roster = $state<RosterItem[]>([]);
+  characterId = $state("");
 
   constructor(readonly store: Store = safeStore(), private fetchFn: FetchFn | null = typeof fetch === "function" ? (fetch.bind(globalThis) as FetchFn) : null) {
     this.prefs = loadPrefs(store);
@@ -43,11 +47,60 @@ export class OsState {
 
   refresh() {
     this.profiles = listProfiles(this.store);
-    this.active = activeToken(this.store);
+    this.characterId = activeCharacter(this.store, this.roster);
+    // With characters on the phone, the active character's own link (if any) is the active profile. With none, an
+    // older link-only profile still works exactly as before.
+    this.active = this.roster.length ? this.linkFor(this.characterId) : activeToken(this.store);
+    if (this.roster.length && this.active) setActive(this.store, this.active);
     this.view = this.active ? cachedView(this.store, this.active) : null;
     this.pending = this.active ? pendingRequests(this.store, this.active) : 0;
     this.submissions = this.active ? loadSubmissions(this.store, this.active) : [];
     if (!this.active) { this.link = "none"; this.lastSync = ""; }
+    adoptLegacy(this.store, this.scope, ["device", this.active]);
+  }
+  private linkFor(charId: string): string {
+    const t = linkedToken(this.store, charId);
+    return this.profiles.some((p) => p.token === t) ? t : "";
+  }
+  get character(): RosterItem | undefined { return this.roster.find((r) => r.id === this.characterId); }
+  /** Where this character's notes and contacts are kept. */
+  get scope(): string { return dataScope(this.characterId, this.active); }
+  /** Called by the shell whenever the characters on the device change. */
+  setRoster(list: RosterItem[]) {
+    this.roster = list;
+    pruneLinks(this.store, list.map((r) => r.id), listProfiles(this.store).map((p) => p.token));
+    // A link GM Command issued for a sheet this phone already holds belongs to that sheet (same character id).
+    for (const p of listProfiles(this.store)) {
+      if (tokenOwner(this.store, p.token)) continue;
+      const id = cachedView(this.store, p.token)?.characterId;
+      if (id && list.some((r) => r.id === id) && !linkedToken(this.store, id)) this.attach(id, p.token);
+    }
+    this.refresh();
+  }
+  /** Make this character the active profile. */
+  selectCharacter(id: string) {
+    if (!this.roster.some((r) => r.id === id) || id === this.characterId) return;
+    setActiveCharacter(this.store, id);
+    const before = this.active;
+    this.refresh();
+    if (this.active !== before) { this.link = this.active ? "offline" : "none"; void this.poll(); }
+  }
+  /** Links of the profiles that are not attached to any character (made before the character was the profile). */
+  get looseProfiles(): Profile[] { return this.profiles.filter((p) => !tokenOwner(this.store, p.token)); }
+  linkOf(charId: string): Profile | undefined { const t = linkedToken(this.store, charId); return this.profiles.find((p) => p.token === t); }
+  /** Attach an existing link to a character. */
+  attach(charId: string, token: string): string {
+    const err = linkCharacter(this.store, charId, token);
+    if (!err) adoptLegacy(this.store, charId, [token]);
+    this.refresh();
+    return err;
+  }
+  /** Disconnect from GM Command: removes the link and what the finance page kept for it. The character and its notes stay. */
+  disconnect(charId: string) {
+    const t = linkedToken(this.store, charId);
+    unlinkCharacter(this.store, charId);
+    if (t) removeProfile(this.store, t);
+    this.refresh();
   }
 
   get profile(): Profile | undefined { return this.profiles.find((p) => p.token === this.active); }
@@ -58,14 +111,37 @@ export class OsState {
     return resolveEra({ sheetEra: this.sheetEra, lastConfirmedEra: last }, { connected: this.link === "connected", gmEra: last });
   }
 
+  /** Add a GM link. With a character active it attaches to that character; otherwise it stays a link-only profile. */
   add(link: string, address = ""): string {
+    const before = new Set(listProfiles(this.store).map((p) => p.token));
     const err = addProfile(this.store, link, address);
+    if (err) return err;
+    const added = activeToken(this.store);
+    const target = this.characterId;
+    if (target && added) {
+      const had = linkedToken(this.store, target);
+      const e = linkCharacter(this.store, target, added);
+      if (e) {
+        // Do not leave a stray profile behind when the link belongs to another character.
+        if (!before.has(added)) removeProfile(this.store, added);
+        this.refresh();
+        return e;
+      }
+      void had; // a replaced link stays in the list as a loose profile: nothing is deleted
+      adoptLegacy(this.store, target, [added]);
+    }
     this.refresh();
-    if (!err) void this.poll();
-    return err;
+    void this.poll();
+    return "";
   }
+  /** Older link-only profiles (no character on the phone): switch between them as before. */
   switchTo(token: string) { setActive(this.store, token); this.link = "offline"; this.refresh(); void this.poll(); }
-  remove(token: string) { removeProfile(this.store, token); this.refresh(); }
+  remove(token: string) {
+    const owner = tokenOwner(this.store, token);
+    if (owner) unlinkCharacter(this.store, owner);
+    removeProfile(this.store, token);
+    this.refresh();
+  }
 
   setPrefs(patch: Partial<Prefs>) {
     this.prefs = { ...this.prefs, ...patch };

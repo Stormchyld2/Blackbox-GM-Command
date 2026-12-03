@@ -7,7 +7,7 @@
   } from "../lib/notes";
 
   const os = useOs();
-  const scope = $derived(os.profile?.token ?? "device");
+  const scope = $derived(os.scope);
   let nb = $state<Notebook>({ version: 1, folders: [JOURNAL], notes: [] });
   let loadedScope = "";
   $effect(() => {
@@ -83,7 +83,7 @@
         </li>
       {/each}
     </ul>
-    <p class="muted">Notes are private to this device{os.profile ? ` and to the profile ${os.profile.name}` : ""}. They are not sent to your GM.</p>
+    <p class="muted">Notes are private to this device{os.character ? ` and to ${os.character.name || "this character"}` : ""}. They are not sent to your GM.</p>
   {:else}
     <div class="top">
       <button class="chip" data-testid="note-back" onclick={() => (openId = "")}>All notes</button>

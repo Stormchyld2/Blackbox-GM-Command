@@ -19,12 +19,13 @@
   const stamp = (iso: string) => (iso ? iso.slice(0, 19).replace("T", " ") + " UTC" : "never");
   const connection = $derived(os.link === "connected" ? "Connected to GM Command" : os.link === "offline" ? "Offline: showing what GM Command last confirmed" : "Not connected");
 
-  let link = $state(""), address = $state(""), addError = $state(""), adding = $derived(nav.panel === "add-profile");
+  let link = $state(""), address = $state(""), addError = $state("");
   function add() {
     addError = os.add(link, address);
     if (!addError) { link = ""; address = ""; nav.open("settings", "profiles"); }
   }
   let confirmRemove = $state("");
+  let attachError = $state("");
   let note = $state("");
   let usage = $state("");
   $effect(() => {
@@ -79,25 +80,47 @@
     <h2>{title}</h2>
 
     {#if panel === "profiles"}
+      <p class="muted">Each character on this phone is a profile. Linking to GM Command attaches the link to that character, and its notes, contacts and waiting requests stay with it.</p>
       <ul class="plain">
-        {#each os.profiles as p (p.token)}
-          <li class="profile" data-testid="profile-row">
-            <span><strong>{os.active === p.token && os.view?.name ? os.view.name : p.name || "Linked character"}</strong><span class="muted">{p.base || "no address"}{os.active === p.token ? " · active" : ""}</span></span>
+        {#each os.roster as r (r.id)}
+          {@const lp = os.linkOf(r.id)}
+          <li class="profile" data-testid="character-row">
+            <span><strong>{r.name || "Unnamed character"}</strong><span class="muted">{r.occupation || "No occupation yet"} · {lp ? `Linked to ${lp.base || "GM Command"}` : "Not linked to GM Command"}{os.characterId === r.id ? " · active" : ""}</span></span>
             <span class="acts">
-              {#if os.active !== p.token}<button onclick={() => os.switchTo(p.token)}>Switch</button>{/if}
+              {#if os.characterId !== r.id}<button data-testid="character-switch-row" onclick={() => os.selectCharacter(r.id)}>Switch</button>{/if}
+              {#if !lp}<button data-testid="character-link" onclick={() => { os.selectCharacter(r.id); nav.open("settings", "add-profile"); }}>Link to GM</button>
+              {:else}<button data-testid="character-disconnect" onclick={() => (confirmRemove = "char:" + r.id)}>Disconnect</button>{/if}
+            </span>
+          </li>
+          {#if confirmRemove === "char:" + r.id}
+            <li class="confirm" aria-label="Disconnect from GM Command">
+              <p>Disconnect {r.name || "this character"} from GM Command? Its waiting requests and saved view on this device are deleted. The character, its notes and its contacts are kept.</p>
+              <span class="acts"><button data-testid="remove-cancel" onclick={() => (confirmRemove = "")}>Keep it</button><button class="primary" data-testid="disconnect-confirm" onclick={() => { os.disconnect(r.id); confirmRemove = ""; }}>Disconnect</button></span>
+            </li>
+          {/if}
+        {/each}
+        {#each os.looseProfiles as p (p.token)}
+          <li class="profile" data-testid="profile-row">
+            <span><strong>{os.active === p.token && os.view?.name ? os.view.name : p.name || "Linked character"}</strong><span class="muted">{p.base || "no address"} · not attached to a character{os.active === p.token ? " · active" : ""}</span></span>
+            <span class="acts">
+              {#if os.character && !os.linkOf(os.character.id)}<button data-testid="attach-link" onclick={() => { attachError = os.attach(os.character!.id, p.token); }}>Use for {os.character.name || "this character"}</button>{/if}
+              {#if !os.roster.length && os.active !== p.token}<button onclick={() => os.switchTo(p.token)}>Switch</button>{/if}
               <button onclick={() => (confirmRemove = p.token)}>Remove</button>
             </span>
           </li>
           {#if confirmRemove === p.token}
             <li class="confirm" aria-label="Remove profile">
-              <p>Remove this profile? Its waiting requests and saved view on this device are deleted. Your characters made here are kept.</p>
+              <p>Remove this link? Its waiting requests and saved view on this device are deleted. Your characters made here are kept.</p>
               <span class="acts"><button data-testid="remove-cancel" onclick={() => (confirmRemove = "")}>Keep it</button><button class="primary" data-testid="remove-confirm" onclick={() => { os.remove(p.token); confirmRemove = ""; }}>Remove</button></span>
             </li>
           {/if}
         {/each}
       </ul>
+      {#if attachError}<p class="error" role="alert" data-testid="attach-error">{attachError}</p>{/if}
       <section class="card" aria-label="Add profile" data-testid="add-profile-panel">
-        <h3>{adding ? "Add profile" : "Add another profile"}</h3>
+        <h3>{os.character ? `Link ${os.character.name || "this character"} to GM Command` : "Add a GM link"}</h3>
+        {#if !os.character}<p class="muted">Make or import your character first and the link will belong to it. You can also add the link now and attach it to a character later.</p>{/if}
+        {#if os.character && os.linkOf(os.character.id)}<p class="muted">This character already has a link. Adding another replaces it; the old link stays in the list above until you remove it.</p>{/if}
         <ol class="steps">
           <li>On the computer, open GM Command and turn on sharing.</li>
           <li>Find your character's link and paste it below. If you only have the key, type the key and the address shown next to it.</li>
@@ -106,7 +129,7 @@
         <label>Link or access key from your GM<input data-testid="profile-link" bind:value={link} autocomplete="off" /></label>
         <label>GM Command address (only if you typed a key)<input data-testid="profile-address" bind:value={address} placeholder="http://192.168.1.5:8788" autocomplete="off" /></label>
         {#if addError}<p class="error" role="alert" data-testid="add-error">{addError}</p>{/if}
-        <button class="primary" data-testid="profile-add" onclick={add}>Add profile</button>
+        <button class="primary" data-testid="profile-add" onclick={add}>{os.character ? "Link character" : "Add link"}</button>
       </section>
     {:else if panel === "connection"}
       <dl class="facts">

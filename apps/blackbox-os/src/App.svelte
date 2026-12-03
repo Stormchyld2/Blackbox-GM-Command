@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { Home as HomeIcon } from "lucide-svelte";
   import Home from "./components/Home.svelte";
   import Settings from "./components/Settings.svelte";
@@ -22,9 +22,24 @@
   const os = injected ?? new OsState();
   provideOs(os);
 
-  // The era of the character made on this device decides the standalone era (Era Selection).
+  // The character is the profile: the roster of characters on this phone drives the active profile, and the creator's
+  // own selection follows it so the widget, the sheet and Settings always agree.
   $effect(() => {
-    const setting = characters.list.find((c) => c.id === characters.selectedId)?.setting ?? characters.list[0]?.setting;
+    const list = characters.list.map((c) => ({ id: c.id, name: c.name, occupation: c.occupation }));
+    untrack(() => os.setRoster(list));
+  });
+  $effect(() => {
+    const sel = characters.selectedId;
+    if (sel) untrack(() => { if (sel !== os.characterId) os.selectCharacter(sel); });
+  });
+  $effect(() => {
+    const id = os.characterId;
+    if (id) untrack(() => { if (id !== characters.selectedId) characters.selectedId = id; });
+  });
+
+  // The era of the active character decides the standalone era (Era Selection).
+  $effect(() => {
+    const setting = characters.list.find((c) => c.id === os.characterId)?.setting ?? characters.list[0]?.setting;
     const era = (Object.entries(ERA_SETTING).find(([, s]) => s === setting)?.[0] ?? "core") as "core" | "signal-lost" | "dead-zone";
     os.sheetEra = era;
   });

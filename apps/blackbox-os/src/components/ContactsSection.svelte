@@ -7,7 +7,7 @@
   } from "../lib/contacts";
 
   const os = useOs();
-  const scope = $derived(os.profile?.token ?? "device");
+  const scope = $derived(os.scope);
   let book = $state<ContactBook>({ version: 1, contacts: [] });
   let loadedScope = "";
   $effect(() => {
@@ -62,7 +62,7 @@
         </li>
       {/each}
     </ul>
-    <p class="muted">These are your own notes about people. Labels such as "Ally" only help you organize and have no effect on the rules. They stay on this device{os.profile ? ` for the profile ${os.profile.name}` : ""}.</p>
+    <p class="muted">These are your own notes about people. Labels such as "Ally" only help you organize and have no effect on the rules. They stay on this device{os.character ? ` for ${os.character.name || "this character"}` : ""}.</p>
   {:else}
     <div class="top">
       <button class="chip" data-testid="contact-back" onclick={() => (openId = "")}>All contacts</button>

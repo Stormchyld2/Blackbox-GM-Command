@@ -256,3 +256,13 @@ D1 to D11 are approved. Remaining items to report rather than assume: location o
 5. D8: merge order for #71, #67 and #68.
 
 D10 (release of the 16-retailer, 2,274-product catalogue; GM Command still extracts the older 945-product file) gates B6's catalogue refresh, and D11 ("Condition Rating") gates the home widget. D4, D6, D7 and D9 can wait until the block that needs them.
+
+## Character is the profile (Jason, 2026-12-03)
+
+The character sheet acts as the login on the phone. Creating or importing a sheet creates the profile; every change, request, note and contact is tied to that character, and the phone holds several characters and switches between them. Linking to GM Command attaches the link to a character; it is not a separate sign-in. This matches the Master Spec ("character is the sign-in identity").
+
+Implementation (`apps/blackbox-os/src/lib/identity.ts`): `bb-os-links` maps character id to link token, `bb-os-active-char` is the active character. The link records stay in the shared keys the finance page reads (`bb-os-profiles`, `bb-os-queue:<token>`, `bb-os-state:<token>`, `bb-os-active`), and `bb-os-active` follows the active character's link, so the page needs no change. Notes and contacts live under the character id.
+
+Migration, with nothing deleted: a link-only profile from before keeps working. If the phone holds the sheet the link's cached view names (same character id), the link attaches to it automatically; otherwise the player attaches it with one tap. Notes made before a character existed (or under an old link's key) are copied to the first character that opens them, or to the character the link is attached to; originals stay. Deleting a character drops only its link record, never the link's queue or cache. Disconnect removes the link, queue and cache after confirmation and keeps the character, notes and contacts.
+
+Open: a character has one GM link at a time (a replaced link stays listed as unattached until removed).

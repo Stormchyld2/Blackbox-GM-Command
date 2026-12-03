@@ -215,6 +215,8 @@ describe("character handoff card", () => {
       posts.push(String(init?.body)); return { ok: true, status: 202, json: async () => ({}) };
     };
     open({ "bb-os-profiles": JSON.stringify([{ token: key, base: "http://x", name: "" }]), ["bb-os-state:" + key]: JSON.stringify(view({ campaignId: "c1", characterId: "ana" })) }, fetchFn as never);
+    // an older link-only profile is attached to the character by the player (the character is the profile now)
+    await fireEvent.click(await screen.findByTestId("attach-banner-go"));
     go("#/characters");
     await waitFor(() => expect(screen.getByTestId("send-card")).toBeTruthy());
     await fireEvent.click(screen.getByTestId("send-go"));
@@ -265,7 +267,7 @@ describe("home widget for a character made on this device", () => {
     expect(screen.getByTestId("widget-profile").textContent).toContain("Medic");
     expect(screen.getByTestId("widget-profile").textContent).toContain("Blackbox Protocol");
     expect(screen.queryByTestId("widget-profile-empty")).toBeNull();
-    expect(screen.getByTestId("widget-connection").textContent).toContain("Not connected");
+    expect(screen.getByTestId("widget-connection").textContent).toContain("Not linked to GM Command");
     expect(screen.getByTestId("widget-conditions").textContent).toContain("Unwell");
     expect(screen.queryByTestId("widget-funds")).toBeNull();
   });

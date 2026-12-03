@@ -16,7 +16,7 @@
   const v = $derived(os.view);
   const linkText = $derived(os.link === "connected" ? "Connected to GM Command" : os.link === "offline" ? "Offline: showing what GM Command last confirmed" : "Not connected");
   // A character made on this device, even with no GM Command link: the widget shows it instead of the empty box.
-  const local = $derived(characters.list.find((c) => c.id === characters.selectedId) ?? characters.list[0]);
+  const local = $derived(characters.list.find((c) => c.id === os.characterId) ?? characters.list[0]);
   const portrait = $derived(os.profile ? v?.character?.portrait : local?.portrait);
   const eraName = $derived(ERA_LABEL[era.era]);
 </script>
@@ -28,7 +28,21 @@
     <p class="notice" role="status" data-testid="home-notice">{os.notice} <button class="chip" onclick={() => (os.notice = "")}>Dismiss</button></p>
   {/if}
 
+  {#if os.character && !os.linkOf(os.character.id) && os.looseProfiles.length}
+    <p class="notice" data-testid="attach-banner">
+      This phone has a GM link that is not attached to a character.
+      <button class="chip" data-testid="attach-banner-go" onclick={() => os.attach(os.character!.id, os.looseProfiles[0]!.token)}>Use it for {os.character.name || "this character"}</button>
+    </p>
+  {/if}
+
   <section class="widget" aria-label="Profile">
+    {#if os.roster.length > 1}
+      <label class="switch">Character
+        <select data-testid="character-switch" value={os.characterId} onchange={(e) => os.selectCharacter(e.currentTarget.value)}>
+          {#each os.roster as r (r.id)}<option value={r.id}>{r.name || "Unnamed"}</option>{/each}
+        </select>
+      </label>
+    {/if}
     {#if os.profile}
       <button class="widget__main" data-testid="widget-profile" onclick={() => nav.open("characters")}>
         {#if portrait}<img class="avatar" src={portrait} alt="" />{/if}
@@ -51,7 +65,7 @@
         </span>
       </button>
       <div class="widget__row">
-        <button class="chip" data-testid="widget-connection" onclick={() => nav.open("settings", "add-profile")}>Not connected: add a profile to link to your GM</button>
+        <button class="chip" data-testid="widget-connection" onclick={() => nav.open("settings", "add-profile")}>Not linked to GM Command: tap to link this character</button>
         {#if local.conditions.length}<button class="chip" data-testid="widget-conditions" onclick={() => nav.open("characters")}>Conditions: {local.conditions.join(", ")}</button>{/if}
       </div>
     {:else}
@@ -104,6 +118,8 @@
   /* The logo stays Blackbox red in every theme. */
   .logo { color: var(--color-brand); letter-spacing: 0.22em; font-weight: 700; font-size: var(--text-lg); }
   .logo b { font-weight: 800; }
+  .switch { display: grid; gap: 2px; font-size: var(--text-sm); }
+  .switch select { background: var(--color-bg); color: var(--color-text); border: 1px solid var(--color-line); border-radius: 6px; padding: 8px; font: inherit; }
   .notice { margin: 0; display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 10px 12px; border: 1px solid var(--color-line); border-left: 4px solid var(--ok, #4f7a5a); border-radius: 8px; background: var(--color-panel); font-size: var(--text-sm); }
   .widget { background: var(--color-panel); border: 1px solid var(--color-line); border-radius: 8px; padding: 12px; display: grid; gap: 8px; }
   .widget__main { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; cursor: pointer; }
