@@ -15,32 +15,32 @@
 
 export const SOURCE_REPO = "Stormchyld2/Blackbox-Protocol";
 
-const GM01 = "docs/gm-support/GM-01-DIFFICULTY-AND-CHECKS-REFERENCE.md";
-const GM02 = "docs/gm-support/GM-02-COMBAT-AND-ENCOUNTER-REFERENCE.md";
-const GM03 = "docs/gm-support/GM-03-INJURY-AND-RECOVERY-REFERENCE.md";
-const GM05 = "docs/gm-support/GM-05-NPC-QUICK-BUILD-AND-ARCHETYPE-REFERENCE.md";
-const GM06 = "docs/gm-support/GM-06-INVESTIGATION-AND-EVIDENCE-REFERENCE.md";
-const GM07 = "docs/gm-support/GM-07-SOCIAL-INTERACTION-REFERENCE.md";
-const GM08 = "docs/gm-support/GM-08-TRAVEL-AND-EXERTION-REFERENCE.md";
-const GM09 = "docs/gm-support/GM-09-SURVIVAL-AND-RESOURCES-REFERENCE.md";
-const F11 = "docs/rules/core-rules/F11-Time-and-Action-Economy.md";
-const F17 = "docs/rules/world-systems/F17-Equipment-and-Inventory.md";
-const F07A = "docs/rules/characters/F07A-Personal-Identity-Age-and-Succession.md";
-const F20A = "docs/rules/world-systems/F20A-Disease-Catalogue.md";
-const F10B = "docs/rules/characters/F10B-Advancement-Checkpoints.md";
-const KITS_MD = "notes/STARTING-INVENTORIES.md";
-const F16 = "docs/rules/world-systems/F16-Social-Interaction-and-Reputation.md";
-const F23 = "docs/rules/world-systems/F23-Factions-and-Organizations.md";
-const GM10 = "docs/gm-support/GM-10-ECONOMY-SCARCITY-AND-MONTHLY-FINANCES.md";
-const GM11 = "docs/gm-support/GM-11-RANDOM-TABLES-AND-GENERATORS.md";
-const GM12 = "docs/gm-support/GM-12-REWARDS-AND-TREASURE-GUIDANCE.md";
-const GM13 = "docs/gm-support/GM-13-HANDOUTS-AND-PROPS.md";
-const GM14 = "docs/gm-support/GM-14-FIRST-SESSION-CHECKLIST.md";
-const GM15 = "docs/gm-support/GM-15-RESOLUTION-DESK-REFERENCE-AND-EXAMPLE-OF-PLAY.md";
-const GM16 = "docs/gm-support/GM-16-SESSION-ZERO.md";
-const GM17 = "docs/gm-support/GM-17-OPTIONAL-CIRCUMSTANCES-AND-ACTIVITY-EXAMPLES.md";
-const GM18 = "docs/gm-support/GM-18-CAMPAIGN-CREATION-AND-CONTINUITY.md";
-const GM04 = "docs/gm-support/GM-04-STRESS-AND-PSYCHOLOGICAL-PRESSURE-REFERENCE.md";
+const GM01 = "Resources/GM-Support/GM-01-DIFFICULTY-AND-CHECKS-REFERENCE.md";
+const GM02 = "Resources/GM-Support/GM-02-COMBAT-AND-ENCOUNTER-REFERENCE.md";
+const GM03 = "Resources/GM-Support/GM-03-INJURY-AND-RECOVERY-REFERENCE.md";
+const GM05 = "Resources/GM-Support/GM-05-NPC-QUICK-BUILD-AND-ARCHETYPE-REFERENCE.md";
+const GM06 = "Resources/GM-Support/GM-06-INVESTIGATION-AND-EVIDENCE-REFERENCE.md";
+const GM07 = "Resources/GM-Support/GM-07-SOCIAL-INTERACTION-REFERENCE.md";
+const GM08 = "Resources/GM-Support/GM-08-TRAVEL-AND-EXERTION-REFERENCE.md";
+const GM09 = "Resources/GM-Support/GM-09-SURVIVAL-AND-RESOURCES-REFERENCE.md";
+const F11 = "Rules/Combat-and-Health/F11-Time-and-Action-Economy.md";
+const F17 = "Rules/World-Systems/F17-Equipment-and-Inventory.md";
+const F07A = "Rules/Characters/F07A-Personal-Identity-Age-and-Succession.md";
+const F20A = "Mechanics/Travel-and-Survival/F20A-Disease-Catalogue.md";
+const F10B = "Mechanics/Characters/F10B-Advancement-Checkpoints.md";
+const KITS_MD = "World/Equipment-and-Commerce/STARTING-INVENTORIES.md";
+const F16 = "Rules/World-Systems/F16-Social-Interaction-and-Reputation.md";
+const F23 = "Rules/World-Systems/F23-Factions-and-Organizations.md";
+const GM10 = "Resources/GM-Support/GM-10-ECONOMY-SCARCITY-AND-MONTHLY-FINANCES.md";
+const GM11 = "Resources/GM-Support/GM-11-RANDOM-TABLES-AND-GENERATORS.md";
+const GM12 = "Resources/GM-Support/GM-12-REWARDS-AND-TREASURE-GUIDANCE.md";
+const GM13 = "Resources/GM-Support/GM-13-HANDOUTS-AND-PROPS.md";
+const GM14 = "Resources/GM-Support/GM-14-FIRST-SESSION-CHECKLIST.md";
+const GM15 = "Resources/GM-Support/GM-15-RESOLUTION-DESK-REFERENCE-AND-EXAMPLE-OF-PLAY.md";
+const GM16 = "Resources/GM-Support/GM-16-SESSION-ZERO.md";
+const GM17 = "Resources/GM-Support/GM-17-OPTIONAL-CIRCUMSTANCES-AND-ACTIVITY-EXAMPLES.md";
+const GM18 = "Resources/GM-Support/GM-18-CAMPAIGN-CREATION-AND-CONTINUITY.md";
+const GM04 = "Resources/GM-Support/GM-04-STRESS-AND-PSYCHOLOGICAL-PRESSURE-REFERENCE.md";
 
 /** One GM Screen panel (a column of the screen). */
 export const PANELS = [
@@ -540,7 +540,7 @@ export const MODALS = [
       { id: "rt-07", title: "RT-07 Settlement trouble", rule: "GM-11", heading: "RT-07 — Settlement trouble", tables: [0], notes: ["A problem a community is facing (F22, F24). Use as a clock seed."] },
       { id: "rt-08", title: "RT-08 Found cache", rule: "GM-11", heading: "RT-08 — Found cache", tables: [0], notes: ["What a search turns up (category only; the GM picks the item from the catalogues, F17, F20)."] },
       { id: "rt-09", title: "RT-09 Mission twist", rule: "GM-11", heading: "RT-09 — Mission twist", tables: [0], notes: ["A change that complicates a job without ending it (F26)."] },
-      { id: "rt-10", title: "RT-10 Hazard picker", rule: "GM-11", heading: "RT-10 — Hazard picker", tables: [0], notes: ["Roll D20 for H-01 to H-20 in `notes/HAZARDS-AND-ANIMALS.md`; use H-21 (disease) or H-22 (darkness) by choice. Warn first (a clue, a sign) as the hazards file requires."] },
+      { id: "rt-10", title: "RT-10 Hazard picker", rule: "GM-11", heading: "RT-10 — Hazard picker", tables: [0], notes: ["Roll D20 for H-01 to H-20 in `World/Setting/HAZARDS-AND-ANIMALS.md`; use H-21 (disease) or H-22 (darkness) by choice. Warn first (a clue, a sign) as the hazards file requires."] },
       {
         id: "generators", title: "Quick generators", rule: "GM-11", heading: "Quick generators", tables: [],
         notes: [
@@ -653,8 +653,8 @@ export const MODALS = [
         heading: "GM-13 — Scenario Handouts and Props",
         tables: [],
         notes: [
-          "Status: Proposed GM aid; no new mechanics. Companion to F15 (clue routes), F26 (adventure design), `notes/ZERO-DAY-BRIEF.md` and GM-11. It says how to make and use handouts and props, gives fill-in templates, and supplies the first complete kit: the Zero Day handouts the brief calls for. All names and documents are fictional. Nothing here changes a rule.",
-          "The Zero Day kit is written to match the approved brief and the Calder County setting (`notes/REGIONS-AND-SETTLEMENTS.md`: Fenwick is the county seat). Dates are in the default year 2026. If the manuscript revises the plot, update the handouts to match.",
+          "Status: Proposed GM aid; no new mechanics. Companion to F15 (clue routes), F26 (adventure design), `Development/ZERO-DAY-BRIEF.md` and GM-11. It says how to make and use handouts and props, gives fill-in templates, and supplies the first complete kit: the Zero Day handouts the brief calls for. All names and documents are fictional. Nothing here changes a rule.",
+          "The Zero Day kit is written to match the approved brief and the Calder County setting (`World/Setting/REGIONS-AND-SETTLEMENTS.md`: Fenwick is the county seat). Dates are in the default year 2026. If the manuscript revises the plot, update the handouts to match.",
         ],
       },
       {
@@ -954,7 +954,7 @@ export const MODALS = [
         heading: "GM-16 — Session Zero procedure and printable worksheet",
         tables: [],
         notes: [
-          "Status: Proposed, playtest required. The approved questions and campaign agreement are owned by notes/CANON-AND-SESSION-ZERO.md; this aid preserves them verbatim. F03 owns agency, F28 and F28B own modes and dials.",
+          "Status: Proposed, playtest required. The approved questions and campaign agreement are owned by Rules/CANON-AND-SESSION-ZERO.md; this aid preserves them verbatim. F03 owns agency, F28 and F28B own modes and dials.",
         ],
       },
       {
@@ -1111,9 +1111,9 @@ export const MODALS = [
   },
 ];
 
-const F07B = "docs/rules/characters/F07.2-F07.12-Character-Creation-Requirements.md";
-const NOTES = "notes/DESIGN-NOTES.md";
-const COMPETENCIES_SOURCE_PATH = "notes/SKILL-NOTES.md";
+const F07B = "Mechanics/Characters/F07.2-F07.12-Character-Creation-Requirements.md";
+const NOTES = "Development/DESIGN-NOTES.md";
+const COMPETENCIES_SOURCE_PATH = "Mechanics/Characters/SKILL-NOTES.md";
 
 /**
  * Engine inputs for the character sheet. Same shape as MODALS, but never shown
@@ -1124,7 +1124,7 @@ export const DATA = [
   {
     id: "resolve",
     title: "Resolve module (optional, F28A, Proposed)",
-    source: "docs/rules/publishing-and-tools/F28A-Hero-Resource-and-Shared-Resolve.md",
+    source: "Rules/Optional-and-Configuration/F28A-Hero-Resource-and-Shared-Resolve.md",
     sections: [
       { id: "pool", title: "The pool", rule: "F28A section 5.1", heading: "5.1 The pool", tables: [], lists: [0],
         notes: ["Each player character has **Resolve** (a whole number, 0 to 3).", "At the start of each session, a character holding less than **2** Resolve is raised to **2**.", "The maximum held is **3**."] },
@@ -1296,11 +1296,11 @@ export const DATA = [
 ];
 
 /** The 352 occupation entries (setting, family, suggested primary general allocation). */
-export const OCCUPATIONS_SOURCE = "notes/OCCUPATION-PACKAGES.md";
+export const OCCUPATIONS_SOURCE = "Mechanics/Characters/OCCUPATION-PACKAGES.md";
 /** The 550 named competencies (ID, governing skill, complexity). */
-export const COMPETENCIES_SOURCE = "notes/SKILL-NOTES.md";
+export const COMPETENCIES_SOURCE = "Mechanics/Characters/SKILL-NOTES.md";
 /** Equipment catalogue (145 items) and proposed starting kits (352 occupations). */
-export const EQUIPMENT_SOURCE = "notes/EQUIPMENT-CATALOGUE.md";
-export const KITS_SOURCE = "notes/STARTING-INVENTORIES.json";
+export const EQUIPMENT_SOURCE = "World/Equipment-and-Commerce/EQUIPMENT-CATALOGUE.md";
+export const KITS_SOURCE = "World/Equipment-and-Commerce/STARTING-INVENTORIES.json";
 /** Pregenerated characters (ten sheets). */
-export const PREGENS_SOURCE = "notes/PREGENERATED-CHARACTERS.md";
+export const PREGENS_SOURCE = "World/Characters/PREGENERATED-CHARACTERS.md";

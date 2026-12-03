@@ -39,7 +39,7 @@ const builtElsewhere = {
   "6. Fast GM record": "Party at a glance: WIL and CON, thresholds, band, Apply stress event and a stress log; the blank form is in the Printable forms view",
   "Local market card": "Market tracker (Campaign tab, Ctrl+Shift+X on the GM Screen); the blank form is in the Printable forms view",
 };
-const gmDir = "docs/gm-support";
+const gmDir = "Resources/GM-Support";
 const gmFiles = readdirSync(join(dir, gmDir)).filter((f) => /^GM-\d\d/.test(f)).sort();
 let out = `# Rules coverage\n\nGenerated from Stormchyld2/Blackbox-Protocol @ \`${commit.slice(0, 7)}\` by \`npm run coverage -w @blackbox/rules\`. Do not edit by hand.\n\n`;
 let total = 0, shown = 0;
@@ -61,11 +61,11 @@ for (const f of gmFiles) {
 out = out.replace("## GM reference aids", `**${shown} of ${total} GM-aid sections are on the GM Screen today.**\n\n## GM reference aids`);
 
 out += `## Full rules documents\n\nThe GM aids summarise the rules. The full documents are not on the GM Screen yet.\n\n| Document | Status on the GM Screen |\n|---|---|\n`;
-const groups = ["core-rules", "characters", "world-systems", "publishing-and-tools"];
+const groups = ["Rules/Combat-and-Health", "Rules/Characters", "Rules/World-Systems", "Rules/Optional-and-Configuration", "Mechanics/Characters", "Mechanics/Combat-and-Health", "Mechanics/Equipment-and-Economy", "Mechanics/Travel-and-Survival", "Mechanics/Crafting-and-Construction", "Publications", "Development/Software", "Development"];
 for (const g of groups) {
-  for (const f of readdirSync(join(dir, "docs/rules", g)).filter((x) => x.endsWith(".md")).sort()) {
+  for (const f of readdirSync(join(dir, g)).filter((x) => /^F\d.*\.md$/.test(x)).sort()) {
     const code = f.split("-")[0];
-    const title = plain(readFileSync(join(dir, "docs/rules", g, f), "utf8").split(/\r?\n/)[0].replace(/^#\s+/, ""));
+    const title = plain(readFileSync(join(dir, g, f), "utf8").split(/\r?\n/)[0].replace(/^#\s+/, ""));
     let status = "Not on the screen";
     if (/^F1[1-4]/.test(code)) status = "Summarised in GM-01 to GM-04 (Checks, Combat, Injury, Stress panels)";
     else if (/^F1[5-9]|^F2[0-6]/.test(code)) status = "Summarised in a GM aid, planned as a Block 02 modal; full text not yet";

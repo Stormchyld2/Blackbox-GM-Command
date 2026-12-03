@@ -1,8 +1,8 @@
 /**
  * Verifies the generated reference data against the canonical rules repo.
  *
- * Set BLACKBOX_PROTOCOL_DIR to a Blackbox-Protocol checkout. If it is not set
- * (or missing), the test is skipped, so the rest of the suite runs offline.
+ * Set BLACKBOX_PROTOCOL_DIR to a Blackbox-Protocol checkout. If it is not set,
+ * the test is skipped; an invalid supplied checkout fails, so the rest of the suite runs offline.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -13,7 +13,10 @@ import { buildMarket, MARKET_SOURCE } from "./market.mjs";
 import { market } from "./index";
 
 const dir = process.env.BLACKBOX_PROTOCOL_DIR;
-const available = !!dir && existsSync(join(dir, "docs/gm-support"));
+const available = !!dir;
+if (dir && !existsSync(join(dir, "Resources/GM-Support"))) {
+  throw new Error("BLACKBOX_PROTOCOL_DIR does not point to a reorganized Core checkout");
+}
 
 describe.skipIf(!available)("reference data matches Blackbox-Protocol", () => {
   it("every table and note is identical to the source documents", () => {
@@ -31,7 +34,7 @@ describe.skipIf(!available)("reference data matches Blackbox-Protocol", () => {
 });
 
 describe.skipIf(!available)("market catalogue matches Blackbox-Protocol", () => {
-  it("every product is identical to notes/MARKET-PRODUCTS.json", () => {
+  it("every product is identical to World/Equipment-and-Commerce/MARKET-PRODUCTS.json", () => {
     const fresh = buildMarket(readFileSync(join(dir!, MARKET_SOURCE), "utf8"));
     expect(market.products).toEqual(fresh.products);
     expect(market.retailers).toEqual(fresh.retailers);

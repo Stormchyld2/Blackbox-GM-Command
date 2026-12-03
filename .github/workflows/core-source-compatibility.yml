@@ -1,0 +1,49 @@
+name: C5 Core source compatibility
+on:
+  push:
+    branches: [chatgpt/c5-source-compatibility]
+  pull_request:
+    paths:
+      - 'packages/rules/**'
+      - '.github/workflows/core-source-compatibility.yml'
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Stormchyld2/Blackbox-Protocol
+          ref: main
+          path: core-source
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Re-extract canonical reference and market data
+        env:
+          BLACKBOX_PROTOCOL_DIR: ${{ github.workspace }}/core-source
+        run: npm run extract -w @blackbox/rules
+      - name: Verify source equality
+        env:
+          BLACKBOX_PROTOCOL_DIR: ${{ github.workspace }}/core-source
+        run: npm run verify:rules
+      - name: Verify coverage generation
+        env:
+          BLACKBOX_PROTOCOL_DIR: ${{ github.workspace }}/core-source
+        run: npm run coverage -w @blackbox/rules
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - run: npm run build -w @blackbox/blackbox-character-creator
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c5-generated-rule-data
+          path: |
+            packages/rules/src/generated/reference.json
+            packages/rules/src/generated/market.json
+            docs/RULES-COVERAGE.md
