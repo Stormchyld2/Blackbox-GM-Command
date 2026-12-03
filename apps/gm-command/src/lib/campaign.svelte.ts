@@ -11,12 +11,13 @@ import { imageIds } from "./handoutImages";
 import { STANDING_MAX, STANDING_MIN, STANDING_START, STANDING_STEPS, isValidStanding, moveStanding, type StandingTier } from "@blackbox/engines";
 import { COLLECTIONS, COLLECTION_BY_KEY, blankItem, normalizeItem, type CollectionKey, type Item } from "./collections";
 import { isEra, type EraId } from "./era";
+import { emptyLedger, normalizeLedger, type FinanceLedger } from "@blackbox/engines";
 import { readJson, writeJson } from "./storage";
 
 export const CAMPAIGN_KEY = "blackbox-gm-command:campaign";
 export const BACKUPS_KEY = "blackbox-gm-command:campaign-backups";
 export const BACKUPS_KEPT = 10;
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export interface Combatant {
   id: string;
@@ -116,6 +117,8 @@ export interface Campaign extends Record<CollectionKey, Item[]> {
   calendar: { date: string; day: number };
   encounters: Encounter[];
   factions: Faction[];
+  /** Cindrix Financial ledger (F18B): agreements, payments and repossessions of THIS campaign only. Added in schema 3; older saves start empty. */
+  finance: FinanceLedger;
 }
 
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -139,6 +142,7 @@ export function emptyCampaign(): Campaign {
     encounters: [] as Encounter[],
     factions: [] as Faction[],
   } as Campaign;
+  c.finance = emptyLedger(c.id);
   for (const spec of COLLECTIONS) c[spec.key] = [];
   return c;
 }
@@ -261,6 +265,7 @@ export function normalizeCampaign(raw: unknown): Campaign {
     c[spec.key] = Array.isArray(list) ? list.filter((o) => o && typeof o === "object").map((o) => normalizeItem(spec, o, uid)) : [];
   }
   c.factions = (Array.isArray(r.factions) ? r.factions : []).filter((o) => o && typeof o === "object").map(normalizeFaction);
+  c.finance = normalizeLedger(r.finance, c.id);
   c.encounters = (Array.isArray(r.encounters) ? r.encounters : []).filter((o) => o && typeof o === "object").map(normalizeEncounter);
   c.npcs = c.npcs.map(n => {
     const linked = c.factions.find(f => f.id === n.factionId);
@@ -325,7 +330,7 @@ function decodeLocal(raw: string | null): { campaign: Campaign; revision: number
     if (typeof data.id !== "string" || typeof data.name !== "string") throw new Error("Invalid legacy campaign. The original record is protected.");
     return { campaign: parseCampaignFile(JSON.stringify({app:"blackbox-gm-command",version:1,campaign:data})).campaign, revision: 0, legacy: true };
   }
-  if (![1, SCHEMA_VERSION].includes(data.schemaVersion) || !Number.isSafeInteger(data.revision) || data.revision < 1 || !data.campaign || typeof data.campaign !== "object") throw new Error("Unsupported or damaged local campaign. The original record is protected.");
+  if (!Number.isInteger(data.schemaVersion) || data.schemaVersion < 1 || data.schemaVersion > SCHEMA_VERSION || !Number.isSafeInteger(data.revision) || data.revision < 1 || !data.campaign || typeof data.campaign !== "object") throw new Error("Unsupported or damaged local campaign. The original record is protected.");
   return { campaign: parseCampaignFile(JSON.stringify({app:"blackbox-gm-command",version:data.schemaVersion,campaign:data.campaign})).campaign, revision: data.revision, legacy: data.schemaVersion !== SCHEMA_VERSION };
 }
 
@@ -658,6 +663,19 @@ export class CampaignStore {
   /** The campaign as an export file. `images` embeds the handout images the campaign uses. */
   toJson(images?: Record<string, unknown>) {
     return JSON.stringify({ app: "blackbox-gm-command", version: SCHEMA_VERSION, campaign: this.value, ...(images && Object.keys(images).length ? { images } : {}) }, null, 2);
+  }
+  /**
+   * Apply a finance ledger change. The whole campaign is saved first and the change is shown only if that save worked,
+   * so a financial transaction is never reported before it is persisted and a failed save leaves the old state in place.
+   */
+  commitFinance(ledger: FinanceLedger): boolean {
+    const next = { ...this.value, finance: ledger };
+    const ok = this.persist(next);
+    this.saveFailed = !ok;
+    if (!ok) return false;
+    this.value = next;
+    this.savedAt = Date.now();
+    return true;
   }
   save(): boolean {
     const ok = this.persist(this.value);
