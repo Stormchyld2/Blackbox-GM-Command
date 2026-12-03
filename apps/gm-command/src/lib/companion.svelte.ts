@@ -8,6 +8,8 @@ import { applyRequest, playerView, type Envelope } from "@blackbox/engines";
 import { era, ledger, pcRows, runFinance } from "./finance.svelte";
 import { product } from "./market.svelte";
 import { market } from "@blackbox/rules";
+import { RevisionCounter, stampView } from "@blackbox/synchronization";
+import { campaign } from "./campaign.svelte";
 
 type Invoke = <T>(cmd: string, args?: unknown) => Promise<T>;
 const tauriInvoke = (): Invoke | null => (globalThis as { __TAURI_INTERNALS__?: { invoke?: Invoke } }).__TAURI_INTERNALS__?.invoke ?? null;
@@ -24,6 +26,8 @@ class Companion {
   private timer: ReturnType<typeof setInterval> | null = null;
   private last = "";
   private busy = false;
+  /** New each time the GM turns sharing on, so a player device can tell a restarted session from a stale cache. */
+  private revisions = new RevisionCounter();
 
   constructor() { try { this.tokens = JSON.parse(localStorage.getItem(TOKENS_KEY) ?? "{}"); } catch { this.tokens = {}; } }
 
@@ -61,7 +65,7 @@ class Companion {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
     await tauriInvoke()?.("companion_stop").catch(() => {});
-    this.on = false; this.urls = []; this.last = "";
+    this.on = false; this.urls = []; this.last = ""; this.revisions = new RevisionCounter();
   }
 
   /** Apply what players sent, then publish. Safe to call at any time; overlapping calls are skipped. */
@@ -83,7 +87,10 @@ class Companion {
       for (const r of pcRows()) {
         if (!l.profiles[r.id] || !this.tokens[r.id]) continue;
         tokens[this.tokens[r.id]] = r.id;
-        views[r.id] = JSON.stringify(playerView(l, r.id, era(), names));
+        // The revision follows the view's own content, so the clock stamp never causes a bump by itself.
+        const view = playerView(l, r.id, era(), names);
+        const revision = this.revisions.next(r.id, JSON.stringify(view));
+        views[r.id] = JSON.stringify(stampView(view, { era: era(), day: campaign.value.calendar.day, revision, epoch: this.revisions.epoch }));
       }
       const sig = JSON.stringify([tokens, views]);
       if (sig !== this.last) { await invoke("companion_publish", { tokens, views }); this.last = sig; }

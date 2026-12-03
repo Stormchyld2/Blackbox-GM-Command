@@ -18,6 +18,7 @@
     "@blackbox/engines": "*",
     "@blackbox/rules": "*",
     "@blackbox/shared-ui": "*",
+    "@blackbox/synchronization": "*",
     "@blackbox/sheet-ui": "*",
     "lucide-svelte": "0.577.0"
   },

@@ -281,4 +281,28 @@ describe("Blackbox OS companion", () => {
     expect(g.BBPlayer.cents("12.345")).toBeNull();
     expect(g.BBPlayer.cents("-5")).toBeNull();
   });
+
+  it("stamps every view with era, day, revision and a per-session epoch; unchanged content keeps its revision", async () => {
+    await companion.tick();
+    const first = JSON.parse(srv.s.views[A]);
+    expect(first.sync).toMatchObject({ era: "core", day: campaign.value.calendar.day, revision: 1 });
+    expect(first.sync.epoch).toMatch(/^[0-9a-f]{12}$/);
+    await companion.tick();
+    expect(JSON.parse(srv.s.views[A]).sync.revision).toBe(1);
+    // Ben's activity does not move Ana's revision
+    expect(runFinance((l) => setProfile(l, B, { cash: 1, bank: 2, netIncome: 400_000, lifestyle: 260_000, otherDebt: 0 })).ok).toBe(true);
+    await companion.tick();
+    expect(JSON.parse(srv.s.views[A]).sync.revision).toBe(1);
+    expect(JSON.parse(srv.s.views[B]).sync.revision).toBe(2);
+    expect(JSON.parse(srv.s.views[B]).sync.epoch).toBe(first.sync.epoch);
+  });
+
+  it("starts a new epoch when sharing is turned off and on again", async () => {
+    await companion.tick();
+    const e1 = JSON.parse(srv.s.views[A]).sync.epoch;
+    await companion.stop();
+    await companion.start();
+    await companion.tick();
+    expect(JSON.parse(srv.s.views[A]).sync.epoch).not.toBe(e1);
+  });
 });

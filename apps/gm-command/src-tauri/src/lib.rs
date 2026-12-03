@@ -177,6 +177,15 @@ fn companion_catalogue(state: tauri::State<'_, Companion>, json: String) -> Resu
     }
 }
 
+/// Replace the files GM Command grants to one character: (id, mime, base64 bytes). Rejected whole if any is bad.
+#[tauri::command]
+fn companion_publish_assets(state: tauri::State<'_, Companion>, character: String, files: Vec<(String, String, String)>) -> Result<(), String> {
+    match state.0.lock().map_err(|e| e.to_string())?.as_ref() {
+        Some(server) => server.publish_assets(&character, files),
+        None => Ok(()),
+    }
+}
+
 #[tauri::command]
 fn companion_take(state: tauri::State<'_, Companion>) -> Result<Vec<serde_json::Value>, String> {
     match state.0.lock().map_err(|e| e.to_string())?.as_ref() {
@@ -231,7 +240,7 @@ pub fn run() {
         .manage(LanCast::default())
         .manage(Dlna::default())
         .manage(Companion::default())
-        .invoke_handler(tauri::generate_handler![list_monitors, open_cast_window, close_cast_window, lan_cast_start, lan_cast_stop, lan_cast_show, lan_cast_blank, dlna_discover, dlna_push, dlna_stop, companion_start, companion_stop, companion_publish, companion_catalogue, companion_take])
+        .invoke_handler(tauri::generate_handler![list_monitors, open_cast_window, close_cast_window, lan_cast_start, lan_cast_stop, lan_cast_show, lan_cast_blank, dlna_discover, dlna_push, dlna_stop, companion_start, companion_stop, companion_publish, companion_catalogue, companion_publish_assets, companion_take])
         .run(tauri::generate_context!())
         .expect("error while running Blackbox GM Command");
 }

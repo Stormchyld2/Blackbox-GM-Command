@@ -12,6 +12,7 @@
     "packages/dice-tray",
     "packages/engines",
     "packages/rules",
+    "packages/synchronization",
     "packages/shared-ui",
     "packages/sheet-ui"
   ],
