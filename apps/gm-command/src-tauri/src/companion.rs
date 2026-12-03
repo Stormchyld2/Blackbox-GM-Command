@@ -4,6 +4,8 @@
 //! token (Bearer header or `?t=`):
 //!   GET  /api/state    the already privacy-filtered view GM Command published for that character
 //!   POST /api/request  a player envelope, queued for GM Command to apply
+//!   GET  /api/assets   manifest [{id,mime,size}] of the files GM Command granted to that character
+//!   GET  /api/asset/<id>  one granted file (never another character's; ids are content hashes)
 //!
 //! This module never reads a campaign and never decides anything. It only holds
 //! (a) token -> character id, (b) the last published view per character, and
@@ -21,8 +23,16 @@ use std::thread;
 use std::time::Duration;
 
 const MAX_HEAD: usize = 16 * 1024;
-const MAX_BODY: usize = 64 * 1024;
+/// A request is small, except a character sent for the GM to accept (up to 256 KB of sheet plus the envelope).
+const MAX_BODY: usize = 320 * 1024;
+/// Total queued request bytes; a full inbox answers 503 and the player app keeps the request and retries.
+const MAX_INBOX_BYTES: usize = 16 * 1024 * 1024;
 const MAX_INBOX: usize = 500;
+pub const MAX_ASSET: usize = 8 * 1024 * 1024;
+pub const MAX_ASSETS_PER_CHARACTER: usize = 200;
+pub const MAX_ASSET_BYTES_PER_CHARACTER: usize = 64 * 1024 * 1024;
+/// Plain raster images and PDF only: nothing that can carry script (no SVG, no HTML).
+const ASSET_TYPES: [&str; 5] = ["image/png", "image/jpeg", "image/webp", "image/gif", "application/pdf"];
 const PAGE: &str = include_str!("../../../blackbox-os-web/player.html");
 
 #[derive(Default)]
@@ -35,6 +45,44 @@ pub struct Shared {
     pub inbox: Vec<serde_json::Value>,
     /// Slim product list (JSON array) for the player's shop. Public reference data, same for everyone.
     pub catalogue: String,
+    /// character id -> asset id (64 lowercase hex, a SHA-256 of the bytes) -> file. Only what GM Command granted.
+    pub assets: HashMap<String, HashMap<String, Asset>>,
+}
+
+#[derive(Clone)]
+pub struct Asset {
+    pub mime: String,
+    pub bytes: Vec<u8>,
+}
+
+fn valid_asset_id(id: &str) -> bool {
+    id.len() == 64 && id.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+/// Standard base64 (what the webview sends), no external crate.
+pub fn decode_base64(s: &str) -> Result<Vec<u8>, String> {
+    let mut out = Vec::with_capacity(s.len() / 4 * 3);
+    let (mut acc, mut bits) = (0u32, 0u32);
+    for b in s.bytes() {
+        let v = match b {
+            b'A'..=b'Z' => b - b'A',
+            b'a'..=b'z' => b - b'a' + 26,
+            b'0'..=b'9' => b - b'0' + 52,
+            b'+' => 62,
+            b'/' => 63,
+            b'=' => break,
+            b'\r' | b'\n' => continue,
+            _ => return Err("not base64".into()),
+        } as u32;
+        acc = (acc << 6) | v;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push((acc >> bits) as u8);
+            acc &= (1 << bits) - 1;
+        }
+    }
+    Ok(out)
 }
 
 pub struct Server {
@@ -70,6 +118,7 @@ impl Server {
     /// Replace tokens and views in one step. Keeps the inbox.
     pub fn publish(&self, tokens: HashMap<String, String>, views: HashMap<String, String>) -> Result<(), String> {
         let mut s = self.shared.lock().map_err(|e| e.to_string())?;
+        s.assets.retain(|c, _| tokens.values().any(|t| t == c));
         s.tokens = tokens;
         s.views = views;
         Ok(())
@@ -77,6 +126,40 @@ impl Server {
 
     pub fn publish_catalogue(&self, json: String) -> Result<(), String> {
         self.shared.lock().map_err(|e| e.to_string())?.catalogue = json;
+        Ok(())
+    }
+
+    /// Replace the files granted to one character (id, mime, base64 bytes). All or nothing: a bad id, type or
+    /// size, or going over the per-character caps, rejects the whole set and leaves the old one in place.
+    pub fn publish_assets(&self, character: &str, files: Vec<(String, String, String)>) -> Result<(), String> {
+        if files.len() > MAX_ASSETS_PER_CHARACTER {
+            return Err("too many files for one character".into());
+        }
+        let mut set = HashMap::new();
+        let mut total = 0usize;
+        for (id, mime, data) in files {
+            if !valid_asset_id(&id) {
+                return Err(format!("bad asset id {id}"));
+            }
+            if !ASSET_TYPES.contains(&mime.as_str()) {
+                return Err(format!("file type {mime} is not allowed"));
+            }
+            let bytes = decode_base64(&data)?;
+            if bytes.is_empty() || bytes.len() > MAX_ASSET {
+                return Err(format!("asset {id} has a bad size"));
+            }
+            total += bytes.len();
+            if total > MAX_ASSET_BYTES_PER_CHARACTER {
+                return Err("over the per-character file budget".into());
+            }
+            set.insert(id, Asset { mime, bytes });
+        }
+        let mut s = self.shared.lock().map_err(|e| e.to_string())?;
+        if set.is_empty() {
+            s.assets.remove(character);
+        } else {
+            s.assets.insert(character.to_string(), set);
+        }
         Ok(())
     }
 
@@ -165,6 +248,24 @@ fn handle(mut conn: TcpStream, shared: &Mutex<Shared>) {
             let c = shared.lock().map(|s| s.catalogue.clone()).unwrap_or_default();
             if c.is_empty() { respond(&mut conn, "404 Not Found", "application/json", b"[]") } else { respond(&mut conn, "200 OK", "application/json", c.as_bytes()) }
         }
+        ("GET", "/api/assets") => {
+            let manifest = shared.lock().map(|s| {
+                let mut list: Vec<_> = s.assets.get(&who).map(|m| m.iter().map(|(id, a)| (id.clone(), a.mime.clone(), a.bytes.len())).collect()).unwrap_or_default();
+                list.sort();
+                list.into_iter().map(|(id, mime, size)| serde_json::json!({ "id": id, "mime": mime, "size": size })).collect::<Vec<_>>()
+            });
+            let body = serde_json::to_vec(&manifest.unwrap_or_default()).unwrap_or_else(|_| b"[]".to_vec());
+            respond(&mut conn, "200 OK", "application/json", &body)
+        }
+        ("GET", p) if p.starts_with("/api/asset/") => {
+            let id = &p["/api/asset/".len()..];
+            // Only a well-formed id is looked up, and only in this token's own set.
+            let found = valid_asset_id(id).then(|| shared.lock().ok().and_then(|s| s.assets.get(&who).and_then(|m| m.get(id).cloned()))).flatten();
+            match found {
+                Some(a) => respond(&mut conn, "200 OK", &a.mime, &a.bytes),
+                None => respond(&mut conn, "404 Not Found", "application/json", b"{\"error\":\"no such file\"}"),
+            }
+        }
         ("POST", "/api/request") => {
             let len: usize = header(&head, "content-length").and_then(|v| v.parse().ok()).unwrap_or(0);
             if len == 0 || len > MAX_BODY {
@@ -184,7 +285,8 @@ fn handle(mut conn: TcpStream, shared: &Mutex<Shared>) {
             let Ok(mut s) = shared.lock() else {
                 return respond(&mut conn, "500 Internal Server Error", "text/plain", b"busy");
             };
-            if s.inbox.len() >= MAX_INBOX {
+            let queued: usize = s.inbox.iter().map(|v| v.to_string().len()).sum();
+            if s.inbox.len() >= MAX_INBOX || queued + len > MAX_INBOX_BYTES {
                 drop(s);
                 return respond(&mut conn, "503 Service Unavailable", "application/json", b"{\"error\":\"inbox full\"}");
             }
@@ -286,5 +388,95 @@ mod tests {
         assert_eq!(s.take().unwrap().len(), 1);
         // revoked tokens stop working at once
         assert!(get(s.port, "/api/state", Some("tok-a")).0.starts_with("HTTP/1.1 401"));
+    }
+
+    const ID_A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    const ID_B: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    // "hello" in base64
+    const HELLO: &str = "aGVsbG8=";
+
+    #[test]
+    fn base64_decodes_standard_input() {
+        assert_eq!(decode_base64("aGVsbG8=").unwrap(), b"hello");
+        assert_eq!(decode_base64("aGVsbG8h").unwrap(), b"hello!");
+        assert_eq!(decode_base64("aGk").unwrap(), b"hi");
+        assert!(decode_base64("a*b").is_err());
+    }
+
+    #[test]
+    fn a_character_gets_only_its_own_files() {
+        let s = server();
+        s.publish_assets("char-a", vec![(ID_A.into(), "image/png".into(), HELLO.into())]).unwrap();
+        s.publish_assets("char-b", vec![(ID_B.into(), "image/jpeg".into(), HELLO.into())]).unwrap();
+        let (head, body) = get(s.port, &format!("/api/asset/{ID_A}"), Some("tok-a"));
+        assert!(head.starts_with("HTTP/1.1 200") && head.contains("Content-Type: image/png") && head.contains("nosniff"));
+        assert_eq!(body, "hello");
+        // another character's file looks exactly like a missing one
+        assert!(get(s.port, &format!("/api/asset/{ID_B}"), Some("tok-a")).0.starts_with("HTTP/1.1 404"));
+        let manifest: serde_json::Value = serde_json::from_str(&get(s.port, "/api/assets", Some("tok-b")).1).unwrap();
+        assert_eq!(manifest, serde_json::json!([{ "id": ID_B, "mime": "image/jpeg", "size": 5 }]));
+        assert!(get(s.port, "/api/assets", None).0.starts_with("HTTP/1.1 401"));
+        assert!(get(s.port, &format!("/api/asset/{ID_A}"), None).0.starts_with("HTTP/1.1 401"));
+    }
+
+    #[test]
+    fn asset_ids_are_hex_only_and_odd_paths_never_resolve() {
+        let s = server();
+        s.publish_assets("char-a", vec![(ID_A.into(), "image/png".into(), HELLO.into())]).unwrap();
+        for bad in ["../state", "..%2f..%2fstate", "AAAA", "", &ID_A.to_uppercase()] {
+            assert!(get(s.port, &format!("/api/asset/{bad}"), Some("tok-a")).0.starts_with("HTTP/1.1 404"), "{bad}");
+        }
+        assert!(s.publish_assets("char-a", vec![("../x".into(), "image/png".into(), HELLO.into())]).is_err());
+    }
+
+    #[test]
+    fn unsafe_types_and_oversize_sets_are_rejected_whole() {
+        let s = server();
+        s.publish_assets("char-a", vec![(ID_A.into(), "image/png".into(), HELLO.into())]).unwrap();
+        assert!(s.publish_assets("char-a", vec![(ID_B.into(), "image/svg+xml".into(), HELLO.into())]).is_err());
+        assert!(s.publish_assets("char-a", vec![(ID_B.into(), "text/html".into(), HELLO.into())]).is_err());
+        assert!(s.publish_assets("char-a", vec![(ID_B.into(), "image/png".into(), String::new())]).is_err());
+        let big = "A".repeat((MAX_ASSET + 1) * 4 / 3 + 8);
+        assert!(s.publish_assets("char-a", vec![(ID_B.into(), "image/png".into(), big)]).is_err());
+        // the earlier set survived every rejection
+        assert_eq!(get(s.port, &format!("/api/asset/{ID_A}"), Some("tok-a")).1, "hello");
+    }
+
+    #[test]
+    fn revoking_a_token_or_a_character_removes_access_and_files() {
+        let s = server();
+        s.publish_assets("char-a", vec![(ID_A.into(), "image/png".into(), HELLO.into())]).unwrap();
+        s.publish(HashMap::from([("tok-b".to_string(), "char-b".to_string())]), HashMap::new()).unwrap();
+        assert!(get(s.port, &format!("/api/asset/{ID_A}"), Some("tok-a")).0.starts_with("HTTP/1.1 401"));
+        // a token for the same character issued later must not inherit the dropped files
+        s.publish(HashMap::from([("tok-a2".to_string(), "char-a".to_string())]), HashMap::new()).unwrap();
+        assert!(get(s.port, &format!("/api/asset/{ID_A}"), Some("tok-a2")).0.starts_with("HTTP/1.1 404"));
+    }
+
+    #[test]
+    fn a_character_sized_request_is_accepted_and_a_larger_one_is_refused() {
+        let s = server();
+        let sheet = format!("{{\"id\":\"cs-1\",\"payload\":{{\"sheet\":{{\"name\":\"{}\"}}}}}}", "x".repeat(200 * 1024));
+        assert!(post(s.port, Some("tok-a"), &sheet).0.starts_with("HTTP/1.1 202"));
+        assert_eq!(s.take().unwrap().len(), 1);
+        // Declared larger than the limit: refused from the header alone, before any body is read.
+        let declared = format!("POST /api/request HTTP/1.1\r\nAuthorization: Bearer tok-a\r\nContent-Length: {}\r\n\r\n", MAX_BODY + 1);
+        assert!(call(s.port, &declared).0.starts_with("HTTP/1.1 413"));
+    }
+
+    #[test]
+    fn the_inbox_stops_taking_requests_when_its_byte_budget_is_spent() {
+        let s = server();
+        let body = format!("{{\"n\":\"{}\"}}", "x".repeat(300 * 1024));
+        let mut refused = false;
+        for _ in 0..80 {
+            let r = post(s.port, Some("tok-a"), &body);
+            if r.0.starts_with("HTTP/1.1 503") { refused = true; break; }
+            assert!(r.0.starts_with("HTTP/1.1 202"));
+        }
+        assert!(refused, "16 MB budget should refuse before 80 x 300 KB");
+        // after the GM drains the inbox, requests flow again
+        assert!(!s.take().unwrap().is_empty());
+        assert!(post(s.port, Some("tok-a"), "{\"id\":\"q\"}").0.starts_with("HTTP/1.1 202"));
     }
 }

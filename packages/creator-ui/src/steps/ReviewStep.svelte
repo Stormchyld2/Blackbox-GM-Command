@@ -18,6 +18,10 @@
   const findings = $derived(c ? reviewFindings(c) : []);
   let confirmStart = $state(false);
   let viewing = $state(false);
+  /** The sheet pages are laid out at a Letter page's width; on a narrow screen they are scaled down to fit it (print is unaffected). */
+  const NATURAL = 768;
+  let boxWidth = $state(0);
+  const fit = $derived(boxWidth > 0 && boxWidth < NATURAL ? Math.max(0.3, boxWidth / NATURAL) : 1);
   const errors = $derived(findings.filter((f) => f.severity === "error"));
 </script>
 
@@ -53,10 +57,14 @@
   {/if}
   {#if viewing}<SheetViewer {c} onClose={() => (viewing = false)} />{/if}
   <CheckPanel {c} />
-  <div bind:this={sheet} class="print-target"><PrintSheet {c} {pages} /></div>
+  <div class="fitbox" bind:clientWidth={boxWidth}><div bind:this={sheet} class="print-target" style:zoom={fit}><PrintSheet {c} {pages} /></div></div>
 {/if}
 
 <style>
+  /* The printed sheet keeps its page layout; on a narrow screen it scrolls inside its own box, never the whole page. */
+  .fitbox { max-width: 100%; min-width: 0; }
+  .print-target { max-width: 100%; overflow-x: auto; }
+  @media print { .print-target { overflow: visible; zoom: 1 !important; } }
   .pages { display: inline-flex; gap: 8px; align-items: center; font-size: var(--text-sm); }
   .checklist ul { margin: 0; padding-left: 18px; font-size: var(--text-sm); }
   .checklist .error { color: var(--accent-text); }

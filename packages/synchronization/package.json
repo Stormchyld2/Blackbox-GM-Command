@@ -1,0 +1,14 @@
+{
+  "name": "@blackbox/synchronization",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Offline sync primitives shared by GM Command and Blackbox OS: view stamps, content-addressed asset refs, and the player-side file store. No network code.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "check": "tsc -p tsconfig.json"
+  }
+}

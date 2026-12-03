@@ -7,11 +7,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { setProfile } from "@blackbox/engines";
+import { characters } from "../lib/characters.svelte";
 import { market } from "@blackbox/rules";
 import { campaign } from "../lib/campaign.svelte";
 import { runFinance } from "../lib/finance.svelte";
 import { companion } from "../lib/companion.svelte";
 import { settings } from "../lib/settings.svelte";
+import { addImage } from "../lib/handoutImages";
+import { maps } from "../lib/maps.svelte";
+import { composeFromGm, held, inbox, release, discard } from "../lib/mail.svelte";
+import { acceptApplication, declineApplication, payJob, waitingJobs, weeklyJobs } from "../lib/missions.svelte";
+import { acceptSubmission, declineSubmission, waitingSubmissions } from "../lib/submissions.svelte";
 
 const html = readFileSync(resolve(process.cwd(), "../blackbox-os-web/player.html"), "utf8");
 const script = html.match(/<script>([\s\S]*)<\/script>/)![1];
@@ -22,12 +28,13 @@ new Function(script)();
 
 /** In-memory stand-in for src-tauri/src/companion.rs. */
 function fakeServer() {
-  const s = { catalogue: "", tokens: {} as Record<string, string>, views: {} as Record<string, string>, inbox: [] as any[], up: true, posts: 0 };
+  const s = { catalogue: "", tokens: {} as Record<string, string>, views: {} as Record<string, string>, inbox: [] as any[], up: true, posts: 0, assets: {} as Record<string, [string, string, string][]>, assetCalls: 0 };
   const invoke = vi.fn(async (cmd: string, args?: any) => {
     if (cmd === "companion_start") return { port: 1, urls: ["http://192.168.1.5:8788/"] };
     if (cmd === "companion_catalogue") { s.catalogue = args.json; return; }
     if (cmd === "companion_take") return s.inbox.splice(0);
     if (cmd === "companion_publish") { s.tokens = args.tokens; s.views = args.views; return; }
+    if (cmd === "companion_publish_assets") { s.assets[args.character] = args.files; s.assetCalls++; return; }
     return undefined;
   });
   const fetch = async (url: string, init: any = {}) => {
@@ -66,6 +73,7 @@ beforeEach(async () => {
   A = campaign.value.pcs[0].id; B = campaign.value.pcs[1].id;
   for (const [id, cash, bank] of [[A, 100_000, 500_000], [B, 20_000, 777_700]] as const)
     expect(runFinance((l) => setProfile(l, id, { cash, bank, netIncome: 400_000, lifestyle: 260_000, otherDebt: 0 })).ok).toBe(true);
+  characters.list = [];
   srv = fakeServer();
   vi.stubGlobal("__TAURI_INTERNALS__", { invoke: srv.invoke });
   await companion.start();
@@ -281,4 +289,354 @@ describe("Blackbox OS companion", () => {
     expect(g.BBPlayer.cents("12.345")).toBeNull();
     expect(g.BBPlayer.cents("-5")).toBeNull();
   });
+
+  it("stamps every view with era, day, revision and a per-session epoch; unchanged content keeps its revision", async () => {
+    await companion.tick();
+    const first = JSON.parse(srv.s.views[A]);
+    expect(first.sync).toMatchObject({ era: "core", day: campaign.value.calendar.day, revision: 1 });
+    expect(first.sync.epoch).toMatch(/^[0-9a-f]{12}$/);
+    await companion.tick();
+    expect(JSON.parse(srv.s.views[A]).sync.revision).toBe(1);
+    // Ben's activity does not move Ana's revision
+    expect(runFinance((l) => setProfile(l, B, { cash: 1, bank: 2, netIncome: 400_000, lifestyle: 260_000, otherDebt: 0 })).ok).toBe(true);
+    await companion.tick();
+    expect(JSON.parse(srv.s.views[A]).sync.revision).toBe(1);
+    expect(JSON.parse(srv.s.views[B]).sync.revision).toBe(2);
+    expect(JSON.parse(srv.s.views[B]).sync.epoch).toBe(first.sync.epoch);
+  });
+
+  it("starts a new epoch when sharing is turned off and on again", async () => {
+    await companion.tick();
+    const e1 = JSON.parse(srv.s.views[A]).sync.epoch;
+    await companion.stop();
+    await companion.start();
+    await companion.tick();
+    expect(JSON.parse(srv.s.views[A]).sync.epoch).not.toBe(e1);
+  });
+
+  it("publishes the linked character sheet through the allow-list: no GM notes, approvals or campaign names", async () => {
+    characters.add({ name: "Ana Reyes", occupation: "Medic", notes: "GM-ONLY-NOTE", approved: ["rare-gun"], gmBuild: true, campaignName: "Hidden Campaign", partyId: A, conditions: ["Unwell"] });
+    await companion.tick();
+    await companion.tick(); 
+    const raw = srv.s.views[A];
+    const view = JSON.parse(raw);
+    expect(view.character.occupation).toBe("Medic");
+    expect(view.character.conditions).toEqual(["Unwell"]);
+    for (const secret of ["GM-ONLY-NOTE", "rare-gun", "Hidden Campaign", "gmBuild"]) expect(raw).not.toContain(secret);
+    expect(JSON.parse(srv.s.views[B]).character).toBeNull();
+  });
+
+  describe("characters sent from the phone", () => {
+    const send = (id: string, who: string, sheet: object, version = 1, sheetId = "sheet-ana") => {
+      srv.s.inbox.push({ authenticated: who, envelope: { id, campaignId: campaign.value.finance.campaignId, characterId: who, kind: "character-submit", payload: { sheetId, version, sheet } } });
+    };
+    const ack = (who: string, id: string) => JSON.parse(srv.s.views[who]).acks.find((a: { id: string }) => a.id === id);
+    const sheet = { name: "Ana Reyes", occupation: "Medic", gmBuild: true, approved: ["rare-gun"], campaignRules: { x: true }, startingStanding: [{ faction: "f", standing: 9 }] };
+
+    it("waits for the GM, changes nothing until accepted, then adds the sheet with GM-only fields reset", async () => {
+      send("cs-1", A, sheet);
+      await companion.tick();
+      await companion.tick();
+      expect(ack(A, "cs-1").status).toBe("pending");
+      expect(characters.list.some((c) => c.id === "sheet-ana")).toBe(false);
+      expect(waitingSubmissions()).toMatchObject([{ id: "cs-1", name: "Ana Reyes", occupation: "Medic", version: 1, update: false }]);
+      expect(acceptSubmission("cs-1")).toBe("");
+      const c = characters.list.find((x) => x.id === "sheet-ana")!;
+      expect(c).toMatchObject({ name: "Ana Reyes", partyId: A, gmBuild: false, approved: [], campaignRules: {}, startingStanding: [] });
+      await companion.tick();
+      expect(ack(A, "cs-1").status).toBe("accepted");
+      expect(waitingSubmissions()).toEqual([]);
+      // the player's sheet now rides along in her own view
+      expect(JSON.parse(srv.s.views[A]).character.occupation).toBe("Medic");
+    });
+
+    it("a replay after acceptance is a duplicate and adds no second sheet", async () => {
+      send("cs-1", A, sheet); await companion.tick(); await companion.tick();
+      expect(acceptSubmission("cs-1")).toBe("");
+      const before = characters.list.length;
+      send("cs-1", A, sheet); await companion.tick(); await companion.tick();
+      expect(waitingSubmissions()).toEqual([]);
+      expect(characters.list.length).toBe(before);
+      expect(ack(A, "cs-1").status).toBe("accepted");
+    });
+
+    it("a decline carries the reason back, adds nothing, and the player can send a new version", async () => {
+      send("cs-1", A, sheet); await companion.tick(); await companion.tick();
+      expect(declineSubmission("cs-1", "Wrong era")).toBe("");
+      await companion.tick();
+      expect(ack(A, "cs-1")).toMatchObject({ status: "rejected" });
+      expect(ack(A, "cs-1").message).toContain("Wrong era");
+      expect(characters.list.some((c) => c.id === "sheet-ana")).toBe(false);
+      send("cs-2", A, { ...sheet, name: "Ana v2" }, 2); await companion.tick(); await companion.tick();
+      expect(waitingSubmissions().map((w) => w.id)).toEqual(["cs-2"]);
+    });
+
+    it("a request token cannot submit into another character's slot", async () => {
+      send("cs-x", A, sheet, 1, "s");
+      srv.s.inbox[0].envelope.characterId = B;
+      await companion.tick(); await companion.tick();
+      expect(waitingSubmissions()).toEqual([]);
+      expect(characters.list.some((c) => c.id === "s")).toBe(false);
+      expect(ack(B, "cs-x").status).toBe("rejected"); // answered on the slot it named, never queued
+    });
+
+    it("accepting a newer version updates the sheet already in the campaign instead of copying it", async () => {
+      send("cs-1", A, sheet); await companion.tick(); await companion.tick(); acceptSubmission("cs-1");
+      send("cs-2", A, { ...sheet, name: "Ana v2" }, 2); await companion.tick(); await companion.tick();
+      expect(waitingSubmissions()[0].update).toBe(true);
+      const before = characters.list.length;
+      expect(acceptSubmission("cs-2")).toBe("");
+      expect(characters.list.length).toBe(before);
+      expect(characters.list.find((c) => c.id === "sheet-ana")!.name).toBe("Ana v2");
+    });
+  });
 });
+
+describe("missions and jobs", () => {
+  const view = (who: string) => JSON.parse(srv.s.views[who]);
+  const jobsOf = (who: string): any[] => view(who).missions;
+  const apply = (id: string, who: string, missionId: string, note = "") =>
+    srv.s.inbox.push({ authenticated: who, envelope: { id, campaignId: campaign.value.finance.campaignId, characterId: who, kind: "mission-apply", payload: { missionId, note } } });
+  const ack = (who: string, id: string) => view(who).acks.find((a: { id: string }) => a.id === id);
+  const gmJob = (patch: Record<string, unknown> = {}) => {
+    const id = campaign.add("missions", { title: "Fix the generator", where: "Alder Crossing", client: "Fire captain", pay: "Goods, fair tickets", status: "published", gmNotes: "SECRET: the captain is skimming", ...patch });
+    return id;
+  };
+
+  it("adds this week's two jobs once, however often the loop or calendar runs, and more when the week changes", async () => {
+    await companion.tick(); await companion.tick();
+    expect(campaign.value.missions.length).toBe(2);
+    expect(campaign.value.missions.every((m) => m.source === "generated" && m.status === "published" && /^B-/.test(String(m.templateId)))).toBe(true);
+    expect(weeklyJobs()).toBe(0);
+    campaign.update({ calendar: { ...campaign.value.calendar, day: 8 } });
+    await companion.tick(); await companion.tick();
+    expect(campaign.value.missions.length).toBe(4);
+    expect(new Set(campaign.value.missions.map((m) => m.templateId)).size).toBe(4);
+    expect(jobsOf(A).length).toBe(4);
+  });
+
+  it("the GM can turn the weekly jobs off", async () => {
+    campaign.update({ missions: [], missionSettings: { ...campaign.value.missionSettings, perWeek: 0, generatedThrough: 0 } });
+    campaign.update({ calendar: { ...campaign.value.calendar, day: 15 } });
+    await companion.tick();
+    expect(campaign.value.missions).toEqual([]);
+  });
+
+  it("publishes only what the GM publishes, never GM notes, and targets named characters only", async () => {
+    campaign.update({ missions: [], missionSettings: { ...campaign.value.missionSettings, perWeek: 0 } });
+    const open = gmJob();
+    gmJob({ title: "Hidden draft", status: "draft" });
+    gmJob({ title: "For Ben", audience: "targeted", targets: "Ben Okoye" });
+    await companion.tick();
+    expect(jobsOf(A).map((j) => j.title)).toEqual(["Fix the generator"]);
+    expect(jobsOf(B).map((j) => j.title).sort()).toEqual(["Fix the generator", "For Ben"]);
+    for (const raw of [srv.s.views[A], srv.s.views[B]]) { expect(raw).not.toContain("SECRET"); expect(raw).not.toContain("gmNotes"); expect(raw).not.toContain("Hidden draft"); }
+    expect(open).toBeTruthy();
+  });
+
+  it("an application waits for the GM; accepting assigns the character and answers; the board shows the state", async () => {
+    campaign.update({ missions: [], missionSettings: { ...campaign.value.missionSettings, perWeek: 0 } });
+    const id = gmJob();
+    apply("ap-1", A, id, "I can repair it");
+    await companion.tick(); await companion.tick();
+    expect(ack(A, "ap-1").status).toBe("pending");
+    expect(jobsOf(A)[0].mine).toBe("applied");
+    expect(jobsOf(B)[0].mine).toBe("none");
+    expect(waitingJobs()).toMatchObject([{ id: "ap-1", pcName: "Ana Reyes", jobTitle: "Fix the generator", note: "I can repair it" }]);
+    expect(acceptApplication("ap-1")).toBe("");
+    await companion.tick();
+    expect(ack(A, "ap-1").status).toBe("accepted");
+    expect(campaign.value.missions[0].assigned).toBe(A);
+    expect(jobsOf(A)[0].mine).toBe("assigned");
+    expect(waitingJobs()).toEqual([]);
+    // a replay of the same request changes nothing
+    apply("ap-1", A, id); await companion.tick(); await companion.tick();
+    expect(waitingJobs()).toEqual([]);
+    expect(campaign.value.missions[0].assigned).toBe(A);
+  });
+
+  it("declining carries the reason back and marks the job declined for that player only", async () => {
+    campaign.update({ missions: [], missionSettings: { ...campaign.value.missionSettings, perWeek: 0 } });
+    const id = gmJob();
+    apply("ap-2", B, id);
+    await companion.tick(); await companion.tick();
+    expect(declineApplication("ap-2", "Already staffed")).toBe("");
+    await companion.tick();
+    expect(ack(B, "ap-2").message).toContain("Already staffed");
+    expect(jobsOf(B)[0].mine).toBe("declined");
+    expect(jobsOf(A)[0].mine).toBe("none");
+  });
+
+  it("refuses applications for drafts, withdrawn jobs, other people's targeted jobs and unknown ids", async () => {
+    campaign.update({ missions: [], missionSettings: { ...campaign.value.missionSettings, perWeek: 0 } });
+    const draft = gmJob({ status: "draft" });
+    const forBen = gmJob({ audience: "targeted", targets: "Ben Okoye" });
+    apply("x1", A, draft); apply("x2", A, forBen); apply("x3", A, "nope");
+    await companion.tick(); await companion.tick();
+    for (const id of ["x1", "x2", "x3"]) expect(ack(A, id).status).toBe("rejected");
+    expect(waitingJobs()).toEqual([]);
+  });
+
+  it("pays the money the GM entered to each assigned character once", async () => {
+    campaign.update({ missions: [], missionSettings: { ...campaign.value.missionSettings, perWeek: 0 } });
+    const id = gmJob({ payAmount: "150", payAccount: "bank" });
+    apply("ap-3", A, id); await companion.tick(); await companion.tick();
+    expect(acceptApplication("ap-3")).toBe("");
+    expect(payJob(id)).toBe("");
+    expect(campaign.value.finance.profiles[A].bank).toBe(500_000 + 15_000);
+    expect(campaign.value.finance.profiles[B].bank).toBe(777_700);
+    expect(payJob(id)).toContain("already been paid");
+    expect(campaign.value.finance.profiles[A].bank).toBe(515_000);
+  });
+
+  it("will not pay with no amount or nobody assigned", async () => {
+    campaign.update({ missions: [], missionSettings: { ...campaign.value.missionSettings, perWeek: 0 } });
+    const noAmount = gmJob();
+    const nobody = gmJob({ payAmount: "10" });
+    expect(payJob(noAmount)).toContain("amount");
+    expect(payJob(nobody)).toContain("Nobody");
+  });
+});
+
+describe("evidence and contacts shared by the GM", () => {
+  const view = (who: string) => JSON.parse(srv.s.views[who]);
+  const png = () => new File([new Uint8Array([137, 80, 78, 71, 1, 2, 3, 4])], "map.png", { type: "image/png" });
+  const clean = () => campaign.update({ handouts: [], npcs: [], missions: [], missionSettings: { ...campaign.value.missionSettings, perWeek: 0 } });
+
+  it("shares only revealed handouts, to the characters named, and never anything else of the handout", async () => {
+    clean();
+    campaign.add("handouts", { title: "Manifest", body: "Crate 4 left at dawn.", revealed: true });
+    campaign.add("handouts", { title: "Unrevealed", body: "SECRET twist", revealed: false });
+    campaign.add("handouts", { title: "For Ben", body: "Private note", revealed: true, to: "Ben Okoye" });
+    await companion.tick();
+    expect(view(A).evidence.map((e: { title: string }) => e.title)).toEqual(["Manifest"]);
+    expect(view(B).evidence.map((e: { title: string }) => e.title).sort()).toEqual(["For Ben", "Manifest"]);
+    expect(srv.s.views[A]).not.toContain("SECRET");
+    expect(srv.s.views[A]).not.toContain("Private note");
+    expect(Object.keys(view(A).evidence[0]).sort()).toEqual(["assets", "body", "id", "title"]);
+  });
+
+  it("grants a revealed handout's image to the right characters only, as a content-hashed file, once", async () => {
+    clean();
+    const img = await addImage(png());
+    if ("error" in img) throw new Error(img.error);
+    const id = campaign.add("handouts", { title: "Map", revealed: true, images: img.id, to: "Ana Reyes" });
+    await companion.tick();
+    const granted = srv.s.assets[A];
+    expect(granted.length).toBe(1);
+    expect(granted[0][0]).toMatch(/^[0-9a-f]{64}$/);
+    expect(granted[0][1]).toBe("image/png");
+    expect(view(A).evidence[0].assets).toEqual([{ id: granted[0][0], mime: "image/png", size: 8 }]);
+    expect(srv.s.assets[B] ?? []).toEqual([]);
+    expect(view(B).evidence).toEqual([]);
+    const calls = srv.s.assetCalls;
+    await companion.tick(); await companion.tick();
+    expect(srv.s.assetCalls).toBe(calls);
+    // hiding the handout withdraws the file
+    campaign.edit("handouts", id, { revealed: false });
+    await companion.tick();
+    expect(srv.s.assets[A]).toEqual([]);
+    expect(view(A).evidence).toEqual([]);
+  });
+
+  it("shares only the contact details the GM wrote, for NPCs the GM turned sharing on for", async () => {
+    clean();
+    campaign.add("npcs", { name: "Mara Voss", faction: "Dock Union", attitude: "Hostile", standing: -7, notes: "SECRET: sells us out", location: "Docks", shareContact: true, contactOccupation: "Harbor clerk", contactAffiliation: "Port office", contactReach: "Pier 3", contactLocation: "Port Aldane" });
+    campaign.add("npcs", { name: "Hidden Informant", notes: "SECRET too", shareContact: false });
+    campaign.add("npcs", { name: "Ben's Fence", shareContact: true, contactTo: "Ben Okoye", contactReach: "Back door" });
+    await companion.tick();
+    expect(view(A).contacts).toEqual([{ id: expect.any(String), name: "Mara Voss", occupation: "Harbor clerk", affiliation: "Port office", reach: "Pier 3", location: "Port Aldane" }]);
+    expect(view(B).contacts.map((c: { name: string }) => c.name).sort()).toEqual(["Ben's Fence", "Mara Voss"]);
+    for (const raw of [srv.s.views[A], srv.s.views[B]]) for (const secret of ["SECRET", "Dock Union", "Hostile", "Hidden Informant", "Docks"]) expect(raw).not.toContain(secret);
+  });
+
+  const send = (id: string, who: string, to: string, subject = "Hello", body = "Meet at the docks", extra: Record<string, unknown> = {}) =>
+    srv.s.inbox.push({ authenticated: who, envelope: { id, campaignId: campaign.value.finance.campaignId, characterId: who, kind: "message-send", payload: { to, subject, body, ...extra } } });
+  const ack = (who: string, id: string) => view(who).acks.find((a: { id: string }) => a.id === id);
+  const mailOf = (who: string): any[] => view(who).mail;
+
+  it("delivers a message between characters at once, to the recipient only, and keeps a single copy on replay", async () => {
+    clean(); campaign.update({ mail: [], mailSettings: { hold: false } });
+    send("ms-1", A, B, "Docks", "Meet at the docks");
+    await companion.tick(); await companion.tick();
+    expect(ack(A, "ms-1").status).toBe("accepted");
+    expect(mailOf(B)).toMatchObject([{ direction: "in", from: "Ana Reyes", subject: "Docks", body: "Meet at the docks" }]);
+    expect(mailOf(A)).toMatchObject([{ direction: "out", to: "Ben Okoye", state: "delivered" }]);
+    send("ms-1", A, B); await companion.tick(); await companion.tick();
+    expect(campaign.value.mail.length).toBe(1);
+  });
+
+  it("messages to the GM are stored for the GM and visible to the sender only", async () => {
+    clean(); campaign.update({ mail: [], mailSettings: { hold: true } });
+    send("ms-2", A, "gm", "Question", "Can I buy a car?");
+    await companion.tick(); await companion.tick();
+    expect(ack(A, "ms-2").message).toBe("Delivered.");
+    expect(inbox().map((m) => m.subject)).toEqual(["Question"]);
+    expect(mailOf(B)).toEqual([]);
+    expect(srv.s.views[B]).not.toContain("Can I buy a car");
+  });
+
+  it("hold for release keeps a message from the recipient until the GM releases it, and a discard never delivers it", async () => {
+    clean(); campaign.update({ mail: [], mailSettings: { hold: true } });
+    send("ms-3", A, B, "Held", "secret plan"); send("ms-4", A, B, "Junk", "ignore me");
+    await companion.tick(); await companion.tick();
+    expect(ack(A, "ms-3").message).toContain("release");
+    expect(mailOf(B)).toEqual([]);
+    expect(mailOf(A).map((m) => m.state)).toEqual(["held", "held"]);
+    expect(held().length).toBe(2);
+    release("m-ms-3"); discard("m-ms-4");
+    await companion.tick();
+    expect(mailOf(B).map((m) => m.subject)).toEqual(["Held"]);
+    expect(mailOf(A).map((m) => m.subject)).toEqual(["Held"]);
+  });
+
+  it("rejects a message to nobody, to oneself or an empty one, and the GM can write as an NPC or to the whole party", async () => {
+    clean(); campaign.update({ mail: [], mailSettings: { hold: false } });
+    send("ms-5", A, A); send("ms-6", A, "nobody"); send("ms-7", A, B, "", "");
+    await companion.tick(); await companion.tick();
+    for (const id of ["ms-5", "ms-6", "ms-7"]) expect(ack(A, id).status).toBe("rejected");
+    expect(campaign.value.mail).toEqual([]);
+    expect(composeFromGm({ to: "party", asName: "Cindrix Financial", npc: true, subject: "Statement", body: "Your statement is ready.", })).toBe("");
+    expect(composeFromGm({ to: B, asName: "", npc: false, subject: "", body: "" })).not.toBe("");
+    await companion.tick();
+    expect(mailOf(A)).toMatchObject([{ direction: "in", from: "Cindrix Financial", kind: "npc" }]);
+    expect(mailOf(B)[0].to).toBe("The whole party");
+  });
+
+  it("shares a revealed map's clean image and only the pins turned on for players, to the named characters", async () => {
+    clean(); maps.list = [];
+    const img = await addImage(png());
+    if ("error" in img) throw new Error(img.error);
+    const mid = maps.add("Harbor")!;
+    maps.list = maps.list.map((m) => (m.id === mid ? { ...m, imageId: img.id } : m));
+    const open = maps.addPin(mid, 0.2, 0.3)!, hidden = maps.addPin(mid, 0.5, 0.5)!, gm = maps.addPin(mid, 0.7, 0.7)!;
+    maps.editPin(mid, open, { label: "Pier 3", showPlayers: true, category: "shop", note: "SECRET: smugglers" });
+    maps.editPin(mid, hidden, { label: "Vault", note: "SECRET vault" });
+    maps.editPin(mid, gm, { label: "Trap", gmOnly: true, showPlayers: true });
+    await companion.tick();
+    expect(view(A).maps ?? []).toEqual([]);                         // hidden maps are not shared at all
+    maps.edit(mid, { revealed: true, to: "Ana Reyes" });
+    await companion.tick();
+    const m = view(A).maps[0];
+    expect(m).toMatchObject({ id: mid, name: "Harbor", pins: [{ label: "Pier 3", x: 0.2, y: 0.3, category: "shop" }] });
+    expect(m.assets.length).toBe(1);
+    expect(srv.s.assets[A].length).toBe(1);
+    expect(view(B).maps).toEqual([]);
+    expect(srv.s.assets[B] ?? []).toEqual([]);
+    for (const raw of [srv.s.views[A], srv.s.views[B]]) for (const secret of ["SECRET", "Vault", "Trap", "gmOnly", "showPlayers"]) expect(raw).not.toContain(secret);
+    maps.edit(mid, { to: "" });
+    await companion.tick();
+    expect(view(B).maps.map((x: { id: string }) => x.id)).toEqual([mid]);
+    expect(view(B).maps[0].live).toBe(false);
+    expect(maps.setLive(mid)).toBe("");
+    await companion.tick();
+    expect(view(A).maps[0].live).toBe(true);
+    expect(view(B).maps[0].live).toBe(true);
+    maps.edit(mid, { revealed: false });
+    expect(maps.byId(mid)!.live).toBe(false);
+    await companion.tick();
+    expect(view(A).maps).toEqual([]);
+    expect(maps.setLive(mid)).toContain("Reveal");
+  });
+});
+

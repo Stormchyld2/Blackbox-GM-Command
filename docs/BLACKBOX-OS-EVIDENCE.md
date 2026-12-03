@@ -1,9 +1,11 @@
 # Blackbox OS — Evidence
 
-Status: approved design, 2026-12-03; implementation pending.
+Status: approved design, 2026-12-03. Built so far (personal records only, per character, offline): take a photo or import a file, preview and retake, title/description/case, text annotations, search, delete. Files are kept in IndexedDB and are included in Settings backup and restore. Not built yet: GM-distributed evidence (needs player-view evidence with server-side filtering), sharing and Mailbox transport, drawn annotations, audio.
 
 Character-specific evidence repository: receive GM-distributed evidence and handouts; view supported documents, images, maps, audio and attachments; organize named cases/folders; annotate; create personal evidence records; share subject to existing permissions; retain local copies offline. GM Command filters undiscovered and GM-only evidence before transmission. Reuse existing evidence contracts and components.
 
 Approved in-app camera capture for physical tabletop handouts, handwritten notes, maps and other material, plus existing file/photo imports. Suggested minimal capture workflow: capture, preview/retake, optional title/description, choose folder, save locally. Personal records remain private until deliberately shared; player capture does not confer canonical discovery or verification. Isolate by character profile and persist offline. Use platform-supported camera/file selection and permission handling; browser camera support on plain LAN HTTP may require native file capture/import fallback. No mandatory cloud storage. Reuse mailbox/attachment transport for authorized sharing where appropriate.
 
 Acceptance: GM evidence access filtering, offline persistence, camera capture and import, annotations/folders, explicit sharing, profile isolation, Android/browser functional parity where platform permits. No new tabletop mechanics.
+
+GM-shared evidence (2026-12-03): the GM's revealed handouts are the evidence a character sees. The GM can limit a handout to named characters (blank is the whole party). Only title, text and the handout's images are sent, built on the GM host from an allow-list; images travel as content-hashed files over the companion's asset endpoints, are checked against their size and hash on the phone, and are kept for offline use. Not built: pruning files the GM stops sharing from the phone, clues as player-visible evidence (they stay GM planning), audio, and sharing a personal record back through Mailbox.

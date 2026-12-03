@@ -18,3 +18,27 @@ Both apps must remain usable without internet, cloud services, external authenti
 
 ## Handoff
 Read BLACKBOX-OS-MASTER-SPEC.md and BLACKBOX-OS-HOME-SCREEN.md alongside this record. Native Android navigation and notifications, two tappable widgets, nine home icons and three dock icons remain approved. No simulated system chrome, custom wallpaper, icon rearrangement or internal notification center. Reconcile audit and roadmap with this record. Do not treat approvals as proof of implementation. Verify catalogue release, canonical condition mechanic, map source/licence, native runtime and CI; report unresolved implementation blockers.
+
+## Owner rulings, 2026-12-03 (second round, owner-directed)
+
+Given by Jason on 2026-12-03 in answer to the open questions listed in the Mailbox, Maps and roadmap documents. They are owner-directed and settle those questions; implementation status is tracked in each section's own document.
+
+**Earlier rulings the same day (recorded here so they sit in one place):**
+- E1. **The character is the profile.** The character sheet acts as the login on a phone: it tells the app which character changes and information belong to. Creating or importing a sheet creates the profile; a GM link attaches to a character; several characters can live on one phone with a switcher; link-only profiles made earlier migrate with no data loss.
+- E2. **The app opens to the home screen first**, with icons. A player can use standalone sections without a profile or GM Command; adding a profile is an action inside the app.
+- E3. **Character creation works standalone** and syncs to GM Command when the character is linked, subject to GM approval of the submission.
+
+**Answers to the twelve open questions (numbers follow the list sent to Jason):**
+- R1. **Mail attachments:** the recipient can view an attachment or save it to their phone.
+- R2. **System notifications** (orders, financial statements and similar): build them. The wording and triggers are Claude's to write, using only events that already exist in the engines.
+- R3. **Era delivery limits** for Mailbox: none. Leave delivery as it is (the GM's hold switch stays the only restriction).
+- R4. **Player-to-player mail stays hidden** from the GM screen.
+- R5. **Partial map reveal:** a fog-of-war style reveal.
+- R6. **Tokens and a tactical grid:** not in the companion app. They belong to GM Command only, so they are not built in Blackbox OS.
+- R7. **Players can share their own map** (with the party or named characters), under the same sharing and filtering rules.
+- R8. **Clues:** build a player-facing clue type with only player-safe fields.
+- R9. **Dead Zone interface:** the companion app switches to the Dead Zone Suppliers interface only when the character sheet, or GM Command, says the selected character is in the Dead Zone era.
+- R10. **Inventory:** Jason is still working on the inventory engine; Inventory stays unbuilt until it arrives.
+- R11. **Background notifications:** delegated to Claude ("you decide"). Chosen approach, the simplest that fits the offline and local Wi-Fi design: no push service and no internet dependency. The phone shows unread counts on the home icons, computed from the last synced view and refreshed on every sync; a native local notification may later be raised by the app's own polling through a Tauri plugin. Revisit if Jason wants alerts while the app is closed.
+- R12. **Merge PR #74** once all checks are green.
+

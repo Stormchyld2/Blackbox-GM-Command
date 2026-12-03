@@ -12,7 +12,7 @@ GM Command already has a strong, tested foundation for **two of the twelve secti
 |---|---|
 | VERIFIED (automated only, qualified in each row) | 26 |
 | IMPLEMENTED — UNVERIFIED | 4 |
-| PARTIAL | 17 |
+| PARTIAL | 18 |
 | MISSING | 45 |
 | BLOCKED | 2 |
 
@@ -138,7 +138,8 @@ Format per row: requirement → class → evidence. Evidence uses `path` (symbol
 
 | Requirement | Class | Evidence |
 |---|---|---|
-| Canonical product records, one SKU across retailers | VERIFIED | `market.json` 945 products, 7 retailers, `SKU-xxxx` ids, source commit `f0f2bf2` of `notes/MARKET-PRODUCTS.json`; `marketplace.test`, `market.test` "lists the canonical catalogue, searches it and filters by seller"; rules verification passed. |
+| Canonical product records with stable SKU ids | VERIFIED | `market.json` 945 products, 7 retailers, `SKU-xxxx` ids, source commit `f0f2bf2` of `notes/MARKET-PRODUCTS.json`; `marketplace.test`, `market.test` "lists the canonical catalogue, searches it and filters by seller"; rules verification passed. |
+| One SKU offered by several retailers (seller offers separate from canonical product) | PARTIAL | **Correction (2026-12-03):** an earlier version of this audit counted this as verified. It is not. `Product` (`marketplace.ts`) carries a single `retailer`, stock is keyed `retailer|id`, and a cart line names only a product id, so each of the 945 products belongs to exactly one seller. Blackbox-Protocol's expanded catalogue has 2,274 products and 2,360 listings, which needs a seller-offer layer (retailer, SKU, price, stock, availability) beside the canonical product. Protocol's own reconciliation note records the same gap. |
 | Cart quote, tax, shipping, stock reservation, debit/cash payment | VERIFIED | `quoteCart`, `confirmCheckout` (`marketplace.test`; `market.test`: debit purchase, cash purchase, short cash refused). |
 | Financing, GM approval for restricted goods, order lifecycle, cancel/return | VERIFIED | `market.test`: financed vehicle, approvals "waits on the dashboard until approved", dispatch/delivery once, cancel refunds. |
 | Player shop page (search, cart, pay with, place order) | VERIFIED (headless), PARTIAL against spec | Companion test "orders from the phone: search, cart, confirm, then the GM loop debits the bank and records the order". Spec gaps: no retailer or category browsing, filters, saved items, product images or descriptions, availability or stock display (slim catalogue is `id, name, retailer, priceCents, department`), results cap 15. |
@@ -293,7 +294,7 @@ Format per row: requirement → class → evidence. Evidence uses `path` (symbol
 
 ## 6. Appendix: row counts
 
-94 rows in section 4 (including the cross-cutting table). Rows with a split label are counted once: "VERIFIED (headless), PARTIAL against spec" counts as PARTIAL; "VERIFIED (GM only)", "VERIFIED (finance only)" and "VERIFIED for casting" count as VERIFIED because the qualifier states the limit; "MISSING (future, per spec)" counts as MISSING.
+95 rows in section 4 (including the cross-cutting table). Rows with a split label are counted once: "VERIFIED (headless), PARTIAL against spec" counts as PARTIAL; "VERIFIED (GM only)", "VERIFIED (finance only)" and "VERIFIED for casting" count as VERIFIED because the qualifier states the limit; "MISSING (future, per spec)" counts as MISSING.
 
 ## 7. Review of recently committed documentation (ChatGPT, 2026-12-03)
 
@@ -333,10 +334,56 @@ Current repository position: `main` is `89c13ab` (decision record), which includ
 | D8 | Merge #71, #67, #68 in order after conflict reconciliation and passing CI | #71 done. #67 and #68 conflict as above. | CI after reconciliation. |
 | D9 | One shared resale/barter engine across eras; GM-authoritative settlement; offline queue | Confirms 4.4 resale rows as one engine. | Item-counteroffer, visibility and NPC points in `BLACKBOX-OS-SHOP-TRADE.md` were not listed as resolved by the record; raise them when B11 starts. |
 | D10 | Verify catalogue release status before repeating work; integrate the expanded catalogue after release verification; bundle catalogue and images offline; GM controls price, stock and availability; no checkout against unreleased data | Verified in this audit at Blackbox-Protocol `c4f74dd`: `MARKET-CATALOGUE-R6.json` and `MARKET-RETAIL-ACCESS-R10.json` are labelled authoring-only, "not released", `public_checkout: false`, with 1,244 listings of unknown availability and 1,415 of unknown reference stock. GM Command still extracts the 945-product file. | Release status must be re-checked immediately before B6; until then no integration. Image sources for products were not found in either repository. |
-| D11 | Keep the Condition Rating widget; locate and reconcile the canonical mechanic; show rating, effects, recovery on tap; no invented rules | A search of Blackbox-Protocol (code search and the checked-out tree) found **no definition of "Condition Rating"**. | Genuine canonical-rule blocker for the widget content. The widget may ship as a routed placeholder to the existing conditions data (`packages/engines/src/conditions.ts`) only if the owner confirms that is the intended mechanic. |
+| D11 | Keep the Condition Rating widget; locate and reconcile the canonical mechanic; show rating, effects, recovery on tap; no invented rules | A search of Blackbox-Protocol found **no definition of "Condition Rating"**, and Protocol's own `notes/SOFTWARE-RULES-RECONCILIATION-2026-12-03.md` and `GLOSSARY-AND-RULES-INDEX.md` (main `f7ec9d8`) confirm the numeric source is unresolved: "do not substitute or invent", "do not author a new track from a widget requirement". | Genuine canonical-rule blocker for the widget content. The widget may ship as a routed placeholder to the existing conditions data (`packages/engines/src/conditions.ts`) only if the owner confirms that is the intended mechanic. |
 
 **Mandatory offline guardrail (new, applies to every row).** Both applications must run without internet, cloud services, external authentication or commercial infrastructure; local Wi-Fi/hotspot sharing must work with no WAN; standalone-supported functions must work without a host; consequential queued requests wait for GM authority. Current evidence: GM Command has a test-enforced offline guard (`offline.test.ts`, `src/test/setup.ts`) that does **not** scan `player.html`, the Android shell, or any future Vite build, and no actual offline launch, restart, reconnect, replay or Android-phone test has been performed on a device. The simulated storefront browser, bundled world map, bundled catalogue and images, and bundled dice assets must all load from local files. This is added to the roadmap as a gate on every block.
 
 **Home screen (final scope, `a1c5522`).** Nine icons plus Mailbox, Contacts and Settings dock; two tappable widgets; native Android system bars, Back and Home; **native notifications in foreground and background** where supported; no internal notification center or pull-down shade, no icon rearrangement, no custom wallpaper (standard branded wallpaper), no simulated system chrome. Audit position: all MISSING. Native notification delivery needs a Tauri notification plugin and a way for the sharing server to tell a backgrounded app something changed; the current protocol is client polling while the page is open (4.0), so background notifications are a genuine design dependency (see roadmap B1).
 
 **Unresolved implementation blockers to report** (not assumptions): (1) location of the existing Dead Zone Suppliers interface (D2); (2) CindrixOps map source, stack and licence unverifiable here (D6); (3) no canonical definition of Condition Rating (D11); (4) expanded catalogue not yet released (D10); (5) background native notifications need a delivery mechanism that the polling protocol lacks.
+
+## 9. Mockup review (2026-12-03, `apps/blackbox-os-android/images/mockups/`, main `12bdb46`)
+
+Fourteen PNGs (one is a byte-identical duplicate, `Character Roster (1).png`) plus `images/Blackbox OS Cube Logo.png`. They are AI-generated look-and-feel images. Per `AGENTS.md`, mockup values are never shipped and a mockup is never a rules source; the earlier five-attribute sheet mockups were superseded the same way. They show nothing built. Below, "matches" means consistent with approved docs; every "conflict" is for the owner to rule on, not an assumption either way.
+
+**Matches the approved design:** home screen (nine icons, Mailbox, Contacts and Settings dock, profile and campaign-clock widgets, per-icon counts, native-looking bars); Shop Online retailer directory opening a storefront in a simulated browser; mailbox with attachments, reply/forward, and system messages from GM Command; notes with folders, pinning and attachments; evidence list and details with attachments; contacts list and details; maps library with layers, markers and notes tabs; missions list and details with accept/save; a Settings list with About and storage groups.
+
+| # | Mockup | Conflict or gap | Reference |
+|---|---|---|---|
+| M1 | Character Creator UI | Five attributes (PHY, AGI, INT, PER, WIL), 250 points, 30 to 80, Ancestry step, 5-step flow, percentage skills | Canon is seven attributes (STR, CON, DEX, INT, PER, WIL, PRE), 350 total, 15 to 80, no ancestry; the existing creator has a different flow. D4: integrate the existing creator as-is. Use the mockup for look only. |
+| M2 | Roster and Home | "Level 4", "XP 7,450 / 8,000", "Condition 2 / 20"; Active Party tab lists other characters with stats | No canonical level or XP; Condition Rating unresolved (D11); a profile list must contain only this device's own characters (other PCs belong in Contacts). |
+| M3 | Financial | Accounts tab, account number, Pay Bill, transfer to Party/Group Fund, Retailer/Organization, External Account | Approved scope: character transfers, banking, financing, statements; no savings; no new mechanics. Group funds, external accounts and bill pay are not in the engine or rules. No Dead Zone Wallet screen. |
+| M4 | Inventory | Add Item, Remove, Scan; attachment modifiers ("+10% Aim", "-3 dB / -Flash", "+Control / -Recoil"); "Good (92%)" condition | Inventory changes are authoritative requests (D1); direct add/remove by a player conflicts. F17 condition has three states in #68 (usable, degraded, unusable). Attachment modifiers are invented values. Move and Split map to transfer. |
+| M5 | Shop retailer list | Vantrell Tech and Halden Press shown as retailers | Not in Protocol's 16-retailer registry (Vantrell Group and Halden are corporate groups in the lore). Mockup prices are not catalogue values. |
+| M6 | Missions & Jobs | Fixed dollar rewards; "Reputation +15"; player "Post Job / Create Mission"; Rivergate setting | `MISSION-BOARDS.md`: rewards in kind, no fixed amounts approved; faction standing is -10 to +10; players posting jobs is not in the spec; Rivergate is not in the Protocol lore (canon settlements include Fenwick, Port Aldane, Alder Crossing, Hollis Gap, Kestrel Bay). |
+| M7 | Contacts | Online/Offline presence; phone, message and video buttons | Not in the spec; canonical communication is the mailbox under F33/F35 outage rules. |
+| M8 | Evidence | Analyzed/Unanalyzed/In Lab/Pending statuses; Chain of Custody and Analysis tabs; Edit and Delete | Statuses and custody are GM-authoritative and would need a data model; players may annotate and keep personal records but not edit or delete GM-issued evidence. |
+| M9 | Settings | Nine groups including Gameplay Options (rules, era, campaign), Account & Profile, Security & Privacy (locks); language, units, date and time formats, accent colour, UI density | Approved: five groups (profiles, connection and sync, preferences, storage and data, information). Era is GM-authoritative or sheet-determined, with no player era selector; no accounts or PINs. Offline Mode toggle is acceptable as a manual choice. |
+| M10 | Mailbox | Tabs Inbox, Sent, Drafts, Archive | Spec lists Inbox, Sent, Outbox, Drafts; Outbox (queued) is missing. |
+| M11 | Notes | Folders Campaign, Character, Mission, Research | Spec requires a default Session Journal folder. |
+| M12 | All | Glowing cyan borders, blue accent, blue cube logo | `GUARDRAILS.md` rules 11 and 12 (calm palette, no glow, logos stay red). Ruling needed on whether Blackbox OS is exempt as an in-universe phone skin. |
+| M13 | Home clock | Time of day and weekday | The calendar stores a free-text date and a day number only; needs a small additive change, not a new mechanic (F11 owns elapsed time). |
+| M14 | Maps | Real-world satellite imagery with latitude and longitude | D6 requires a bundled map with verified licence; satellite imagery of a real place needs the same check, and real coordinates sit oddly with a fictional setting. |
+
+No mockup exists for Dice Tray, which is correct: it is integrated as-is.
+
+**New facts from Blackbox-Protocol `f7ec9d8` (this review):**
+- `notes/SOFTWARE-RULES-RECONCILIATION-2026-12-03.md` lists the same open items this audit found (holdings versus F17, product with one retailer, Condition Rating, expanded catalogue release packaging, Dead Zone missions proposed, Core counteroffer scope).
+- F26 (section "Missions and ordinary employment") confirms the software default of two optional era- and location-appropriate jobs per in-game week plus GM postings, that GMs can edit, withdraw or disable them, that it is a software default and not a tabletop rule, and that Dead Zone interface approval does not approve individual proposed Dead Zone mission entries. `notes/MISSION-BOARDS.md` holds ten approved Core and ten approved Signal Lost sample missions, occupation-neutral and rewarded in kind; these are the canonical template source for the generator.
+- Time and split-party procedure is F11 and GM-18; compensation is F17/F18; consequences F24.
+
+## 10. Owner rulings on the mockup conflicts (Jason, 2026-12-03 18:24 UTC)
+
+Recorded as relayed by the project coordinator, quoting the owner: use the correct rules and mechanics; the character creator may be pulled over from its repo with only the UI changed if needed; Financial uses only the established rules and mechanics, and so does Inventory (the inventory engine is to be built shortly); the GM alone makes missions, even for the Dead Zone board; make the look follow the guardrails; the owner likes the mockup look but they are only mockups, and they are to be followed as closely as possible without breaking the established docs.
+
+| Mockup item | Resolution under the rulings | Still open |
+|---|---|---|
+| M1 creator | Canonical rules and flow (7 attributes, 350 total, existing steps); mockup is a UI reference only. "Its repo": the standalone Character Creator repository is empty and the working creator is `packages/creator-ui` and `apps/blackbox-character-creator` in this repository, so that is what is reused. | Confirm "its repo" means these packages. |
+| M2 roster | Canonical stats only; no Level or XP; own profiles only. | Condition Rating (D11) unresolved in canon. |
+| M3 financial | Only established finance rules: deposit, withdraw, character transfer, financing, history, statements. Group fund, external account, bill pay, account numbers and multiple accounts are not built. | Dead Zone Wallet layout. |
+| M4 inventory | Only established inventory rules; no invented attachment modifiers or percent condition; no free add or remove by players. The inventory engine will be built by the owner shortly, so Blackbox OS inventory work waits for it. | When the engine lands, re-verify against D1 and #68. |
+| M6 missions | **Only the GM creates missions and jobs, including the Dead Zone board.** No player-posted jobs. Players apply, accept, decline or negotiate where the GM permits. Fixed amounts only if the GM enters them; reputation uses the canonical -10 to +10 standing range. | Whether player "Save" bookmarks are allowed (not ruled; treated as a private personal bookmark). |
+| M12 look | Follow GUARDRAILS: calm palette, no glow, red only for the Blackbox logos and critical alerts, logos stay red. Blackbox OS is **not** exempt. | The cube logo supplied is blue and white; a red version, or a ruling that it is an in-universe mark, is needed before it ships. |
+| All others | Follow the mockups as closely as possible where they do not contradict a canonical doc: layouts, tabs, list and detail screens, mailbox, notes, contacts, evidence lists, maps library. Where a mockup element has no canonical basis (contact presence, call and video buttons, evidence analysis statuses, language/units/date options, M13 clock time, M14 satellite maps), it is left out or deferred until a rule or ruling exists. | Evidence status model, calendar time of day, world map source. |
+
+**Effect on sequencing:** B1 (sync core) and B2 (shell, home screen, Settings with the five approved groups, styled to GUARDRAILS) proceed. B4 (inventory) is paused until the owner's inventory engine exists, and B5 and B6 use the existing finance and marketplace rules only.

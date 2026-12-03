@@ -45,6 +45,9 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      - name: Rust tests (sharing server, cast server, DLNA)
+        run: cargo test --lib --manifest-path apps/gm-command/src-tauri/Cargo.toml
+
       - name: Build exe and installers
         working-directory: apps/gm-command
         run: npx tauri build

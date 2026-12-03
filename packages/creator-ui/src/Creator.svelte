@@ -4,7 +4,7 @@
   import RollOffer from "./components/RollOffer.svelte";
   import emblem from "./assets/bp-emblem-128.png";
   import { campaignContext, characters, newCharacter, session, wizard } from "./lib/creator.svelte";
-  import { ERA_LABEL } from "@blackbox/sheet-ui";
+  import { ERA_LABEL, type Character } from "@blackbox/sheet-ui";
   import PlayRolls from "./components/PlayRolls.svelte";
   import { ConditionsPanel, ImportCharacter, ResolvePanel } from "@blackbox/sheet-ui";
   import QuickNpc from "./components/QuickNpc.svelte";
@@ -37,7 +37,12 @@
    * `embedded` is the GM Command tab: the host provides the title and the creator keeps
    * its own roll bar ("Roll D100 for <field>").
    */
-  let { embedded = false, onAddToCampaign }: { embedded?: boolean; onAddToCampaign?: (npc: { name: string; notes: string; archetype: string; tier: string; location: string }) => void } = $props();
+  let { embedded = false, onAddToCampaign, onSave }: {
+    embedded?: boolean;
+    onAddToCampaign?: (npc: { name: string; notes: string; archetype: string; tier: string; location: string }) => void;
+    /** A host that keeps characters on the device (Blackbox OS) handles Save itself: no file dialog. Returns "" when saved, or what went wrong. */
+    onSave?: (c: Character) => string | Promise<string>;
+  } = $props();
   const c = $derived(characters.selected);
   const info = $derived(STEPS[stepIndex(wizard.step)]);
   const issues = $derived(c ? stepIssues(c, wizard.step) : []);
@@ -53,6 +58,7 @@
   /** Save: write the character file through the file dialog, then go back to the dashboard. */
   async function saveCharacter() {
     if (!c) return;
+    if (onSave) { saveNote = await onSave(c); return; }
     const r = await saveWithPicker(characterFileName(c), characterFile(c));
     if (r === "cancelled") { saveNote = "Save cancelled. Your character is still saved on this device."; return; }
     saveNote = "";
@@ -264,7 +270,15 @@
   .fix .issues { margin: 0; padding-left: 18px; color: var(--accent-text); }
   .summary details > summary { cursor: pointer; font-weight: 700; margin-bottom: var(--space-2); }
   @media (max-width: 1000px) {
-    .layout { grid-template-columns: 1fr; }
+    /* minmax(0, 1fr), not 1fr: a plain 1fr track grows to the step strip's full width and pushes the page sideways. */
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .steps { min-width: 0; }
     .steps ol { grid-auto-flow: column; grid-auto-columns: minmax(110px, 1fr); overflow-x: auto; }
+  }
+  @media (max-width: 600px) {
+    .top, .modes, .campaign, .fix { padding-left: var(--space-3); padding-right: var(--space-3); }
+    .layout { padding: var(--space-3); gap: var(--space-3); }
+    .step { padding: var(--space-3); }
+    .fix input { min-width: 0; width: 100%; }
   }
 </style>

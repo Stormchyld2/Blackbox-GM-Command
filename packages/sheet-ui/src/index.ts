@@ -7,3 +7,4 @@ export { default as ImportCharacter } from "./ImportCharacter.svelte";
 export * from "./characterFile";
 export * from "./campaignFile";
 export * from "./sheetData";
+export * from "./playerSheet";

@@ -200,7 +200,7 @@ export const PANELS = [
         notes: [
           "HP loss = max(0, D20 base + profile + degree − armor).",
           "Armor 0–3 applies once.",
-          "Stacked armor (provisional): several worn armor pieces add together, capped at 3; subtract the total once per hit.",
+          "Stacked armor (approved 2026-11-30; playtest required): several worn armor pieces add together, capped at 3; subtract the total once per hit.",
           "Environmental harm normally has no success-degree bonus.",
         ],
       },
@@ -255,9 +255,9 @@ export const PANELS = [
     sections: [
       {
         id: "injury-severity",
-        title: "Injury from actual HP loss",
+        title: "Injury from penetrating harm",
         rule: "F13",
-        heading: "Injury from actual HP loss",
+        heading: "Injury from penetrating harm",
         tables: [0],
         notes: [
           "Use only the highest applicable injury penalty once on a task; do not duplicate it through attribute impairment.",
@@ -324,7 +324,7 @@ export const PANELS = [
         rule: "F14",
         heading: "3. Apply the current band",
         tables: [0],
-        notes: ["Use the highest applicable band only."],
+        notes: ["Use the highest applicable band only, including coincident thresholds."],
       },
       {
         id: "major-event",
@@ -465,9 +465,9 @@ export const MODALS = [
         ],
       },
       {
-        id: "deprivation", title: "Deprivation: draft, not approved", rule: "§7.3 draft", heading: "Provisional deprivation worksheet — NOT APPROVED AS FINAL", tables: [],
+        id: "deprivation", title: "Deprivation (approved, playtest required)", rule: "§7.3", heading: "Deprivation quick reference — approved, playtest required", tables: [0],
         notes: [
-          "Do not silently enforce this draft in a published game or claim its numbers are locked.",
+          "Use the following thresholds in all modes; Standard uses integer half-day ticks (two ticks per shortage day); Advanced/Simulation use fractional counters.",
           "GM boundary: Use existing injury, stress and environmental harm rules where applicable. No independent dehydration death clock or real-world treatment claims.",
         ],
       },
@@ -1039,7 +1039,7 @@ export const MODALS = [
         heading: "GM-18 — Campaign creation and continuity",
         tables: [],
         notes: [
-          "Status: Owner-approved GM guidance (2026-12-01); reference scenarios passed; production and human playtest gates remain; F11, F16, F23, F24 and F26 remain authoritative. Reconstructed because the previously reported GM-18 was not found on main. No new dice, skill or mandatory objective.",
+          "Status: Owner-approved GM guidance (2026-12-01); reference scenarios passed; production and human playtest gates remain; F11, F16, F23, F24 and F26 remain authoritative. Restored Stage 1 campaign guidance and optional starting-rank table alongside the later approved continuity rulings (2026-12-03). No new dice, skill or mandatory objective.",
         ],
       },
       {
@@ -1054,12 +1054,12 @@ export const MODALS = [
       },
       {
         id: "guided-creation",
-        title: "Guided creation",
+        title: "Guided campaign creation: ten steps",
         rule: "GM-18",
-        heading: "Guided creation",
-        tables: [],
-        lists: [0],
+        heading: "Guided Campaign Creation — ten steps",
+        tables: [0],
         notes: [
+          "A playable prequel is play with recorded consequences; Session Zero is agreement, not a source of free training, assets or history changes. Neither is required.",
         ],
       },
       {
