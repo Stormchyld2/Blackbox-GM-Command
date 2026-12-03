@@ -23,6 +23,8 @@ This roadmap is reconciled with `docs/BLACKBOX-OS-APPROVED-DECISIONS.md` (D1 to 
 - **Mockups (`apps/blackbox-os-android/images/mockups/`):** layout and look only. Their conflicts with approved rules are listed in audit section 9 (M1 to M14); none is resolved by this roadmap, and no block builds a mockup element that conflicts with canon until the owner rules. The first block that touches a conflicting screen (B2 home and Settings, B4 inventory, B5 financial, B6 shop, J2 jobs) re-checks the list.
 - **D11 until ruled:** the Condition widget routes to the existing conditions data and shows no numeric rating or track (Protocol: "do not substitute or invent").
 
+- **Owner rulings of 2026-12-03 (audit section 10):** canonical rules and mechanics only; creator reused from this repository with UI-only changes; Financial and Inventory use established rules only; **B4 waits for the owner's inventory engine**; only the GM creates missions and jobs, including Dead Zone; the look follows GUARDRAILS (calm palette, no glow, red logos), not the mockup glow; otherwise follow the mockups as closely as the docs allow.
+
 ## 1. Ground rules for every block
 
 - One authority per thing. GM Command holds campaign state; Blackbox OS displays confirmed views and submits requests with stable IDs. The OS never keeps a ledger, inventory, calendar or rules table of its own.
