@@ -6,7 +6,8 @@
    */
   import { accessibleFunds, attention, characterStatus, effectiveServices, hasRepo, monthlyFigures } from "@blackbox/engines";
   import { era, ledger, money, pcRows, runFinance } from "../lib/finance.svelte";
-  import { advanceTo, resolveHold, type HoldChoice } from "@blackbox/engines";
+  import { advanceTo, resolveHold, resolvePending, type HoldChoice } from "@blackbox/engines";
+  import { product } from "../lib/market.svelte";
   import FinanceModal from "./FinanceModal.svelte";
 
   const L = $derived(ledger());
@@ -26,6 +27,13 @@
   function decide(characterId: string, choice: HoldChoice) {
     const r = runFinance((l) => resolveHold(l, characterId, choice, era()));
     notice = r.ok ? { kind: "ok", text: "Decision recorded. Advance again to continue." } : { kind: "error", text: r.error };
+  }
+  function decidePending(id: string, approve: boolean) {
+    const r = runFinance((l) => {
+      const d = resolvePending(l, product, id, { approve, gmApprovedFinancing: approve, approvedProducts: approve ? JSON.parse(l.commerce.pending.find((x) => x.id === id)?.payload ?? "{}").cart?.map((c: { productId: string }) => c.productId) ?? [] : [], era: era(), actor: "GM" });
+      return "error" in d ? { ok: false as const, error: d.error } : { ok: true as const, ledger: d.ledger, notes: [d.ack.message] };
+    });
+    notice = r.ok ? { kind: "ok", text: approve ? "Request approved." : "Request declined." } : { kind: "error", text: r.error };
   }
   const nameOf = (id: string) => rows.find((r) => r.id === id)?.name ?? id;
 </script>
@@ -54,6 +62,14 @@
   </div>
 
   {#if notice.text}<p class="notice" class:notice--error={notice.kind === "error"} role={notice.kind === "error" ? "alert" : "status"} data-testid="finance-notice">{notice.text}</p>{/if}
+
+  {#each L.commerce.pending as p (p.id)}
+    <div class="hold" data-testid="pending-{p.id}" role="group" aria-label="Player request waiting">
+      <strong>{nameOf(p.characterId)}</strong> sent a purchase that needs your decision ({JSON.parse(p.payload).cart?.length ?? 0} item(s)).
+      <button type="button" data-testid="pending-approve-{p.id}" onclick={() => decidePending(p.id, true)}>Approve</button>
+      <button type="button" data-testid="pending-decline-{p.id}" onclick={() => decidePending(p.id, false)}>Decline</button>
+    </div>
+  {/each}
 
   {#each L.holds as h (h.characterId)}
     <div class="hold" data-testid="finance-hold" role="group" aria-label="GM decision needed">
