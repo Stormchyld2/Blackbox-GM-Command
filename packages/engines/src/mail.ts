@@ -84,7 +84,8 @@ export function addPlayerMessage(mail: MailMessage[], m: PlayerSend, ctx: { reci
   if (bad) return { mail, delivery: { ok: false, error: bad } };
   if (mail.length >= MAX_MAIL) return { mail, delivery: { ok: false, error: "The mailbox is full. Ask your GM to clear old messages." } };
   const toGm = m.to === TO_GM;
-  if (!toGm && (!ctx.recipients[m.to] || m.to === m.from)) return { mail, delivery: { ok: false, error: "Choose who the message is for." } };
+  // A player can write to the GM, to one other character, or to the whole party (for example to share a map).
+  if (!toGm && m.to !== TO_PARTY && (!ctx.recipients[m.to] || m.to === m.from)) return { mail, delivery: { ok: false, error: "Choose who the message is for." } };
   // Mail to the GM is never held; mail to another character is held only when the GM has turned that on.
   const held = !toGm && ctx.hold;
   const msg: MailMessage = { id, kind: "player", from: m.from, fromName: m.fromName, to: m.to, subject: m.subject.trim(), body: m.body.trim(), day: ctx.day, status: held ? "held" : "delivered", replyTo: m.replyTo ?? "", attachments: attachmentsOf(m.attachments) };

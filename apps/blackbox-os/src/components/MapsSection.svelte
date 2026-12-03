@@ -6,10 +6,11 @@
    */
   import { onDestroy } from "svelte";
   import { assetKey } from "../lib/assets";
+  import { prepareAttachments } from "../lib/attachments";
   import { useOs } from "../lib/context";
   import {
     addMap, addMapFolder, addMarker, addRoute, addRoutePoint, checkMapFile, deleteMap, deleteMapFolder, fractionAt, initialView, loadMapBook, newMapId,
-    panBy, personalKey, removeMarker, removeRoute, rotateBy, saveMapBook, sharedKey, viewCss, visibleMaps, zoomBy, type MapBook, type ViewState,
+    panBy, personalKey, removeMarker, removeRoute, rotateBy, saveMapBook, sharedKey, shareText, viewCss, visibleMaps, zoomBy, type MapBook, type ViewState,
   } from "../lib/maps";
 
   const os = useOs();
@@ -115,6 +116,25 @@
     try { await os.blobs.delete(own.id); } catch { /* the record goes either way */ }
     deleteMap(book, own.id); openKey = ""; persist();
   }
+  // Sharing one of my own maps: it goes as a message with the picture attached, to the GM, one character or the whole party.
+  let shareOpen = $state(false);
+  let shareTo = $state("");
+  let shareNote = $state("");
+  let shareMarkers = $state(true);
+  let shareMsg = $state("");
+  const recipients = $derived([{ id: "gm", name: "GM" }, { id: "party", name: "The whole party" }, ...(os.view?.mailTo ?? [])]);
+  async function share() {
+    if (!own) return;
+    shareMsg = "";
+    const blob = await os.blobs.get(own.id).catch(() => undefined);
+    if (!blob) { shareMsg = "This map's file is missing from this phone."; return; }
+    const prepared = await prepareAttachments([new File([blob], `${own.name || "map"}.${blob.type === "image/png" ? "png" : "jpg"}`, { type: blob.type })]);
+    if ("error" in prepared) { shareMsg = prepared.error; return; }
+    const err = os.sendMail({ to: shareTo, subject: `Map: ${own.name || "Shared map"}`, body: shareText(shareNote, markers, shareMarkers), attachments: prepared.items });
+    if (err) { shareMsg = err; return; }
+    shareMsg = "Sent. It waits in your Outbox until GM Command is reachable. Your own markers stay private unless you included them.";
+    shareOpen = false; shareNote = "";
+  }
   function makeFolder() { error = addMapFolder(book, newFolder); if (!error) { folder = newFolder.trim(); newFolder = ""; persist(); } }
   function dropFolder() { if (folder !== null) { deleteMapFolder(book, folder); folder = null; persist(); } }
   const points = (r: { points: { x: number; y: number }[] }) => r.points.map((p) => `${p.x},${p.y}`).join(" ");
@@ -198,6 +218,24 @@
               {#each book.folders as f (f)}<option value={f}>{f}</option>{/each}
             </select>
           </label>
+          {#if os.profile}
+            <button class="chip" data-testid="map-share" onclick={() => (shareOpen = !shareOpen)}>Share this map</button>
+            {#if shareOpen}
+              <div class="card" data-testid="map-share-panel">
+                <label>Share with
+                  <select data-testid="map-share-to" bind:value={shareTo}>
+                    <option value="">Choose…</option>
+                    {#each recipients as r (r.id)}<option value={r.id}>{r.name}</option>{/each}
+                  </select>
+                </label>
+                <label>A note (optional)<textarea rows="2" data-testid="map-share-note" bind:value={shareNote} maxlength="1000"></textarea></label>
+                <label class="chk"><input type="checkbox" data-testid="map-share-markers" bind:checked={shareMarkers} /> Include my markers as text ({markers.length})</label>
+                <p class="muted">The picture is shrunk to fit. Your markers are never sent as part of the picture, and the GM's maps cannot be shared from here.</p>
+                <button class="primary" data-testid="map-share-send" disabled={!shareTo} onclick={share}>Send</button>
+              </div>
+            {/if}
+            {#if shareMsg}<p class="muted" role="status" data-testid="map-share-msg">{shareMsg}</p>{/if}
+          {/if}
           <button class="chip" data-testid="map-delete" onclick={remove}>{confirmDelete ? "Tap again to delete this map from this phone" : "Delete map"}</button>
         </section>
       {/if}
@@ -264,6 +302,7 @@
   .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
   .row { width: 100%; text-align: left; display: grid; gap: 2px; background: var(--color-panel); color: var(--color-text); border: 1px solid var(--color-line); border-radius: 6px; padding: 10px 12px; cursor: pointer; font: inherit; }
   label { display: grid; gap: 2px; font-size: var(--text-sm); }
+  label.chk { display: flex; gap: 6px; align-items: center; }
   input:not([type="file"]), select, textarea { background: var(--color-bg); color: var(--color-text); border: 1px solid var(--color-line); border-radius: 6px; padding: 8px; font: inherit; width: 100%; box-sizing: border-box; }
   .viewport { overflow: hidden; touch-action: none; border: 1px solid var(--color-line); border-radius: 6px; background: var(--color-bg); height: min(70vh, 520px); position: relative; }
   .stage { position: relative; width: 100%; transform-origin: center; user-select: none; }

@@ -772,5 +772,23 @@ describe("evidence and contacts shared by the GM", () => {
       expect(srv.s.assets[A] ?? []).toEqual([]);
     } finally { setFogRenderer(old); }
   });
+
+  it("a player's map shared with the whole party reaches the other characters, not the sender's inbox, and is hidden from the GM screen", async () => {
+    clean(); campaign.update({ mail: [], mailSettings: { hold: false } });
+    send("pp-1", A, "party", "Map: Harbor", "My copy", { attachments: [pic()] });
+    await companion.tick(); await companion.tick();
+    expect(ack(A, "pp-1").status).toBe("accepted");
+    expect(mailOf(B)).toMatchObject([{ direction: "in", from: "Ana Reyes", to: "The whole party", subject: "Map: Harbor" }]);
+    expect(mailOf(B)[0].attachments).toHaveLength(1);
+    expect(srv.s.assets[B]).toHaveLength(1);
+    expect(mailOf(A)[0]).toMatchObject({ direction: "out" });
+    expect(inbox()).toEqual([]);
+    // with "hold for release" on, the party does not get it until the GM releases it
+    campaign.update({ mail: [], mailSettings: { hold: true } });
+    send("pp-2", A, "party", "Held map", "x", { attachments: [pic()] });
+    await companion.tick(); await companion.tick();
+    expect(mailOf(B)).toEqual([]);
+    expect(held().map((m) => m.subject)).toEqual(["Held map"]);
+  });
 });
 

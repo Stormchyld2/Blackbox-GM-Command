@@ -123,3 +123,16 @@ describe("attachments", () => {
     expect(applyRequest(emptyLedger("camp1"), marketProduct, e as never, { authenticated: "ana", era: "core", deliver: () => ({ ok: true, held: false }) }).ack).toMatchObject({ status: "rejected", message: "A picture is too large." });
   });
 });
+
+describe("a player writing to the whole party", () => {
+  it("delivers to every other character, not back to the sender, and is held only when the GM holds mail", () => {
+    const m = addPlayerMessage([], send({ id: "p1", to: TO_PARTY, subject: "Map" }), ctx()).mail;
+    expect(playerMail(m, "ben", nameOf).map((x) => x.subject)).toEqual(["Map"]);
+    expect(playerMail(m, "cy", nameOf).map((x) => x.subject)).toEqual(["Map"]);
+    expect(playerMail(m, "ana", nameOf)[0]).toMatchObject({ direction: "out", to: "The whole party" });
+    expect(addPlayerMessage([], send({ id: "p2", to: TO_PARTY }), ctx()).delivery).toEqual({ ok: true, held: false });
+    const held = addPlayerMessage([], send({ id: "p3", to: TO_PARTY }), ctx(true));
+    expect(held.delivery).toEqual({ ok: true, held: true });
+    expect(playerMail(held.mail, "ben", nameOf)).toEqual([]);
+  });
+});

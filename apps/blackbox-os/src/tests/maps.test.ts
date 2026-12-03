@@ -4,10 +4,11 @@ import App from "../App.svelte";
 import { OsState } from "../lib/os.svelte";
 import { assetKey } from "../lib/assets";
 import { memoryBlobs } from "../lib/blobs";
+import { loadSubmissions } from "../lib/submit";
 import { makeBackup, addFilesToBackup } from "../lib/backup";
 import {
   MAX_MAP_BYTES, addMap, addMapFolder, addMarker, addRoute, addRoutePoint, checkMapFile, deleteMap, deleteMapFolder, emptyMapBook, fractionAt, initialView, loadMapBook,
-  panBy, personalKey, rotateBy, saveMapBook, sharedKey, viewCss, visibleMaps, zoomBy,
+  addMapFromBlob, panBy, personalKey, shareText, rotateBy, saveMapBook, sharedKey, viewCss, visibleMaps, zoomBy,
 } from "../lib/maps";
 
 const mem = (init: Record<string, string> = {}) => { const m = new Map<string, string>(Object.entries(init)); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k), get length() { return m.size; }, key: (i: number) => [...m.keys()][i] ?? null }; };
@@ -154,5 +155,65 @@ describe("Maps screen", () => {
     const st = mem({ "bb-os-profiles": JSON.stringify([{ token: key, base: "http://x", name: "" }]), ["bb-os-state:" + key]: JSON.stringify({ name: "Ana", balances: { bank: 0, cash: 0, accessible: 0 } }) });
     setup(st);
     await waitFor(() => expect(screen.getByTestId("maps-old")).toBeTruthy());
+  });
+});
+
+
+describe("sharing my own map", () => {
+  const key = "tokenAAAAAAAA";
+  const view = { name: "Ana", campaignId: "c1", characterId: "ana", balances: { bank: 0, cash: 0, accessible: 0 }, sync: { era: "core", day: 1, revision: 1, epoch: "e" }, maps: [], mail: [], mailTo: [{ id: "ben", name: "Ben Okoye" }] };
+  const linked = () => mem({ "bb-os-profiles": JSON.stringify([{ token: key, base: "http://x", name: "" }]), ["bb-os-state:" + key]: JSON.stringify(view) });
+
+  it("writes the note and, if chosen, the markers as text", () => {
+    const marks = [{ id: "k1", x: 0.25, y: 0.5, label: "Pier 3", note: "Meet here" }, { id: "k2", x: 1, y: 0, label: "", note: "" }];
+    expect(shareText("Look at this", marks, true)).toBe("Look at this\n\nMarkers:\n1. Pier 3 (25%, 50%): Meet here\n2. Unnamed (100%, 0%)");
+    expect(shareText(" note ", marks, false)).toBe("note");
+    expect(shareText("", [], true)).toBe("");
+  });
+  it("adds a received picture to my maps and keeps it in the backup", async () => {
+    const s = mem(); const blobs = memoryBlobs();
+    const r = await addMapFromBlob(s, "ana", blobs, new Blob([new Uint8Array(30)], { type: "image/png" }), "Harbor");
+    expect("id" in r).toBe(true);
+    expect(loadMapBook(s, "ana").maps[0]).toMatchObject({ name: "Harbor", source: "import" });
+    expect(blobs.size()).toBe(1);
+    expect("error" in (await addMapFromBlob(s, "ana", blobs, new Blob([new Uint8Array(3)], { type: "application/pdf" }), "x"))).toBe(true);
+  });
+  it("sends one of my maps as a message with the picture, to the whole party, without my markers inside the picture", async () => {
+    const st = linked(); const blobs = memoryBlobs();
+    const os = new OsState(st, offline, blobs); render(App, { state: os }); go("#/maps");
+    await waitFor(() => expect(screen.getByTestId("map-import")).toBeTruthy());
+    const input = screen.getByTestId("map-import") as HTMLInputElement;
+    Object.defineProperty(input, "files", { value: [new File([new Uint8Array(500)], "harbor.png", { type: "image/png" })], configurable: true });
+    await fireEvent.change(input);
+    await waitFor(() => expect(screen.getByTestId("map-viewer")).toBeTruthy());
+    await fireEvent.click(screen.getByTestId("map-add-marker"));
+    await fireEvent.click(screen.getByTestId("map-stage"));
+    await fireEvent.input(screen.getByTestId("marker-label"), { target: { value: "Pier 3" } });
+    await fireEvent.click(screen.getByTestId("map-share"));
+    expect((screen.getByTestId("map-share-send") as HTMLButtonElement).disabled).toBe(true);
+    await fireEvent.change(screen.getByTestId("map-share-to"), { target: { value: "party" } });
+    await fireEvent.input(screen.getByTestId("map-share-note"), { target: { value: "My copy" } });
+    await fireEvent.click(screen.getByTestId("map-share-send"));
+    await waitFor(() => expect(screen.getByTestId("map-share-msg").textContent).toContain("Sent"));
+    const [q] = loadSubmissions(st, key);
+    expect(q).toMatchObject({ kind: "message-send", env: { payload: { to: "party", subject: "Map: harbor" } } });
+    const p = q!.env.payload as { body: string; attachments: { name: string; mime: string; size: number; data: string }[] };
+    expect(p.body).toContain("My copy");
+    expect(p.body).toContain("Pier 3");
+    expect(p.attachments).toHaveLength(1);
+    expect(p.attachments[0]!.size).toBe(500);
+  });
+  it("offers Add to my maps on a received picture", async () => {
+    const FILE = "d".repeat(64);
+    const v = { ...view, mail: [{ id: "m-1", direction: "in", from: "Ben Okoye", fromId: "ben", to: "The whole party", toId: "party", subject: "Map: Docks", body: "", day: 1, state: "delivered", replyTo: "", kind: "player", attachments: [{ id: FILE, name: "docks.jpg", mime: "image/jpeg", size: 40 }] }] };
+    const st = mem({ "bb-os-profiles": JSON.stringify([{ token: key, base: "http://x", name: "" }]), ["bb-os-state:" + key]: JSON.stringify(v) });
+    const blobs = memoryBlobs(); await blobs.put(assetKey(FILE), new Blob([new Uint8Array(40)], { type: "image/jpeg" }));
+    const os = new OsState(st, offline, blobs); render(App, { state: os }); go("#/mailbox");
+    await waitFor(() => expect(screen.getByTestId("mail-item")).toBeTruthy());
+    await fireEvent.click(screen.getByTestId("mail-item"));
+    await waitFor(() => expect(screen.getByTestId("mail-attachment-map")).toBeTruthy());
+    await fireEvent.click(screen.getByTestId("mail-attachment-map"));
+    await waitFor(() => expect(screen.getByTestId("mail-map-note").textContent).toContain("Added"));
+    expect(loadMapBook(st, os.scope).maps[0]).toMatchObject({ name: "Docks" });
   });
 });

@@ -8,6 +8,7 @@
   import { assetKey } from "../lib/assets";
   import { MAX_ATTACHMENTS, prepareAttachments, type OutgoingPicture } from "../lib/attachments";
   import { useOs } from "../lib/context";
+  import { addMapFromBlob } from "../lib/maps";
   import { nav } from "../lib/nav.svelte";
   import {
     FOLDERS, archive, deleteDraft, folderRows, forwardDraft, loadMailState, markRead, newDraft, outbox, removeFromView, replyDraft, rows, saveDraft, saveMailState,
@@ -47,6 +48,14 @@
     if ("error" in r) { attachError = r.error; return; }
     pictures = r.items;
   }
+  let mapNote = $state("");
+  async function addToMaps(a: { id: string }, name: string) {
+    mapNote = "";
+    const blob = await os.blobs.get(assetKey(a.id)).catch(() => undefined);
+    if (!blob) { mapNote = "The picture is still downloading."; return; }
+    const r = await addMapFromBlob(os.store, scope, os.blobs, blob, name.replace(/^Map:\s*/i, ""));
+    mapNote = "error" in r ? r.error : "Added to your maps.";
+  }
   function save(a: { id: string; name: string }) {
     const u = urls[a.id];
     if (!u) return;
@@ -54,7 +63,7 @@
     link.href = u; link.download = a.name || "picture"; link.click();
   }
 
-  const recipients = $derived([{ id: "gm", name: "GM" }, ...(os.view?.mailTo ?? [])]);
+  const recipients = $derived([{ id: "gm", name: "GM" }, { id: "party", name: "The whole party" }, ...(os.view?.mailTo ?? [])]);
   const names = $derived(Object.fromEntries(recipients.map((r) => [r.id, r.name])));
   const all = $derived(rows(os.view?.mail ?? [], st));
   const out = $derived(outbox(os.submissions, os.view?.mail ?? [], names, os.character?.name ?? ""));
@@ -68,7 +77,7 @@
     st = next;
     error = saveMailState(os.store, scope, $state.snapshot(next) as MailState) ? "" : "This device could not save your mailbox changes. Free some space.";
   }
-  function show(r: Row) { openId = r.id; error = ""; if (r.unread) persist(markRead(st, r.id)); }
+  function show(r: Row) { openId = r.id; error = ""; mapNote = ""; if (r.unread) persist(markRead(st, r.id)); }
   function compose(init: Partial<Draft> = {}) { pictures = []; attachError = ""; draft = newDraft(init); openId = ""; error = ""; }
   function edit(d: Draft) { pictures = []; attachError = ""; draft = { ...d }; openId = ""; error = ""; }
   const body = (r: Row) => r.body;
@@ -137,13 +146,14 @@
         <p class="muted">{open.direction === "in" ? `From ${open.from}` : `To ${open.to}`}{open.day ? ` · day ${open.day}` : ""}</p>
         {#if stateText(open)}<p class="status" data-testid="mail-state">{stateText(open)}</p>{/if}
         <p class="text" data-testid="mail-text">{body(open)}</p>
+        {#if mapNote}<p class="muted" role="status" data-testid="mail-map-note">{mapNote}</p>{/if}
         {#each open.attachments as a (a.id)}
           <figure data-testid="mail-attachment">
             {#if open.requestId !== ""}
               <figcaption>{a.name} ({Math.round(a.size / 1024)} KB)</figcaption>
             {:else if urls[a.id]}
               <img src={urls[a.id]} alt={a.name} />
-              <figcaption>{a.name} <button class="chip" data-testid="mail-attachment-save" onclick={() => save(a)}>Save to phone</button></figcaption>
+              <figcaption>{a.name} <button class="chip" data-testid="mail-attachment-save" onclick={() => save(a)}>Save to phone</button> <button class="chip" data-testid="mail-attachment-map" onclick={() => addToMaps(a, open.subject)}>Add to my maps</button></figcaption>
             {:else}
               <figcaption data-testid="mail-attachment-pending">{a.name}: still downloading. Connect to GM Command to finish.</figcaption>
             {/if}
