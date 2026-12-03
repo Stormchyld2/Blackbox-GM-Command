@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { setProfile } from "@blackbox/engines";
+import { characters } from "../lib/characters.svelte";
 import { market } from "@blackbox/rules";
 import { campaign } from "../lib/campaign.svelte";
 import { runFinance } from "../lib/finance.svelte";
@@ -66,6 +67,7 @@ beforeEach(async () => {
   A = campaign.value.pcs[0].id; B = campaign.value.pcs[1].id;
   for (const [id, cash, bank] of [[A, 100_000, 500_000], [B, 20_000, 777_700]] as const)
     expect(runFinance((l) => setProfile(l, id, { cash, bank, netIncome: 400_000, lifestyle: 260_000, otherDebt: 0 })).ok).toBe(true);
+  characters.list = [];
   srv = fakeServer();
   vi.stubGlobal("__TAURI_INTERNALS__", { invoke: srv.invoke });
   await companion.start();
@@ -304,5 +306,17 @@ describe("Blackbox OS companion", () => {
     await companion.start();
     await companion.tick();
     expect(JSON.parse(srv.s.views[A]).sync.epoch).not.toBe(e1);
+  });
+
+  it("publishes the linked character sheet through the allow-list: no GM notes, approvals or campaign names", async () => {
+    characters.add({ name: "Ana Reyes", occupation: "Medic", notes: "GM-ONLY-NOTE", approved: ["rare-gun"], gmBuild: true, campaignName: "Hidden Campaign", partyId: A, conditions: ["Unwell"] });
+    await companion.tick();
+    await companion.tick(); 
+    const raw = srv.s.views[A];
+    const view = JSON.parse(raw);
+    expect(view.character.occupation).toBe("Medic");
+    expect(view.character.conditions).toEqual(["Unwell"]);
+    for (const secret of ["GM-ONLY-NOTE", "rare-gun", "Hidden Campaign", "gmBuild"]) expect(raw).not.toContain(secret);
+    expect(JSON.parse(srv.s.views[B]).character).toBeNull();
   });
 });

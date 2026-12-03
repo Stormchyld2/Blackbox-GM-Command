@@ -10,6 +10,8 @@ import { product } from "./market.svelte";
 import { market } from "@blackbox/rules";
 import { RevisionCounter, stampView } from "@blackbox/synchronization";
 import { campaign } from "./campaign.svelte";
+import { playerSheet } from "@blackbox/sheet-ui";
+import { characters } from "./characters.svelte";
 
 type Invoke = <T>(cmd: string, args?: unknown) => Promise<T>;
 const tauriInvoke = (): Invoke | null => (globalThis as { __TAURI_INTERNALS__?: { invoke?: Invoke } }).__TAURI_INTERNALS__?.invoke ?? null;
@@ -88,7 +90,9 @@ class Companion {
         if (!l.profiles[r.id] || !this.tokens[r.id]) continue;
         tokens[this.tokens[r.id]] = r.id;
         // The revision follows the view's own content, so the clock stamp never causes a bump by itself.
-        const view = playerView(l, r.id, era(), names);
+        // The linked sheet goes through an allow-list (never GM notes, approvals or campaign rules).
+        const sheet = characters.list.find((c) => c.partyId === r.id);
+        const view = { ...playerView(l, r.id, era(), names), character: sheet ? playerSheet(sheet) : null };
         const revision = this.revisions.next(r.id, JSON.stringify(view));
         views[r.id] = JSON.stringify(stampView(view, { era: era(), day: campaign.value.calendar.day, revision, epoch: this.revisions.epoch }));
       }
