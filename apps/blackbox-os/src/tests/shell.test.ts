@@ -249,6 +249,20 @@ describe("shop with no connection", () => {
     await waitFor(() => expect(screen.getByTestId("shop-deadzone")).toBeTruthy());
     expect(screen.queryByTestId("shop-search")).toBeNull();
   });
+  it("the Dead Zone Suppliers directory filters by settlement, searches across suppliers and opens an inventory", async () => {
+    characters.list = [];
+    characters.add({ name: "Ana", setting: "DZ" });
+    open();
+    go("#/shop");
+    await waitFor(() => expect(screen.getAllByTestId("dz-store").length).toBe(15));
+    await fireEvent.change(screen.getByTestId("dz-settlement"), { target: { value: "Hollis Gap" } });
+    await waitFor(() => expect(screen.getAllByTestId("dz-store").length).toBe(3));
+    await fireEvent.click(screen.getAllByTestId("dz-store")[0]!);
+    await waitFor(() => expect(screen.getByTestId("dz-stock")).toBeTruthy());
+    await fireEvent.input(screen.getByTestId("dz-search"), { target: { value: "whistle" } });
+    await waitFor(() => expect(screen.getByTestId("dz-count").textContent).toContain("matching items"));
+    expect(screen.getByTestId("dz-count").textContent).toContain("not guaranteed stock");
+  });
   it("when the GM's era is Dead Zone a linked player gets the Suppliers note, not the Core cart; Financial is unchanged", async () => {
     characters.list = [];
     const dz = { "bb-os-profiles": JSON.stringify([{ token: key, base: "http://x", name: "" }]), ["bb-os-state:" + key]: JSON.stringify(view({ sync: { era: "dead-zone", day: 1, revision: 1, epoch: "e" } })) };
