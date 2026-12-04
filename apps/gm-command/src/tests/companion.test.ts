@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { setProfile } from "@blackbox/engines";
+import { advanceTo, setProfile } from "@blackbox/engines";
 import { characters } from "../lib/characters.svelte";
 import { market } from "@blackbox/rules";
 import { campaign } from "../lib/campaign.svelte";
@@ -15,7 +15,8 @@ import { companion } from "../lib/companion.svelte";
 import { settings } from "../lib/settings.svelte";
 import { addImage } from "../lib/handoutImages";
 import { maps } from "../lib/maps.svelte";
-import { composeFromGm, held, inbox, release, discard } from "../lib/mail.svelte";
+import { setFogRenderer } from "../lib/fogImage";
+import { storeGmAttachments, composeFromGm, held, inbox, release, discard } from "../lib/mail.svelte";
 import { acceptApplication, declineApplication, payJob, waitingJobs, weeklyJobs } from "../lib/missions.svelte";
 import { acceptSubmission, declineSubmission, waitingSubmissions } from "../lib/submissions.svelte";
 
@@ -637,6 +638,157 @@ describe("evidence and contacts shared by the GM", () => {
     await companion.tick();
     expect(view(A).maps).toEqual([]);
     expect(maps.setLive(mid)).toContain("Reveal");
+  });
+
+  const b64 = (n: number) => { let t = ""; for (let i = 0; i < n; i++) t += "\u0007"; return btoa(t); };
+  const pic = (extra: Record<string, unknown> = {}) => ({ name: "clue.png", mime: "image/png", data: b64(8), ...extra });
+
+  it("stores a phone's picture on the GM host and grants it to the recipient and the sender only", async () => {
+    clean(); campaign.update({ mail: [], mailSettings: { hold: false } });
+    send("pa-1", A, B, "Look", "Found this", { attachments: [pic()] });
+    await companion.tick(); await companion.tick();
+    expect(ack(A, "pa-1").status).toBe("accepted");
+    expect(campaign.value.mail[0].attachments).toHaveLength(1);
+    const seen = mailOf(B)[0].attachments;
+    expect(seen).toEqual([{ id: expect.stringMatching(/^[0-9a-f]{64}$/), name: "clue.png", mime: "image/png", size: 8 }]);
+    expect(srv.s.assets[B].map((f) => f[0])).toEqual([seen[0].id]);
+    expect(srv.s.assets[A].map((f) => f[0])).toEqual([seen[0].id]);
+    expect(JSON.stringify(view(B))).not.toContain(campaign.value.mail[0].attachments[0].imageId);
+    // a replay stores nothing again
+    send("pa-1", A, B, "Look", "Found this", { attachments: [pic()] });
+    await companion.tick(); await companion.tick();
+    expect(campaign.value.mail).toHaveLength(1);
+  });
+
+  it("refuses pictures that are not pictures, too many, or too large, and stores no message", async () => {
+    clean(); campaign.update({ mail: [], mailSettings: { hold: false } });
+    send("pa-2", A, B, "x", "y", { attachments: [pic({ mime: "application/pdf" })] });
+    send("pa-3", A, B, "x", "y", { attachments: [pic(), pic(), pic(), pic()] });
+    send("pa-4", A, B, "x", "y", { attachments: [pic({ data: b64(210 * 1024) })] });
+    send("pa-5", A, B, "x", "y", { attachments: [pic({ data: "!!!" })], imageId: "evil" });
+    await companion.tick(); await companion.tick();
+    for (const id of ["pa-2", "pa-3", "pa-4", "pa-5"]) expect(ack(A, id).status).toBe("rejected");
+    expect(ack(A, "pa-2").message).toContain("Only pictures");
+    expect(ack(A, "pa-4").message).toContain("too large");
+    expect(campaign.value.mail).toEqual([]);
+  });
+
+  it("a picture the GM attaches reaches only the character it was written to", async () => {
+    clean(); campaign.update({ mail: [], mailSettings: { hold: false } });
+    const stored = await storeGmAttachments([new File([new Uint8Array(8).fill(3)], "map.png", { type: "image/png" })]);
+    if ("error" in stored) throw new Error(stored.error);
+    expect(composeFromGm({ to: A, asName: "", npc: false, subject: "For you", body: "see attached", attachments: stored.refs })).toBe("");
+    await companion.tick(); await companion.tick();
+    expect(mailOf(A)[0].attachments).toHaveLength(1);
+    expect(mailOf(B)).toEqual([]);
+    expect(srv.s.assets[B] ?? []).toEqual([]);
+  });
+
+  it("writes system notices for orders, statements and job payments to the character they concern only", async () => {
+    clean(); campaign.update({ mail: [], mailSettings: { hold: false } });
+    const next = campaign.value.finance.cycle + 1;
+    expect(runFinance((l) => advanceTo(l, next, "core")).ok).toBe(true);
+    await companion.tick();
+    const statements = mailOf(A).filter((m) => m.subject === `Statement for month ${next}`);
+    expect(statements).toHaveLength(1);
+    expect(statements[0]).toMatchObject({ direction: "in", kind: "system", from: "Cindrix Financial" });
+    expect(campaign.value.mail.filter((m) => m.to === B && m.kind === "system").length).toBe(mailOf(B).filter((m) => m.kind === "system").length);
+    const before = campaign.value.mail.length;
+    // a repeat of the same event adds nothing
+    runFinance((l) => advanceTo(l, next, "core"));
+    expect(campaign.value.mail.length).toBe(before);
+    // a job payment
+    campaign.update({ missions: [] });
+    const id = campaign.add("missions", { title: "Fix the generator", client: "Fire captain", status: "closed", assigned: A, payAmount: "150", payAccount: "cash" });
+    expect(payJob(id)).toBe("");
+    await companion.tick();
+    const n = mailOf(A).find((m) => m.subject === "Payment received")!;
+    expect(n).toMatchObject({ from: "Fire captain", kind: "system" });
+    expect(n.body).toContain("$150.00");
+    expect(mailOf(B).some((m) => m.subject === "Payment received")).toBe(false);
+  });
+
+  it("shares a clue's player-facing text only, to the characters named, and never the GM's clue fields", async () => {
+    clean(); campaign.update({ clues: [] });
+    campaign.add("clues", { description: "SECRET: forged by the captain", conclusion: "CONCLUSION hidden", source: "SOURCE hidden", reliability: "RELIABLE hidden", shareClue: true, clueTo: "Ana Reyes", clueTitle: "Torn ledger page", clueText: "Three crates are marked in red.", clueWhere: "Behind the dock office" });
+    campaign.add("clues", { description: "Not shared", shareClue: false, clueTitle: "Hidden clue", clueText: "nope" });
+    await companion.tick();
+    expect(view(A).clues).toEqual([{ id: expect.any(String), title: "Torn ledger page", text: "Three crates are marked in red.", where: "Behind the dock office" }]);
+    expect(view(B).clues).toEqual([]);
+    for (const raw of [srv.s.views[A], srv.s.views[B]]) for (const secret of ["SECRET", "CONCLUSION", "SOURCE", "RELIABLE", "Hidden clue", "nope", "shareClue"]) expect(raw).not.toContain(secret);
+    campaign.update({ clues: [] });
+  });
+
+  it("with fog on, players get only the fogged render and the pins in uncovered ground; the clean image is never granted", async () => {
+    clean(); maps.list = [];
+    const old = setFogRenderer(async (_src, fog) => new Blob([new Uint8Array(8).fill(fog.rects.length + 1)], { type: "image/png" }));
+    try {
+      const img = await addImage(png());
+      if ("error" in img) throw new Error(img.error);
+      const mid = maps.add("Harbor")!;
+      maps.list = maps.list.map((m) => (m.id === mid ? { ...m, imageId: img.id } : m));
+      const near = maps.addPin(mid, 0.1, 0.1)!, far = maps.addPin(mid, 0.9, 0.9)!;
+      maps.editPin(mid, near, { label: "Pier 3", showPlayers: true });
+      maps.editPin(mid, far, { label: "Vault", showPlayers: true });
+      maps.edit(mid, { revealed: true, to: "" });
+      await companion.tick();
+      const cleanHash = view(A).maps[0].assets[0].id;           // fog off: the clean image
+      maps.setFog(mid, true);
+      await companion.tick();
+      expect(view(A).maps[0].pins.map((p: { label: string }) => p.label)).toEqual([]);     // everything covered
+      const covered = view(A).maps[0].assets[0].id;
+      expect(covered).not.toBe(cleanHash);
+      expect(maps.revealArea(mid, { x: 0, y: 0, w: 0.3, h: 0.3 })).toBe(true);
+      await companion.tick();
+      const m = view(A).maps[0];
+      expect(m.pins.map((p: { label: string }) => p.label)).toEqual(["Pier 3"]);
+      expect(m.assets[0].id).not.toBe(covered);
+      expect(srv.s.assets[A].map((f) => f[0])).toEqual([m.assets[0].id]);                  // only the fogged file is granted now
+      expect(srv.s.assets[A].map((f) => f[0])).not.toContain(cleanHash);
+      expect(srv.s.views[A]).not.toContain("Vault");
+      // an uncovered area can be covered again, and fog off shares the whole map as before
+      maps.coverAll(mid);
+      await companion.tick();
+      expect(view(A).maps[0].assets[0].id).toBe(covered);
+      maps.setFog(mid, false);
+      await companion.tick();
+      expect(view(A).maps[0].assets[0].id).toBe(cleanHash);
+      expect(view(A).maps[0].pins).toHaveLength(2);
+    } finally { setFogRenderer(old); }
+  });
+
+  it("if the fogged picture cannot be drawn, the player gets no image at all, not the clean one", async () => {
+    clean(); maps.list = [];
+    const old = setFogRenderer(async () => null);
+    try {
+      const img = await addImage(png());
+      if ("error" in img) throw new Error(img.error);
+      const mid = maps.add("Harbor")!;
+      maps.list = maps.list.map((m) => (m.id === mid ? { ...m, imageId: img.id } : m));
+      maps.edit(mid, { revealed: true });
+      maps.setFog(mid, true);
+      await companion.tick();
+      expect(view(A).maps[0].assets).toEqual([]);
+      expect(srv.s.assets[A] ?? []).toEqual([]);
+    } finally { setFogRenderer(old); }
+  });
+
+  it("a player's map shared with the whole party reaches the other characters, not the sender's inbox, and is hidden from the GM screen", async () => {
+    clean(); campaign.update({ mail: [], mailSettings: { hold: false } });
+    send("pp-1", A, "party", "Map: Harbor", "My copy", { attachments: [pic()] });
+    await companion.tick(); await companion.tick();
+    expect(ack(A, "pp-1").status).toBe("accepted");
+    expect(mailOf(B)).toMatchObject([{ direction: "in", from: "Ana Reyes", to: "The whole party", subject: "Map: Harbor" }]);
+    expect(mailOf(B)[0].attachments).toHaveLength(1);
+    expect(srv.s.assets[B]).toHaveLength(1);
+    expect(mailOf(A)[0]).toMatchObject({ direction: "out" });
+    expect(inbox()).toEqual([]);
+    // with "hold for release" on, the party does not get it until the GM releases it
+    campaign.update({ mail: [], mailSettings: { hold: true } });
+    send("pp-2", A, "party", "Held map", "x", { attachments: [pic()] });
+    await companion.tick(); await companion.tick();
+    expect(mailOf(B)).toEqual([]);
+    expect(held().map((m) => m.subject)).toEqual(["Held map"]);
   });
 });
 

@@ -14,6 +14,7 @@
   import MapsSection from "./components/MapsSection.svelte";
   import MissionsSection from "./components/MissionsSection.svelte";
   import ShopBrowse from "./components/ShopBrowse.svelte";
+  import { STOREFRONT } from "@blackbox/synchronization";
   import { provideOs } from "./lib/context";
   import { OsState } from "./lib/os.svelte";
   import { nav } from "./lib/nav.svelte";
@@ -82,7 +83,7 @@
     <NotesSection />
   {:else if section.id === "characters"}
     <CharactersSection />
-  {:else if (section.id === "financial" || section.id === "shop") && os.profile}
+  {:else if (section.id === "financial" || (section.id === "shop" && STOREFRONT[os.era.era] !== "dead-zone-suppliers")) && os.profile}
     <FinancialFrame focus={section.id === "shop" ? "shop" : ""} />
   {:else if section.id === "shop"}
     <ShopBrowse />

@@ -4,7 +4,7 @@
  * the GM accepts. Only the GM creates jobs. This module owns the weekly generator hook, applications and payment.
  */
 import {
-  adjustBalance, assignedTo, generateJobs, resolveApplication, visibleTo, waitingApplications, weekOf,
+  addNotices, adjustBalance, assignedTo, jobPaymentNotice, generateJobs, resolveApplication, visibleTo, waitingApplications, weekOf,
   type FinanceLedger, type MissionItem, type Template,
 } from "@blackbox/engines";
 import { reference } from "@blackbox/rules";
@@ -93,5 +93,7 @@ export function payJob(missionId: string): string {
   });
   if (!r.ok) return r.error;
   campaign.edit("missions", m.id, { paidCents: cents });
+  // Tell each paid character in the mailbox, with the amount and account the GM entered.
+  campaign.update({ mail: addNotices($state.snapshot(campaign.value.mail) as never, who.map((cid) => jobPaymentNotice(m.id, cid, String(m.client), String(m.title), cents, account, campaign.value.calendar.day))) });
   return "";
 }

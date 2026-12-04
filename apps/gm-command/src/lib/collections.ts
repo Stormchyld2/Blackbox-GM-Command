@@ -298,6 +298,12 @@ export const COLLECTIONS: CollectionSpec[] = [
       { key: "found", label: "Found by players", type: "bool", default: false },
       { key: "visibility", label: "Who knows", type: "select", options: VISIBILITY, default: "gm" },
       { key: "links", label: "Links to other evidence", type: "text" },
+      // Player-facing part: only these three fields are ever sent to a player, and only when sharing is on.
+      { key: "shareClue", label: "Share with players", type: "bool", default: false },
+      { key: "clueTo", label: "Shared with (blank is the whole party; character names separated by commas)", type: "text" },
+      { key: "clueTitle", label: "Player-facing title", type: "text" },
+      { key: "clueText", label: "What the players see", type: "text", wide: true, placeholder: "Write it as the characters would learn it. Nothing else of this clue is sent." },
+      { key: "clueWhere", label: "Where it was found (players see this)", type: "text" },
     ],
     summary: (i) => str(i.description) || "Unnamed clue",
     badges: (i) => [str(i.kind), i.found ? "Found" : "Not found", ...visBadge(i)].filter(Boolean),

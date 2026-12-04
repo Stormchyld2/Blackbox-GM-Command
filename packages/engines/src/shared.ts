@@ -5,6 +5,8 @@
  * sharing on for it, and only the fields the GM wrote for the player are sent: never the faction, standing, attitude, archetype,
  * visibility or GM notes.
  */
+import { fogKey, normalizeFog, pointRevealed, type Fog } from "./fog";
+
 type Row = { id: string } & Record<string, string | number | boolean>;
 
 const names = (v: unknown) => String(v ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
@@ -16,6 +18,8 @@ export const sharedWith = (to: unknown, characterId: string, name: string): bool
 
 export interface SharedAsset { id: string; mime: string; size: number }
 export interface SharedEvidence { id: string; title: string; body: string; assets: SharedAsset[] }
+/** A clue as a player sees it: only the three player-facing fields the GM wrote. Never the GM's evidence text, conclusion, source, reliability, links or notes. */
+export interface SharedClue { id: string; title: string; text: string; where: string }
 export interface SharedContact { id: string; name: string; occupation: string; affiliation: string; reach: string; location: string }
 
 /** `assetOf` turns a handout's local image id into the content-hashed file the server grants, or undefined when it cannot be sent. */
@@ -43,10 +47,18 @@ export function playerContacts(npcs: Row[], characterId: string, name: string): 
     }));
 }
 
+/** Clues the GM turned sharing on for. Only the player-facing title, text and place are sent; if the GM wrote neither title nor text, nothing is sent. */
+export function playerClues(clues: Row[], characterId: string, name: string): SharedClue[] {
+  return clues
+    .filter((c) => c.shareClue === true && sharedWith(c.clueTo, characterId, name))
+    .map((c) => ({ id: c.id, title: String(c.clueTitle ?? "").trim(), text: String(c.clueText ?? "").trim(), where: String(c.clueWhere ?? "").trim() }))
+    .filter((c) => c.title || c.text);
+}
+
 /** A pin the GM chose to show players: position, number, label and category only. Never the note, the link or GM-only pins. */
 export interface SharedPin { id: string; n: number; x: number; y: number; label: string; category: string }
 export interface SharedMap { id: string; name: string; source: string; era: string; /** The GM is showing this map to the table right now (Live Map). */ live: boolean; assets: SharedAsset[]; pins: SharedPin[] }
-export interface MapInput { id: string; name: string; source: string; era: string; revealed: boolean; live?: boolean; to: string; imageId: string; pins: { id: string; n: number; x: number; y: number; label: string; category: string; gmOnly: boolean; showPlayers: boolean }[] }
+export interface MapInput { id: string; name: string; source: string; era: string; revealed: boolean; live?: boolean; to: string; imageId: string; fog?: Fog; pins: { id: string; n: number; x: number; y: number; label: string; category: string; gmOnly: boolean; showPlayers: boolean }[] }
 
 /**
  * The maps one character may hold. A map is shared only when the GM revealed it, and only to the characters it names (blank means
@@ -55,10 +67,12 @@ export interface MapInput { id: string; name: string; source: string; era: strin
  */
 export function playerMaps(maps: MapInput[], characterId: string, name: string, assetOf: (localImageId: string) => SharedAsset | undefined): SharedMap[] {
   return maps.filter((m) => m.revealed && sharedWith(m.to, characterId, name)).map((m) => {
-    const a = m.imageId ? assetOf(m.imageId) : undefined;
+    // With fog on, the player's picture is the fogged render, which the host prepares under its own key; the clean image is never offered.
+    const fog = normalizeFog(m.fog);
+    const a = m.imageId ? assetOf(fog.enabled ? fogKey(m.id, fog) : m.imageId) : undefined;
     return {
       id: m.id, name: m.name, source: m.source, era: m.era, live: m.live === true, assets: a ? [a] : [],
-      pins: m.pins.filter((p) => p.showPlayers && !p.gmOnly).map((p) => ({ id: p.id, n: p.n, x: p.x, y: p.y, label: p.label, category: p.category })),
+      pins: m.pins.filter((p) => p.showPlayers && !p.gmOnly && pointRevealed(fog, p.x, p.y)).map((p) => ({ id: p.id, n: p.n, x: p.x, y: p.y, label: p.label, category: p.category })),
     };
   });
 }

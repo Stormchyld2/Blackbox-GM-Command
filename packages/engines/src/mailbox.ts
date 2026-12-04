@@ -204,7 +204,9 @@ function sendMessage(l: FinanceLedger, e: Envelope, deliver?: (m: PlayerSend) =>
   const p = e.payload ?? {};
   const str = (v: unknown) => (typeof v === "string" ? v : "");
   if (!deliver) return reject(l, e, "rejected", "Messages are not available right now.");
-  const d = deliver({ id: e.id, from: e.characterId, fromName: str(p.fromName), to: str(p.to), subject: str(p.subject), body: str(p.body), replyTo: str(p.replyTo) });
+  // The GM host turns the pictures a phone sends into its own stored references before this runs; a problem is reported here.
+  if (typeof p.attachError === "string" && p.attachError) return reject(l, e, "rejected", p.attachError);
+  const d = deliver({ id: e.id, from: e.characterId, fromName: str(p.fromName), to: str(p.to), subject: str(p.subject), body: str(p.body), replyTo: str(p.replyTo), attachments: Array.isArray(p.attachments) ? (p.attachments as never[]) : [] });
   if (!d.ok) return reject(l, e, "rejected", d.error);
   return withAck(l, { id: e.id, characterId: e.characterId, status: "accepted", message: d.held ? "Sent. Your GM has to release it before it is delivered." : "Delivered.", cycle: l.cycle });
 }

@@ -134,6 +134,16 @@
             {/each}
           </article>
         {/each}
+        {#if (os.view?.clues ?? []).length}
+          <h3>Clues</h3>
+          {#each os.view?.clues ?? [] as c (c.id)}
+            <article class="gm" data-testid="gm-clue">
+              <strong>{c.title || "Clue"}</strong>
+              {#if c.text}<p>{c.text}</p>{/if}
+              {#if c.where}<p class="muted">Found: {c.where}</p>{/if}
+            </article>
+          {/each}
+        {/if}
         <p class="muted">These are what your GM has shown your character. Your own records are below.</p>
       </section>
     {/if}

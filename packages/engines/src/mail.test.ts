@@ -46,9 +46,9 @@ describe("what a player can see", () => {
     m = addPlayerMessage(m, send({ id: "2", from: "cy", fromName: "Cy Park", to: "ben", subject: "C to B" }), ctx()).mail;
     m = addPlayerMessage(m, send({ id: "3", to: TO_GM, subject: "A to GM" }), ctx()).mail;
     m = addPlayerMessage(m, send({ id: "4", to: "cy", subject: "Held A to C" }), ctx(true)).mail;
-    m.push({ id: "g1", kind: "gm", from: "gm", fromName: "Fixer Mara", to: "ana", subject: "From an NPC", body: "Pier 3.", day: 2, status: "delivered", replyTo: "" });
-    m.push({ id: "g2", kind: "gm", from: "gm", fromName: "GM", to: "ben", subject: "Only Ben", body: "x", day: 2, status: "delivered", replyTo: "" });
-    m.push({ id: "g3", kind: "gm", from: "gm", fromName: "GM", to: TO_PARTY, subject: "To everyone", body: "y", day: 2, status: "delivered", replyTo: "" });
+    m.push({ id: "g1", kind: "gm", from: "gm", fromName: "Fixer Mara", to: "ana", subject: "From an NPC", body: "Pier 3.", day: 2, status: "delivered", replyTo: "", attachments: [] });
+    m.push({ id: "g2", kind: "gm", from: "gm", fromName: "GM", to: "ben", subject: "Only Ben", body: "x", day: 2, status: "delivered", replyTo: "", attachments: [] });
+    m.push({ id: "g3", kind: "gm", from: "gm", fromName: "GM", to: TO_PARTY, subject: "To everyone", body: "y", day: 2, status: "delivered", replyTo: "", attachments: [] });
     return m;
   };
   it("shows a character only their own mail and what is addressed to them or the party", () => {
@@ -68,7 +68,7 @@ describe("what a player can see", () => {
   it("never shows discarded mail, and sends only allow-listed fields", () => {
     const m = discardMessage(mail(), "m-4");
     expect(playerMail(m, "ana", nameOf).some((x) => x.subject === "Held A to C")).toBe(false);
-    expect(Object.keys(playerMail(mail(), "ana", nameOf)[0]!).sort()).toEqual(["body", "day", "direction", "from", "fromId", "id", "kind", "replyTo", "state", "subject", "to", "toId"]);
+    expect(Object.keys(playerMail(mail(), "ana", nameOf)[0]!).sort()).toEqual(["attachments", "body", "day", "direction", "from", "fromId", "id", "kind", "replyTo", "state", "subject", "to", "toId"]);
   });
   it("the GM's inbox is what players sent to the GM", () => {
     expect(gmInbox(mail()).map((m) => m.subject)).toEqual(["A to GM"]);
@@ -100,5 +100,39 @@ describe("message requests", () => {
     expect(applyRequest(emptyLedger("camp1"), cat, env({ characterId: "ben" }), { authenticated: "ana", era: "core", deliver: deliver().fn }).ack.status).toBe("rejected");
     expect(applyRequest(emptyLedger("camp1"), cat, env(), { authenticated: "ana", era: "core" }).ack.status).toBe("rejected");
     expect(applyRequest(emptyLedger("camp1"), cat, env({ payload: { to: "ben" } }), { authenticated: "ana", era: "core", deliver: deliver().fn }).ack.status).toBe("rejected");
+  });
+});
+
+describe("attachments", () => {
+  const ref = { imageId: "img1", name: "photo.jpg", mime: "image/jpeg", size: 9 };
+  const file = (id: string) => (id === "img1" ? { id: "f".repeat(64), mime: "image/jpeg", size: 9 } : undefined);
+  it("stores at most three pictures on a message and only well-formed references", () => {
+    const m = addPlayerMessage([], { ...send({ id: "a", to: "ben" }), attachments: [ref, ref, ref, ref, { imageId: "../x", name: "bad", mime: "", size: 1 } as never] }, ctx()).mail[0]!;
+    expect(m.attachments).toHaveLength(3);
+    expect(normalizeMail([{ id: "x", attachments: [{ imageId: "../evil" }, ref] }])[0]!.attachments).toEqual([ref]);
+  });
+  it("gives the recipient granted files, never the host's local id, and nothing for a picture that cannot be sent", () => {
+    const msg = addPlayerMessage([], { ...send({ id: "a", to: "ben" }), attachments: [ref, { ...ref, imageId: "gone" }] }, ctx()).mail;
+    const seen = playerMail(msg, "ben", nameOf, file)[0]!;
+    expect(seen.attachments).toEqual([{ id: "f".repeat(64), name: "photo.jpg", mime: "image/jpeg", size: 9 }]);
+    expect(JSON.stringify(seen)).not.toContain("img1");
+    expect(playerMail(msg, "cy", nameOf, file)).toEqual([]);
+  });
+  it("a request whose pictures were refused is rejected with the reason", () => {
+    const e = { id: "r1", campaignId: "camp1", characterId: "ana", kind: "message-send" as const, payload: { to: "gm", subject: "x", body: "y", attachError: "A picture is too large." } };
+    expect(applyRequest(emptyLedger("camp1"), marketProduct, e as never, { authenticated: "ana", era: "core", deliver: () => ({ ok: true, held: false }) }).ack).toMatchObject({ status: "rejected", message: "A picture is too large." });
+  });
+});
+
+describe("a player writing to the whole party", () => {
+  it("delivers to every other character, not back to the sender, and is held only when the GM holds mail", () => {
+    const m = addPlayerMessage([], send({ id: "p1", to: TO_PARTY, subject: "Map" }), ctx()).mail;
+    expect(playerMail(m, "ben", nameOf).map((x) => x.subject)).toEqual(["Map"]);
+    expect(playerMail(m, "cy", nameOf).map((x) => x.subject)).toEqual(["Map"]);
+    expect(playerMail(m, "ana", nameOf)[0]).toMatchObject({ direction: "out", to: "The whole party" });
+    expect(addPlayerMessage([], send({ id: "p2", to: TO_PARTY }), ctx()).delivery).toEqual({ ok: true, held: false });
+    const held = addPlayerMessage([], send({ id: "p3", to: TO_PARTY }), ctx(true));
+    expect(held.delivery).toEqual({ ok: true, held: true });
+    expect(playerMail(held.mail, "ben", nameOf)).toEqual([]);
   });
 });

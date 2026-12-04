@@ -6,7 +6,9 @@
    */
   import { campaign } from "../lib/campaign.svelte";
   import { pcRows } from "../lib/finance.svelte";
-  import { composeFromGm, discard, held, holdOn, inbox, release, setHold, TO_PARTY } from "../lib/mail.svelte";
+  import { composeFromGm, discard, held, holdOn, inbox, release, setHold, storeGmAttachments, TO_PARTY } from "../lib/mail.svelte";
+  import { imageUrl } from "../lib/handoutImages";
+  import type { MailAttachment } from "@blackbox/engines";
 
   let { compact = false }: { compact?: boolean } = $props();
   const rows = $derived(pcRows());
@@ -20,15 +22,32 @@
   let body = $state("");
   let replyTo = $state("");
   let note = $state("");
-  function send() {
-    note = composeFromGm({ to, asName, npc, subject, body, replyTo });
-    if (!note) { subject = ""; body = ""; replyTo = ""; note = "Sent."; }
+  let files = $state<File[]>([]);
+  let thumbs = $state<Record<string, string>>({});
+  const pictures = (list: MailAttachment[]) => list;
+  async function look(list: MailAttachment[]) { for (const a of list) if (!thumbs[a.imageId]) { const u = await imageUrl(a.imageId); if (u) thumbs[a.imageId] = u; } }
+  $effect(() => { void look([...toGm, ...waiting].flatMap((m) => m.attachments)); });
+  async function send() {
+    let refs: MailAttachment[] = [];
+    if (files.length) {
+      const r = await storeGmAttachments(files);
+      if ("error" in r) { note = r.error; return; }
+      refs = r.refs;
+    }
+    note = composeFromGm({ to, asName, npc, subject, body, replyTo, attachments: refs });
+    if (!note) { subject = ""; body = ""; replyTo = ""; files = []; note = "Sent."; }
   }
   function reply(m: { id: string; from: string; subject: string }) {
     to = m.from; replyTo = m.id; subject = m.subject.startsWith("Re: ") ? m.subject : `Re: ${m.subject}`;
   }
   const total = $derived(campaign.value.mail.length);
 </script>
+
+{#snippet pics(list: MailAttachment[])}
+  {#each pictures(list) as a (a.imageId)}
+    <figure data-testid="mail-attachment">{#if thumbs[a.imageId]}<img src={thumbs[a.imageId]} alt={a.name} />{/if}<figcaption>{a.name}</figcaption></figure>
+  {/each}
+{/snippet}
 
 <div class="mb" class:compact data-testid="mailbox-section">
   <section class="card" aria-label="Delivery">
@@ -45,6 +64,7 @@
         <div class="msg" data-testid="mail-held-row">
           <strong>{nameOf(m.from)} to {m.to === TO_PARTY ? "the whole party" : nameOf(m.to)}</strong> <small>day {m.day}</small>
           <div>{m.subject}</div><p>{m.body}</p>
+          {@render pics(m.attachments)}
           <button data-testid="mail-release" onclick={() => release(m.id)}>Release</button>
           <button data-testid="mail-discard" onclick={() => discard(m.id)}>Discard</button>
         </div>
@@ -58,6 +78,7 @@
       <div class="msg" data-testid="mail-inbox-row">
         <strong>{nameOf(m.from)}</strong> <small>day {m.day}</small>
         <div>{m.subject || "(no subject)"}</div><p>{m.body}</p>
+        {@render pics(m.attachments)}
         <button data-testid="mail-reply" onclick={() => reply(m)}>Reply</button>
       </div>
     {:else}<p class="muted">Nothing yet.</p>{/each}
@@ -75,6 +96,8 @@
     {#if npc}<label>Sender name<input data-testid="mail-as" bind:value={asName} maxlength="80" placeholder="Cindrix Financial" /></label>{/if}
     <label>Subject<input data-testid="mail-subject" bind:value={subject} maxlength="120" /></label>
     <label>Message<textarea data-testid="mail-body" rows="4" bind:value={body} maxlength="4000"></textarea></label>
+    <label>Pictures (up to 3)<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple data-testid="mail-files" onchange={(e) => { files = [...(e.currentTarget.files ?? [])].slice(0, 3); }} /></label>
+    {#if files.length}<small data-testid="mail-files-list">{files.map((f) => f.name).join(", ")}</small>{/if}
     <button data-testid="mail-send" onclick={send}>Send</button>
     {#if note}<p role="status" data-testid="mail-note">{note}</p>{/if}
   </section>
@@ -89,6 +112,8 @@
   label.chk { display: flex; gap: 6px; align-items: center; }
   input:not([type="checkbox"]), select, textarea { padding: 6px 8px; border: 1px solid var(--color-line); border-radius: var(--radius-s); background: var(--color-bg); color: var(--color-text); font: inherit; }
   .msg { border-top: 1px solid var(--color-line); padding-top: var(--space-2); display: grid; gap: 4px; }
+  figure { margin: 0; } figure img { max-width: 220px; max-height: 160px; border-radius: 4px; display: block; }
+  figcaption { font-size: var(--text-xs); color: var(--color-text-muted); }
   .msg p { margin: 0; white-space: pre-wrap; }
   button { justify-self: start; padding: 6px 10px; border: 1px solid var(--color-line); border-radius: var(--radius-s); background: transparent; color: var(--color-text); cursor: pointer; font: inherit; }
 </style>

@@ -54,17 +54,20 @@ export interface Row {
   note: string;
   /** The queued request behind an outbox row. */
   requestId: string;
+  /** Pictures on the message: granted files to view or save. For an Outbox row, only their names. */
+  attachments: { id: string; name: string; mime: string; size: number }[];
 }
 
 /** Messages this character has written that GM Command has not stored yet (or refused). */
 export function outbox(subs: Submission[], mail: PlayerMail[], names: Record<string, string>, me: string): Row[] {
   const stored = new Set(mail.map((m) => m.id));
   return subs.filter((s) => s.kind === "message-send" && !stored.has(`m-${s.id}`)).map((s) => {
-    const p = s.env.payload as { to?: string; subject?: string; body?: string; replyTo?: string };
+    const p = s.env.payload as { to?: string; subject?: string; body?: string; replyTo?: string; attachments?: { name?: string; mime?: string; size?: number }[] };
     const to = String(p.to ?? "");
     return {
       id: `m-${s.id}`, direction: "out" as const, from: me, fromId: "", to: to === "gm" ? "GM" : names[to] || "Unknown", toId: to, subject: String(p.subject ?? ""), body: String(p.body ?? ""), day: 0, replyTo: String(p.replyTo ?? ""),
       kind: "player" as const, unread: false, state: s.status === "rejected" ? "rejected" as const : s.status === "queued" ? "queued" as const : "sent" as const, note: s.message, requestId: s.id,
+      attachments: (Array.isArray(p.attachments) ? p.attachments : []).map((a, i) => ({ id: `out-${s.id}-${i}`, name: String(a.name ?? ""), mime: String(a.mime ?? ""), size: Number(a.size) || 0 })),
     };
   });
 }
@@ -72,7 +75,7 @@ export function outbox(subs: Submission[], mail: PlayerMail[], names: Record<str
 export function rows(mail: PlayerMail[], st: MailState): Row[] {
   return mail.filter((m) => !st.removed.includes(m.id)).map((m) => ({
     id: m.id, direction: m.direction, from: m.from, fromId: m.fromId, to: m.to, toId: m.toId, subject: m.subject, body: m.body, day: m.day, replyTo: m.replyTo, kind: m.kind,
-    unread: m.direction === "in" && !st.read.includes(m.id), state: m.state, note: m.state === "held" ? "Waiting for your GM to release it." : "", requestId: "",
+    unread: m.direction === "in" && !st.read.includes(m.id), state: m.state, note: m.state === "held" ? "Waiting for your GM to release it." : "", requestId: "", attachments: m.attachments ?? [],
   }));
 }
 

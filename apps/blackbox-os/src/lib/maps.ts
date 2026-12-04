@@ -62,6 +62,25 @@ export function addMap(b: MapBook, m: Omit<PersonalMap, "created"> & { created?:
   b.maps.unshift(rec);
   return rec;
 }
+/** Puts a picture the player received (for example a map a friend shared) into their own maps. Returns the new id, or an error text. */
+export async function addMapFromBlob(store: Store, scope: string, blobs: { put(id: string, b: Blob): Promise<void>; delete(id: string): Promise<void> }, blob: Blob, name: string): Promise<{ id: string } | { error: string }> {
+  const bad = checkMapFile({ size: blob.size, type: blob.type });
+  if (bad) return { error: bad };
+  const id = newMapId();
+  try { await blobs.put(id, blob); } catch { return { error: "This device could not store the map. Free some space and try again." }; }
+  const book = loadMapBook(store, scope);
+  addMap(book, { id, name: name.trim() || "Shared map", folder: "", mime: blob.type, size: blob.size, source: "import" });
+  if (!saveMapBook(store, scope, book)) { try { await blobs.delete(id); } catch { /* nothing more to do */ } return { error: "This device could not save your maps. Free some space and try again." }; }
+  return { id };
+}
+
+/** The text that goes with a shared map: the player's note and, if chosen, their own markers as plain text. */
+export function shareText(note: string, markers: Marker[], includeMarkers: boolean): string {
+  const lines = [note.trim()];
+  if (includeMarkers && markers.length) lines.push("", "Markers:", ...markers.map((m, i) => `${i + 1}. ${m.label || "Unnamed"} (${Math.round(m.x * 100)}%, ${Math.round(m.y * 100)}%)${m.note ? `: ${m.note}` : ""}`));
+  return lines.join("\n").trim().slice(0, 4000);
+}
+
 export function deleteMap(b: MapBook, id: string) {
   b.maps = b.maps.filter((m) => m.id !== id);
   delete b.markers[personalKey(id)];

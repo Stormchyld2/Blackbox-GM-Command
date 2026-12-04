@@ -680,8 +680,9 @@ export class CampaignStore {
    * Apply a finance ledger change. The whole campaign is saved first and the change is shown only if that save worked,
    * so a financial transaction is never reported before it is persisted and a failed save leaves the old state in place.
    */
-  commitFinance(ledger: FinanceLedger): boolean {
-    const next = { ...this.value, finance: ledger };
+  /** Saves a new ledger, with the mailbox if the change wrote system notices, in one write: both are stored or neither. */
+  commitFinance(ledger: FinanceLedger, mail?: MailMessage[]): boolean {
+    const next = { ...this.value, finance: ledger, ...(mail ? { mail } : {}) };
     const ok = this.persist(next);
     this.saveFailed = !ok;
     if (!ok) return false;

@@ -42,3 +42,6 @@ Given by Jason on 2026-12-03 in answer to the open questions listed in the Mailb
 - R11. **Background notifications:** delegated to Claude ("you decide"). Chosen approach, the simplest that fits the offline and local Wi-Fi design: no push service and no internet dependency. The phone shows unread counts on the home icons, computed from the last synced view and refreshed on every sync; a native local notification may later be raised by the app's own polling through a Tauri plugin. Revisit if Jason wants alerts while the app is closed.
 - R12. **Merge PR #74** once all checks are green.
 
+
+### R13 Dead Zone Suppliers switch (2026-12-03)
+The Shop follows the era of the selected character: the sheet era standalone, or the GM's era when linked and connected (last confirmed era when offline). In Dead Zone the Shop shows the Suppliers directory note instead of the Core marketplace and cart, even with a linked profile. Financial is unchanged. The Suppliers directory itself is not built: the audit (D2) never found it, and the supplier data in the rules repo is mostly `*.proposed`. Open item for Jason.

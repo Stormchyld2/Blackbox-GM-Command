@@ -14,6 +14,7 @@
   import { jumpTo } from "../lib/jump";
   import { ERAS, eraInfo } from "../lib/era";
   import { settings } from "../lib/settings.svelte";
+  import { rectBetween } from "@blackbox/engines";
   import { PIN_CATEGORIES, PIN_CATEGORY_LABEL, PIN_KINDS, PIN_KIND_LABEL, castMap, mapMatches, castProblem, maps, type MapPin, type PinCategory, type PinKind, type MapRecord } from "../lib/maps.svelte";
   import { ui } from "../lib/ui.svelte";
 
@@ -41,6 +42,25 @@
   let hiddenCats = $state<PinCategory[]>([]);
   let selectedPin = $state<string | null>(null);
   let stage = $state<HTMLElement>();
+  // Fog of war: drag a rectangle on the map to uncover it for players.
+  let fogTool = $state(false);
+  let fogDrag = $state<{ ax: number; ay: number; x: number; y: number } | null>(null);
+  const fogOn = $derived(!!current?.fog.enabled);
+  function fogDown(event: PointerEvent) {
+    if (!fogTool || !stage || event.target !== stage && !(event.target instanceof HTMLImageElement) && !(event.target as Element).classList?.contains("fogsvg")) return;
+    const f = fraction(event);
+    fogDrag = { ax: f.x, ay: f.y, x: f.x, y: f.y };
+    stage.setPointerCapture?.(event.pointerId);
+  }
+  function fogMove(event: PointerEvent) { if (fogDrag && stage) fogDrag = { ...fogDrag, ...fraction(event) }; }
+  function fogUp() {
+    if (fogDrag && current) {
+      const r = rectBetween({ x: fogDrag.ax, y: fogDrag.ay }, { x: fogDrag.x, y: fogDrag.y });
+      if (r && !maps.revealArea(current.id, r)) maps.error = "A map holds at most 100 uncovered areas. Cover some again first.";
+    }
+    fogDrag = null;
+  }
+  const pct = (n: number) => `${Math.round(n * 100)}%`;
   let drag = $state<{ id: string; x: number; y: number } | null>(null);
 
   // Show the first map when none is chosen yet (or the chosen one is gone).
@@ -56,6 +76,8 @@
     url = null;
     selectedPin = null;
     placing = false;
+    fogTool = false;
+    fogDrag = null;
     confirmDelete = false;
     if (id) void imageUrl(id).then((u) => (url = u));
   });
@@ -212,6 +234,19 @@
           <button type="button" class="mp__btn mp__btn--danger" data-testid="map-delete" onclick={() => (confirmDelete = true)}><Trash2 size={15} aria-hidden="true" /> Delete map</button>
         {/if}
       </div>
+      <section class="fog" data-testid="fog-section">
+        <label class="pe__check"><input type="checkbox" data-testid="fog-enabled" checked={fogOn} onchange={(e) => maps.setFog(current.id, e.currentTarget.checked)} /> Fog of war: players see only the areas you uncover</label>
+        {#if fogOn}
+          <div class="mw__bar">
+            <button type="button" class="mp__btn" aria-pressed={fogTool} disabled={!url} data-testid="fog-reveal" onclick={() => (fogTool = !fogTool)}>{fogTool ? "Drag on the map…" : "Uncover an area"}</button>
+            <button type="button" class="mp__btn" disabled={!current.fog.rects.length} data-testid="fog-cover-all" onclick={() => maps.coverAll(current.id)}>Cover everything again</button>
+          </div>
+          {#each current.fog.rects as r, i (i)}
+            <div class="pe__row" data-testid="fog-area"><span>Uncovered area {i + 1}: {pct(r.w)} by {pct(r.h)} at {pct(r.x)}, {pct(r.y)}</span><button type="button" class="mp__btn" data-testid="fog-cover" onclick={() => maps.coverArea(current.id, i)}>Cover again</button></div>
+          {/each}
+          <p class="mp__hint" data-testid="fog-note">{current.fog.rects.length ? "Players and the cast display get the map with everything else painted over. Pins in covered ground are not sent." : "Nothing is uncovered yet: players would see a black map."}</p>
+        {/if}
+      </section>
       {#if current.revealed}
         <label class="pe__note">Shared with (blank is the whole party; character names separated by commas)
           <input data-testid="map-to" value={current.to} oninput={(e) => maps.edit(current.id, { to: e.currentTarget.value })} />
@@ -237,8 +272,16 @@
       {#if url}
         <div class="stage no-scrollbar">
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-          <div class="stage__inner" class:stage__inner--place={placing} bind:this={stage} data-testid="map-stage" onclick={onStageClick}>
+          <div class="stage__inner" class:stage__inner--place={placing || fogTool} bind:this={stage} data-testid="map-stage" onclick={onStageClick} onpointerdown={fogDown} onpointermove={fogMove} onpointerup={fogUp}>
             <img src={url} alt={current.name || "Map"} draggable="false" data-testid="map-image" />
+            {#if fogOn}
+              <svg class="fogsvg" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true" data-testid="fog-overlay">
+                <defs><mask id="fogmask"><rect width="1" height="1" fill="white" />{#each current.fog.rects as r, i (i)}<rect x={r.x} y={r.y} width={r.w} height={r.h} fill="black" />{/each}</mask></defs>
+                <rect width="1" height="1" fill="black" fill-opacity="0.55" mask="url(#fogmask)" />
+                {#each current.fog.rects as r, i (i)}<rect x={r.x} y={r.y} width={r.w} height={r.h} fill="none" stroke="var(--accent, #6b9)" stroke-width="0.004" vector-effect="non-scaling-stroke" />{/each}
+                {#if fogDrag}<rect x={Math.min(fogDrag.ax, fogDrag.x)} y={Math.min(fogDrag.ay, fogDrag.y)} width={Math.abs(fogDrag.x - fogDrag.ax)} height={Math.abs(fogDrag.y - fogDrag.ay)} fill="none" stroke="white" stroke-dasharray="0.01" stroke-width="0.004" />{/if}
+              </svg>
+            {/if}
             {#each pins as p (p.id)}
               <button
                 type="button"
@@ -342,6 +385,8 @@
   .mw__name { flex: 1 1 180px; }
   .mw__src { flex: 2 1 260px; }
   .mw__head input { padding: 5px 8px; border: 1px solid var(--color-line); border-radius: var(--radius-s); background: var(--color-bg); color: var(--color-text); font-size: var(--text-sm); }
+  .fogsvg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .fog { display: grid; gap: 6px; }
   .mw__bar { display: flex; flex-wrap: wrap; gap: 6px; }
   .mp__btn { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--color-line); border-radius: var(--radius-s); background: var(--color-panel); color: var(--color-text); font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
   .mp__btn:disabled { opacity: 0.5; cursor: default; }
