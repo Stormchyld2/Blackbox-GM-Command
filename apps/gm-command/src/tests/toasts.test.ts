@@ -41,8 +41,8 @@ import Notifier from "../components/Notifier.svelte";
 import { tick } from "svelte";
 
 describe("toast options and settings", () => {
-  beforeEach(() => { vi.useFakeTimers(); toasts.clear(); settings.update({ notify: defaultNotify() }); toasts.lastCombatAt = 0; });
-  afterEach(() => { vi.useRealTimers(); toasts.clear(); settings.update({ notify: defaultNotify() }); toasts.lastCombatAt = 0; });
+  beforeEach(() => { vi.useFakeTimers(); toasts.clear(); settings.update({ notify: defaultNotify() }); toasts.combatActive = false; });
+  afterEach(() => { vi.useRealTimers(); toasts.clear(); settings.update({ notify: defaultNotify() }); toasts.combatActive = false; });
 
   it("runs an action button once and dismisses", async () => {
     render(Toasts);
@@ -74,7 +74,7 @@ describe("toast options and settings", () => {
   });
 
   it("mutes routine toasts after combat activity but not essential or errors", () => {
-    toasts.markCombat();
+    toasts.combatActive = true;
     expect(toasts.info("routine")).toBe(0);
     expect(toasts.info("Round 2 begins", "", { essential: true })).toBeGreaterThan(0);
     expect(toasts.error("bad")).toBeGreaterThan(0);

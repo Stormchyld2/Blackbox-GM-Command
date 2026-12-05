@@ -50,7 +50,8 @@
   const rowsOf = (list: Combatant[], quick: boolean): Row[] => list.map((c) => ({ ...c, score: scoreFor({ d20: c.d20, initiative: c.initiative, quick }) }));
   const order = $derived(orderEncounter(rowsOf(enc?.combatants ?? [], enc?.quick ?? false)));
   const surprise = $derived(surpriseActive(enc?.combatants ?? []));
-  const started = $derived(!!enc && (enc.round > 1 || enc.turnId !== ""));
+  const started = $derived(!!enc && (enc.status === "active" || enc.round > 1 || enc.turnId !== ""));
+  const ended = $derived(enc?.status === "ended");
   const budget = (c: Combatant) => actionBudget({ surprised: c.surprised, round: enc?.round ?? 1, surpriseActive: surprise, unable: c.unable });
   const im = (c: Combatant) => initiativeModifier(c.initiative);
   const sign = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : "0");
@@ -144,14 +145,30 @@
     campaign.editCombatant(enc.id, id, { readied: "" });
     return `${c.name || "Combatant"}'s readied action expired unused. `;
   }
+  /** First turn or round of a planned encounter starts combat. */
+  function begin() {
+    if (!enc || enc.status === "active") return;
+    campaign.editEncounter(enc.id, { status: "active" });
+    toasts.info("Combat begins", enc.name || "", { key: "combat-state", essential: true });
+  }
+  function endCombat() {
+    if (!enc) return;
+    campaign.editEncounter(enc.id, { status: "ended", turnId: "" });
+    toasts.info("Combat ended", `${enc.name || "Encounter"} lasted ${enc.round} round${enc.round === 1 ? "" : "s"}.`, { key: "combat-state", essential: true });
+  }
+  function resumeCombat() {
+    if (!enc) return;
+    campaign.editEncounter(enc.id, { status: "active" });
+    toasts.info("Combat resumed", enc.name || "", { key: "combat-state", essential: true });
+  }
   function nextTurn() {
-    if (!enc || !order.length) return;
+    if (!enc || !order.length || ended) return;
+    begin();
     let i = order.findIndex((c) => c.id === enc.turnId);
     for (i += 1; i < order.length; i++) {
       if (eligible(order[i], enc.round)) {
         campaign.editEncounter(enc.id, { turnId: order[i].id });
         notice.text = expireReady(order[i].id);
-        toasts.markCombat();
         toasts.info(`Next up: ${order[i].name || "Combatant"}`, `Round ${enc.round}`, { key: "combat", essential: true, timeout: 3500 });
         return;
       }
@@ -159,7 +176,8 @@
     nextRound();
   }
   function nextRound() {
-    if (!enc) return;
+    if (!enc || ended) return;
+    begin();
     const lost = enc.combatants.filter((c) => c.delaying).map((c) => c.name || "Combatant");
     const round = enc.round + 1;
     const first = order.find((c) => eligible(c, round));
@@ -168,7 +186,6 @@
       turnId: first?.id ?? "",
       combatants: enc.combatants.map((c) => ({ ...c, main: false, move: false, reaction: false, delaying: false })),
     });
-    toasts.markCombat();
     toasts.info(`Round ${round} begins`, first ? `${first.name || "Combatant"} acts first.` : "", { key: "combat", essential: true, timeout: 4000 });
     notice.text =
       (lost.length ? `${lost.join(", ")} delayed and never acted, so lost that round's main action and movement; the score is unchanged. ` : "") +
@@ -231,8 +248,10 @@
     <div class="eb__head">
       <input class="eb__name" aria-label="Encounter name" value={enc.name} oninput={(e) => campaign.editEncounter(enc.id, { name: e.currentTarget.value })} />
       <strong data-testid="round">Round {enc.round}</strong>
-      <button type="button" data-testid="next-turn" onclick={nextTurn}>Next turn</button>
-      <button type="button" data-testid="next-round" onclick={nextRound}>Next round</button>
+      <span class="tag" data-testid="combat-state">{ended ? "Combat ended" : started ? "Combat active" : "Not started"}</span>
+      <button type="button" data-testid="next-turn" onclick={nextTurn} disabled={ended}>Next turn</button>
+      <button type="button" data-testid="next-round" onclick={nextRound} disabled={ended}>Next round</button>
+      {#if ended}<button type="button" data-testid="resume-combat" onclick={resumeCombat}>Resume combat</button>{:else if started}<button type="button" data-testid="end-combat" onclick={endCombat}>End combat</button>{/if}
       <label class="check" title="F11 4.1 quick option: the Initiative stat is the score and nothing is rolled">
         <input type="checkbox" data-testid="quick-mode" checked={enc.quick} onchange={(e) => campaign.editEncounter(enc.id, { quick: e.currentTarget.checked })} /> Quick (stat is score)
       </label>

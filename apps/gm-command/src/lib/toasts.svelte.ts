@@ -35,12 +35,9 @@ export const DEFAULT_TIMEOUT_MS = 5000;
 export const ERROR_TIMEOUT_MS = 9000;
 export const MAX_TOASTS = 5;
 
-export const COMBAT_QUIET_MS = 10 * 60 * 1000;
-
 class Toasts {
-  /** When a round or turn last changed; routine toasts are muted for a while after (Settings). */
-  lastCombatAt = $state(0);
-  markCombat() { this.lastCombatAt = Date.now(); }
+  /** True while any encounter is active (set by the Notifier). Routine toasts are muted meanwhile (Settings). */
+  combatActive = false;
   list = $state<Toast[]>([]);
   private next = 1;
 
@@ -50,7 +47,7 @@ class Toasts {
     if (kind !== "error") {
       const n = untrack(() => settings.value.notify);
       if (!n.enabled) return 0;
-      if (n.muteInCombat && !o.essential && Date.now() - untrack(() => this.lastCombatAt) < COMBAT_QUIET_MS) return 0;
+      if (n.muteInCombat && !o.essential && this.combatActive) return 0;
     }
     const id = this.next++;
     const t: Toast = { id, title, text, kind, essential: !!o.essential, action: o.action, onClick: o.onClick, key: o.key, timeout: o.timeout ?? (kind === "error" ? ERROR_TIMEOUT_MS : DEFAULT_TIMEOUT_MS) };

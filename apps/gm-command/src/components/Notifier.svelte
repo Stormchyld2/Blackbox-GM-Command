@@ -79,6 +79,26 @@
     clocks = next;
   });
 
+  // ---- combat state drives the mute ----
+  $effect(() => { toasts.combatActive = campaign.value.encounters.some((e) => e.status === "active"); });
+
+  // ---- faction standing changes ----
+  let standings = new Map(untrack(() => campaign.value.factions.flatMap((f) => f.standings.map((s) => [s.id, s.events.length] as const))));
+  $effect(() => {
+    const next = new Map<string, number>();
+    for (const f of campaign.value.factions) {
+      for (const s of f.standings) {
+        next.set(s.id, s.events.length);
+        const before = standings.get(s.id);
+        const last = s.events[s.events.length - 1];
+        if (before === undefined || s.events.length <= before || !last) continue;
+        const sign = (v: number) => (v > 0 ? `+${v}` : String(v));
+        toasts.info("Standing changed", `${f.name || "Faction"} toward ${s.audience || "an audience"}: ${sign(last.from)} to ${sign(last.to)}`, { onClick: () => goSection("factions") });
+      }
+    }
+    standings = next;
+  });
+
   // ---- player-facing reveals ----
   let mapsShown = new Set(untrack(() => maps.list.filter((m) => m.revealed).map((m) => m.id)));
   $effect(() => {

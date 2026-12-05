@@ -216,7 +216,7 @@
           <legend>Notifications</legend>
           <p class="help">Toasts are the small pop-ups that report what happened. Errors always show.</p>
           <label class="check"><input type="checkbox" checked={s.notify.enabled} onchange={(e) => setNotify({ enabled: e.currentTarget.checked })} data-testid="notify-enabled" /> Show notifications</label>
-          <label class="check"><input type="checkbox" checked={s.notify.muteInCombat} onchange={(e) => setNotify({ muteInCombat: e.currentTarget.checked })} data-testid="notify-mute" /> Mute routine notifications during combat (10 minutes after the last round or turn change; combat, errors and Undo still show)</label>
+          <label class="check"><input type="checkbox" checked={s.notify.muteInCombat} onchange={(e) => setNotify({ muteInCombat: e.currentTarget.checked })} data-testid="notify-mute" /> Mute routine notifications during combat while an encounter is active, until you press End combat (combat notices, errors and Undo still show)</label>
           <label class="check"><input type="checkbox" checked={s.notify.autosave} onchange={(e) => setNotify({ autosave: e.currentTarget.checked })} data-testid="notify-autosave" /> Quiet “Saved” notice (at most every 5 minutes)</label>
           <label>Position
             <select value={s.notify.corner} onchange={(e) => setNotify({ corner: e.currentTarget.value as ToastCorner })} data-testid="notify-corner">
