@@ -48,7 +48,8 @@ export function reconcileMarketplaceStock(inventory:InventoryLedger,before:Finan
    for(const lot of lots){
     const quantity=lot.reserved;
     apply({...base(lot.id+":release"),kind:"release",lotId:lot.id,quantity});
-    if(o.state==="delivered"||o.state==="collected"||o.state==="returned"){
+    const restock=o.state==="returned" && (after.commerce.stock[o.seller+"|"+lot.definitionId]??0)-(before.commerce.stock[o.seller+"|"+lot.definitionId]??0)>0;
+    if(o.state==="delivered"||o.state==="collected"||(o.state==="returned"&&!restock)){
      apply({...base(lot.id+":fulfil"),kind:"consume",lotId:lot.id,quantity});
     }else{
      // Move back to a normal seller stock lot, eligible for subsequent orders.
