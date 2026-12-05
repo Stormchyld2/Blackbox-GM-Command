@@ -12,7 +12,7 @@ import { STANDING_MAX, STANDING_MIN, STANDING_START, STANDING_STEPS, isValidStan
 import { COLLECTIONS, COLLECTION_BY_KEY, blankItem, normalizeItem, type CollectionKey, type Item } from "./collections";
 import { isEra, type EraId } from "./era";
 import { defaultMissionSettings, emptyLedger, normalizeLedger, normalizeMail, normalizeMissionSettings, type FinanceLedger, type MailMessage, type MissionSettings } from "@blackbox/engines";
-import { applyInventoryTrade, type InventoryTrade, emptyInventory, validateInventory, applyInventoryCommand, type InventoryLedger, type InventoryCommand } from "@blackbox/engines";
+import { migrateLegacyInventory, type LegacyInventoryRow, applyInventoryTrade, type InventoryTrade, emptyInventory, validateInventory, applyInventoryCommand, type InventoryLedger, type InventoryCommand } from "@blackbox/engines";
 import { readJson, writeJson } from "./storage";
 
 export const CAMPAIGN_KEY = "blackbox-gm-command:campaign";
@@ -700,6 +700,18 @@ export class CampaignStore {
     this.value = next;
     this.savedAt = Date.now();
     return true;
+  }
+  /** Explicit GM-resolved migration; the original source records are not deleted here. */
+  migrateInventory(rows: readonly LegacyInventoryRow[]): {ok:true;imported:number}|{ok:false;reason:string} {
+    const result = migrateLegacyInventory($state.snapshot(this.value.inventory) as InventoryLedger, rows);
+    if (!result.ok) return result;
+    if (!result.imported) return this.checkExternalChange()?{ok:true,imported:0}:{ok:false,reason:"save_failed"};
+    const next={...this.value,inventory:result.ledger};
+    const ok=this.persist(next);
+    this.saveFailed=!ok;
+    if(!ok)return {ok:false,reason:"save_failed"};
+    this.value=next;this.savedAt=Date.now();
+    return {ok:true,imported:result.imported};
   }
   /** Apply a host-authorized command and publish only after the campaign write succeeds. */
   runInventory(command: InventoryCommand): {ok:true; replay:boolean} | {ok:false; reason:string} {
