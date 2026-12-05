@@ -2,7 +2,7 @@ import {describe,it,expect} from "vitest";
 import {emptyInventory,applyInventoryCommand} from "./inventory";
 import {deadZoneInventory} from "@blackbox/rules";
 import {resolveDeadZoneSaleUnit} from "./deadZoneSaleUnits";
-import {initializeCampaignStock,signalLostRestockQuantity} from "./inventoryInitialization";
+import {initializeCampaignStock,signalLostRestockQuantity,replenishSignalLostWeek} from "./inventoryInitialization";
 describe("campaign stock initialization",()=>{
  it("seeds all definitive Core offers, once per campaign",()=>{
   const first=initializeCampaignStock(emptyInventory("a"),"core",1);
@@ -56,5 +56,32 @@ describe("Signal Lost incoming supply",()=>{
  it("rejects invalid policy inputs",()=>{
   expect(()=>signalLostRestockQuantity(12,4,"shortage",101)).toThrow();
   expect(()=>signalLostRestockQuantity(12,-1,"normal",50)).toThrow();
+ });
+});
+
+describe("Signal Lost weekly replenishment",()=>{
+ it("preserves shelf stock and reservations during outage, then recovers once",()=>{
+  const init=initializeCampaignStock(emptyInventory("weekly"),"signal-lost",1);
+  if(!init.ok)throw Error(init.reason);
+  const lot=init.ledger.lots.find(l=>l.quantity>=4)!;
+  const reserved=applyInventoryCommand(init.ledger,{id:"hold",campaignId:"weekly",expectedRevision:init.ledger.revision,kind:"reserve",lotId:lot.id,quantity:1});
+  if(!reserved.ok)throw Error(reserved.reason);
+  const spent=applyInventoryCommand(reserved.ledger,{id:"sale",campaignId:"weekly",expectedRevision:reserved.ledger.revision,kind:"consume",lotId:lot.id,quantity:2});
+  if(!spent.ok)throw Error(spent.reason);
+  const outage=replenishSignalLostWeek(spent.ledger,2,[{sellerId:lot.ownerId,sku:lot.definitionId,condition:"outage",shortagePercent:0}]);
+  if(!outage.ok)throw Error(outage.reason);
+  expect(outage.ledger.lots.find(l=>l.id===lot.id)).toMatchObject({quantity:lot.quantity-2,reserved:1});
+  expect(outage.report).toContainEqual({sellerId:lot.ownerId,sku:lot.definitionId,condition:"outage",target:lot.quantity,onHand:lot.quantity-2,received:0});
+  const recovery=replenishSignalLostWeek(outage.ledger,3);
+  if(!recovery.ok)throw Error(recovery.reason);
+  expect(recovery.ledger.lots.filter(l=>l.ownerId===lot.ownerId&&l.definitionId===lot.definitionId).reduce((n,l)=>n+l.quantity,0)).toBe(lot.quantity);
+  const replay=replenishSignalLostWeek(recovery.ledger,3);
+  expect(replay).toEqual({ok:true,ledger:recovery.ledger,replay:true,report:recovery.report});
+ });
+ it("rejects uninitialized and wrong-era campaigns",()=>{
+  expect(replenishSignalLostWeek(emptyInventory("other"),1)).toEqual({ok:false,reason:"not_initialized"});
+  const core=initializeCampaignStock(emptyInventory("core"),"core",1);
+  if(!core.ok)throw Error(core.reason);
+  expect(replenishSignalLostWeek(core.ledger,1)).toEqual({ok:false,reason:"wrong_era"});
  });
 });
