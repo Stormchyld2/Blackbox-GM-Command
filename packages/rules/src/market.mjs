@@ -1,8 +1,8 @@
 /**
- * Cindrix Marketplace catalogue (notes/MARKET-PRODUCTS.json, schema 4, integer cents and ounces).
+ * Cindrix Marketplace catalogue (World/Equipment-and-Commerce/MARKET-PRODUCTS.json, schema 4, integer cents and ounces).
  * Only the fields checkout needs are kept. Every record is validated; any bad record throws.
  */
-export const MARKET_SOURCE = "notes/MARKET-PRODUCTS.json";
+export const MARKET_SOURCE = "World/Equipment-and-Commerce/MARKET-PRODUCTS.json";
 const SHIPPING = new Set(["parcel", "heavy_parcel", "freight", "local_collection", "controlled_collection"]);
 const TAX = new Set(["general", "grocery", "medical"]);
 const KINDS = new Set(["equipment", "vehicle", "animal"]);
