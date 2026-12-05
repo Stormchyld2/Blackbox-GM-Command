@@ -246,3 +246,43 @@ export function replenishDeadZoneWeek(ledger:InventoryLedger,week:number,overrid
   return validateInventory(next)?{ok:true,ledger:next,replay:false,report}:fail("invalid_result");
  }catch(e){return fail(e instanceof Error?e.message:"weekly_restock_failed");}
 }
+
+/** Deterministic branch-specific supply events; only renewable physical offers participate. */
+export type DeadZoneDisruptionPolicy=SignalLostDisruptionPolicy;
+export function generateDeadZoneDisruptions(campaignId:string,week:number,policy:DeadZoneDisruptionPolicy):SignalLostSupplyOverride[]{
+ if(!campaignId.trim()||!Number.isSafeInteger(week)||week<1||!policy.seed.trim()||
+ ![policy.shortageBasisPoints,policy.outageBasisPoints,policy.shortagePercent].every(n=>Number.isSafeInteger(n)&&n>=0)||
+ policy.shortageBasisPoints+policy.outageBasisPoints>10000||policy.shortagePercent>100)throw Error("invalid_disruption_policy");
+ const shortageWeeks=policy.shortageWeeks??1,outageWeeks=policy.outageWeeks??1;
+ if(![shortageWeeks,outageWeeks].every(n=>Number.isSafeInteger(n)&&n>=1&&n<=52))throw Error("invalid_disruption_duration");
+ const aliases=new Map([["DZ-LOCAL-030","DZ-LOCAL-131"],["DZ-LOCAL-112","DZ-LOCAL-111"],["DZ-LOCAL-147","DZ-LOCAL-035"]]);
+ const masters=new Map(deadZoneInventory.inventories.map(m=>[m.inventoryId,m]));
+ const result:SignalLostSupplyOverride[]=[];
+ for(const settlement of deadZoneInventory.settlements)for(const branch of settlement.branches){
+  const master=masters.get(branch.masterInventoryId);if(!master)throw Error("missing_master");
+  const skus=new Set([...master.items.map(i=>i.sku),...master.localItemIds.map(s=>aliases.get(s)??s)]);
+  for(const sku of skus){
+   if(deadZoneReplenishmentClass(branch.id,sku)!=="renewable")continue;
+   let condition:SupplyCondition="normal";
+   for(let offset=Math.min(week-1,Math.max(shortageWeeks,outageWeeks)-1);offset>=0;offset--){
+    const roll=disruptionRoll(["dead-zone",campaignId,policy.seed,week-offset,branch.id,sku]);
+    if(roll<policy.outageBasisPoints&&offset<outageWeeks){condition="outage";break;}
+    if(roll>=policy.outageBasisPoints&&roll<policy.outageBasisPoints+policy.shortageBasisPoints&&offset<shortageWeeks)condition="shortage";
+   }
+   if(condition!=="normal")result.push({sellerId:branch.id,sku,condition,shortagePercent:condition==="outage"?0:policy.shortagePercent});
+  }
+ }
+ return result;
+}
+/** Explicit GM overrides take precedence, including canonical aliases and normal supply. */
+export function replenishAutomatedDeadZoneWeek(ledger:InventoryLedger,week:number,disruption:DeadZoneDisruptionPolicy,overrides:readonly SignalLostSupplyOverride[]=[],stockPolicy?:StockPolicy):SignalLostWeeklyResult{
+ try{
+  const aliases=new Map([["DZ-LOCAL-030","DZ-LOCAL-131"],["DZ-LOCAL-112","DZ-LOCAL-111"],["DZ-LOCAL-147","DZ-LOCAL-035"]]);
+  const key=(o:SignalLostSupplyOverride)=>JSON.stringify([o.sellerId,aliases.get(o.sku)??o.sku]);
+  if(new Set(overrides.map(key)).size!==overrides.length)return {ok:false,reason:"invalid_override"};
+  const generated=generateDeadZoneDisruptions(ledger.campaignId,week,disruption);
+  const combined=new Map(generated.map(o=>[key(o),o]));
+  for(const o of overrides)combined.set(key(o),o);
+  return replenishDeadZoneWeek(ledger,week,[...combined.values()],stockPolicy);
+ }catch(e){return {ok:false,reason:e instanceof Error?e.message:"disruption_failed"};}
+}
