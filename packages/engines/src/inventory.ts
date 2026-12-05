@@ -22,18 +22,23 @@ export interface InventoryLedger {
   applied: { id: string; fingerprint: string }[];
 }
 type Operation =
+  | { kind: "receive"; lot: InventoryLot }
   | { kind: "reserve" | "release" | "consume"; lotId: string; quantity: number }
   | { kind: "transfer"; lotId: string; quantity: number; destination: Pick<InventoryLot,"ownerId"|"custodianId"|"locationId"|"carried">; newLotId: string };
 export type InventoryCommand = Operation & { id: string; campaignId: string; expectedRevision: number };
 export type InventoryResult = { ok: true; ledger: InventoryLedger; replay: boolean } | { ok: false; reason: string };
 const whole = (n: number) => Number.isSafeInteger(n) && n >= 0;
 const nonempty = (s: string) => typeof s === "string" && s.trim().length > 0;
+export function emptyInventory(campaignId: string): InventoryLedger {
+  if (!nonempty(campaignId)) throw Error("Invalid inventory campaign");
+  return {schemaVersion:1,campaignId,revision:0,lots:[],applied:[]};
+}
 export function validateInventory(ledger: InventoryLedger): boolean {
-  return ledger.schemaVersion === 1 && nonempty(ledger.campaignId) && whole(ledger.revision)
-    && new Set(ledger.lots.map(l => l.id)).size === ledger.lots.length
-    && new Set(ledger.applied.map(a => a.id)).size === ledger.applied.length
-    && ledger.applied.every(a => nonempty(a.id) && nonempty(a.fingerprint))
-    && ledger.lots.every(l => [l.id,l.definitionId,l.ownerId,l.custodianId,l.locationId,l.unit].every(nonempty)
+  return !!ledger && Array.isArray(ledger.lots) && Array.isArray(ledger.applied) && ledger.schemaVersion === 1 && nonempty(ledger.campaignId) && whole(ledger.revision)
+    && new Set(ledger.lots.map(l => l?.id)).size === ledger.lots.length
+    && new Set(ledger.applied.map(a => a?.id)).size === ledger.applied.length
+    && ledger.applied.every(a => !!a && nonempty(a.id) && nonempty(a.fingerprint))
+    && ledger.lots.every(l => !!l && [l.id,l.definitionId,l.ownerId,l.custodianId,l.locationId,l.unit].every(nonempty)
       && whole(l.quantity) && whole(l.reserved) && l.reserved <= l.quantity
       && Number.isFinite(l.unitWeightOz) && l.unitWeightOz >= 0
       && ["usable","degraded","unusable"].includes(l.condition)
@@ -52,6 +57,16 @@ export function applyInventoryCommand(ledger: InventoryLedger, command: Inventor
   const fail = (reason: string): InventoryResult => ({ok:false,reason});
   if (!validateInventory(ledger)) return fail("invalid_ledger");
   if (command.campaignId !== ledger.campaignId || !nonempty(command.id)) return fail("scope");
+  if (command.kind === "receive") {
+    const l = command.lot;
+    if (!l || !validateInventory({...emptyInventory(ledger.campaignId),lots:[l]}) || l.quantity < 1 || l.reserved !== 0) return fail("invalid_receipt");
+    const fingerprint = JSON.stringify(["receive",l.id,l.definitionId,l.ownerId,l.custodianId,l.locationId,l.unit,l.quantity,l.reserved,l.condition,l.unitWeightOz,l.carried,l.asset]);
+    const previous = ledger.applied.find(a=>a.id===command.id);
+    if(previous) return previous.fingerprint===fingerprint ? {ok:true,ledger,replay:true} : fail("id_conflict");
+    if(command.expectedRevision!==ledger.revision || !whole(ledger.revision+1)) return fail("revision");
+    if(ledger.lots.some(x=>x.id===l.id)) return fail("duplicate_lot");
+    return {ok:true,replay:false,ledger:{...ledger,revision:ledger.revision+1,lots:[...ledger.lots,{...l}],applied:[...ledger.applied,{id:command.id,fingerprint}]}};
+  }
   const destination = command.kind === "transfer" ? command.destination : null;
   const fingerprint = JSON.stringify([command.kind,command.lotId,command.quantity,
     destination ? [destination.ownerId,destination.custodianId,destination.locationId,destination.carried] : null,
