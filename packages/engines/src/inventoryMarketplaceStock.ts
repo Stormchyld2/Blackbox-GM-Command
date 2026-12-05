@@ -1,5 +1,5 @@
 import {applyInventoryCommand,availableQuantity,validateInventory,type InventoryLedger,type InventoryCommand} from "./inventory";
-import {evaluateMerchandiseAuthorization,type MerchandiseDecision} from "./merchandiseAuthorization";
+import {evaluateMerchandiseAuthorization,persistedMerchandiseDecisions,type MerchandiseDecision} from "./merchandiseAuthorization";
 import type {InventoryEra} from "./inventoryDirectory";
 import type {FinanceLedger,Order} from "./financeLedger";
 
@@ -25,6 +25,8 @@ export function reconcileMarketplaceStock(inventory:InventoryLedger,before:Finan
  const apply=(cmd:InventoryCommand)=>{const r=applyInventoryCommand(next,cmd);if(!r.ok)throw Error(r.reason);next=r.ledger;};
  const base=(id:string)=>({id,campaignId:next.campaignId,expectedRevision:next.revision});
  try{
+  const decisions=persistedMerchandiseDecisions(inventory);
+  if(authorization?.decisions.length)return fail("transient_authorization_not_supported");
   const priorIds=new Set(before.commerce.orders.map(o=>o.id));
   if(new Set(after.commerce.orders.map(o=>o.id)).size!==after.commerce.orders.length)return fail("duplicate_order");
   for(const o of after.commerce.orders){
@@ -36,11 +38,11 @@ export function reconcileMarketplaceStock(inventory:InventoryLedger,before:Finan
      if(!Number.isSafeInteger(line.qty)||line.qty<1)return fail("invalid_order_quantity");
      if(era){
       const request={campaignId:inventory.campaignId,era,characterId:o.characterId,sellerId:o.seller,sku:line.productId,quantity:line.qty,orderId:o.id,lineId:line.lineId};
-      const gate=evaluateMerchandiseAuthorization(request,authorization?.decisions??[]);
+      const gate=evaluateMerchandiseAuthorization(request,decisions);
       if(gate!=="eligible")return fail("merchandise_"+gate+":"+line.productId);
       const receiptId="merchandise-authorization:"+encodeURIComponent(o.id)+":"+encodeURIComponent(line.lineId);
       if(next.applied.some(a=>a.id===receiptId))return fail("authorization_already_consumed");
-      next={...next,revision:next.revision+1,applied:[...next.applied,{id:receiptId,fingerprint:JSON.stringify(request)}]};
+      next={...next,revision:next.revision+1,applied:[...next.applied,{id:receiptId,fingerprint:JSON.stringify({request,decision:decisions.find(d=>d.orderId===o.id&&d.lineId===line.lineId)??null})}]};
      }
      let remaining=line.qty, index=0;
      const candidates=next.lots.filter(l=>l.definitionId===line.productId&&l.ownerId===o.seller&&l.custodianId===o.seller&&!l.carried&&l.condition==="usable"&&!l.id.startsWith("market-reservation:")&&availableQuantity(l)>0).sort((a,b)=>a.id.localeCompare(b.id));
@@ -78,4 +80,15 @@ export function reconcileMarketplaceStock(inventory:InventoryLedger,before:Finan
   }
   return {ok:true,ledger:next};
  }catch(e){return fail(e instanceof Error?e.message:"marketplace_stock_failed");}
+}
+
+/** Authoritative engine boundary. Host must persist the returned pair in one
+ * compare-and-swap transaction; never publish the candidate finance ledger alone.
+ */
+export function reconcileAuthorizedMarketplaceTransaction(inventory:InventoryLedger,before:FinanceLedger,candidate:FinanceLedger,expectedRevision:number):
+ {ok:true;inventory:InventoryLedger;finance:FinanceLedger}|{ok:false;reason:string}{
+ if(inventory.revision!==expectedRevision)return {ok:false,reason:"revision"};
+ if(!inventory.applied.some(a=>a.id==="campaign-stock:initialized"))return {ok:false,reason:"campaign_era_required"};
+ const result=reconcileMarketplaceStock(inventory,before,candidate);
+ return result.ok?{ok:true,inventory:result.ledger,finance:candidate}:result;
 }
