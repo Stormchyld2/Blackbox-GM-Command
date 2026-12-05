@@ -26,3 +26,5 @@ export * from "./inventoryDirectory";
 export * from "./inventoryTrade";
 
 export * from "./inventoryMigration";
+
+export * from "./inventoryLegacyAdapters";
