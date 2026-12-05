@@ -89,3 +89,48 @@ export function signalLostRestockQuantity(target:number,onHand:number,condition:
  const deficit=Math.max(0,target-onHand);
  return condition==="outage"?0:condition==="shortage"?Math.floor(deficit*shortagePercent/100):deficit;
 }
+
+export interface SignalLostSupplyOverride {sellerId:string;sku:string;condition:SupplyCondition;shortagePercent:number}
+export interface SignalLostRestockReport {sellerId:string;sku:string;condition:SupplyCondition;target:number;onHand:number;received:number}
+export type SignalLostWeeklyResult={ok:true;ledger:InventoryLedger;replay:boolean;report:SignalLostRestockReport[]}|{ok:false;reason:string};
+/** Host invokes on campaign week boundary and persists the returned ledger atomically.
+ * Overrides are campaign-scoped inputs; no wall-clock dependency or shelf-stock removal. */
+export function replenishSignalLostWeek(ledger:InventoryLedger,week:number,overrides:readonly SignalLostSupplyOverride[]=[],policy:StockPolicy=defaultStockPolicy("signal-lost")):SignalLostWeeklyResult {
+ const fail=(reason:string):SignalLostWeeklyResult=>({ok:false,reason});
+ if(!validateInventory(ledger)||!Number.isSafeInteger(week)||week<1)return fail("invalid_week");
+ const initialization=ledger.applied.find(a=>a.id===marker);
+ if(!initialization)return fail("not_initialized");
+ try {
+  if(JSON.parse(initialization.fingerprint).era!=="signal-lost")return fail("wrong_era");
+  const id="signal-lost:weekly:"+week;
+  const previous=ledger.applied.find(a=>a.id===id);
+  if(previous)return {ok:true,ledger,replay:true,report:JSON.parse(previous.fingerprint)};
+  if(ledger.applied.some(a=>a.id.startsWith("signal-lost:weekly:")&&Number(a.id.split(":").pop())>week))return fail("stale_week");
+  const key=(seller:string,sku:string)=>JSON.stringify([seller,sku]);
+  const rules=new Map<string,SignalLostSupplyOverride>();
+  const offers=new Map(coreInventory.listings.map(o=>[key(o.retailer_id,o.product_id),o]));
+  for(const o of overrides){
+   const k=key(o.sellerId,o.sku);
+   if(rules.has(k)||!offers.has(k))return fail("invalid_override");
+   signalLostRestockQuantity(0,0,o.condition,o.shortagePercent);rules.set(k,o);
+  }
+  const baseline=initializeCampaignStock({schemaVersion:1,campaignId:ledger.campaignId,revision:0,lots:[],applied:[]},"signal-lost",1,policy);
+  if(!baseline.ok)return baseline;
+  const lots=[...ledger.lots],report:SignalLostRestockReport[]=[];
+  const aliases=new Map(coreInventory.retailers.map(r=>[r.id,r.name]));
+  for(const template of baseline.ledger.lots){
+   const seller=template.ownerId,sku=template.definitionId,k=key(seller,sku);
+   const rule=rules.get(k),condition=rule?.condition??"normal";
+   const onHand=lots.filter(l=>l.definitionId===sku&&(l.ownerId===seller||l.ownerId===aliases.get(seller))&&l.custodianId===l.ownerId&&!l.carried&&l.condition==="usable").reduce((n,l)=>n+l.quantity,0);
+   const received=signalLostRestockQuantity(template.quantity,onHand,condition,rule?.shortagePercent??100);
+   if(received){
+    const lotId=id+":"+encodeURIComponent(seller)+":"+encodeURIComponent(sku);
+    if(lots.some(l=>l.id===lotId))return fail("stock_identity_conflict");
+    lots.push({...template,id:lotId,quantity:received});
+   }
+   if(condition!=="normal")report.push({sellerId:seller,sku,condition,target:template.quantity,onHand,received});
+  }
+  const next={...ledger,revision:ledger.revision+1,lots,applied:[...ledger.applied,{id,fingerprint:JSON.stringify(report)}]};
+  return validateInventory(next)?{ok:true,ledger:next,replay:false,report}:fail("invalid_result");
+ }catch(e){return fail(e instanceof Error?e.message:"weekly_restock_failed");}
+}
