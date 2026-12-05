@@ -1,4 +1,4 @@
-import {applyInventoryCommand,validateInventory,availableQuantity,type InventoryLedger,type InventoryCommand,type InventoryLot} from "./inventory";
+import {applyInventoryCommand,validateInventory,availableQuantity,type InventoryLedger,type InventoryLot} from "./inventory";
 import {confirmCheckout,advanceOrder,cancelOrder,returnOrder,type Catalogue,type CheckoutRequest} from "./marketplace";
 import type {FinanceLedger,OrderState,Result} from "./financeLedger";
 export type MarketplaceInventoryResult={ok:true;inventory:InventoryLedger;finance:FinanceLedger;replay:boolean}|{ok:false;reason:string};
@@ -11,10 +11,10 @@ const scopeOK=(i:InventoryLedger,f:FinanceLedger,s:Scope)=>validateInventory(i)&
 function move(i:InventoryLedger,id:string,lot:InventoryLot,quantity:number,newLotId:string,ownerId:string,custodianId:string,locationId:string){
  return applyInventoryCommand(i,{kind:"transfer",id,campaignId:i.campaignId,expectedRevision:i.revision,lotId:lot.id,quantity,newLotId,destination:{ownerId,custodianId,locationId,carried:false}});
 }
-function result(inventory:InventoryLedger,finance:FinanceLedger,old:FinanceLedger,operation:Result):MarketplaceInventoryResult {
+function result(inventory:InventoryLedger,old:FinanceLedger,operation:Result):MarketplaceInventoryResult {
  if(!operation.ok)return fail(operation.error);
  // Legacy stock is not an authority for bridged orders. Preserve legacy records pending migration.
- return {ok:true,inventory,finance:{...finance,commerce:{...operation.ledger.commerce,stock:old.commerce.stock}},replay:false};
+ return {ok:true,inventory,finance:{...operation.ledger,commerce:{...operation.ledger.commerce,stock:old.commerce.stock}},replay:false};
 }
 export function checkoutInventory(i:InventoryLedger,f:FinanceLedger,cat:Catalogue,s:MarketplaceCheckout):MarketplaceInventoryResult{
  if(!scopeOK(i,f,s)||s.releasedCatalogue!==true)return fail("scope_or_catalogue");
@@ -45,7 +45,7 @@ export function checkoutInventory(i:InventoryLedger,f:FinanceLedger,cat:Catalogu
   }
  }
  next={...next,applied:[...next.applied,{id:marker,fingerprint}]};
- return result(next,op.ledger,f,op);
+ return result(next,f,op);
 }
 export function changeInventoryOrder(i:InventoryLedger,f:FinanceLedger,s:MarketplaceOrderChange):MarketplaceInventoryResult{
  if(!scopeOK(i,f,s))return fail("scope");
@@ -78,5 +78,5 @@ export function changeInventoryOrder(i:InventoryLedger,f:FinanceLedger,s:Marketp
  }
  if(next.revision===i.revision){if(!Number.isSafeInteger(i.revision+1))return fail("revision");next={...next,revision:i.revision+1};}
  next={...next,applied:[...next.applied,{id:marker,fingerprint}]};
- return result(next,op.ledger,f,op);
+ return result(next,f,op);
 }
