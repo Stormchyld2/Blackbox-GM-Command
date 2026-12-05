@@ -215,7 +215,7 @@ export function advanceOrder(l: FinanceLedger, r: { orderId: string; to: OrderSt
       }
     }
   }
-  log(order, r.to, next.cycle, r.actor, r.note);
+  log(next.commerce.orders.find(x=>x.id===r.orderId)!, r.to, next.cycle, r.actor, r.note);
   return { ok: true, ledger: next, notes: [] };
 }
 
