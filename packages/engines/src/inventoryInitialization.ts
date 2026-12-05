@@ -134,3 +134,38 @@ export function replenishSignalLostWeek(ledger:InventoryLedger,week:number,overr
   return validateInventory(next)?{ok:true,ledger:next,replay:false,report}:fail("invalid_result");
  }catch(e){return fail(e instanceof Error?e.message:"weekly_restock_failed");}
 }
+
+/** Explicit campaign configuration; no implicit canonical disruption rates. */
+export interface SignalLostDisruptionPolicy {seed:string;shortageBasisPoints:number;outageBasisPoints:number;shortagePercent:number}
+function disruptionRoll(parts:readonly (string|number)[]):number{
+ let h=2166136261;
+ for(const c of JSON.stringify(parts)){h=Math.imul(h^c.charCodeAt(0),16777619);}
+ h^=h>>>16;h=Math.imul(h,0x85ebca6b);h^=h>>>13;h=Math.imul(h,0xc2b2ae35);h^=h>>>16;
+ return (h>>>0)%10000;
+}
+export function generateSignalLostDisruptions(campaignId:string,week:number,policy:SignalLostDisruptionPolicy):SignalLostSupplyOverride[]{
+ if(!campaignId.trim()||!Number.isSafeInteger(week)||week<1||!policy.seed.trim()||
+ ![policy.shortageBasisPoints,policy.outageBasisPoints,policy.shortagePercent].every(n=>Number.isSafeInteger(n)&&n>=0)||
+ policy.shortageBasisPoints+policy.outageBasisPoints>10000||policy.shortagePercent>100)throw Error("invalid_disruption_policy");
+ const result:SignalLostSupplyOverride[]=[];
+ for(const offer of coreInventory.listings){
+  if(offer.era_availability?.split("/")[1]==="U")continue;
+  const roll=disruptionRoll([campaignId,policy.seed,week,offer.retailer_id,offer.product_id]);
+  const condition=roll<policy.outageBasisPoints?"outage":roll<policy.outageBasisPoints+policy.shortageBasisPoints?"shortage":"normal";
+  if(condition!=="normal")result.push({sellerId:offer.retailer_id,sku:offer.product_id,condition,shortagePercent:condition==="outage"?0:policy.shortagePercent});
+ }
+ return result;
+}
+/** GM overrides win, including explicit normal supply. Existing weekly receipts remain authoritative. */
+export function replenishAutomatedSignalLostWeek(ledger:InventoryLedger,week:number,disruption:SignalLostDisruptionPolicy,overrides:readonly SignalLostSupplyOverride[]=[],stockPolicy?:StockPolicy):SignalLostWeeklyResult{
+ try{
+  const key=(o:SignalLostSupplyOverride)=>JSON.stringify([o.sellerId,o.sku]);
+  if(new Set(overrides.map(key)).size!==overrides.length)return {ok:false,reason:"invalid_override"};
+  const generated=generateSignalLostDisruptions(ledger.campaignId,week,disruption);
+  const combined=new Map(generated.map(o=>[key(o),o]));
+  for(const o of overrides)combined.set(key(o),o);
+  const saved=ledger.applied.find(a=>a.id===marker);
+  const policy=stockPolicy??(saved?JSON.parse(saved.fingerprint).policy:undefined);
+  return replenishSignalLostWeek(ledger,week,[...combined.values()],policy);
+ }catch(e){return {ok:false,reason:e instanceof Error?e.message:"disruption_failed"};}
+}
