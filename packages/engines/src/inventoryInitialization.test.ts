@@ -115,3 +115,44 @@ describe("P1.3 automated supply disruptions",()=>{
   expect(replenishAutomatedSignalLostWeek(result.ledger,2,all)).toEqual({...result,replay:true});
  });
 });
+
+describe("P1.4 multiweek integration stress",()=>{
+ it("maintains stock bounds, reservations, campaign isolation and replay across twelve weeks",()=>{
+  const init=initializeCampaignStock(emptyInventory("stress"),"signal-lost",1);
+  if(!init.ok)throw Error(init.reason);
+  const targets=new Map(init.ledger.lots.map(l=>[JSON.stringify([l.ownerId,l.definitionId]),l.quantity]));
+  const selected=init.ledger.lots.find(l=>l.quantity>=4)!;
+  let ledger=init.ledger;
+  const hold=applyInventoryCommand(ledger,{id:"stress-hold",campaignId:ledger.campaignId,expectedRevision:ledger.revision,kind:"reserve",lotId:selected.id,quantity:1});
+  if(!hold.ok)throw Error(hold.reason);ledger=hold.ledger;
+  const policy={seed:"stress",shortageBasisPoints:3000,outageBasisPoints:2000,shortagePercent:50};
+  for(let week=1;week<=12;week++){
+   const available=ledger.lots.find(l=>l.definitionId===selected.definitionId&&l.ownerId===selected.ownerId&&l.quantity>l.reserved);
+   if(available){
+    const sale=applyInventoryCommand(ledger,{id:"stress-sale:"+week,campaignId:ledger.campaignId,expectedRevision:ledger.revision,kind:"consume",lotId:available.id,quantity:1});
+    if(!sale.ok)throw Error(sale.reason);ledger=sale.ledger;
+   }
+   const before=ledger;
+   const result=replenishAutomatedSignalLostWeek(ledger,week,policy);
+   if(!result.ok)throw Error(result.reason);ledger=result.ledger;
+   expect(ledger.campaignId).toBe("stress");
+   expect(ledger.lots.find(l=>l.id===selected.id)?.reserved).toBe(1);
+   expect(ledger.lots.slice(0,before.lots.length)).toEqual(before.lots);
+   const totals=new Map<string,number>();
+   for(const l of ledger.lots){const k=JSON.stringify([l.ownerId,l.definitionId]);totals.set(k,(totals.get(k)??0)+l.quantity);}
+   for(const [k,q] of totals)expect(q).toBeLessThanOrEqual(targets.get(k)!);
+   expect(replenishAutomatedSignalLostWeek(ledger,week,policy)).toEqual({...result,replay:true});
+  }
+  expect(init.ledger.lots.find(l=>l.id===selected.id)?.reserved).toBe(0);
+ });
+ it("rejects duplicate and unknown overrides without modifying ledger",()=>{
+  const init=initializeCampaignStock(emptyInventory("invalid"),"signal-lost",1);
+  if(!init.ok)throw Error(init.reason);
+  const policy={seed:"test",shortageBasisPoints:0,outageBasisPoints:0,shortagePercent:50};
+  const l=init.ledger.lots[0],o={sellerId:l.ownerId,sku:l.definitionId,condition:"outage" as const,shortagePercent:0};
+  const before=JSON.stringify(init.ledger);
+  expect(replenishAutomatedSignalLostWeek(init.ledger,1,policy,[o,o])).toEqual({ok:false,reason:"invalid_override"});
+  expect(replenishAutomatedSignalLostWeek(init.ledger,1,policy,[{...o,sku:"missing"}])).toEqual({ok:false,reason:"invalid_override"});
+  expect(JSON.stringify(init.ledger)).toBe(before);
+ });
+});
