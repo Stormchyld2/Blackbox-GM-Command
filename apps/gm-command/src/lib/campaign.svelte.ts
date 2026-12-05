@@ -12,7 +12,7 @@ import { STANDING_MAX, STANDING_MIN, STANDING_START, STANDING_STEPS, isValidStan
 import { COLLECTIONS, COLLECTION_BY_KEY, blankItem, normalizeItem, type CollectionKey, type Item } from "./collections";
 import { isEra, type EraId } from "./era";
 import { defaultMissionSettings, emptyLedger, normalizeLedger, normalizeMail, normalizeMissionSettings, type FinanceLedger, type MailMessage, type MissionSettings } from "@blackbox/engines";
-import { initializeCampaignStock, type StockInitialization, reconcileMarketplaceStock, reconcileCommerceInventory, migrateLegacyInventory, type LegacyInventoryRow, applyInventoryTrade, type InventoryTrade, emptyInventory, validateInventory, applyInventoryCommand, type InventoryLedger, type InventoryCommand } from "@blackbox/engines";
+import { initializeCampaignStock, stockInitialized, type StockInitialization, reconcileMarketplaceStock, reconcileCommerceInventory, migrateLegacyInventory, type LegacyInventoryRow, applyInventoryTrade, type InventoryTrade, emptyInventory, validateInventory, applyInventoryCommand, type InventoryLedger, type InventoryCommand } from "@blackbox/engines";
 import { readJson, writeJson } from "./storage";
 
 export const CAMPAIGN_KEY = "blackbox-gm-command:campaign";
@@ -706,6 +706,9 @@ export class CampaignStore {
     this.savedAt = Date.now();
     return true;
   }
+  /** New campaign activation is explicit because the builder autosaves unfinished drafts.
+   * Confirm era before seeding; never initialize while loading/importing a record. */
+  get stockReady(): boolean { return stockInitialized(this.value.inventory); }
   /** Explicit one-time stock setup for a campaign; never runs on load/import. */
   initializeStock(): {ok:true;summary:StockInitialization}|{ok:false;reason:string} {
     const result=initializeCampaignStock($state.snapshot(this.value.inventory) as InventoryLedger,this.value.era,this.value.calendar.day);
