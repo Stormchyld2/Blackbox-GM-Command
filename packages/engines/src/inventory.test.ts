@@ -1,7 +1,8 @@
 import {describe,it,expect} from "vitest";
 import {applyInventoryCommand,carriedWeightOz,validateInventory,type InventoryLedger,type InventoryCommand} from "./inventory";
 const start=():InventoryLedger=>({schemaVersion:1,campaignId:"c1",revision:0,applied:[],lots:[{id:"a",definitionId:"EQ-001",ownerId:"p1",custodianId:"p1",locationId:"home",unit:"each",quantity:5,reserved:0,condition:"usable",unitWeightOz:12,carried:true,asset:false}]});
-const cmd=(extra:Partial<InventoryCommand>={}):InventoryCommand=>({kind:"reserve",id:"op1",campaignId:"c1",expectedRevision:0,lotId:"a",quantity:2,...extra} as InventoryCommand);
+type QuantityCommand = Extract<InventoryCommand, {kind:"reserve"|"release"|"consume"}>;
+const cmd=(extra:Partial<QuantityCommand>={}):QuantityCommand=>({kind:"reserve",id:"op1",campaignId:"c1",expectedRevision:0,lotId:"a",quantity:2,...extra});
 const next=(l:InventoryLedger,c:InventoryCommand)=>{const r=applyInventoryCommand(l,c);if(!r.ok)throw Error(r.reason);return r.ledger};
 describe("F17 shared inventory",()=>{
  it("reserves without reducing physical quantity; rejects over-reservation",()=>{const l=start();const n=next(l,cmd());expect(n.lots[0].quantity).toBe(5);expect(n.lots[0].reserved).toBe(2);expect(l.lots[0].reserved).toBe(0);expect(applyInventoryCommand(n,cmd({id:"op2",expectedRevision:1,quantity:4})).ok).toBe(false)});
