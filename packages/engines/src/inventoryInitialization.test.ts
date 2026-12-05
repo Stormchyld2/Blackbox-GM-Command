@@ -244,3 +244,39 @@ describe("P2.2 branch weekly replenishment",()=>{
   expect(outage.report).toContainEqual({sellerId:l.ownerId,sku:l.definitionId,condition:"outage",target:l.quantity,onHand:l.quantity-1,received:0});
  });
 });
+
+import {generateDeadZoneDisruptions,replenishAutomatedDeadZoneWeek} from "./inventoryInitialization";
+describe("P2.3 automated Dead Zone disruptions",()=>{
+ const policy={seed:"dz-regression",shortageBasisPoints:2000,outageBasisPoints:1000,shortagePercent:50,shortageWeeks:2,outageWeeks:3};
+ it("generates deterministic canonical renewable-only branch events",()=>{
+  const events=generateDeadZoneDisruptions("dz-auto",4,policy);
+  expect(events.length).toBeGreaterThan(0);
+  expect(generateDeadZoneDisruptions("dz-auto",4,policy)).toEqual(events);
+  expect(new Set(events.map(e=>JSON.stringify([e.sellerId,e.sku]))).size).toBe(events.length);
+  expect(events.every(e=>deadZoneReplenishmentClass(e.sellerId,e.sku)==="renewable")).toBe(true);
+  expect(generateDeadZoneDisruptions("dz-auto",4,{...policy,shortageBasisPoints:0,outageBasisPoints:0})).toEqual([]);
+  expect(()=>generateDeadZoneDisruptions("dz-auto",4,{...policy,outageWeeks:53})).toThrow();
+ });
+ it("preserves multiweek outage windows and gives outages precedence",()=>{
+  const first=generateDeadZoneDisruptions("dz-persist",1,policy).filter(e=>e.condition==="outage");
+  expect(first.length).toBeGreaterThan(0);
+  const third=new Map(generateDeadZoneDisruptions("dz-persist",3,policy).map(e=>[JSON.stringify([e.sellerId,e.sku]),e.condition]));
+  expect(first.every(e=>third.get(JSON.stringify([e.sellerId,e.sku]))==="outage")).toBe(true);
+ });
+ it("honors GM recovery overrides without altering existing stock or replaying receipts",()=>{
+  const init=initializeCampaignStock(emptyInventory("dz-auto-week"),"dead-zone",1);
+  if(!init.ok)throw Error(init.reason);
+  const l=init.ledger.lots.find(l=>l.quantity>=2&&deadZoneReplenishmentClass(l.ownerId,l.definitionId)==="renewable")!;
+  const spent=applyInventoryCommand(init.ledger,{id:"spent",campaignId:init.ledger.campaignId,expectedRevision:init.ledger.revision,kind:"consume",lotId:l.id,quantity:1});
+  if(!spent.ok)throw Error(spent.reason);
+  const outage={...policy,shortageBasisPoints:0,outageBasisPoints:10000};
+  const result=replenishAutomatedDeadZoneWeek(spent.ledger,2,outage);
+  if(!result.ok)throw Error(result.reason);
+  expect(result.ledger.lots).toEqual(spent.ledger.lots);
+  const override={sellerId:l.ownerId,sku:l.definitionId,condition:"normal" as const,shortagePercent:100};
+  const recovered=replenishAutomatedDeadZoneWeek(result.ledger,3,outage,[override]);
+  if(!recovered.ok)throw Error(recovered.reason);
+  expect(recovered.ledger.lots.slice(result.ledger.lots.length)).toEqual([expect.objectContaining({ownerId:l.ownerId,definitionId:l.definitionId,quantity:1})]);
+  expect(replenishAutomatedDeadZoneWeek(recovered.ledger,3,outage)).toEqual({...recovered,replay:true});
+ });
+});
