@@ -10,3 +10,21 @@ describe("campaign inventory persistence",()=>{
  it("migrates old campaign without discarding existing records and rejects damaged current inventory",()=>{const c=emptyCampaign();const {inventory,...legacy}=c;const old={app:"blackbox-gm-command",version:3,campaign:legacy};expect(parseCampaign(JSON.stringify(old)).inventory.campaignId).toBe(c.id);expect(()=>parseCampaign(JSON.stringify({...old,version:SCHEMA_VERSION}))).toThrow();expect(()=>parseCampaign(JSON.stringify({...old,campaign:{...c,inventory:{...inventory,campaignId:"other"}}}))).toThrow();});
  it("protects a damaged persisted record",()=>{const c=emptyCampaign();const raw=JSON.stringify({schemaVersion:SCHEMA_VERSION,revision:1,campaign:{...c,inventory:{...c.inventory,lots:[null]}}});localStorage.setItem(CAMPAIGN_KEY,raw);const store=new CampaignStore();expect(store.save()).toBe(false);expect(localStorage.getItem(CAMPAIGN_KEY)).toBe(raw);});
 });
+
+describe("legacy migration persistence",()=>{
+ it("persists migration once and retains the receipt after reload",()=>{
+  const c=new CampaignStore(),{id,reserved,...lot}=receipt(c).lot;
+  const rows=[{source:"character" as const,sourceId:"sheet:gear",lot}];
+  expect(c.migrateInventory(rows)).toEqual({ok:true,imported:1});
+  const reopened=new CampaignStore();
+  expect(reopened.migrateInventory(rows)).toEqual({ok:true,imported:0});
+  expect(reopened.value.inventory.lots).toHaveLength(1);
+  expect(reopened.value.inventory.lots[0].quantity).toBe(4);
+ });
+ it("does not publish migration on failed persistence",()=>{
+  const c=new CampaignStore(),{id,reserved,...lot}=receipt(c).lot;
+  const spy=vi.spyOn(Storage.prototype,"setItem").mockImplementation(()=>{throw Error("quota");});
+  try{expect(c.migrateInventory([{source:"character",sourceId:"sheet:gear",lot}])).toEqual({ok:false,reason:"save_failed"});expect(c.value.inventory.lots).toEqual([]);}
+  finally{spy.mockRestore();}
+ });
+});
