@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
   import { Home as HomeIcon } from "lucide-svelte";
+  import Toasts from "./components/Toasts.svelte";
   import Home from "./components/Home.svelte";
   import Settings from "./components/Settings.svelte";
   import EmptyState from "./components/EmptyState.svelte";
@@ -58,6 +59,7 @@
   const section = $derived(nav.current === "home" ? null : sectionById(nav.current));
 </script>
 
+<Toasts />
 {#if !section}
   <Home />
 {:else}

@@ -20,6 +20,41 @@ export type TextSize = "normal" | "large";
 export const HIGHLIGHT_CHOICES = [3, 5, 8, 10] as const;
 export type HighlightSeconds = (typeof HIGHLIGHT_CHOICES)[number];
 
+export const TOAST_CORNERS = ["top-right", "top-left", "bottom-right", "bottom-left"] as const;
+export type ToastCorner = (typeof TOAST_CORNERS)[number];
+/** Session timer alert marks offered in Settings, in minutes. */
+export const TIMER_MARK_CHOICES = [30, 60, 90, 120, 180, 240, 300] as const;
+
+export interface NotifySettings {
+  /** Master switch. Errors always show. */
+  enabled: boolean;
+  corner: ToastCorner;
+  /** Hold back routine toasts for 10 minutes after the last round or turn change. Errors, combat and undo still show. */
+  muteInCombat: boolean;
+  /** Minutes on the session timer that raise an alert. */
+  timerMarks: number[];
+  /** Quiet "Saved" toast, at most once every 5 minutes. */
+  autosave: boolean;
+  /** Remind when the last full backup is this many days old; 0 is off. */
+  backupDays: number;
+}
+
+export const defaultNotify = (): NotifySettings => ({ enabled: true, corner: "top-right", muteInCombat: true, timerMarks: [60, 120, 180, 240], autosave: false, backupDays: 7 });
+
+export function normalizeNotify(saved: unknown): NotifySettings {
+  const base = defaultNotify();
+  if (!saved || typeof saved !== "object") return base;
+  const s = saved as Partial<NotifySettings>;
+  return {
+    enabled: typeof s.enabled === "boolean" ? s.enabled : base.enabled,
+    corner: TOAST_CORNERS.includes(s.corner as ToastCorner) ? (s.corner as ToastCorner) : base.corner,
+    muteInCombat: typeof s.muteInCombat === "boolean" ? s.muteInCombat : base.muteInCombat,
+    timerMarks: Array.isArray(s.timerMarks) ? [...new Set(s.timerMarks.filter((m) => (TIMER_MARK_CHOICES as readonly number[]).includes(m)))].sort((a, b) => a - b) : base.timerMarks,
+    autosave: typeof s.autosave === "boolean" ? s.autosave : base.autosave,
+    backupDays: [0, 3, 7, 14, 30].includes(s.backupDays as number) ? (s.backupDays as number) : base.backupDays,
+  };
+}
+
 export interface PanelSlot {
   id: string;
   visible: boolean;
@@ -38,6 +73,7 @@ export interface Settings {
   era: EraId;
   /** Reference modals ("npcs") and campaign sections ("c:npcs") pinned as GM Screen columns, in order. */
   pinned: string[];
+  notify: NotifySettings;
 }
 
 export function defaultSettings(): Settings {
@@ -51,6 +87,7 @@ export function defaultSettings(): Settings {
     panels: PANEL_IDS.map((id) => ({ id, visible: true })),
     era: "core",
     pinned: [],
+    notify: defaultNotify(),
   };
 }
 
@@ -83,6 +120,7 @@ export function normalize(saved: Partial<Settings> | null): Settings {
     panels,
     era: isEra(saved.era) ? saved.era : base.era,
     pinned: Array.isArray(saved.pinned) ? [...new Set(saved.pinned.filter((id) => MODAL_IDS.includes(id) || isCampaignPin(id)))] : [],
+    notify: normalizeNotify(saved.notify),
   };
 }
 

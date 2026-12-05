@@ -6,6 +6,7 @@
  * show; nothing GM-only is ever in the cast window (GUARDRAILS 6, 7).
  * Design: docs/design/CASTING-PLAN.md.
  */
+import { toasts } from "./toasts.svelte";
 import { imageBlob } from "./handoutImages";
 
 export const CAST_CHANNEL = "blackbox-gm-command:cast";
@@ -59,10 +60,12 @@ class Cast {
     if (!this.channel) return;
     this.channel.onmessage = (e: MessageEvent<CastMessage>) => {
       if (e.data.type === "hello") {
+        if (!this.windowOpen) toasts.success("Cast window connected", "The table display is ready.");
         this.windowOpen = true;
         // A fresh cast window gets whatever is currently shown.
         if (this.last && this.showing) this.send({ type: "show", name: this.last.name, blob: this.last.blob });
       } else if (e.data.type === "closed") {
+        if (this.windowOpen) toasts.info("Casting stopped", "The cast window was closed.");
         this.windowOpen = false;
       }
     };
@@ -108,6 +111,7 @@ class Cast {
     const invoke = tauriInvoke();
     if (invoke) await invoke("close_cast_window").catch(() => {});
     else this.send({ type: "closed" });
+    if (this.windowOpen) toasts.info("Casting stopped", "The cast window was closed.");
     this.windowOpen = false;
     this.showing = null;
     this.last = null;
@@ -124,6 +128,7 @@ class Cast {
       const info = await invoke<{ urls: string[] }>("lan_cast_start");
       this.lanUrls = info.urls;
       this.lanOn = true;
+      toasts.success("Wi-Fi casting on", "Devices on this network can open the cast page.");
       if (this.last) await this.pushLan(this.last.blob);
     } catch (e) {
       this.error = String(e);
@@ -132,6 +137,7 @@ class Cast {
   async stopLan() {
     await this.stopTv();
     await tauriInvoke()?.("lan_cast_stop").catch(() => {});
+    if (this.lanOn) toasts.info("Casting stopped", "Wi-Fi casting is off.");
     this.lanOn = false;
     this.lanUrls = [];
   }

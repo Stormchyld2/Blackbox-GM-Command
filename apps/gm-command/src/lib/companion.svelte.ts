@@ -12,6 +12,7 @@ import { RevisionCounter, stampView } from "@blackbox/synchronization";
 import { campaign } from "./campaign.svelte";
 import { playerSheet } from "@blackbox/sheet-ui";
 import { characters } from "./characters.svelte";
+import { playerCombat } from "./playerCombat";
 import { prepareFogged, prepareImages, revealedImageIds } from "./sharing.svelte";
 import { maps } from "./maps.svelte";
 import { deliverFromPlayer, mailList, prepareIncomingMail } from "./mail.svelte";
@@ -118,7 +119,7 @@ class Companion {
           await invoke("companion_publish_assets", { character: r.id, files: granted.map((a) => [a.id, a.mime, byId.get(a.id)!.base64]) });
           this.assetSig[r.id] = sig;
         }
-        const view = { ...playerView(l, r.id, era(), names), character: sheet ? playerSheet(sheet) : null, missions: playerMissions(jobs, l, r.id, r.name), evidence, contacts: playerContacts(npcs, r.id, r.name), clues: playerClues(clueRows, r.id, r.name), mail: myMail, maps: sharedMaps, mailTo: pcRows().filter((p) => p.id !== r.id).map((p) => ({ id: p.id, name: p.name })) };
+        const view = { ...playerView(l, r.id, era(), names), character: sheet ? playerSheet(sheet) : null, missions: playerMissions(jobs, l, r.id, r.name), evidence, contacts: playerContacts(npcs, r.id, r.name), clues: playerClues(clueRows, r.id, r.name), mail: myMail, maps: sharedMaps, combat: playerCombat($state.snapshot(campaign.value.encounters) as never, r.name), mailTo: pcRows().filter((p) => p.id !== r.id).map((p) => ({ id: p.id, name: p.name })) };
         const revision = this.revisions.next(r.id, JSON.stringify(view));
         views[r.id] = JSON.stringify(stampView(view, { era: era(), day: campaign.value.calendar.day, revision, epoch: this.revisions.epoch }));
       }
