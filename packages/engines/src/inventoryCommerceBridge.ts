@@ -1,0 +1,42 @@
+import {applyInventoryCommand,validateInventory,type InventoryLedger} from "./inventory";
+import {migrateLegacyInventory,type MigrationResult} from "./inventoryMigration";
+import {commerceMigrationRows} from "./inventoryLegacyAdapters";
+import type {FinanceLedger} from "./financeLedger";
+
+/** Bridge legacy commerce events into F17 in the same host commit.
+ * Refuse recovery/returns when the original lot is no longer available.
+ * Never silently recreate a sold, transferred or consumed lot.
+ */
+export function reconcileCommerceInventory(inventory:InventoryLedger,before:FinanceLedger,after:FinanceLedger):MigrationResult {
+ const fail=(reason:string):MigrationResult=>({ok:false,reason});
+ if(!validateInventory(inventory)||before.campaignId!==inventory.campaignId||after.campaignId!==inventory.campaignId)return fail("scope");
+ if(JSON.stringify(before.commerce.inventory)===JSON.stringify(after.commerce.inventory))return {ok:true,ledger:inventory,imported:0};
+ try {
+  const oldRows=commerceMigrationRows(before),newRows=commerceMigrationRows(after);
+  const oldById=new Map(oldRows.map(r=>[r.sourceId,r]));
+  const newById=new Map(newRows.map(r=>[r.sourceId,r]));
+  const seeded=migrateLegacyInventory(inventory,oldRows.filter(r=>!inventory.applied.some(a=>a.id==="legacy:commerce:"+encodeURIComponent(r.sourceId))));
+  if(!seeded.ok)return seeded;
+  let next=seeded.ledger,imported=seeded.imported;
+  for(const h of before.commerce.inventory){
+   const successor=after.commerce.inventory.find(x=>x.instanceId===h.instanceId);
+   if(!successor)return fail("holding_removed");
+   if(h.productId!==successor.productId||h.characterId!==successor.characterId||h.qty!==successor.qty||h.agreementId!==successor.agreementId)return fail("holding_identity_changed");
+   if(h.custody===successor.custody)continue;
+   if(h.custody!=="character"||!["lender","returned"].includes(successor.custody))return fail("unsupported_custody_transition");
+   const key="legacy:commerce:"+encodeURIComponent(h.instanceId);
+   const old=oldById.get(h.instanceId),dest=newById.get(h.instanceId);
+   const lot=next.lots.find(l=>l.id===key);
+   if(!old||!lot||lot.ownerId!==old.lot.ownerId||lot.custodianId!==old.lot.custodianId||lot.quantity!==h.qty||lot.reserved!==0)return fail("holding_unavailable");
+   const base={id:"commerce-custody:"+encodeURIComponent(h.instanceId)+":"+successor.custody,campaignId:inventory.campaignId,expectedRevision:next.revision,lotId:key,quantity:h.qty};
+   const result=successor.custody==="returned"?applyInventoryCommand(next,{...base,kind:"consume"}):dest?applyInventoryCommand(next,{...base,kind:"transfer",newLotId:key+":lender",destination:{ownerId:dest.lot.ownerId,custodianId:dest.lot.custodianId,locationId:dest.lot.locationId,carried:false}}):null;
+   if(!result)return fail("missing_custody_destination");
+   if(!result.ok)return fail(result.reason);
+   next=result.ledger;
+  }
+  const received=migrateLegacyInventory(next,newRows.filter(r=>!before.commerce.inventory.some(h=>h.instanceId===r.sourceId)));
+  if(!received.ok)return received;
+  imported+=received.imported;
+  return {ok:true,ledger:received.ledger,imported};
+ }catch(e){return fail(e instanceof Error?e.message:"commerce_reconciliation_failed");}
+}

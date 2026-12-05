@@ -12,7 +12,7 @@ import { STANDING_MAX, STANDING_MIN, STANDING_START, STANDING_STEPS, isValidStan
 import { COLLECTIONS, COLLECTION_BY_KEY, blankItem, normalizeItem, type CollectionKey, type Item } from "./collections";
 import { isEra, type EraId } from "./era";
 import { defaultMissionSettings, emptyLedger, normalizeLedger, normalizeMail, normalizeMissionSettings, type FinanceLedger, type MailMessage, type MissionSettings } from "@blackbox/engines";
-import { applyInventoryTrade, type InventoryTrade, emptyInventory, validateInventory, applyInventoryCommand, type InventoryLedger, type InventoryCommand } from "@blackbox/engines";
+import { reconcileCommerceInventory, migrateLegacyInventory, type LegacyInventoryRow, applyInventoryTrade, type InventoryTrade, emptyInventory, validateInventory, applyInventoryCommand, type InventoryLedger, type InventoryCommand } from "@blackbox/engines";
 import { readJson, writeJson } from "./storage";
 
 export const CAMPAIGN_KEY = "blackbox-gm-command:campaign";
@@ -693,13 +693,27 @@ export class CampaignStore {
    */
   /** Saves a new ledger, with the mailbox if the change wrote system notices, in one write: both are stored or neither. */
   commitFinance(ledger: FinanceLedger, mail?: MailMessage[]): boolean {
-    const next = { ...this.value, finance: ledger, ...(mail ? { mail } : {}) };
+    const bridge = reconcileCommerceInventory($state.snapshot(this.value.inventory) as InventoryLedger,$state.snapshot(this.value.finance) as FinanceLedger,ledger);
+    if(!bridge.ok){this.persistenceError=bridge.reason;this.saveFailed=true;return false;}
+    const next = { ...this.value, finance: ledger, inventory:bridge.ledger, ...(mail ? { mail } : {}) };
     const ok = this.persist(next);
     this.saveFailed = !ok;
     if (!ok) return false;
     this.value = next;
     this.savedAt = Date.now();
     return true;
+  }
+  /** Explicit GM-resolved migration; the original source records are not deleted here. */
+  migrateInventory(rows: readonly LegacyInventoryRow[]): {ok:true;imported:number}|{ok:false;reason:string} {
+    const result = migrateLegacyInventory($state.snapshot(this.value.inventory) as InventoryLedger, rows);
+    if (!result.ok) return result;
+    if (!result.imported) return this.checkExternalChange()?{ok:true,imported:0}:{ok:false,reason:"save_failed"};
+    const next={...this.value,inventory:result.ledger};
+    const ok=this.persist(next);
+    this.saveFailed=!ok;
+    if(!ok)return {ok:false,reason:"save_failed"};
+    this.value=next;this.savedAt=Date.now();
+    return {ok:true,imported:result.imported};
   }
   /** Apply a host-authorized command and publish only after the campaign write succeeds. */
   runInventory(command: InventoryCommand): {ok:true; replay:boolean} | {ok:false; reason:string} {

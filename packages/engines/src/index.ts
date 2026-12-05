@@ -24,3 +24,9 @@ export * from "./fog";
 export * from "./inventory";
 export * from "./inventoryDirectory";
 export * from "./inventoryTrade";
+
+export * from "./inventoryMigration";
+
+export * from "./inventoryLegacyAdapters";
+
+export * from "./inventoryCommerceBridge";
