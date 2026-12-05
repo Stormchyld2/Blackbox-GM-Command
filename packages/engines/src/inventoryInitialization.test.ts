@@ -156,3 +156,29 @@ describe("P1.4 multiweek integration stress",()=>{
   expect(JSON.stringify(init.ledger)).toBe(before);
  });
 });
+
+describe("P1.5 persistent disruption windows",()=>{
+ it("retains outage starts for three weeks and expires them absent new starts",()=>{
+  const p={seed:"duration",shortageBasisPoints:0,outageBasisPoints:1000,shortagePercent:50};
+  const key=(o:{sellerId:string;sku:string})=>JSON.stringify([o.sellerId,o.sku]);
+  const starts=[1,2,3,4].map(w=>new Set(generateSignalLostDisruptions("duration",w,p).map(key)));
+  const active=(w:number)=>new Set(generateSignalLostDisruptions("duration",w,{...p,outageWeeks:3}).map(key));
+  expect(active(3)).toEqual(new Set([...starts[0],...starts[1],...starts[2]]));
+  expect(active(4)).toEqual(new Set([...starts[1],...starts[2],...starts[3]]));
+  expect([...starts[0]].some(k=>!active(4).has(k))).toBe(true);
+ });
+ it("retains shortages and gives overlapping outages precedence",()=>{
+  const p={seed:"overlap",shortageBasisPoints:2500,outageBasisPoints:2500,shortagePercent:40};
+  const key=(o:{sellerId:string;sku:string})=>JSON.stringify([o.sellerId,o.sku]);
+  const starts=[1,2].flatMap(w=>generateSignalLostDisruptions("overlap",w,p));
+  const expected=new Map<string,string>();
+  for(const o of starts){const k=key(o);if(expected.get(k)!=="outage")expected.set(k,o.condition);}
+  const actual=generateSignalLostDisruptions("overlap",2,{...p,shortageWeeks:2,outageWeeks:2});
+  expect(new Map(actual.map(o=>[key(o),o.condition]))).toEqual(expected);
+ });
+ it("rejects invalid durations",()=>{
+  const p={seed:"invalid",shortageBasisPoints:0,outageBasisPoints:0,shortagePercent:50};
+  expect(()=>generateSignalLostDisruptions("a",1,{...p,outageWeeks:0})).toThrow();
+  expect(()=>generateSignalLostDisruptions("a",1,{...p,shortageWeeks:53})).toThrow();
+ });
+});
