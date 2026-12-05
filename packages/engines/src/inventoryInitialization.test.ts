@@ -312,3 +312,58 @@ describe("P2.4 definitive branch reconciliation",()=>{
   expect(result.ledger.lots.filter(l=>finite.has(JSON.stringify([l.ownerId,l.definitionId]))).every(l=>l.quantity===0)).toBe(true);
  });
 });
+
+import {validateInventory} from "./inventory";
+describe("P2.5 twelve-week Dead Zone campaign integration",()=>{
+ it("conserves branch stock across consumption, disruption, recovery and serialized replay",()=>{
+  const init=initializeCampaignStock(emptyInventory("dz-stress"),"dead-zone",1);
+  if(!init.ok)throw Error(init.reason);
+  const rows=reconcileDeadZoneStockCatalogue();
+  const key=(seller:string,sku:string)=>JSON.stringify([seller,sku]);
+  const classes=new Map(rows.map(r=>[key(r.sellerId,r.sku),r.classification]));
+  const targets=new Map(init.ledger.lots.map(l=>[key(l.ownerId,l.definitionId),l.quantity]));
+  const selected=init.ledger.lots.filter(l=>l.quantity>=2&&classes.get(key(l.ownerId,l.definitionId))==="renewable");
+  const sample=[...new Map(selected.map(l=>[l.ownerId,l])).values()].slice(0,8);
+  expect(sample.length).toBe(8);
+  const finite=init.ledger.lots.find(l=>l.quantity>0&&classes.get(key(l.ownerId,l.definitionId))==="finite")!;
+  expect(finite).toBeDefined();
+  let ledger=init.ledger;
+  const consume=(lotId:string,id:string)=>{
+   const result=applyInventoryCommand(ledger,{id,campaignId:ledger.campaignId,expectedRevision:ledger.revision,kind:"consume",lotId,quantity:1});
+   if(!result.ok)throw Error(result.reason);ledger=result.ledger;
+  };
+  consume(finite.id,"finite-depletion");
+  const policy={seed:"twelve-week",shortageBasisPoints:2000,outageBasisPoints:1000,shortagePercent:50,shortageWeeks:2,outageWeeks:3};
+  for(let week=1;week<=12;week++){
+   for(const s of sample){
+    const lot=ledger.lots.find(l=>l.ownerId===s.ownerId&&l.definitionId===s.definitionId&&l.quantity>l.reserved);
+    if(lot)consume(lot.id,"purchase:"+week+":"+s.ownerId);
+   }
+   const before=ledger;
+   const overrides=week===12?sample.map(s=>({sellerId:s.ownerId,sku:s.definitionId,condition:"normal" as const,shortagePercent:100})):[];
+   const result=replenishAutomatedDeadZoneWeek(ledger,week,policy,overrides);
+   if(!result.ok)throw Error(result.reason);
+   ledger=result.ledger;
+   expect(validateInventory(ledger)).toBe(true);
+   expect(ledger.lots.slice(0,before.lots.length)).toEqual(before.lots);
+   const reports=new Map(result.report.map(r=>[key(r.sellerId,r.sku),r]));
+   const totals=new Map<string,number>();
+   for(const l of before.lots){const k=key(l.ownerId,l.definitionId);totals.set(k,(totals.get(k)??0)+l.quantity);}
+   const added=new Map<string,number>();
+   for(const l of ledger.lots.slice(before.lots.length)){
+    const k=key(l.ownerId,l.definitionId);
+    expect(classes.get(k)).toBe("renewable");
+    added.set(k,(added.get(k)??0)+l.quantity);
+   }
+   for(const [k,target] of targets){
+    const onHand=totals.get(k)??0,report=reports.get(k);
+    const expected=classes.get(k)==="renewable"?signalLostRestockQuantity(target,onHand,report?.condition??"normal",report?.condition==="shortage"?policy.shortagePercent:100):0;
+    if((added.get(k)??0)!==expected)throw Error("stock conservation failed: "+k);
+   }
+   expect(ledger.lots.find(l=>l.id===finite.id)?.quantity).toBe(finite.quantity-1);
+   ledger=JSON.parse(JSON.stringify(ledger));
+   expect(replenishAutomatedDeadZoneWeek(ledger,week,policy,overrides)).toEqual({ok:true,ledger,replay:true,report:result.report});
+  }
+  for(const s of sample)expect(ledger.lots.filter(l=>l.ownerId===s.ownerId&&l.definitionId===s.definitionId).reduce((n,l)=>n+l.quantity,0)).toBe(s.quantity);
+ },120000);
+});
