@@ -88,6 +88,10 @@ describe("marketplace view", () => {
     expect(screen.getByTestId("market-notice").textContent).toMatch(/quote/);
     await fireEvent.input(screen.getByTestId("gm-quote"), { target: { value: "200" } });
     await fireEvent.click(screen.getByTestId("cart-confirm"));
+    expect(screen.getByTestId("market-notice").textContent).toMatch(/GM approval/);
+    expect(campaign.value.finance.profiles[a].bank).toBe(9_000_000);
+    await fireEvent.click(screen.getByTestId("gm-approve"));
+    await fireEvent.click(screen.getByTestId("cart-confirm"));
     expect(screen.getByTestId("market-notice").textContent).toMatch(/Still needed|authorization/);
     await fireEvent.click(screen.getByTestId("gm-fin"));
     await fireEvent.click(screen.getByTestId("cart-confirm"));
