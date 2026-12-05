@@ -29,7 +29,11 @@ export function reconcileCommerceInventory(inventory:InventoryLedger,before:Fina
    const lot=next.lots.find(l=>l.id===key);
    if(!old||!lot||lot.ownerId!==old.lot.ownerId||lot.custodianId!==old.lot.custodianId||lot.quantity!==h.qty||lot.reserved!==0)return fail("holding_unavailable");
    const base={id:"commerce-custody:"+encodeURIComponent(h.instanceId)+":"+successor.custody,campaignId:inventory.campaignId,expectedRevision:next.revision,lotId:key,quantity:h.qty};
-   const result=successor.custody==="returned"?applyInventoryCommand(next,{...base,kind:"consume"}):dest?applyInventoryCommand(next,{...base,kind:"transfer",newLotId:key+":lender",destination:{ownerId:dest.lot.ownerId,custodianId:dest.lot.custodianId,locationId:dest.lot.locationId,carried:false}}):null;
+   const order=after.commerce.orders.find(o=>o.id===h.orderId);
+   const stockKey=order?order.seller+"|"+h.productId:"";
+   const restock=successor.custody==="returned"&&order?.state==="returned"&&(after.commerce.stock[stockKey]??0)-(before.commerce.stock[stockKey]??0)>0;
+   if(restock&&lot.condition!=="usable")return fail("returned_stock_not_usable");
+   const result=successor.custody==="returned"?restock&&order?applyInventoryCommand(next,{...base,kind:"transfer",newLotId:key+":restock",destination:{ownerId:order.seller,custodianId:order.seller,locationId:order.seller,carried:false}}):applyInventoryCommand(next,{...base,kind:"consume"}):dest?applyInventoryCommand(next,{...base,kind:"transfer",newLotId:key+":lender",destination:{ownerId:dest.lot.ownerId,custodianId:dest.lot.custodianId,locationId:dest.lot.locationId,carried:false}}):null;
    if(!result)return fail("missing_custody_destination");
    if(!result.ok)return fail(result.reason);
    next=result.ledger;

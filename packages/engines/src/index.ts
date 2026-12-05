@@ -32,3 +32,5 @@ export * from "./inventoryLegacyAdapters";
 export * from "./inventoryCommerceBridge";
 
 export * from "./inventoryMarketplaceStock";
+
+export * from "./inventoryInitialization";

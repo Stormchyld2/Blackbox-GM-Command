@@ -73,6 +73,11 @@
     nav.campaignSection = next.id;
     document.getElementById("campaign-tab-" + next.id)?.focus();
   }
+  function setupStock() {
+    if (!confirm("Initialize inventory once for this campaign's selected era? Existing stock and reservations will be preserved.")) return;
+    const result=campaign.initializeStock();
+    message=result.ok ? `Stock setup complete: ${result.summary.initialized} initialized, ${result.summary.preserved} preserved, ${result.summary.unresolved} offers awaiting released quantities or access.` : `Stock setup failed: ${result.reason}`;
+  }
   function setEra(value: string) {
     if (!isEra(value)) return;
     campaign.update({ era: value });
@@ -139,6 +144,12 @@
         </label>
         <label>Optional rules in play<textarea rows="3" value={c.optionalRules} oninput={(e) => campaign.update({ optionalRules: e.currentTarget.value })}></textarea></label>
         <CampaignRulesCard />
+        {#if !campaign.stockReady}
+          <button type="button" data-testid="campaign-initialize-stock" onclick={setupStock}>Initialize campaign inventory</button>
+          <p class="cv__hint">One-time setup for the selected era. Known quantities are populated automatically; unresolved offers remain unavailable until confirmed.</p>
+        {:else}
+          <p class="cv__hint">Campaign inventory initialized. Reloading will not refill stock.</p>
+        {/if}
         <div class="row">
           <button type="button" data-testid="campaign-share" onclick={shareFile}><Share2 size={16} aria-hidden="true" /> Save campaign file for players</button>
           <span class="cv__hint">Era, resource tier, optional rules and switches, and starting standing only. Players import it in the Character Creator.</span>
