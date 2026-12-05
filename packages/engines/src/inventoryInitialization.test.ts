@@ -182,3 +182,28 @@ describe("P1.5 persistent disruption windows",()=>{
   expect(()=>generateSignalLostDisruptions("a",1,{...p,shortageWeeks:53})).toThrow();
  });
 });
+
+import {deadZoneReplenishmentClass} from "./inventoryInitialization";
+describe("P2.1 definitive Dead Zone replenishment classification",()=>{
+ it("classifies every branch product according to authoritative availability and salvage flags",()=>{
+  const products=new Map(deadZoneInventory.products.map(p=>[p.id,p]));
+  const masters=new Map(deadZoneInventory.inventories.map(m=>[m.inventoryId,m]));
+  let finite=0,renewable=0;
+  for(const settlement of deadZoneInventory.settlements)for(const branch of settlement.branches){
+   const master=masters.get(branch.masterInventoryId)!;
+   for(const item of master.items){
+    const p=products.get(item.sku)!;
+    const expected=item.availability==="U"?"unavailable":item.limitedSalvage||p.sourceClass==="finite_salvage_or_exceptional"?"finite":p.weight_oz===null?"unknown":"renewable";
+    expect(deadZoneReplenishmentClass(branch.id,item.sku)).toBe(expected);
+    if(expected==="finite")finite++;
+    if(expected==="renewable")renewable++;
+   }
+  }
+  expect(finite).toBeGreaterThan(0);expect(renewable).toBeGreaterThan(0);
+ });
+ it("rejects unknown branch and SKU identities",()=>{
+  expect(deadZoneReplenishmentClass("missing","missing")).toBe("unknown");
+  const branch=deadZoneInventory.settlements.flatMap(s=>s.branches)[0];
+  expect(deadZoneReplenishmentClass(branch.id,"missing")).toBe("unknown");
+ });
+});
