@@ -124,7 +124,7 @@ describe("campaign builder", () => {
     expect(c.pcs).toHaveLength(1);
     expect(c.pcs[0].hp).toBe(99);
     // Each new campaign gets its own id; everything else is the empty campaign.
-    const blank = (c: ReturnType<typeof emptyCampaign>) => ({ ...c, id: "", finance: { ...c.finance, campaignId: "" } });
+    const blank = (c: ReturnType<typeof emptyCampaign>) => ({ ...c, id: "", finance: { ...c.finance, campaignId: "" }, inventory: { ...c.inventory, campaignId: "" } });
     expect(blank(normalizeCampaign(null))).toEqual(blank(emptyCampaign()));
   });
 });

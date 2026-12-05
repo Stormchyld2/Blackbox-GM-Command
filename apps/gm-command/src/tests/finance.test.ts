@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/svelte";
 import { advanceTo, createAgreement, setProfile, type FinanceLedger, type NewAgreement, type Result } from "@blackbox/engines";
 import FinanceView from "../components/FinanceView.svelte";
-import { campaign, parseCampaign, CAMPAIGN_KEY, SCHEMA_VERSION } from "../lib/campaign.svelte";
+import { campaign, parseCampaign, CAMPAIGN_KEY, SCHEMA_VERSION, LEGACY_CAMPAIGN_KEY } from "../lib/campaign.svelte";
 import { runFinance } from "../lib/finance.svelte";
 import { settings } from "../lib/settings.svelte";
 
@@ -229,13 +229,17 @@ describe("persistence and isolation", () => {
   });
   it("a legacy local save (schema 2) is migrated and the original is kept as a backup", () => {
     campaign.reloadFromDisk();
-    localStorage.setItem(CAMPAIGN_KEY, JSON.stringify({ schemaVersion: 2, revision: 4, updatedAt: "x", campaign: { id: "old", name: "Legacy", pcs: [] } }));
+    localStorage.removeItem(LEGACY_CAMPAIGN_KEY);
+    const original = JSON.stringify({ schemaVersion: 2, revision: 4, updatedAt: "x", campaign: { id: "old", name: "Legacy", pcs: [] } });
+    localStorage.setItem(CAMPAIGN_KEY, original);
     campaign.reloadFromDisk();
     expect(campaign.value.finance.agreements).toEqual([]);
-    expect(SCHEMA_VERSION).toBe(3);
+    expect(SCHEMA_VERSION).toBe(4);
+    expect(campaign.value.inventory).toMatchObject({ campaignId: "old", revision: 0, lots: [], applied: [] });
     expect(campaign.persistenceError).toBe("");
     expect(campaign.save()).toBe(true);
-    expect(JSON.parse(localStorage.getItem(CAMPAIGN_KEY)!).schemaVersion).toBe(3);
+    expect(JSON.parse(localStorage.getItem(CAMPAIGN_KEY)!).schemaVersion).toBe(SCHEMA_VERSION);
+    expect(localStorage.getItem(LEGACY_CAMPAIGN_KEY)).toBe(original);
   });
   it("a new campaign inherits no agreements, arrears or repossessions, and switching shows only that campaign", () => {
     const a = addPc("Ana"); profile(a); finance(a);
@@ -254,8 +258,19 @@ describe("persistence and isolation", () => {
     const a = addPc("Ana"); profile(a); finance(a);
     const data = JSON.parse(campaign.toJson());
     data.campaign.id = "someone-elses-campaign";
+    data.campaign.inventory.campaignId = data.campaign.id;
     const c = parseCampaign(JSON.stringify(data));
     expect(c.finance.agreements).toEqual([]);
+    expect(c.inventory.campaignId).toBe(data.campaign.id);
+  });
+  it("rejects a foreign inventory ledger without replacing the current campaign", () => {
+    const before = campaign.toJson();
+    const disk = localStorage.getItem(CAMPAIGN_KEY);
+    const data = JSON.parse(before);
+    data.campaign.inventory.campaignId = "foreign-campaign";
+    expect(() => parseCampaign(JSON.stringify(data))).toThrow(/Invalid campaign inventory/);
+    expect(campaign.toJson()).toBe(before);
+    expect(localStorage.getItem(CAMPAIGN_KEY)).toBe(disk);
   });
   it("a new character, even of the same player, starts with no history", () => {
     const a = addPc("Ana"); profile(a); finance(a);
