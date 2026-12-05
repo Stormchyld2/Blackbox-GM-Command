@@ -12,7 +12,7 @@ import { STANDING_MAX, STANDING_MIN, STANDING_START, STANDING_STEPS, isValidStan
 import { COLLECTIONS, COLLECTION_BY_KEY, blankItem, normalizeItem, type CollectionKey, type Item } from "./collections";
 import { isEra, type EraId } from "./era";
 import { defaultMissionSettings, emptyLedger, normalizeLedger, normalizeMail, normalizeMissionSettings, type FinanceLedger, type MailMessage, type MissionSettings } from "@blackbox/engines";
-import { emptyInventory, validateInventory, applyInventoryCommand, type InventoryLedger, type InventoryCommand } from "@blackbox/engines";
+import { applyInventoryTrade, type InventoryTrade, emptyInventory, validateInventory, applyInventoryCommand, type InventoryLedger, type InventoryCommand } from "@blackbox/engines";
 import { readJson, writeJson } from "./storage";
 
 export const CAMPAIGN_KEY = "blackbox-gm-command:campaign";
@@ -713,6 +713,16 @@ export class CampaignStore {
     this.value = next;
     this.savedAt = Date.now();
     return {ok:true,replay:false};
+  }
+  /** Host-authorized local trade: inventory and finance commit together. */
+  runInventoryTrade(command: InventoryTrade): {ok:true;replay:boolean}|{ok:false;reason:string} {
+    const result=applyInventoryTrade($state.snapshot(this.value.inventory) as InventoryLedger,$state.snapshot(this.value.finance) as FinanceLedger,command);
+    if(!result.ok)return result;
+    if(result.replay)return this.checkExternalChange()?{ok:true,replay:true}:{ok:false,reason:"save_failed"};
+    const next={...this.value,inventory:result.inventory,finance:result.finance};
+    const ok=this.persist(next);this.saveFailed=!ok;
+    if(!ok)return {ok:false,reason:"save_failed"};
+    this.value=next;this.savedAt=Date.now();return {ok:true,replay:false};
   }
   save(): boolean {
     const ok = this.persist(this.value);

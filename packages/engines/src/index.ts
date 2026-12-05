@@ -23,3 +23,4 @@ export * from "./notices";
 export * from "./fog";
 export * from "./inventory";
 export * from "./inventoryDirectory";
+export * from "./inventoryTrade";
