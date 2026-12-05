@@ -81,3 +81,11 @@ export function initializeCampaignStock(ledger:InventoryLedger,era:InventoryEra,
   return validateInventory(next)?{ok:true,ledger:next,summary}:{ok:false,reason:"invalid_result"};
  }catch(e){return {ok:false,reason:e instanceof Error?e.message:"initialization_failed"};}
 }
+
+/** Supply affects incoming stock only, never existing shelf stock or reservations. */
+export type SupplyCondition="normal"|"shortage"|"outage";
+export function signalLostRestockQuantity(target:number,onHand:number,condition:SupplyCondition,shortagePercent:number):number {
+ if(![target,onHand,shortagePercent].every(n=>Number.isSafeInteger(n)&&n>=0)||shortagePercent>100||!["normal","shortage","outage"].includes(condition))throw Error("invalid_supply_policy");
+ const deficit=Math.max(0,target-onHand);
+ return condition==="outage"?0:condition==="shortage"?Math.floor(deficit*shortagePercent/100):deficit;
+}
