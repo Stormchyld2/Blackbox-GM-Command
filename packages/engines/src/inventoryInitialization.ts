@@ -1,42 +1,72 @@
-import {coreInventory, market} from "@blackbox/rules";
-import {applyInventoryCommand,validateInventory,type InventoryLedger} from "./inventory";
-import {inventoryDirectoryForEra,type InventoryEra} from "./inventoryDirectory";
+import {coreInventory,deadZoneInventory} from "@blackbox/rules";
+import {validateInventory,type InventoryLedger,type InventoryLot} from "./inventory";
+import type {InventoryEra} from "./inventoryDirectory";
 
-export interface StockInitialization {era:InventoryEra; initialized:number; preserved:number; unresolved:number; day:number}
+export interface StockPolicy {common:number;restricted:number;rare:number;unknown:number;asset:number;finite:number;local:number;referencePercent:number}
+/** Proposed, configurable playtest targets; never canonical item statistics or access permission. */
+export const defaultStockPolicy=(era:InventoryEra):StockPolicy=>era==="core"
+ ?{common:12,restricted:12,rare:2,unknown:6,asset:1,finite:1,local:6,referencePercent:100}
+ :era==="signal-lost"?{common:6,restricted:6,rare:1,unknown:3,asset:1,finite:1,local:3,referencePercent:50}
+ :{common:4,restricted:4,rare:1,unknown:2,asset:1,finite:1,local:4,referencePercent:100};
+export interface StockInitialization {era:InventoryEra; initialized:number; preserved:number; unresolved:number; day:number;policy:StockPolicy}
 export type StockInitializationResult={ok:true;ledger:InventoryLedger;summary:StockInitialization}|{ok:false;reason:string};
 const marker="campaign-stock:initialized";
 export const stockInitialized=(ledger:InventoryLedger)=>ledger.applied.some(a=>a.id===marker);
-/** Seed only established legacy playtest checkout offers with known reference quantities.
- * The consolidated authoring catalogues are not released. Unknown and unreleased offers
- * remain unresolved, not unlimited stock. Seller names are the existing checkout custody
- * keys; map canonical retailer IDs explicitly, never create parallel ID-owned stock.
- * A zero-quantity lot or historical reservation counts as existing stock.
- */
-export function initializeCampaignStock(ledger:InventoryLedger,era:InventoryEra,day:number):StockInitializationResult {
- if(!validateInventory(ledger)||!Number.isSafeInteger(day)||day<1)return {ok:false,reason:"invalid_initialization"};
+export function stockTarget(policy:StockPolicy,availability:string|null,reference:number|null,asset:boolean,finite=false,local=false):number{
+ if(availability==="U")return 0;
+ if(reference!==null)return Math.floor(reference*policy.referencePercent/100);
+ if(finite)return policy.finite;
+ if(asset)return policy.asset;
+ if(local)return policy.local;
+ return availability==="C"?policy.common:availability==="R"?policy.restricted:availability==="Ra"?policy.rare:policy.unknown;
+}
+/** All seller scopes initialized in a single pure atomic batch. No legacy catalogue dependency.
+ * Existing display-name custody keys are recognized as aliases; new lots use canonical IDs.
+ * Unknown local mass/units and specified lots are not materialized as physical inventory.
+ * Stock is not checkout authorization. */
+export function initializeCampaignStock(ledger:InventoryLedger,era:InventoryEra,day:number,policy:StockPolicy=defaultStockPolicy(era)):StockInitializationResult {
+ if(!validateInventory(ledger)||!Number.isSafeInteger(day)||day<1||!["core","signal-lost","dead-zone"].includes(era)||Object.keys(defaultStockPolicy(era)).some(k=>{const n=policy[k as keyof StockPolicy];return !Number.isSafeInteger(n)||n<0||n>10000;} )||policy.referencePercent>100)return {ok:false,reason:"invalid_initialization"};
  if(stockInitialized(ledger))return {ok:false,reason:"already_initialized"};
-
- let next=ledger,initialized=0,preserved=0,unresolved=0;
- const retailers=new Map(coreInventory.retailers.map(r=>[r.id,r.name]));
- const products=new Map(market.products.map(p=>[p.id,p]));
- const directory=inventoryDirectoryForEra(era);
- if(directory.kind==="dead-zone"){
-  for(const settlement of directory.settlements())for(const branch of directory.branchesForSettlement(settlement.settlementId))for(const offer of directory.offers(branch.id)){
-   if(next.lots.some(l=>l.ownerId===branch.id&&l.definitionId===offer.sku))preserved++;else unresolved++;
-  }
- }else for(const offer of coreInventory.listings){
-  const p=products.get(offer.product_id),seller=retailers.get(offer.retailer_id);
-  if(!p||seller!==p.retailer||offer.reference_stock===null){unresolved++;continue;}
-  if(next.lots.some(l=>l.definitionId===p.id&&(l.ownerId===seller||l.ownerId===offer.retailer_id))){preserved++;continue;}
-  if(era==="signal-lost"){unresolved++;continue;} // surviving access and quantities are not established
-  const id="campaign-stock:"+encodeURIComponent(offer.retailer_id)+":"+encodeURIComponent(p.id);
-  if(offer.reference_stock===0){preserved++;continue;}
-  const result=applyInventoryCommand(next,{kind:"receive",id,campaignId:next.campaignId,expectedRevision:next.revision,lot:{id,definitionId:p.id,ownerId:seller,custodianId:seller,locationId:seller,unit:"each",quantity:offer.reference_stock,reserved:0,condition:"usable",unitWeightOz:p.weightOz,carried:false,asset:p.kind!=="equipment"}});
-  if(!result.ok)return result;
-  next=result.ledger;initialized++;
+ const lots:InventoryLot[]=[...ledger.lots],applied=[...ledger.applied];
+ const key=(seller:string,sku:string)=>JSON.stringify([seller,sku]);
+ const existing=new Set(lots.map(l=>key(l.ownerId,l.definitionId)));
+ const ids=new Set(lots.map(l=>l.id)),receipts=new Set(applied.map(a=>a.id));
+ let initialized=0,preserved=0,unresolved=0;
+ function seed(seller:string,alias:string,sku:string,weight:number|null,unit:string,asset:boolean,quantity:number){
+  if(existing.has(key(seller,sku))||existing.has(key(alias,sku))){preserved++;return;}
+  if(weight===null||!Number.isFinite(weight)||weight<0||!unit){unresolved++;return;}
+  const id="campaign-stock:"+encodeURIComponent(seller)+":"+encodeURIComponent(sku);
+  if(ids.has(id)||receipts.has(id))throw Error("stock_identity_conflict");
+  const lot:InventoryLot={id,definitionId:sku,ownerId:seller,custodianId:seller,locationId:seller,unit,quantity,reserved:0,condition:"usable",unitWeightOz:weight,carried:false,asset};
+  lots.push(lot);ids.add(id);existing.add(key(seller,sku));
+  applied.push({id,fingerprint:JSON.stringify(["seed",lot])});receipts.add(id);initialized++;
  }
- // Durable campaign-wide receipt, even if all offers already existed. No synthetic item.
- const summary={era,initialized,preserved,unresolved,day};
- next={...next,revision:next.revision+1,applied:[...next.applied,{id:marker,fingerprint:JSON.stringify(summary)}]};
- return validateInventory(next)?{ok:true,ledger:next,summary}:{ok:false,reason:"invalid_result"};
+ try{
+  if(era==="dead-zone"){
+   const products=new Map(deadZoneInventory.products.map(p=>[p.id,p]));
+   const inventories=new Map(deadZoneInventory.inventories.map(m=>[m.inventoryId,m]));
+   for(const settlement of deadZoneInventory.settlements)for(const branch of settlement.branches){
+    const master=inventories.get(branch.masterInventoryId);if(!master)throw Error("missing_master");
+    for(const item of master.items){
+     const p=products.get(item.sku);if(!p)throw Error("missing_product");
+     const asset=p.inventory_kind!=="equipment";
+     seed(branch.id,branch.id,p.id,p.weight_oz,"each",asset,stockTarget(policy,item.availability,null,asset,item.limitedSalvage||p.sourceClass==="finite_salvage_or_exceptional"));
+    }
+    // No fabricated weight or conversion for local goods. Preserve existing holdings.
+    for(const sku of master.localItemIds){if(existing.has(key(branch.id,sku)))preserved++;else unresolved++;}
+   }
+  }else{
+   const products=new Map(coreInventory.products.map(p=>[p.id,p]));
+   const retailers=new Map(coreInventory.retailers.map(r=>[r.id,r.name]));
+   for(const offer of coreInventory.listings){
+    const p=products.get(offer.product_id),alias=retailers.get(offer.retailer_id);if(!p||!alias)throw Error("missing_offer_identity");
+    const availability=offer.era_availability?.split("/")[era==="core"?0:1]??null;
+    const asset=p.inventory_kind!=="equipment";
+    seed(offer.retailer_id,alias,p.id,p.weight_oz,"each",asset,stockTarget(policy,availability,offer.reference_stock,asset));
+   }
+  }
+  const summary={era,initialized,preserved,unresolved,day,policy:{...policy}};
+  const next={...ledger,revision:ledger.revision+1,lots,applied:[...applied,{id:marker,fingerprint:JSON.stringify(summary)}]};
+  return validateInventory(next)?{ok:true,ledger:next,summary}:{ok:false,reason:"invalid_result"};
+ }catch(e){return {ok:false,reason:e instanceof Error?e.message:"initialization_failed"};}
 }
