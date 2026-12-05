@@ -25,3 +25,42 @@ describe("two definitive inventory catalogues",()=>{
   expect(deadZoneInventory).not.toHaveProperty("proprietorIdentities");expect(deadZoneInventory).not.toHaveProperty("supplierOperations");
  });
 });
+
+import {merchandiseEligibilityForOffer,classifyMerchandiseAvailability} from "./inventoryDirectory";
+describe("P3.1 definitive eligibility",()=>{
+ it("preserves every Core and Signal Lost listing access and approval flag",()=>{
+  const products=new Map(coreInventory.products.map(p=>[p.id,p]));
+  for(const era of ["core","signal-lost"] as const){
+   const directory=buildCoreDirectory(coreInventory as unknown as CoreCatalogue,era);
+   for(const l of coreInventory.listings){
+    const o=directory.offer(l.retailer_id,l.product_id)!;
+    const p=products.get(l.product_id)!;
+    expect(o.requiresGmApproval).toBe(p.requires_gm_approval);
+    expect(o.accessCondition).toBe(era==="core"?l.core_access:l.signal_lost_access);
+    const status=classifyMerchandiseAvailability(o.availability);
+    expect(merchandiseEligibilityForOffer(o)).toBe(status==="unavailable"||status==="unresolved"?status:p.requires_gm_approval?"restricted":status);
+    expect(o.checkoutEnabled).toBe(false);
+   }
+  }
+ });
+ it("preserves Dead Zone approval flags and classifies every distribution channel",()=>{
+  const directory=buildDeadZoneDirectory(deadZoneInventory as unknown as DeadZoneCatalogue);
+  const products=new Map(deadZoneInventory.products.map(p=>[p.id,p]));
+  for(const s of deadZoneInventory.settlements)for(const b of s.branches)for(const o of directory.offers(b.id)){
+   const eligibility=merchandiseEligibilityForOffer(o);
+   if(o.local)expect(eligibility).toBe(o.channel==="local_trade"?"ordinary":o.channel==="specialist_trade"||o.channel==="repair_salvage"?"restricted":"unresolved");
+   else{
+    expect(o.requiresGmApproval).toBe(products.get(o.sku)?.requires_gm_approval);
+    expect(eligibility).toBe(o.availability==="U"?"unavailable":"restricted");
+   }
+   expect(o.checkoutEnabled).toBe(false);
+  }
+ });
+ it("fails closed on unknown codes and prioritizes unavailable",()=>{
+  expect(classifyMerchandiseAvailability("unexpected")).toBe("unresolved");
+  expect(merchandiseEligibilityForOffer(undefined)).toBe("unresolved");
+  const o=buildCoreDirectory(fixture().core,"core").offer("R1","P")!;
+  expect(merchandiseEligibilityForOffer({...o,availability:"U",requiresGmApproval:true})).toBe("unavailable");
+  expect(merchandiseEligibilityForOffer({...o,channel:"unexpected"})).toBe("unresolved");
+ });
+});
