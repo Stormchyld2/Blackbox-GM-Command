@@ -85,3 +85,33 @@ describe("Signal Lost weekly replenishment",()=>{
   expect(replenishSignalLostWeek(core.ledger,1)).toEqual({ok:false,reason:"wrong_era"});
  });
 });
+
+import {generateSignalLostDisruptions,replenishAutomatedSignalLostWeek} from "./inventoryInitialization";
+describe("P1.3 automated supply disruptions",()=>{
+ const policy={seed:"test",shortageBasisPoints:2500,outageBasisPoints:2500,shortagePercent:40};
+ it("is deterministic, varies by campaign and week, and supports zero disruption",()=>{
+  const a=generateSignalLostDisruptions("a",1,policy);
+  expect(a.length).toBeGreaterThan(0);
+  expect(generateSignalLostDisruptions("a",1,policy)).toEqual(a);
+  expect(generateSignalLostDisruptions("a",2,policy)).not.toEqual(a);
+  expect(generateSignalLostDisruptions("b",1,policy)).not.toEqual(a);
+  expect(generateSignalLostDisruptions("a",1,{...policy,shortageBasisPoints:0,outageBasisPoints:0})).toEqual([]);
+ });
+ it("rejects invalid probability and severity",()=>{
+  expect(()=>generateSignalLostDisruptions("a",1,{...policy,outageBasisPoints:9000})).toThrow();
+  expect(()=>generateSignalLostDisruptions("a",1,{...policy,shortagePercent:101})).toThrow();
+ });
+ it("honors explicit normal GM override and preserves weekly replay",()=>{
+  const init=initializeCampaignStock(emptyInventory("auto"),"signal-lost",1);
+  if(!init.ok)throw Error(init.reason);
+  const all={...policy,shortageBasisPoints:0,outageBasisPoints:10000};
+  const generated=generateSignalLostDisruptions("auto",2,all);
+  const chosen=generated.find(o=>init.ledger.lots.some(l=>l.ownerId===o.sellerId&&l.definitionId===o.sku&&l.quantity>=1))!;
+  const result=replenishAutomatedSignalLostWeek(init.ledger,2,all,[{...chosen,condition:"normal",shortagePercent:100}]);
+  if(!result.ok)throw Error(result.reason);
+  expect(result.report.some(o=>o.sellerId===chosen.sellerId&&o.sku===chosen.sku)).toBe(false);
+  expect(result.report.length).toBeGreaterThan(0);
+  expect(result.ledger.lots).toEqual(init.ledger.lots);
+  expect(replenishAutomatedSignalLostWeek(result.ledger,2,all)).toEqual({...result,replay:true});
+ });
+});
