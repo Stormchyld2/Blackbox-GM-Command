@@ -22,6 +22,12 @@ describe("campaign stock initialization",()=>{
   expect(result.ledger.lots.filter(l=>l.definitionId==="SKU-0001")).toEqual(reserved.ledger.lots);
  });
  it("does not invent disrupted-era stock",()=>{
-  for(const era of ["signal-lost","dead-zone"] as const)expect(initializeCampaignStock(emptyInventory("a"),era,1)).toEqual({ok:false,reason:"era_supply_policy_required"});
+  for(const era of ["signal-lost","dead-zone"] as const){
+   const result=initializeCampaignStock(emptyInventory("a"),era,1);
+   expect(result.ok).toBe(true);if(!result.ok)continue;
+   expect(result.ledger.lots).toEqual([]);
+   expect(result.summary.unresolved).toBeGreaterThan(0);
+   expect(initializeCampaignStock(result.ledger,era,8)).toEqual({ok:false,reason:"already_initialized"});
+  }
  });
 });
