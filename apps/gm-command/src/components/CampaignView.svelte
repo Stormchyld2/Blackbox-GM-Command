@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { toasts } from "../lib/toasts.svelte";
   /** The short campaign builder: one screen, saved on this device. */
   import { Download, Share2, Upload } from "lucide-svelte";
   import { TIERS } from "@blackbox/engines";
@@ -31,7 +32,7 @@
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    message = "Campaign exported to a file.";
+    message = ""; toasts.success("Campaign exported", "Saved to a file.");
   }
 
   const TIER_LABEL = { constrained: "Constrained", ordinary: "Ordinary", "well-supported": "Well-supported" } as const;
@@ -45,7 +46,7 @@
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    message = "Campaign file for players saved: it carries only the era, resource tier and optional rules. Send it to each player.";
+    message = ""; toasts.success("Player campaign file saved", "It carries only the era, resource tier and optional rules. Send it to each player.");
   }
 
   async function importFile(event: Event) {
@@ -57,9 +58,9 @@
       if (file.size > 256 * 1024 * 1024) throw new Error("Campaign file exceeds 256 MB.");
       const text = await file.text();
       const { campaign: next } = parseCampaignFile(text);
-      if (!confirm(`Replace "${c.name || "Unnamed campaign"}" with "${next.name || "Unnamed campaign"}"?`)) { message = "Import cancelled."; return; }
+      if (!confirm(`Replace "${c.name || "Unnamed campaign"}" with "${next.name || "Unnamed campaign"}"?`)) { message = ""; toasts.info("Import cancelled"); return; }
       const { restored, mapCount } = await replaceCampaignFile(text);
-      message = `Imported “${next.name || "unnamed campaign"}”. The previous campaign, maps and referenced images were backed up on this device.${restored ? ` ${restored} handout image${restored === 1 ? "" : "s"} restored.` : ""}${mapCount ? ` ${mapCount} map${mapCount === 1 ? "" : "s"} restored.` : ""}`;
+      message = ""; toasts.success(`Imported “${next.name || "unnamed campaign"}”`, `The previous campaign, maps and referenced images were backed up on this device.${restored ? ` ${restored} handout image${restored === 1 ? "" : "s"} restored.` : ""}${mapCount ? ` ${mapCount} map${mapCount === 1 ? "" : "s"} restored.` : ""}`);
     } catch (e) {
       message = e instanceof Error ? e.message : "Could not import that file.";
     }

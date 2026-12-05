@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { toasts } from "../lib/toasts.svelte";
   /**
    * Settings, in tabs. One component and one stored set of values
    * (settings.svelte.ts), so the same dialog opens from the GM Screen now and
@@ -34,7 +35,7 @@
   async function backUpNow() {
     if (backupBusy) return;
     backupBusy = true;
-    try { await backupCampaign(); await refreshBackups(); backupNote = "Complete campaign backed up."; }
+    try { await backupCampaign(); await refreshBackups(); backupNote = ""; toasts.success("Backup complete", "Complete campaign backed up."); }
     catch (e) { backupNote = e instanceof Error ? e.message : "Backup failed."; }
     finally { backupBusy = false; }
   }
@@ -43,7 +44,7 @@
     const found = backups.find(b => b.at === at);
     if (!found) return;
     backupBusy = true;
-    try { await replaceCampaignFile(found.text); await refreshBackups(); backupNote = "Complete campaign restored."; }
+    try { await replaceCampaignFile(found.text); await refreshBackups(); backupNote = ""; toasts.success("Restore complete", "Complete campaign restored."); }
     catch (e) { backupNote = e instanceof Error ? e.message : "Restore failed."; }
     finally { backupBusy = false; }
   }

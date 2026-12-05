@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { toasts } from "../lib/toasts.svelte";
   /**
    * Mailbox, GM side. Messages between player characters are delivered automatically and are not shown here (the GM does
    * not read other people's mail). This page shows mail sent to the GM, lets the GM write as themself, an NPC or an
@@ -35,7 +36,7 @@
       refs = r.refs;
     }
     note = composeFromGm({ to, asName, npc, subject, body, replyTo, attachments: refs });
-    if (!note) { subject = ""; body = ""; replyTo = ""; files = []; note = "Sent."; }
+    if (!note) { subject = ""; body = ""; replyTo = ""; files = []; toasts.success("Message sent"); }
   }
   function reply(m: { id: string; from: string; subject: string }) {
     to = m.from; replyTo = m.id; subject = m.subject.startsWith("Re: ") ? m.subject : `Re: ${m.subject}`;
