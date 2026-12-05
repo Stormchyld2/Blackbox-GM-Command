@@ -176,3 +176,23 @@ export function replenishAutomatedSignalLostWeek(ledger:InventoryLedger,week:num
   return replenishSignalLostWeek(ledger,week,[...combined.values()],policy);
  }catch(e){return {ok:false,reason:e instanceof Error?e.message:"disruption_failed"};}
 }
+
+/** Finite salvage is never automatically recreated. Unknown physical units remain unresolved. */
+export function deadZoneReplenishmentClass(sellerId:string,sku:string):"renewable"|"finite"|"unavailable"|"unknown"{
+ const branch=deadZoneInventory.settlements.flatMap(s=>s.branches).find(b=>b.id===sellerId);
+ const master=deadZoneInventory.inventories.find(m=>m.inventoryId===branch?.masterInventoryId);
+ if(!master)return "unknown";
+ const item=master.items.find(i=>i.sku===sku);
+ if(item){
+  const p=deadZoneInventory.products.find(p=>p.id===sku);
+  if(!p)return "unknown";
+  if(item.availability==="U")return "unavailable";
+  if(item.limitedSalvage||p.sourceClass==="finite_salvage_or_exceptional")return "finite";
+  return p.weight_oz===null?"unknown":"renewable";
+ }
+ const aliases=new Map([["DZ-LOCAL-030","DZ-LOCAL-131"],["DZ-LOCAL-112","DZ-LOCAL-111"],["DZ-LOCAL-147","DZ-LOCAL-035"]]);
+ const canonical=aliases.get(sku)??sku;
+ if(!master.localItemIds.some(id=>(aliases.get(id)??id)===canonical))return "unknown";
+ const local=deadZoneInventory.localItems.find(p=>p.id===canonical);
+ return local?.saleUnit&&resolveDeadZoneSaleUnit(local.saleUnit).weightOz!==null?"renewable":"unknown";
+}
