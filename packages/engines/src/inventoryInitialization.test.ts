@@ -280,3 +280,35 @@ describe("P2.3 automated Dead Zone disruptions",()=>{
   expect(replenishAutomatedDeadZoneWeek(recovered.ledger,3,outage)).toEqual({...recovered,replay:true});
  });
 });
+
+import {reconcileDeadZoneStockCatalogue} from "./inventoryInitialization";
+describe("P2.4 definitive branch reconciliation",()=>{
+ it("covers every source offer without duplicate canonical identities or invented mass",()=>{
+  const rows=reconcileDeadZoneStockCatalogue();
+  const keys=new Set(rows.map(r=>JSON.stringify([r.sellerId,r.sku])));
+  expect(keys.size).toBe(rows.length);
+  for(const settlement of deadZoneInventory.settlements)for(const branch of settlement.branches){
+   const master=deadZoneInventory.inventories.find(m=>m.inventoryId===branch.masterInventoryId)!;
+   const actual=new Set(rows.filter(r=>r.sellerId===branch.id).flatMap(r=>r.sourceIds));
+   expect(actual).toEqual(new Set([...master.items.map(i=>i.sku),...master.localItemIds]));
+  }
+  for(const row of rows){
+   expect(row.requiresMeasurement).toBe(row.weightOz===null);
+   if(row.sku.startsWith("DZ-LOCAL-")&&row.saleUnit)expect(row.weightOz).toBe(resolveDeadZoneSaleUnit(row.saleUnit).weightOz);
+  }
+ });
+ it("never initializes unresolved mass or automatically restores depleted finite salvage",()=>{
+  const rows=reconcileDeadZoneStockCatalogue();
+  const init=initializeCampaignStock(emptyInventory("dz-reconcile"),"dead-zone",1);
+  if(!init.ok)throw Error(init.reason);
+  const unresolved=new Set(rows.filter(r=>r.requiresMeasurement).map(r=>JSON.stringify([r.sellerId,r.sku])));
+  expect(unresolved.size).toBeGreaterThan(0);
+  expect(init.ledger.lots.every(l=>!unresolved.has(JSON.stringify([l.ownerId,l.definitionId])))).toBe(true);
+  const finite=new Set(rows.filter(r=>r.classification==="finite").map(r=>JSON.stringify([r.sellerId,r.sku])));
+  expect(finite.size).toBeGreaterThan(0);
+  const depleted={...init.ledger,lots:init.ledger.lots.map(l=>finite.has(JSON.stringify([l.ownerId,l.definitionId]))?{...l,quantity:0}:l)};
+  const result=replenishDeadZoneWeek(depleted,2);
+  if(!result.ok)throw Error(result.reason);
+  expect(result.ledger.lots.filter(l=>finite.has(JSON.stringify([l.ownerId,l.definitionId]))).every(l=>l.quantity===0)).toBe(true);
+ });
+});
