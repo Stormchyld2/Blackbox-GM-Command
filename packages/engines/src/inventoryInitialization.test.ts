@@ -207,3 +207,40 @@ describe("P2.1 definitive Dead Zone replenishment classification",()=>{
   expect(deadZoneReplenishmentClass(branch.id,"missing")).toBe("unknown");
  });
 });
+
+import {replenishDeadZoneWeek} from "./inventoryInitialization";
+describe("P2.2 branch weekly replenishment",()=>{
+ it("refills renewable stock independently and never recreates finite salvage",()=>{
+  const init=initializeCampaignStock(emptyInventory("dz-week"),"dead-zone",1);
+  if(!init.ok)throw Error(init.reason);
+  const renewable=init.ledger.lots.find(l=>l.quantity>=2&&deadZoneReplenishmentClass(l.ownerId,l.definitionId)==="renewable")!;
+  const finite=init.ledger.lots.find(l=>l.quantity>=1&&deadZoneReplenishmentClass(l.ownerId,l.definitionId)==="finite")!;
+  expect(renewable).toBeDefined();expect(finite).toBeDefined();
+  let ledger=init.ledger;
+  for(const l of [renewable,finite]){
+   const spent=applyInventoryCommand(ledger,{id:"spent:"+l.id,campaignId:ledger.campaignId,expectedRevision:ledger.revision,kind:"consume",lotId:l.id,quantity:1});
+   if(!spent.ok)throw Error(spent.reason);ledger=spent.ledger;
+  }
+  const result=replenishDeadZoneWeek(ledger,2);
+  if(!result.ok)throw Error(result.reason);
+  expect(result.ledger.lots.slice(0,ledger.lots.length)).toEqual(ledger.lots);
+  const added=result.ledger.lots.slice(ledger.lots.length);
+  expect(added).toHaveLength(1);
+  expect(added[0]).toMatchObject({ownerId:renewable.ownerId,definitionId:renewable.definitionId,quantity:1});
+  expect(replenishDeadZoneWeek(result.ledger,2)).toEqual({...result,replay:true});
+  expect(replenishDeadZoneWeek(result.ledger,1)).toEqual({ok:false,reason:"stale_week"});
+ });
+ it("preserves stock and reservations under a branch outage",()=>{
+  const init=initializeCampaignStock(emptyInventory("dz-outage"),"dead-zone",1);
+  if(!init.ok)throw Error(init.reason);
+  const l=init.ledger.lots.find(l=>l.quantity>=2&&deadZoneReplenishmentClass(l.ownerId,l.definitionId)==="renewable")!;
+  const hold=applyInventoryCommand(init.ledger,{id:"hold",campaignId:"dz-outage",expectedRevision:init.ledger.revision,kind:"reserve",lotId:l.id,quantity:1});
+  if(!hold.ok)throw Error(hold.reason);
+  const sale=applyInventoryCommand(hold.ledger,{id:"sale",campaignId:"dz-outage",expectedRevision:hold.ledger.revision,kind:"consume",lotId:l.id,quantity:1});
+  if(!sale.ok)throw Error(sale.reason);
+  const outage=replenishDeadZoneWeek(sale.ledger,2,[{sellerId:l.ownerId,sku:l.definitionId,condition:"outage",shortagePercent:0}]);
+  if(!outage.ok)throw Error(outage.reason);
+  expect(outage.ledger.lots).toEqual(sale.ledger.lots);
+  expect(outage.report).toContainEqual({sellerId:l.ownerId,sku:l.definitionId,condition:"outage",target:l.quantity,onHand:l.quantity-1,received:0});
+ });
+});
