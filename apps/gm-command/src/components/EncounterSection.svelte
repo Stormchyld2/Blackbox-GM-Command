@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { toasts, undoReplacesConfirm } from "../lib/toasts.svelte";
   /**
    * Encounter board and initiative tracker (F11 §4.1 to 4.4, F12, GM-02).
    * Every participant rolls one D20 and adds the Initiative modifier (IM) once
@@ -150,6 +151,8 @@
       if (eligible(order[i], enc.round)) {
         campaign.editEncounter(enc.id, { turnId: order[i].id });
         notice.text = expireReady(order[i].id);
+        toasts.markCombat();
+        toasts.info(`Next up: ${order[i].name || "Combatant"}`, `Round ${enc.round}`, { key: "combat", essential: true, timeout: 3500 });
         return;
       }
     }
@@ -165,6 +168,8 @@
       turnId: first?.id ?? "",
       combatants: enc.combatants.map((c) => ({ ...c, main: false, move: false, reaction: false, delaying: false })),
     });
+    toasts.markCombat();
+    toasts.info(`Round ${round} begins`, first ? `${first.name || "Combatant"} acts first.` : "", { key: "combat", essential: true, timeout: 4000 });
     notice.text =
       (lost.length ? `${lost.join(", ")} delayed and never acted, so lost that round's main action and movement; the score is unchanged. ` : "") +
       (first ? expireReady(first.id) : "") +
@@ -216,7 +221,7 @@
     {/if}
     <button type="button" data-testid="add-encounter" onclick={newEncounter}><Plus size={15} aria-hidden="true" /> New encounter</button>
     {#if enc}
-      <button type="button" class="muted" aria-label="Delete encounter: {enc.name || 'Unnamed encounter'}" onclick={() => { if (confirm(`Delete ${enc.name || "this encounter"}?`)) campaign.removeEncounter(enc.id); }}><Trash2 size={14} aria-hidden="true" /> Delete</button>
+      <button type="button" class="muted" aria-label="Delete encounter: {enc.name || 'Unnamed encounter'}" onclick={() => { if (undoReplacesConfirm() || confirm(`Delete ${enc.name || "this encounter"}?`)) campaign.removeEncounter(enc.id); }}><Trash2 size={14} aria-hidden="true" /> Delete</button>
     {/if}
   </div>
 

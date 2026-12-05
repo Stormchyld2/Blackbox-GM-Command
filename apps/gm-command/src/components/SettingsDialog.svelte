@@ -9,7 +9,7 @@
   import { ArrowLeft, ArrowRight } from "lucide-svelte";
   import { ACCENTS, Modal } from "@blackbox/shared-ui";
   import { panel, reference } from "@blackbox/rules";
-  import { HIGHLIGHT_CHOICES, settings } from "../lib/settings.svelte";
+  import { HIGHLIGHT_CHOICES, TIMER_MARK_CHOICES, TOAST_CORNERS, settings, type NotifySettings, type ToastCorner } from "../lib/settings.svelte";
   import { SHORTCUTS, shortcutLabel } from "../lib/shortcuts";
   import { BACKUPS_KEPT, campaign } from "../lib/campaign.svelte";
   import { backupCampaign, fullBackups, replaceCampaignFile, type FullBackup } from "../lib/campaignBackups";
@@ -21,9 +21,11 @@
     { id: "appearance", label: "Appearance" },
     { id: "gm-screen", label: "GM Screen" },
     { id: "keyboard", label: "Keyboard" },
+    { id: "notifications", label: "Notifications" },
     { id: "backup", label: "Backup" },
     { id: "about", label: "About" },
   ] as const;
+  const setNotify = (patch: Partial<NotifySettings>) => settings.update({ notify: { ...settings.value.notify, ...patch } });
   let backups = $state<FullBackup[]>([]);
   let backupNote = $state("");
   let backupBusy = $state(false);
@@ -208,6 +210,37 @@
             </tbody>
           </table>
           <p class="help">Every shortcut needs Ctrl first, so typing in your notes never triggers one.</p>
+        </fieldset>
+      {:else if tab === "notifications"}
+        <fieldset>
+          <legend>Notifications</legend>
+          <p class="help">Toasts are the small pop-ups that report what happened. Errors always show.</p>
+          <label class="check"><input type="checkbox" checked={s.notify.enabled} onchange={(e) => setNotify({ enabled: e.currentTarget.checked })} data-testid="notify-enabled" /> Show notifications</label>
+          <label class="check"><input type="checkbox" checked={s.notify.muteInCombat} onchange={(e) => setNotify({ muteInCombat: e.currentTarget.checked })} data-testid="notify-mute" /> Mute routine notifications during combat (10 minutes after the last round or turn change; combat, errors and Undo still show)</label>
+          <label class="check"><input type="checkbox" checked={s.notify.autosave} onchange={(e) => setNotify({ autosave: e.currentTarget.checked })} data-testid="notify-autosave" /> Quiet “Saved” notice (at most every 5 minutes)</label>
+          <label>Position
+            <select value={s.notify.corner} onchange={(e) => setNotify({ corner: e.currentTarget.value as ToastCorner })} data-testid="notify-corner">
+              {#each TOAST_CORNERS as c (c)}<option value={c}>{c.replace("-", " ")}</option>{/each}
+            </select>
+          </label>
+          <label>Remind me to back up after
+            <select value={s.notify.backupDays} onchange={(e) => setNotify({ backupDays: Number(e.currentTarget.value) })} data-testid="notify-backup-days">
+              {#each [0, 3, 7, 14, 30] as d (d)}<option value={d}>{d === 0 ? "never" : `${d} days`}</option>{/each}
+            </select>
+          </label>
+        </fieldset>
+        <fieldset>
+          <legend>Session timer alerts</legend>
+          <p class="help">Raise a notification when the session timer reaches these marks.</p>
+          <div class="segmented">
+            {#each TIMER_MARK_CHOICES as m (m)}
+              <label class:selected={s.notify.timerMarks.includes(m)}>
+                <input type="checkbox" checked={s.notify.timerMarks.includes(m)} onchange={(e) => setNotify({ timerMarks: e.currentTarget.checked ? [...s.notify.timerMarks, m].sort((a, b) => a - b) : s.notify.timerMarks.filter((x) => x !== m) })} data-testid="notify-mark-{m}" />
+                {m % 60 ? `${m} min` : `${m / 60} h`}
+              </label>
+            {/each}
+          </div>
+          <div><button type="button" class="link" onclick={() => toasts.info("Notifications look like this", "Position and timing follow your settings.", { onClick: () => {} })}>Show a test notification</button></div>
         </fieldset>
       {:else if tab === "backup"}
         <fieldset>

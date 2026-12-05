@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { undoReplacesConfirm } from "../lib/toasts.svelte";
   /**
    * One editor for every campaign list. Full size in the Campaign tab, compact
    * (collapsed rows) in GM Screen modals and pinned columns. Both edit the same
@@ -95,7 +96,7 @@
         <button type="button" data-testid={a.id} onclick={() => { const patch = a.run(item); if (patch) campaign.edit(collection, item.id, patch); }}>{a.label}</button>
       {/each}
       {#if PRINTABLE_COLLECTIONS.includes(collection)}<button type="button" aria-label="Print {spec.summary(item)} (GM)" onclick={() => printRecords([item])}><Printer size={14} aria-hidden="true" /> Print record</button>{/if}
-      <button type="button" class="rec__remove" aria-label="Remove {spec.singular}: {spec.summary(item) || 'Untitled'}" onclick={() => { if (confirm(`Remove ${spec.summary(item) || spec.singular}?`)) campaign.remove(collection, item.id); }}>
+      <button type="button" class="rec__remove" aria-label="Remove {spec.singular}: {spec.summary(item) || 'Untitled'}" onclick={() => { if (undoReplacesConfirm() || confirm(`Remove ${spec.summary(item) || spec.singular}?`)) campaign.remove(collection, item.id); }}>
         <Trash2 size={14} aria-hidden="true" /> Remove
       </button>
     </details>
