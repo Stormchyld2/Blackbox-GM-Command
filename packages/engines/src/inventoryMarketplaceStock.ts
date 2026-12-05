@@ -1,0 +1,61 @@
+import {applyInventoryCommand,availableQuantity,validateInventory,type InventoryLedger,type InventoryCommand} from "./inventory";
+import type {FinanceLedger,Order} from "./financeLedger";
+
+type Result={ok:true;ledger:InventoryLedger}|{ok:false;reason:string};
+const prefix=(o:Order)=>"market-reservation:"+encodeURIComponent(o.id)+":";
+const openStates=new Set(["reserved","paid","processing","dispatched"]);
+/** Only explicit seller-owned usable stock is eligible; catalogue defaults are not stock.
+ * Each reservation is isolated in a dedicated lot so cancellation cannot release another order's goods.
+ * Legacy orders predating this bridge remain on their original fulfilment path.
+ */
+export function reconcileMarketplaceStock(inventory:InventoryLedger,before:FinanceLedger,after:FinanceLedger):Result{
+ const fail=(reason:string):Result=>({ok:false,reason});
+ if(!validateInventory(inventory)||inventory.campaignId!==before.campaignId||inventory.campaignId!==after.campaignId)return fail("scope");
+ let next=inventory;
+ const apply=(cmd:InventoryCommand)=>{const r=applyInventoryCommand(next,cmd);if(!r.ok)throw Error(r.reason);next=r.ledger;};
+ const base=(id:string)=>({id,campaignId:next.campaignId,expectedRevision:next.revision});
+ try{
+  const priorIds=new Set(before.commerce.orders.map(o=>o.id));
+  if(new Set(after.commerce.orders.map(o=>o.id)).size!==after.commerce.orders.length)return fail("duplicate_order");
+  for(const o of after.commerce.orders){
+   const p=prefix(o);
+   if(!priorIds.has(o.id)){
+    if(!openStates.has(o.state)||!o.lines.length)return fail("invalid_new_order");
+    if(new Set(o.lines.map(l=>l.lineId)).size!==o.lines.length)return fail("duplicate_order_line");
+    for(const line of o.lines){
+     if(!Number.isSafeInteger(line.qty)||line.qty<1)return fail("invalid_order_quantity");
+     let remaining=line.qty, index=0;
+     const candidates=next.lots.filter(l=>l.definitionId===line.productId&&l.ownerId===o.seller&&l.custodianId===o.seller&&!l.carried&&l.condition==="usable"&&!l.id.startsWith("market-reservation:")&&availableQuantity(l)>0).sort((a,b)=>a.id.localeCompare(b.id));
+     for(const stock of candidates){
+      const quantity=Math.min(remaining,availableQuantity(stock));
+      if(!quantity)continue;
+      const id=p+encodeURIComponent(line.lineId)+":"+index++;
+      apply({...base(id+":allocate"),kind:"transfer",lotId:stock.id,quantity,newLotId:id,destination:{ownerId:stock.ownerId,custodianId:stock.custodianId,locationId:stock.locationId,carried:false}});
+      apply({...base(id+":reserve"),kind:"reserve",lotId:id,quantity});
+      remaining-=quantity;if(!remaining)break;
+     }
+     if(remaining)return fail("insufficient_campaign_stock:"+line.productId);
+    }
+    continue;
+   }
+   const previous=before.commerce.orders.find(x=>x.id===o.id)!;
+   if(previous.state===o.state)continue;
+   const lots=next.lots.filter(l=>l.id.startsWith(p)&&l.reserved>0);
+   if(!lots.length)continue; // older orders have no F17 reservation
+   if(!["cancelled","returned","failed","delivered","collected"].includes(o.state))continue;
+   // A failed delivery remains held until GM resolution; do not silently restock.
+   if(o.state==="failed")continue;
+   for(const lot of lots){
+    const quantity=lot.reserved;
+    apply({...base(lot.id+":release"),kind:"release",lotId:lot.id,quantity});
+    if(o.state==="delivered"||o.state==="collected"||o.state==="returned"){
+     apply({...base(lot.id+":fulfil"),kind:"consume",lotId:lot.id,quantity});
+    }else{
+     // Move back to a normal seller stock lot, eligible for subsequent orders.
+     apply({...base(lot.id+":cancel"),kind:"transfer",lotId:lot.id,quantity,newLotId:"market-released:"+lot.id,destination:{ownerId:lot.ownerId,custodianId:lot.custodianId,locationId:lot.locationId,carried:false}});
+    }
+   }
+  }
+  return {ok:true,ledger:next};
+ }catch(e){return fail(e instanceof Error?e.message:"marketplace_stock_failed");}
+}
