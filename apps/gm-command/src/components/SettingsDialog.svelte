@@ -29,14 +29,14 @@
   let backupBusy = $state(false);
   async function refreshBackups() {
     try { backups = await fullBackups(); }
-    catch { backupNote = "Full backup storage is unavailable. Export your campaign instead."; }
+    catch { backupNote = "Full backup storage is unavailable. Export your campaign instead."; toasts.error("Backups unavailable", backupNote); }
   }
   $effect(() => { void refreshBackups(); });
   async function backUpNow() {
     if (backupBusy) return;
     backupBusy = true;
     try { await backupCampaign(); await refreshBackups(); backupNote = ""; toasts.success("Backup complete", "Complete campaign backed up."); }
-    catch (e) { backupNote = e instanceof Error ? e.message : "Backup failed."; }
+    catch (e) { backupNote = e instanceof Error ? e.message : "Backup failed."; toasts.error("Backup failed", backupNote); }
     finally { backupBusy = false; }
   }
   async function restoreBackup(at: number, name: string) {
@@ -45,7 +45,7 @@
     if (!found) return;
     backupBusy = true;
     try { await replaceCampaignFile(found.text); await refreshBackups(); backupNote = ""; toasts.success("Restore complete", "Complete campaign restored."); }
-    catch (e) { backupNote = e instanceof Error ? e.message : "Restore failed."; }
+    catch (e) { backupNote = e instanceof Error ? e.message : "Restore failed."; toasts.error("Restore failed", backupNote); }
     finally { backupBusy = false; }
   }
   function exportLegacy(at: number) {

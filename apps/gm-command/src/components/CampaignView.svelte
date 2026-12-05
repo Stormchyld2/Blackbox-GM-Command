@@ -63,6 +63,7 @@
       message = ""; toasts.success(`Imported “${next.name || "unnamed campaign"}”`, `The previous campaign, maps and referenced images were backed up on this device.${restored ? ` ${restored} handout image${restored === 1 ? "" : "s"} restored.` : ""}${mapCount ? ` ${mapCount} map${mapCount === 1 ? "" : "s"} restored.` : ""}`);
     } catch (e) {
       message = e instanceof Error ? e.message : "Could not import that file.";
+      toasts.error("Import failed", message);
     }
   }
 
