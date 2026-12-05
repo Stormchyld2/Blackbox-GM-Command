@@ -12,12 +12,13 @@ import { STANDING_MAX, STANDING_MIN, STANDING_START, STANDING_STEPS, isValidStan
 import { COLLECTIONS, COLLECTION_BY_KEY, blankItem, normalizeItem, type CollectionKey, type Item } from "./collections";
 import { isEra, type EraId } from "./era";
 import { defaultMissionSettings, emptyLedger, normalizeLedger, normalizeMail, normalizeMissionSettings, type FinanceLedger, type MailMessage, type MissionSettings } from "@blackbox/engines";
+import { emptyInventory, validateInventory, applyInventoryCommand, type InventoryLedger, type InventoryCommand } from "@blackbox/engines";
 import { readJson, writeJson } from "./storage";
 
 export const CAMPAIGN_KEY = "blackbox-gm-command:campaign";
 export const BACKUPS_KEY = "blackbox-gm-command:campaign-backups";
 export const BACKUPS_KEPT = 10;
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export interface Combatant {
   id: string;
@@ -119,6 +120,8 @@ export interface Campaign extends Record<CollectionKey, Item[]> {
   factions: Faction[];
   /** Cindrix Financial ledger (F18B): agreements, payments and repossessions of THIS campaign only. Added in schema 3; older saves start empty. */
   finance: FinanceLedger;
+  /** F17 authoritative campaign inventory; not included in player campaign exports. */
+  inventory: InventoryLedger;
   /** Weekly job generator settings (F26 default: two jobs per in-game week). Added after schema 3; older saves get the defaults. */
   missionSettings: MissionSettings;
   /** The mailbox (docs/BLACKBOX-OS-MAILBOX.md): every message sent to the GM, between characters, or by the GM. */
@@ -149,6 +152,7 @@ export function emptyCampaign(): Campaign {
     factions: [] as Faction[],
   } as Campaign;
   c.finance = emptyLedger(c.id);
+  c.inventory = emptyInventory(c.id);
   c.missionSettings = defaultMissionSettings();
   c.mail = [];
   c.mailSettings = { hold: false };
@@ -275,6 +279,12 @@ export function normalizeCampaign(raw: unknown): Campaign {
   }
   c.factions = (Array.isArray(r.factions) ? r.factions : []).filter((o) => o && typeof o === "object").map(normalizeFaction);
   c.finance = normalizeLedger(r.finance, c.id);
+  if (r.inventory === undefined) c.inventory = emptyInventory(c.id);
+  else {
+    const inventory = r.inventory as InventoryLedger;
+    if (!validateInventory(inventory) || inventory.campaignId !== c.id) throw Error("Invalid campaign inventory. Original record protected.");
+    c.inventory = inventory;
+  }
   c.missionSettings = normalizeMissionSettings(r.missionSettings);
   c.mail = normalizeMail(r.mail);
   c.mailSettings = { hold: (r.mailSettings as { hold?: unknown } | undefined)?.hold === true };
@@ -328,6 +338,7 @@ export function parseCampaignFile(text: string): { campaign: Campaign; images: u
     }
   }
   for (const e of unique(raw.encounters, "encounters")) unique(e.combatants, "combatants");
+  if (d.version === 4 && raw.inventory === undefined) throw Error("Campaign inventory missing.");
   return { campaign: normalizeCampaign(raw), images: d.images };
 }
 
@@ -689,6 +700,19 @@ export class CampaignStore {
     this.value = next;
     this.savedAt = Date.now();
     return true;
+  }
+  /** Apply a host-authorized command and publish only after the campaign write succeeds. */
+  runInventory(command: InventoryCommand): {ok:true; replay:boolean} | {ok:false; reason:string} {
+    const result = applyInventoryCommand($state.snapshot(this.value.inventory) as InventoryLedger, command);
+    if (!result.ok) return result;
+    if (result.replay) return this.checkExternalChange() ? {ok:true,replay:true} : {ok:false,reason:"save_failed"};
+    const next = {...this.value, inventory:result.ledger};
+    const ok = this.persist(next);
+    this.saveFailed = !ok;
+    if (!ok) return {ok:false,reason:"save_failed"};
+    this.value = next;
+    this.savedAt = Date.now();
+    return {ok:true,replay:false};
   }
   save(): boolean {
     const ok = this.persist(this.value);
