@@ -43,3 +43,36 @@ export function buildInventoryDirectory(core:CoreCatalogue, masters:SupplierMast
     branchesForSettlement(settlementId:string){return [...branchIndex.values()].filter(b=>b.settlementId===settlementId).map(b=>({...b,name:required(chains,b.chainId).name}));}
   };
 }
+
+/** R10 access metadata is separate from reference stock and product identity. */
+export interface RetailAccessRecord {
+ retailer_id:string; product_id:string; reference_stock:number|null; live_stock:null;
+ public_checkout:boolean; listing_status:string;
+}
+export interface RetailAccessCatalogue {schema_version:1;status:string;records:RetailAccessRecord[]}
+/** Bind the canonical authoring catalogue without treating it as released commerce.
+ * A seller offer is keyed by both retailer and SKU; product definitions remain unique.
+ */
+export function bindCanonicalCatalogue(core:CoreCatalogue, access:RetailAccessCatalogue) {
+ if(core.schema_version!==1||access.schema_version!==1)throw Error("Unsupported catalogue schema");
+ const products=unique(core.products,p=>p.id),retailers=unique(core.retailers,r=>r.id);
+ const key=(r:string,p:string)=>JSON.stringify([r,p]);
+ const listings=unique(core.listings,l=>key(l.retailer_id,l.product_id));
+ const records=unique(access.records,r=>key(r.retailer_id,r.product_id));
+ if(listings.size!==records.size)throw Error("Retail access coverage mismatch");
+ for(const l of listings.values()){
+  required(products,l.product_id);required(retailers,l.retailer_id);
+  const a=required(records,key(l.retailer_id,l.product_id));
+  if(a.live_stock!==null||a.public_checkout!==false||a.reference_stock!==l.stock_default)throw Error("Unexpected retail access or stock");
+ }
+ return {
+  productCount:products.size,listingCount:listings.size,retailerCount:retailers.size,
+  status:core.status,
+  product(sku:string){const p=products.get(sku);return p?{...p}:undefined;},
+  offer(sellerId:string,sku:string){
+   const l=listings.get(key(sellerId,sku));if(!l)return undefined;
+   const p=required(products,sku),a=required(records,key(sellerId,sku));
+   return {sellerId,sku,name:p.name,referencePriceCents:p.price_cents,referenceStock:a.reference_stock,stock:null,checkoutEnabled:false};
+  }
+ };
+}
