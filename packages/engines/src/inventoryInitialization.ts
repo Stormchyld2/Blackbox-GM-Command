@@ -286,3 +286,35 @@ export function replenishAutomatedDeadZoneWeek(ledger:InventoryLedger,week:numbe
   return replenishDeadZoneWeek(ledger,week,[...combined.values()],stockPolicy);
  }catch(e){return {ok:false,reason:e instanceof Error?e.message:"disruption_failed"};}
 }
+
+/** Catalogue reconciliation is read-only: unresolved mass is not a zero-weight physical lot. */
+export interface DeadZoneStockReconciliation {
+ sellerId:string;sku:string;sourceIds:string[];classification:ReturnType<typeof deadZoneReplenishmentClass>;
+ saleUnit:string|null;weightOz:number|null;requiresMeasurement:boolean;
+}
+export function reconcileDeadZoneStockCatalogue():DeadZoneStockReconciliation[]{
+ const aliases=new Map([["DZ-LOCAL-030","DZ-LOCAL-131"],["DZ-LOCAL-112","DZ-LOCAL-111"],["DZ-LOCAL-147","DZ-LOCAL-035"]]);
+ const masters=new Map(deadZoneInventory.inventories.map(m=>[m.inventoryId,m]));
+ const products=new Map(deadZoneInventory.products.map(p=>[p.id,p]));
+ const locals=new Map(deadZoneInventory.localItems.map(p=>[p.id,p]));
+ const rows:DeadZoneStockReconciliation[]=[];
+ for(const settlement of deadZoneInventory.settlements)for(const branch of settlement.branches){
+  const master=masters.get(branch.masterInventoryId);if(!master)throw Error("missing_master");
+  for(const item of master.items){
+   const p=products.get(item.sku);if(!p)throw Error("missing_product");
+   rows.push({sellerId:branch.id,sku:p.id,sourceIds:[p.id],classification:deadZoneReplenishmentClass(branch.id,p.id),saleUnit:"each",weightOz:p.weight_oz,requiresMeasurement:p.weight_oz===null});
+  }
+  const groups=new Map<string,string[]>();
+  for(const source of master.localItemIds){
+   const sku=aliases.get(source)??source;
+   const ids=groups.get(sku)??[];if(!ids.includes(source))ids.push(source);groups.set(sku,ids);
+  }
+  for(const [sku,sourceIds] of groups){
+   const p=locals.get(sku);if(!p)throw Error("missing_local_item");
+   const unit=p.saleUnit?resolveDeadZoneSaleUnit(p.saleUnit):null;
+   const weightOz=unit?.weightOz??null;
+   rows.push({sellerId:branch.id,sku,sourceIds,classification:deadZoneReplenishmentClass(branch.id,sku),saleUnit:p.saleUnit??null,weightOz,requiresMeasurement:weightOz===null});
+  }
+ }
+ return rows;
+}
