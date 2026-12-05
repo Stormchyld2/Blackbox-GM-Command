@@ -1,5 +1,6 @@
 import {coreInventory,deadZoneInventory} from "@blackbox/rules";
 import {validateInventory,type InventoryLedger,type InventoryLot} from "./inventory";
+import {resolveDeadZoneSaleUnit} from "./deadZoneSaleUnits";
 import type {InventoryEra} from "./inventoryDirectory";
 
 export interface StockPolicy {common:number;restricted:number;rare:number;unknown:number;asset:number;finite:number;local:number;referencePercent:number}
@@ -45,6 +46,8 @@ export function initializeCampaignStock(ledger:InventoryLedger,era:InventoryEra,
   if(era==="dead-zone"){
    const products=new Map(deadZoneInventory.products.map(p=>[p.id,p]));
    const inventories=new Map(deadZoneInventory.inventories.map(m=>[m.inventoryId,m]));
+   const locals=new Map(deadZoneInventory.localItems.map(p=>[p.id,p]));
+   const aliases=new Map([["DZ-LOCAL-030","DZ-LOCAL-131"],["DZ-LOCAL-112","DZ-LOCAL-111"],["DZ-LOCAL-147","DZ-LOCAL-035"]]);
    for(const settlement of deadZoneInventory.settlements)for(const branch of settlement.branches){
     const master=inventories.get(branch.masterInventoryId);if(!master)throw Error("missing_master");
     for(const item of master.items){
@@ -52,8 +55,16 @@ export function initializeCampaignStock(ledger:InventoryLedger,era:InventoryEra,
      const asset=p.inventory_kind!=="equipment";
      seed(branch.id,branch.id,p.id,p.weight_oz,"each",asset,stockTarget(policy,item.availability,null,asset,item.limitedSalvage||p.sourceClass==="finite_salvage_or_exceptional"));
     }
-    // No fabricated weight or conversion for local goods. Preserve existing holdings.
-    for(const sku of master.localItemIds){if(existing.has(key(branch.id,sku)))preserved++;else unresolved++;}
+    const seen=new Set<string>();
+    for(const sourceId of master.localItemIds){
+     const sku=aliases.get(sourceId)??sourceId;
+     if(seen.has(sku))continue;seen.add(sku);
+     const p=locals.get(sku);if(!p)throw Error("missing_local_item");
+     if(existing.has(key(branch.id,sourceId))||existing.has(key(branch.id,sku))||[...aliases].some(([a,c])=>c===sku&&existing.has(key(branch.id,a)))){preserved++;continue;}
+     if(!p.saleUnit){unresolved++;continue;}
+     const unit=resolveDeadZoneSaleUnit(p.saleUnit);
+     seed(branch.id,branch.id,sku,unit.weightOz,unit.label,false,policy.local);
+    }
    }
   }else{
    const products=new Map(coreInventory.products.map(p=>[p.id,p]));
