@@ -2,7 +2,7 @@
  * Glue between the campaign and the Cindrix Financial ledger (packages/engines). The ledger functions are pure; this
  * runs one, saves the whole campaign, and reports success only after the save worked.
  */
-import { addNotices, systemNotices, type FinanceLedger, type MailMessage, type Result, type EraKey } from "@blackbox/engines";
+import { characterMigrationRows, commerceMigrationRows, addNotices, systemNotices, type FinanceLedger, type MailMessage, type Result, type EraKey } from "@blackbox/engines";
 import { campaign } from "./campaign.svelte";
 import { settings } from "./settings.svelte";
 import { characters } from "./characters.svelte";
@@ -53,4 +53,15 @@ export function sheetSeed(pcId: string): { cash: number; bank: number } {
   const total = (sheet.startingFunds || 2500) * 100;
   const cash = Math.min(total, sheet.cash * 100);
   return { cash, bank: total - cash };
+}
+
+/** Explicit GM migration entry point. Sources remain intact for audit and recovery.
+ * Do not call automatically from sheet edits or campaign loading.
+ */
+export function migrateLinkedInventory(): {ok:true;imported:number}|{ok:false;reason:string} {
+  try {
+    const c=campaign.value;
+    const rows=[...characterMigrationRows(c.id,c.pcs.map(p=>p.id),characters.list),...commerceMigrationRows(c.finance)];
+    return campaign.migrateInventory(rows);
+  } catch(e) { return {ok:false,reason:e instanceof Error?e.message:"Migration failed"}; }
 }
