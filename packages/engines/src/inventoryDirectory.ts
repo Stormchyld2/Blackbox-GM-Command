@@ -84,3 +84,22 @@ export function inventoryDirectoryForEra(era:InventoryEra){
   default:throw Error("Unknown inventory era");
  }
 }
+
+/** Catalogue eligibility is not stock, pricing, or authorization. Unknown codes fail closed. */
+export type MerchandiseEligibility="ordinary"|"restricted"|"unavailable"|"unresolved";
+export function classifyMerchandiseAvailability(availability:string|null):MerchandiseEligibility{
+ switch(availability){
+  case "C":case "Ra":return "ordinary";
+  case "R":return "restricted";
+  case "U":return "unavailable";
+  default:return "unresolved";
+ }
+}
+/** Read-only classification; local trade channels remain unresolved until explicit policy mapping. */
+export function merchandiseEligibilityForOffer(offer:DirectoryOffer|undefined):MerchandiseEligibility{
+ if(!offer)return "unresolved";
+ const status=classifyMerchandiseAvailability(offer.availability);
+ if(status==="unavailable")return status;
+ if(offer.local||offer.channel!==null)return "unresolved";
+ return status;
+}
