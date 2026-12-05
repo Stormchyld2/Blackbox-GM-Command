@@ -136,7 +136,7 @@ export function replenishSignalLostWeek(ledger:InventoryLedger,week:number,overr
 }
 
 /** Explicit campaign configuration; no implicit canonical disruption rates. */
-export interface SignalLostDisruptionPolicy {seed:string;shortageBasisPoints:number;outageBasisPoints:number;shortagePercent:number}
+export interface SignalLostDisruptionPolicy {seed:string;shortageBasisPoints:number;outageBasisPoints:number;shortagePercent:number;shortageWeeks?:number;outageWeeks?:number}
 function disruptionRoll(parts:readonly (string|number)[]):number{
  let h=2166136261;
  for(const c of JSON.stringify(parts)){h=Math.imul(h^c.charCodeAt(0),16777619);}
@@ -147,11 +147,18 @@ export function generateSignalLostDisruptions(campaignId:string,week:number,poli
  if(!campaignId.trim()||!Number.isSafeInteger(week)||week<1||!policy.seed.trim()||
  ![policy.shortageBasisPoints,policy.outageBasisPoints,policy.shortagePercent].every(n=>Number.isSafeInteger(n)&&n>=0)||
  policy.shortageBasisPoints+policy.outageBasisPoints>10000||policy.shortagePercent>100)throw Error("invalid_disruption_policy");
+ const shortageWeeks=policy.shortageWeeks??1,outageWeeks=policy.outageWeeks??1;
+ if(![shortageWeeks,outageWeeks].every(n=>Number.isSafeInteger(n)&&n>=1&&n<=52))throw Error("invalid_disruption_duration");
  const result:SignalLostSupplyOverride[]=[];
  for(const offer of coreInventory.listings){
   if(offer.era_availability?.split("/")[1]==="U")continue;
-  const roll=disruptionRoll([campaignId,policy.seed,week,offer.retailer_id,offer.product_id]);
-  const condition=roll<policy.outageBasisPoints?"outage":roll<policy.outageBasisPoints+policy.shortageBasisPoints?"shortage":"normal";
+  let condition:SupplyCondition="normal";
+  // Reconstruct active windows from deterministic starts; outage takes precedence.
+  for(let start=Math.max(1,week-Math.max(shortageWeeks,outageWeeks)+1);start<=week;start++){
+   const roll=disruptionRoll([campaignId,policy.seed,start,offer.retailer_id,offer.product_id]);
+   if(roll<policy.outageBasisPoints&&week-start<outageWeeks){condition="outage";break;}
+   if(roll>=policy.outageBasisPoints&&roll<policy.outageBasisPoints+policy.shortageBasisPoints&&week-start<shortageWeeks)condition="shortage";
+  }
   if(condition!=="normal")result.push({sellerId:offer.retailer_id,sku:offer.product_id,condition,shortagePercent:condition==="outage"?0:policy.shortagePercent});
  }
  return result;
