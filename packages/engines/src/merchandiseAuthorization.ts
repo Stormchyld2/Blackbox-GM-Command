@@ -34,3 +34,31 @@ export function evaluateMerchandiseAuthorization(request:MerchandiseRequest,trus
  if(eligibility==="ordinary")return "eligible";
  return matching.some(d=>d.decision==="approved"&&typeof d.gmActorId==="string"&&d.gmActorId.trim())?"eligible":"approval_required";
 }
+
+import {validateInventory,type InventoryLedger} from "./inventory";
+const decisionPrefix="merchandise-decision:";
+const decisionId=(r:MerchandiseRequest)=>decisionPrefix+encodeURIComponent(r.orderId)+":"+encodeURIComponent(r.lineId);
+export function persistedMerchandiseDecisions(ledger:InventoryLedger):MerchandiseDecision[]{
+ if(!validateInventory(ledger))throw Error("invalid_inventory");
+ return ledger.applied.filter(a=>a.id.startsWith(decisionPrefix)).map(a=>{
+  const d=JSON.parse(a.fingerprint) as MerchandiseDecision;
+  if(!valid(d)||d.campaignId!==ledger.campaignId||decisionId(d)!==a.id||!["approved","denied"].includes(d.decision)||typeof d.gmActorId!=="string"||!d.gmActorId.trim())throw Error("invalid_persisted_decision");
+  return d;
+ });
+}
+/** Host-only transition; actor identity must come from the trusted GM session. */
+export function persistMerchandiseDecision(ledger:InventoryLedger,request:MerchandiseRequest,decision:"approved"|"denied",trustedGmActorId:string,expectedRevision:number):
+ {ok:true;ledger:InventoryLedger;replay:boolean}|{ok:false;reason:string}{
+ try{
+  if(!validateInventory(ledger)||request.campaignId!==ledger.campaignId)return {ok:false,reason:"scope"};
+  const marker=ledger.applied.find(a=>a.id==="campaign-stock:initialized");
+  if(!marker||JSON.parse(marker.fingerprint).era!==request.era)return {ok:false,reason:"campaign_era_mismatch"};
+  const d=recordMerchandiseDecision(request,decision,trustedGmActorId),id=decisionId(request),fingerprint=JSON.stringify(d);
+  const prior=ledger.applied.find(a=>a.id===id);
+  if(prior)return prior.fingerprint===fingerprint?{ok:true,ledger,replay:true}:{ok:false,reason:"decision_conflict"};
+  if(ledger.applied.some(a=>a.id==="merchandise-authorization:"+encodeURIComponent(request.orderId)+":"+encodeURIComponent(request.lineId)))return {ok:false,reason:"authorization_already_consumed"};
+  if(expectedRevision!==ledger.revision||!Number.isSafeInteger(ledger.revision+1))return {ok:false,reason:"revision"};
+  if(evaluateMerchandiseAuthorization(request)!=="approval_required")return {ok:false,reason:"not_restricted"};
+  return {ok:true,replay:false,ledger:{...ledger,revision:ledger.revision+1,applied:[...ledger.applied,{id,fingerprint}]}};
+ }catch{return {ok:false,reason:"invalid_merchandise_decision"};}
+}
