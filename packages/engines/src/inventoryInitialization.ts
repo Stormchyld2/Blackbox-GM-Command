@@ -196,3 +196,53 @@ export function deadZoneReplenishmentClass(sellerId:string,sku:string):"renewabl
  const local=deadZoneInventory.localItems.find(p=>p.id===canonical);
  return local?.saleUnit&&resolveDeadZoneSaleUnit(local.saleUnit).weightOz!==null?"renewable":"unknown";
 }
+
+/** Branch-local weekly replenishment. Finite, unavailable and unresolved offers never auto-refill. */
+export function replenishDeadZoneWeek(ledger:InventoryLedger,week:number,overrides:readonly SignalLostSupplyOverride[]=[],policy?:StockPolicy):SignalLostWeeklyResult{
+ const fail=(reason:string):SignalLostWeeklyResult=>({ok:false,reason});
+ if(!validateInventory(ledger)||!Number.isSafeInteger(week)||week<1)return fail("invalid_week");
+ const saved=ledger.applied.find(a=>a.id===marker);
+ if(!saved)return fail("not_initialized");
+ try{
+  const init=JSON.parse(saved.fingerprint) as StockInitialization;
+  if(init.era!=="dead-zone")return fail("wrong_era");
+  const id="dead-zone:weekly:"+week;
+  const previous=ledger.applied.find(a=>a.id===id);
+  if(previous)return {ok:true,ledger,replay:true,report:JSON.parse(previous.fingerprint)};
+  if(ledger.applied.some(a=>a.id.startsWith("dead-zone:weekly:")&&Number(a.id.split(":").pop())>week))return fail("stale_week");
+  const baseline=initializeCampaignStock({schemaVersion:1,campaignId:ledger.campaignId,revision:0,lots:[],applied:[]},"dead-zone",init.day,policy??init.policy);
+  if(!baseline.ok)return baseline;
+  const aliases=new Map([["DZ-LOCAL-030","DZ-LOCAL-131"],["DZ-LOCAL-112","DZ-LOCAL-111"],["DZ-LOCAL-147","DZ-LOCAL-035"]]);
+  const key=(seller:string,sku:string)=>JSON.stringify([seller,aliases.get(sku)??sku]);
+  const templates=new Map(baseline.ledger.lots.map(l=>[key(l.ownerId,l.definitionId),l]));
+  const rules=new Map<string,SignalLostSupplyOverride>();
+  for(const o of overrides){
+   const k=key(o.sellerId,o.sku);
+   if(rules.has(k)||!templates.has(k)||deadZoneReplenishmentClass(o.sellerId,o.sku)!=="renewable")return fail("invalid_override");
+   signalLostRestockQuantity(0,0,o.condition,o.shortagePercent);rules.set(k,o);
+  }
+  const totals=new Map<string,number>();
+  for(const l of ledger.lots){
+   if(l.ownerId!==l.custodianId||l.locationId!==l.ownerId||l.carried||l.condition!=="usable")continue;
+   const k=key(l.ownerId,l.definitionId);
+   const t=templates.get(k);
+   if(!t)continue;
+   if(l.unit!==t.unit||l.unitWeightOz!==t.unitWeightOz||l.asset!==t.asset)return fail("stock_unit_conflict");
+   totals.set(k,(totals.get(k)??0)+l.quantity);
+  }
+  const lots=[...ledger.lots],ids=new Set(lots.map(l=>l.id)),report:SignalLostRestockReport[]=[];
+  for(const [k,t] of templates){
+   if(deadZoneReplenishmentClass(t.ownerId,t.definitionId)!=="renewable")continue;
+   const rule=rules.get(k),condition=rule?.condition??"normal",onHand=totals.get(k)??0;
+   const received=signalLostRestockQuantity(t.quantity,onHand,condition,rule?.shortagePercent??100);
+   if(received){
+    const lotId=id+":"+encodeURIComponent(t.ownerId)+":"+encodeURIComponent(t.definitionId);
+    if(ids.has(lotId))return fail("stock_identity_conflict");
+    lots.push({...t,id:lotId,quantity:received});ids.add(lotId);
+   }
+   if(condition!=="normal")report.push({sellerId:t.ownerId,sku:t.definitionId,condition,target:t.quantity,onHand,received});
+  }
+  const next={...ledger,revision:ledger.revision+1,lots,applied:[...ledger.applied,{id,fingerprint:JSON.stringify(report)}]};
+  return validateInventory(next)?{ok:true,ledger:next,replay:false,report}:fail("invalid_result");
+ }catch(e){return fail(e instanceof Error?e.message:"weekly_restock_failed");}
+}
