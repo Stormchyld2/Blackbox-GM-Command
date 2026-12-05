@@ -1,10 +1,10 @@
 /** Read-only inventory directory; the two definitive era bundles are the only inputs. */
 import {coreInventory,deadZoneInventory} from "@blackbox/rules";
 
-export interface CanonicalProduct {id:string;name:string;price_cents:number|null;weight_oz:number|null;package:string|null;availability:string|null;channel?:string|null}
+export interface CanonicalProduct {id:string;name:string;price_cents:number|null;weight_oz:number|null;package:string|null;availability:string|null;channel?:string|null;requires_gm_approval?:boolean}
 export interface CoreCatalogue {
  schema_version:number;status:string;products:CanonicalProduct[];retailers:{id:string;name:string}[];
- listings:{retailer_id:string;product_id:string;stock_default:number|null;reference_stock:number|null;live_stock:null;public_checkout:boolean;era_availability:string|null;listing_status:string}[];
+ listings:{retailer_id:string;product_id:string;stock_default:number|null;reference_stock:number|null;live_stock:null;public_checkout:boolean;era_availability:string|null;listing_status:string;core_access?:string;signal_lost_access?:string}[];
 }
 export interface DeadZoneCatalogue {
  schemaVersion:number;era:string;status:string;products:CanonicalProduct[];
@@ -17,7 +17,7 @@ export type InventoryEra="core"|"signal-lost"|"dead-zone";
 export interface DirectoryOffer {
  sellerId:string;sku:string;name:string;category:string|null;availability:string|null;referencePriceCents:number|null;
  referenceStock:number|null;weightOz:number|null;unit:string|null;limitedSalvage:boolean;local:boolean;
- stock:null;checkoutEnabled:false;channel:string|null;
+ stock:null;checkoutEnabled:false;channel:string|null;requiresGmApproval?:boolean;accessCondition?:string|null;
 }
 function unique<T>(rows:readonly T[],key:(row:T)=>string):Map<string,T>{
  const m=new Map<string,T>();
@@ -37,7 +37,7 @@ export function buildCoreDirectory(core:CoreCatalogue,era:"core"|"signal-lost"){
   if(l.live_stock!==null||l.public_checkout!==false||l.reference_stock!==l.stock_default)throw Error("Unexpected reference stock or checkout authorization");
   const availability=l.era_availability===null?null:l.era_availability.split("/")[availabilityIndex]??null;
   const rows=bySeller.get(l.retailer_id)??[];
-  rows.push({sellerId:l.retailer_id,sku:p.id,name:p.name,category:null,availability,referencePriceCents:p.price_cents,referenceStock:l.reference_stock,weightOz:p.weight_oz,unit:p.package,limitedSalvage:false,local:false,stock:null,checkoutEnabled:false,channel:null});
+  rows.push({sellerId:l.retailer_id,sku:p.id,name:p.name,category:null,availability,referencePriceCents:p.price_cents,referenceStock:l.reference_stock,weightOz:p.weight_oz,unit:p.package,limitedSalvage:false,local:false,stock:null,checkoutEnabled:false,channel:null,requiresGmApproval:p.requires_gm_approval,accessCondition:era==="core"?l.core_access??null:l.signal_lost_access??null});
   bySeller.set(l.retailer_id,rows);
  }
  return {
@@ -64,7 +64,7 @@ export function buildDeadZoneDirectory(dz:DeadZoneCatalogue){
  for(const b of branches.values())if(required(chains,b.chainId).masterInventoryId!==b.masterInventoryId)throw Error("Branch master mismatch");
  function offers(branchId:string):DirectoryOffer[]{
   const b=required(branches,branchId),m=required(inventories,b.masterInventoryId);
-  return [...m.items.map(x=>{const p=required(products,x.sku);return {sellerId:b.id,sku:p.id,name:p.name,category:x.category,availability:x.availability,referencePriceCents:null,referenceStock:null,weightOz:p.weight_oz,unit:p.package,limitedSalvage:x.limitedSalvage,local:false,stock:null,checkoutEnabled:false as const,channel:p.channel??null};}),
+  return [...m.items.map(x=>{const p=required(products,x.sku);return {sellerId:b.id,sku:p.id,name:p.name,category:x.category,availability:x.availability,referencePriceCents:null,referenceStock:null,weightOz:p.weight_oz,unit:p.package,limitedSalvage:x.limitedSalvage,local:false,stock:null,checkoutEnabled:false as const,channel:p.channel??null,requiresGmApproval:p.requires_gm_approval};}),
    ...m.localItemIds.map(id=>{const p=required(locals,id);return {sellerId:b.id,sku:id,name:p.name,category:"Local trade goods",availability:null,referencePriceCents:null,referenceStock:null,weightOz:null,unit:p.unit,limitedSalvage:false,local:true,stock:null,checkoutEnabled:false as const,channel:p.channel??null};})];
  }
  return {
@@ -100,6 +100,13 @@ export function merchandiseEligibilityForOffer(offer:DirectoryOffer|undefined):M
  if(!offer)return "unresolved";
  const status=classifyMerchandiseAvailability(offer.availability);
  if(status==="unavailable")return status;
- if(offer.local||offer.channel!==null)return "unresolved";
+ if(offer.channel!==null&&!["exceptional_acquisition","practical_equipment","local_trade","specialist_trade","repair_salvage"].includes(offer.channel))return "unresolved";
+ if(offer.local){
+  if(offer.channel==="local_trade")return "ordinary";
+  if(offer.channel==="specialist_trade"||offer.channel==="repair_salvage")return "restricted";
+  return "unresolved";
+ }
+ if(status==="unresolved")return status;
+ if(offer.requiresGmApproval||offer.channel==="exceptional_acquisition")return "restricted";
  return status;
 }
