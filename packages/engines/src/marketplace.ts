@@ -206,7 +206,7 @@ export function advanceOrder(l: FinanceLedger, r: { orderId: string; to: OrderSt
     for (const line of order.lines) {
       const instanceId = `inst:${order.id}:${line.lineId}`;
       if (next.commerce.inventory.some((h) => h.instanceId === instanceId)) continue;
-      const financed = order.financed && next.agreements.find((a) => a.id === order.financed!.agreementId)?.asset.sku === line.productId ? order.financed.agreementId : "";
+      const financed = order.financed && next.agreements.find((a) => a.id === order.financed!.agreementId)?.orderLineIds.includes(line.lineId) ? order.financed.agreementId : "";
       next.commerce.inventory.push({ instanceId, characterId: order.characterId, productId: line.productId, name: line.name, qty: line.qty, orderId: order.id, lineId: line.lineId, agreementId: financed, custody: "character" });
       if (financed) {
         const done = deliverAsset(next, { agreementId: financed, actor: r.actor, instanceId });
@@ -215,7 +215,8 @@ export function advanceOrder(l: FinanceLedger, r: { orderId: string; to: OrderSt
       }
     }
   }
-  log(order, r.to, next.cycle, r.actor, r.note);
+  // Financing delivery clones the ledger; resolve the live order again before logging.
+  log(next.commerce.orders.find(x => x.id === r.orderId)!, r.to, next.cycle, r.actor, r.note);
   return { ok: true, ledger: next, notes: [] };
 }
 

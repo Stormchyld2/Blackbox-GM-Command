@@ -12,7 +12,7 @@ import { STANDING_MAX, STANDING_MIN, STANDING_START, STANDING_STEPS, isValidStan
 import { COLLECTIONS, COLLECTION_BY_KEY, blankItem, normalizeItem, type CollectionKey, type Item } from "./collections";
 import { isEra, type EraId } from "./era";
 import { defaultMissionSettings, emptyLedger, normalizeLedger, normalizeMail, normalizeMissionSettings, type FinanceLedger, type MailMessage, type MissionSettings } from "@blackbox/engines";
-import { reconcileCommerceInventory, migrateLegacyInventory, type LegacyInventoryRow, applyInventoryTrade, type InventoryTrade, emptyInventory, validateInventory, applyInventoryCommand, type InventoryLedger, type InventoryCommand } from "@blackbox/engines";
+import { reconcileMarketplaceStock, reconcileCommerceInventory, migrateLegacyInventory, type LegacyInventoryRow, applyInventoryTrade, type InventoryTrade, emptyInventory, validateInventory, applyInventoryCommand, type InventoryLedger, type InventoryCommand } from "@blackbox/engines";
 import { readJson, writeJson } from "./storage";
 
 export const CAMPAIGN_KEY = "blackbox-gm-command:campaign";
@@ -698,7 +698,10 @@ export class CampaignStore {
    */
   /** Saves a new ledger, with the mailbox if the change wrote system notices, in one write: both are stored or neither. */
   commitFinance(ledger: FinanceLedger, mail?: MailMessage[]): boolean {
-    const bridge = reconcileCommerceInventory($state.snapshot(this.value.inventory) as InventoryLedger,$state.snapshot(this.value.finance) as FinanceLedger,ledger);
+    const before=$state.snapshot(this.value.finance) as FinanceLedger;
+    const stock=reconcileMarketplaceStock($state.snapshot(this.value.inventory) as InventoryLedger,before,ledger);
+    if(!stock.ok){this.persistenceError=stock.reason;this.saveFailed=true;return false;}
+    const bridge = reconcileCommerceInventory(stock.ledger,before,ledger);
     if(!bridge.ok){this.persistenceError=bridge.reason;this.saveFailed=true;return false;}
     const next = { ...this.value, finance: ledger, inventory:bridge.ledger, ...(mail ? { mail } : {}) };
     const ok = this.persist(next);

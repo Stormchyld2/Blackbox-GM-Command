@@ -9,8 +9,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildReference } from "./build.mjs";
 import { reference } from "./index";
-import { buildMarket, MARKET_SOURCE } from "./market.mjs";
-import { market } from "./index";
+import { buildCoreInventory, buildDeadZoneInventory, marketCompatibility, MARKET_SOURCE, DEAD_ZONE_SOURCE } from "./market.mjs";
+import { market, coreInventory, deadZoneInventory } from "./index";
 
 const dir = process.env.BLACKBOX_PROTOCOL_DIR;
 const available = !!dir && existsSync(join(dir, "docs/gm-support"));
@@ -31,10 +31,17 @@ describe.skipIf(!available)("reference data matches Blackbox-Protocol", () => {
   });
 });
 
-describe.skipIf(!available)("market catalogue matches Blackbox-Protocol", () => {
-  it("every product is identical to notes/MARKET-PRODUCTS.json", () => {
-    const fresh = buildMarket(readFileSync(join(dir!, MARKET_SOURCE), "utf8"));
-    expect(market.products).toEqual(fresh.products);
-    expect(market.retailers).toEqual(fresh.retailers);
+describe.skipIf(!dir)("definitive inventory catalogues match Blackbox-Protocol", () => {
+  it("Core offline bundle matches the definitive Core and Signal Lost catalogue", () => {
+    const fresh=buildCoreInventory(readFileSync(join(dir!,MARKET_SOURCE),"utf8"));
+    const {commit,source,sourceBlob,...bundled}=coreInventory;
+    expect(source).toBe(MARKET_SOURCE);expect(sourceBlob).toMatch(/^[a-f0-9]{40}$/);
+    expect(bundled).toEqual(fresh);expect(market.products).toEqual(marketCompatibility(fresh).products);
+  });
+  it("Dead Zone offline bundle matches its own definitive catalogue",()=>{
+    const fresh=buildDeadZoneInventory(readFileSync(join(dir!,DEAD_ZONE_SOURCE),"utf8"));
+    const {commit,source,sourceBlob,...bundled}=deadZoneInventory;
+    expect(source).toBe(DEAD_ZONE_SOURCE);expect(sourceBlob).toMatch(/^[a-f0-9]{40}$/);
+    expect(bundled).toEqual(fresh);
   });
 });

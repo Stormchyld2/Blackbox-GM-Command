@@ -181,7 +181,7 @@ describe("fulfilment, cancellation and return", () => {
 });
 
 describe("financed checkout", () => {
-  const fin = (o: Partial<CheckoutRequest> = {}) => req({ cart: [{ productId: truck.id, qty: 1 }], options: { gmQuotes: { [`${truck.retailer}|${truck.shippingClass}`]: 20_000 } }, finance: { [truck.id]: { term: 48, down: Math.ceil(truck.priceCents / 10) } }, gmApprovedFinancing: true, ...o });
+  const fin = (o: Partial<CheckoutRequest> = {}) => req({ cart: [{ productId: truck.id, qty: 1 }], options: { gmQuotes: { [`${truck.retailer}|${truck.shippingClass}`]: 20_000 } }, finance: { [truck.id]: { term: 48, down: Math.ceil(truck.priceCents / 10) } }, gmApprovedFinancing: true, approvedProducts: [truck.id], ...o });
   const rich = () => wallet(0, 9_000_000, 900_000, 300_000);
   it("vehicles are financeable by product kind, and nothing else is without a GM declaration", () => {
     expect(financeCategory(rich().commerce, truck)).toBe("vehicle");
@@ -212,7 +212,12 @@ describe("financed checkout", () => {
     expect(l.agreements[0].asset.instanceId).toBe(l.commerce.inventory[0].instanceId);
     expect(l.commerce.inventory).toHaveLength(1);
   });
-  it("needs GM authorization and an affordable plan, and changes nothing otherwise", () => {
+  it("needs item approval, GM financing authorization and an affordable plan, and changes nothing otherwise", () => {
+    const unapproved=rich();
+    const refused=confirmCheckout(unapproved,cat,fin({approvedProducts:[]}));
+    expect(refused.ok).toBe(false);
+    if(!refused.ok) expect(refused.error).toMatch(/GM approval/);
+    expect(unapproved.commerce.orders).toHaveLength(0);
     expect(confirmCheckout(rich(), cat, fin({ gmApprovedFinancing: false })).ok).toBe(false);
     const poor = wallet(0, 9_000_000, 100_000, 50_000);
     const r = confirmCheckout(poor, cat, fin());
@@ -247,7 +252,7 @@ describe("financed checkout", () => {
     const income = (q.quote.maxInstallment + 3000) * 4;
     const l = wallet(0, 20_000_000, income, 0);
     const quotes = { [`${truck.retailer}|${truck.shippingClass}`]: 1000 };
-    const base = { options: { gmQuotes: quotes }, gmApprovedFinancing: true };
+    const base = { options: { gmQuotes: quotes }, gmApprovedFinancing: true, approvedProducts: [truck.id,bike.id] };
     expect(confirmCheckout(l, cat, req({ ...base, cart: [{ productId: truck.id, qty: 1 }], finance: { [truck.id]: { term: 60, down } } })).ok).toBe(true);
     const both = confirmCheckout(l, cat, req({ ...base, cart: [truck, bike].map((p) => ({ productId: p.id, qty: 1 })), finance: { [truck.id]: { term: 60, down }, [bike.id]: { term: 24, down: Math.ceil(bike.priceCents / 10) } } }));
     expect(both.ok).toBe(false);

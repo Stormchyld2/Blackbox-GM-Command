@@ -46,3 +46,5 @@ Guardrails and Governance) and from Jason's design decisions.
 16. Reused code is audited for licence, security, dependencies and offline
     behaviour before it is adopted, and its origin is recorded.
 17. Tests, type check and build pass on every push to main.
+
+18. Inventory authority: only Blackbox-Protocol's `CORE-INVENTORY-CATALOGUE.json` (Core and Signal Lost) and `DEAD-ZONE-CATALOGUE.json` (Dead Zone) may supply inventory references. Offline bundles and compatibility projections are derived from these files, never independently edited. Select by campaign/character era; no fallback to historical catalogues. Preserve review and release restrictions, GM-controlled stock, and host-filtered private data.

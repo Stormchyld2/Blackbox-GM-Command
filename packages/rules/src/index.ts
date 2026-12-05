@@ -191,7 +191,20 @@ export function dataSet(id: string): ReferencePanel {
 }
 export * from "./optionalRules";
 
-import marketData from "./generated/market.json";
+import coreInventoryData from "./generated/core-inventory-catalogue.json";
+import deadZoneInventoryData from "./generated/dead-zone-catalogue.json";
+import { marketCompatibility } from "./market.mjs";
+
+/** Derived offline data; never read the historical catalogues at runtime. */
+export const coreInventory = coreInventoryData;
+export const deadZoneInventory = deadZoneInventoryData;
+export function inventoryCatalogueForEra(era:"core"|"signal-lost"|"dead-zone") {
+  switch(era){
+    case "core": case "signal-lost": return coreInventory;
+    case "dead-zone": return deadZoneInventory;
+    default: throw Error("Unknown inventory era");
+  }
+}
 
 export interface MarketProduct {
   id: string; name: string; retailer: string; priceCents: number; weightOz: number;
@@ -200,5 +213,5 @@ export interface MarketProduct {
   availability: string; archetype: string | null; department: string; gmApproval: boolean; freightQuote: boolean;
 }
 /** The Cindrix Marketplace catalogue, extracted from Blackbox-Protocol (see market.mjs). */
-export const market = marketData as unknown as { commit: string; source: string; schema: number; count: number; retailers: string[]; products: MarketProduct[] };
+export const market = {commit:coreInventory.commit,...marketCompatibility(coreInventory)} as unknown as { commit: string; source: string; schema: number; count: number; retailers: string[]; products: MarketProduct[] };
 export const marketProduct = (id: string): MarketProduct | undefined => market.products.find((p) => p.id === id);

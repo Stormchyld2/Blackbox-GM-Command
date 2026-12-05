@@ -1,0 +1,36 @@
+name: Definitive inventory source verification
+on:
+  pull_request:
+    paths:
+      - 'packages/rules/**'
+      - 'packages/engines/src/inventory*'
+      - '.github/workflows/inventory-source-verification.yml'
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  inventory-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Stormchyld2/Blackbox-Protocol
+          ref: 6ea58f389f78e5d2979c1a08373cb3ed2d603c47
+          path: core-source
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Verify committed inventory bundles against pinned definitive sources
+        env:
+          BLACKBOX_PROTOCOL_DIR: ${{ github.workspace }}/core-source
+        run: npx vitest run packages/rules/src/verify.test.ts -t "definitive inventory catalogues"
+      - name: Verify extraction reproducibility
+        env:
+          BLACKBOX_PROTOCOL_DIR: ${{ github.workspace }}/core-source
+        run: |
+          npm run extract -w @blackbox/rules -- --inventory-only
+          git diff --exit-code -- packages/rules/src/generated/core-inventory-catalogue.json packages/rules/src/generated/dead-zone-catalogue.json

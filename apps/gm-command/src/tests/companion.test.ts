@@ -197,6 +197,7 @@ describe("Blackbox OS companion", () => {
 
   it("orders from the phone: search, cart, confirm, then the GM loop debits the bank and records the order", async () => {
     const item = market.products.find((p) => p.stock > 0 && !p.gmApproval && !p.freightQuote && p.shippingClass === "parcel" && p.kind === "equipment" && p.priceCents > 1000 && p.priceCents < 40_000)!;
+    expect(campaign.runInventory({kind:"receive",id:"phone-test-stock",campaignId:campaign.value.id,expectedRevision:campaign.value.inventory.revision,lot:{id:"phone-test-stock",definitionId:item.id,ownerId:item.retailer,custodianId:item.retailer,locationId:item.retailer,unit:"each",quantity:item.stock,reserved:0,condition:"usable",unitWeightOz:item.weightOz,carried:false,asset:false}}).ok).toBe(true);
     const { app } = player(A);
     await app.sync(); await app.sync();
     type("q", item.name); (document.getElementById("q") as HTMLInputElement).dispatchEvent(new Event("input"));
