@@ -2,7 +2,7 @@ import {describe,it,expect} from "vitest";
 import {emptyInventory,applyInventoryCommand} from "./inventory";
 import {deadZoneInventory} from "@blackbox/rules";
 import {resolveDeadZoneSaleUnit} from "./deadZoneSaleUnits";
-import {initializeCampaignStock} from "./inventoryInitialization";
+import {initializeCampaignStock,signalLostRestockQuantity} from "./inventoryInitialization";
 describe("campaign stock initialization",()=>{
  it("seeds all definitive Core offers, once per campaign",()=>{
   const first=initializeCampaignStock(emptyInventory("a"),"core",1);
@@ -40,5 +40,21 @@ describe("campaign stock initialization",()=>{
   expect(resolveDeadZoneSaleUnit("lot of 10 each")).toMatchObject({count:10,weightOz:null});
   expect(resolveDeadZoneSaleUnit("US qt").weightOz).toBeNull();
   expect(resolveDeadZoneSaleUnit("lot of 1 fl oz").weightOz).toBeNull();
+ });
+});
+
+describe("Signal Lost incoming supply",()=>{
+ it("fills only the deficit under normal supply and recovery",()=>{
+  expect(signalLostRestockQuantity(12,4,"normal",50)).toBe(8);
+  expect(signalLostRestockQuantity(12,15,"normal",50)).toBe(0);
+ });
+ it("reduces incoming supply without removing existing stock",()=>{
+  expect(signalLostRestockQuantity(12,4,"shortage",50)).toBe(4);
+  expect(signalLostRestockQuantity(12,4,"outage",50)).toBe(0);
+  expect(signalLostRestockQuantity(12,0,"outage",50)).toBe(0);
+ });
+ it("rejects invalid policy inputs",()=>{
+  expect(()=>signalLostRestockQuantity(12,4,"shortage",101)).toThrow();
+  expect(()=>signalLostRestockQuantity(12,-1,"normal",50)).toThrow();
  });
 });
