@@ -152,6 +152,27 @@ export function resolveIndependentConfigurationOptions(
   return resolveOptionIds(selectedOptionIds, context, ["independent-rule", "session-zero"]);
 }
 
+/** Validate independent optional-rule switches against their canonical F28/F27 owner dependencies. */
+export function validateOptionalRuleManifestDependencies(switches: Readonly<Record<string, string>>): void {
+  const mappings: Record<string, { label: string; active: (value: string) => boolean }> = {
+    tone: { label: "F28B tone/lethality dials", active: () => true },
+    lethality: { label: "F28B tone/lethality dials", active: () => true },
+    mortality: { label: "F07A Gentle death", active: (value) => value !== "standard" },
+    anomalies: { label: "F25 anomaly/horror content", active: (value) => value === "on" },
+    "circumstance-d20": { label: "R02 Push and R04 circumstance D20", active: (value) => value === "on" },
+    "crafting-quality-risk": { label: "F21 workmanship/quality detail", active: (value) => value === "quality-risk" },
+  };
+  const selected: string[] = [];
+  for (const [switchId, mapping] of Object.entries(mappings)) {
+    const value = switches[switchId];
+    if (!value || !mapping.active(value)) continue;
+    const option = F28_CONFIGURATION_OPTIONS.find((item) => item.label.startsWith(mapping.label));
+    if (!option) throw new Error(`Missing canonical F28 manifest option for ${switchId}`);
+    selected.push(option.id);
+  }
+  resolveIndependentConfigurationOptions(selected);
+}
+
 /** F27 dependency-closure check for data-only packages. Dependencies pin an exact canonical rule-source revision. */
 export function validateF27PackageDependencies(
   packages: readonly { id: string; approved: boolean; dependencies: readonly { ruleId: string; version: string }[]; packageDependencies?: readonly string[]; conflicts?: readonly string[] }[],
