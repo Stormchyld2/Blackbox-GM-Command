@@ -25,6 +25,7 @@ export function reconcileMarketplaceStock(inventory:InventoryLedger,before:Finan
  era=era??authorization?.era;
  for(const order of after.commerce.orders){
   if(order.state!=="returned"||before.commerce.orders.some(o=>o.id===order.id&&o.state==="returned"))continue;
+  if(inventory.applied.some(a=>a.id==="return-completed:inventoryMarketplaceStock:"+encodeURIComponent(order.id)))return fail("return_already_processed");
   const provenance=resolveReturnProvenance(before,after,order.id);
   if(!provenance.ok)return fail(provenance.reason);
  }
@@ -71,7 +72,11 @@ export function reconcileMarketplaceStock(inventory:InventoryLedger,before:Finan
    if(era&&(previous.characterId!==o.characterId||previous.seller!==o.seller||JSON.stringify(previous.lines)!==JSON.stringify(o.lines)))return fail("order_identity_changed");
    if(previous.state===o.state)continue;
    const lots=next.lots.filter(l=>l.id.startsWith(p)&&l.reserved>0);
-   if(!lots.length)continue; // older orders have no F17 reservation
+   if(!lots.length){
+    if(o.state==="returned"&&!["delivered","collected"].includes(previous.state)&&era)return fail("return_missing_reservation");
+    continue;
+   }
+   if(o.state==="returned"&&lots.some(l=>l.ownerId!==o.seller||l.custodianId!==o.seller||l.carried))return fail("return_reservation_custody");
    if(!["cancelled","returned","failed","delivered","collected"].includes(o.state))continue;
    // A failed delivery remains held until GM resolution; do not silently restock.
    if(o.state==="failed")continue;
@@ -101,7 +106,10 @@ export function reconcileMarketplaceStock(inventory:InventoryLedger,before:Finan
      apply({...base(lot.id+":cancel"),kind:"transfer",lotId:lot.id,quantity,newLotId:"market-released:"+lot.id,destination:{ownerId:lot.ownerId,custodianId:lot.custodianId,locationId:lot.locationId,carried:false}});
     }
    }
-   if(o.state==="returned"&&o.lines.some(l=>(remainingRestock.get(JSON.stringify([o.id,l.lineId]))??0)>0))return fail("returned_stock_not_usable");
+   if(o.state==="returned"){
+    if(o.lines.some(l=>(remainingRestock.get(JSON.stringify([o.id,l.lineId]))??0)>0))return fail("returned_stock_not_usable");
+    next={...next,revision:next.revision+1,applied:[...next.applied,{id:"return-completed:inventoryMarketplaceStock:"+encodeURIComponent(o.id),fingerprint:JSON.stringify(o.lines)}]};
+   }
   }
   return {ok:true,ledger:next};
  }catch(e){return fail(e instanceof Error?e.message:"marketplace_stock_failed");}
