@@ -124,6 +124,37 @@ describe("checkout", () => {
     expect(l.commerce.orders).toHaveLength(0);
     expect(l.profiles.ana.bank).toBe(a.priceCents + 5000);
   });
+  it("rejects checkout ID reuse when the cart, method or financing payload changes",()=>{
+    const start=wallet(),paid=ok(confirmCheckout(start,cat,req()));
+    expect(confirmCheckout(paid,cat,req())).toMatchObject({ok:true,ledger:paid});
+    expect(confirmCheckout(paid,cat,req({cart:[{productId:radio.id,qty:2}]}))).toMatchObject({ok:false,error:"Checkout ID conflicts with a different purchase request."});
+    expect(confirmCheckout(paid,cat,req({method:"cash"}))).toMatchObject({ok:false,error:"Checkout ID conflicts with a different purchase request."});
+    const restored=normalizeLedger(JSON.parse(JSON.stringify(paid)),"camp1");
+    expect(confirmCheckout(restored,cat,req({cart:[{productId:radio.id,qty:2}]}))).toMatchObject({ok:false,error:"Checkout ID conflicts with a different purchase request."});
+  });
+  it("rolls back all seller orders when a later seller order cannot be funded",()=>{
+    const a=parcelFrom("CircuitPoint")[0],b=parcelFrom("Ironfield Supply")[0];
+    const cart=[{productId:a.id,qty:1},{productId:b.id,qty:1}],quote=quoteCart(wallet(),cat,cart);
+    if(!quote.ok)throw Error("quote failed");
+    const first=quote.orders[0].total,l=wallet(0,first);
+    const r=confirmCheckout(l,cat,req({cart}));
+    expect(r).toMatchObject({ok:false});
+    expect(l.commerce.orders).toHaveLength(0);
+    expect(l.commerce.checkouts).toHaveLength(0);
+    expect(l.profiles.ana.bank).toBe(first);
+    expect(l.commerce.stock[`CircuitPoint|${a.id}`]??a.stock).toBe(a.stock);
+    expect(l.commerce.stock[`Ironfield Supply|${b.id}`]??b.stock).toBe(b.stock);
+  });
+  it("does not partially create orders when a later financed line fails validation",()=>{
+    const a=parcelFrom("CircuitPoint")[0],b=parcelFrom("Ironfield Supply")[0];
+    const l=wallet(0,50_000_000);
+    const r=confirmCheckout(l,cat,req({cart:[{productId:a.id,qty:1},{productId:b.id,qty:1}],finance:{[b.id]:{term:12,down:0}}}));
+    expect(r).toMatchObject({ok:false});
+    expect(l.commerce.orders).toHaveLength(0);
+    expect(l.agreements).toHaveLength(0);
+    expect(l.commerce.checkouts).toHaveLength(0);
+    expect(l.profiles.ana.bank).toBe(50_000_000);
+  });
   it("works across every seller", () => {
     for (const seller of market.retailers) {
       const p = parcelFrom(seller)[0] ?? market.products.find((x) => x.retailer === seller && x.shippingClass === "parcel" && !x.gmApproval && !x.freightQuote && x.kind === "equipment")!;
