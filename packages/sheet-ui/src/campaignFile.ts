@@ -66,7 +66,7 @@ export function parseCampaignShareFile(text: string): ParsedCampaignFile {
   if (!TIERS.includes(r.tier as Tier)) return { ok: false, error: "That campaign file names a resource tier this app does not know." };
   let switches: OptionalRuleSwitches;
   try { switches = assertOptionalRuleSwitchesAllowed(parseOptionalRuleSwitches(r.optionalRuleSwitches)); validateOptionalRuleManifestDependencies(switches); }
-  catch { return { ok: false, error: "That campaign file enables a proposed or provisional optional rule that is not approved for official play." }; }
+  catch { return { ok: false, error: "That campaign file contains an unapproved or dependency-incompatible optional rule." }; }
   const complexityRaw = (r.complexity && typeof r.complexity === "object" ? r.complexity : {}) as Record<string, unknown>;
   const preset = typeof complexityRaw.preset === "string" ? complexityRaw.preset : (switches.complexity ?? "standard");
   const validPresets: ComplexityPresetId[] = ["quick-start", "casual", "standard", "advanced", "simulation", "custom"];
