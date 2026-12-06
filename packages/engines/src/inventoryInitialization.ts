@@ -95,17 +95,25 @@ export interface SignalLostRestockReport {sellerId:string;sku:string;condition:S
 export type SignalLostWeeklyResult={ok:true;ledger:InventoryLedger;replay:boolean;report:SignalLostRestockReport[]}|{ok:false;reason:string};
 /** Host invokes on campaign week boundary and persists the returned ledger atomically.
  * Overrides are campaign-scoped inputs; no wall-clock dependency or shelf-stock removal. */
-export function replenishSignalLostWeek(ledger:InventoryLedger,week:number,overrides:readonly SignalLostSupplyOverride[]=[],policy:StockPolicy=defaultStockPolicy("signal-lost")):SignalLostWeeklyResult {
+export function replenishSignalLostWeek(ledger:InventoryLedger,week:number,overrides:readonly SignalLostSupplyOverride[]=[],policy?:StockPolicy):SignalLostWeeklyResult {
+ return replenishCoreFamilyWeek(ledger,"signal-lost",week,overrides,policy);
+}
+/** Core has normal weekly supply unless the GM explicitly overrides it. */
+export function replenishCoreWeek(ledger:InventoryLedger,week:number,overrides:readonly SignalLostSupplyOverride[]=[],policy?:StockPolicy):SignalLostWeeklyResult{
+ return replenishCoreFamilyWeek(ledger,"core",week,overrides,policy);
+}
+function replenishCoreFamilyWeek(ledger:InventoryLedger,era:"core"|"signal-lost",week:number,overrides:readonly SignalLostSupplyOverride[],policy?:StockPolicy):SignalLostWeeklyResult {
  const fail=(reason:string):SignalLostWeeklyResult=>({ok:false,reason});
  if(!validateInventory(ledger)||!Number.isSafeInteger(week)||week<1)return fail("invalid_week");
  const initialization=ledger.applied.find(a=>a.id===marker);
  if(!initialization)return fail("not_initialized");
  try {
-  if(JSON.parse(initialization.fingerprint).era!=="signal-lost")return fail("wrong_era");
-  const id="signal-lost:weekly:"+week;
+  const init=JSON.parse(initialization.fingerprint) as StockInitialization;
+  if(init.era!==era)return fail("wrong_era");
+  const id=era+":weekly:"+week;
   const previous=ledger.applied.find(a=>a.id===id);
   if(previous)return {ok:true,ledger,replay:true,report:JSON.parse(previous.fingerprint)};
-  if(ledger.applied.some(a=>a.id.startsWith("signal-lost:weekly:")&&Number(a.id.split(":").pop())>week))return fail("stale_week");
+  if(ledger.applied.some(a=>a.id.startsWith(era+":weekly:")&&Number(a.id.split(":").pop())>week))return fail("stale_week");
   const key=(seller:string,sku:string)=>JSON.stringify([seller,sku]);
   const rules=new Map<string,SignalLostSupplyOverride>();
   const offers=new Map(coreInventory.listings.map(o=>[key(o.retailer_id,o.product_id),o]));
@@ -114,14 +122,16 @@ export function replenishSignalLostWeek(ledger:InventoryLedger,week:number,overr
    if(rules.has(k)||!offers.has(k))return fail("invalid_override");
    signalLostRestockQuantity(0,0,o.condition,o.shortagePercent);rules.set(k,o);
   }
-  const baseline=initializeCampaignStock({schemaVersion:1,campaignId:ledger.campaignId,revision:0,lots:[],applied:[]},"signal-lost",1,policy);
+  const baseline=initializeCampaignStock({schemaVersion:1,campaignId:ledger.campaignId,revision:0,lots:[],applied:[]},era,init.day,policy??init.policy);
   if(!baseline.ok)return baseline;
   const lots=[...ledger.lots],report:SignalLostRestockReport[]=[];
   const aliases=new Map(coreInventory.retailers.map(r=>[r.id,r.name]));
   for(const template of baseline.ledger.lots){
    const seller=template.ownerId,sku=template.definitionId,k=key(seller,sku);
    const rule=rules.get(k),condition=rule?.condition??"normal";
-   const onHand=lots.filter(l=>l.definitionId===sku&&(l.ownerId===seller||l.ownerId===aliases.get(seller))&&l.custodianId===l.ownerId&&!l.carried&&l.condition==="usable").reduce((n,l)=>n+l.quantity,0);
+   const matching=lots.filter(l=>l.definitionId===sku&&(l.ownerId===seller||l.ownerId===aliases.get(seller))&&l.custodianId===l.ownerId&&l.locationId===l.ownerId&&!l.carried&&l.condition==="usable");
+   if(matching.some(l=>l.quantity>0&&(l.unit!==template.unit||l.unitWeightOz!==template.unitWeightOz||l.asset!==template.asset)))return fail("stock_metadata_conflict");
+   const onHand=matching.reduce((n,l)=>n+l.quantity,0);
    const received=signalLostRestockQuantity(template.quantity,onHand,condition,rule?.shortagePercent??100);
    if(received){
     const lotId=id+":"+encodeURIComponent(seller)+":"+encodeURIComponent(sku);
