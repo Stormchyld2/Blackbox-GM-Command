@@ -27,7 +27,7 @@ describe("CampaignStore F28 configuration persistence", () => {
   });
 
   it("refuses unapproved, mid-scene and proposed module selections without changing the campaign", () => {
-    const before = structuredClone(campaign.value);
+    const before = JSON.parse(JSON.stringify(campaign.value)) as typeof campaign.value;
     expect(campaign.applyComplexityChange("advanced", [], { gmApproved: false, meaningfulBoundary: true }).ok).toBe(false);
     expect(campaign.applyComplexityChange("advanced", [], { gmApproved: true, meaningfulBoundary: false }).ok).toBe(false);
     const proposed = campaign.applyComplexityChange("custom", [resolve.id], { gmApproved: true, meaningfulBoundary: true });
@@ -77,7 +77,7 @@ describe("CampaignStore F28 configuration persistence", () => {
   });
 
   it("leaves live campaign untouched on storage failure and can restore the pre-migration snapshot", () => {
-    const before = structuredClone(campaign.value);
+    const before = JSON.parse(JSON.stringify(campaign.value)) as typeof campaign.value;
     const originalSetItem = Storage.prototype.setItem;
     const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key: string, value: string) {
       if (key === CAMPAIGN_KEY) throw new DOMException("Storage full", "QuotaExceededError");
@@ -99,7 +99,7 @@ describe("CampaignStore F28 configuration persistence", () => {
   it("restores the full prior configuration, event queue and campaign state", () => {
     campaign.applyComplexityChange("advanced", [], { gmApproved: true, meaningfulBoundary: true });
     campaign.backup();
-    const before = structuredClone(campaign.value);
+    const before = JSON.parse(JSON.stringify(campaign.value)) as typeof campaign.value;
     const backupAt = campaign.backups()[0].at;
     campaign.update({ name: "Changed after migration", calendar: { date: "Day 9", day: 9 } });
     expect(campaign.restore(backupAt)).toBe(true);
