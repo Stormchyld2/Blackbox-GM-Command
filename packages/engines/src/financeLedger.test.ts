@@ -15,6 +15,21 @@ const withCar = (l = base(), o: Partial<NewAgreement> = {}) => ok(createAgreemen
 const broke = () => { let l = withCar(base(400_000, 0, 5_000_000)); l = ok(setProfile(l, "ana", { netIncome: 0, bank: 0, cash: 0 })); return l; };
 const repo = (o: Partial<RepoRequest> = {}): RepoRequest => ({ requestId: "r1", agreementId: "agr1", recovered: true, settlement: "closed", actor: "GM", date: "day 90", ...o });
 
+describe("financing agreement replay integrity",()=>{
+  it("accepts an identical agreement replay but rejects a reused ID with altered terms",()=>{
+    const start=base(),created=ok(createAgreement(start,car()));
+    expect(createAgreement(created,car())).toMatchObject({ok:true,ledger:created});
+    expect(createAgreement(created,car({input:{price:2_500_000,down:240_000,term:48,category:"vehicle"}}))).toMatchObject({ok:false,error:"Agreement ID conflicts with a different financing request."});
+    expect(createAgreement(created,car({payWith:"cash"}))).toMatchObject({ok:false,error:"Agreement ID conflicts with a different financing request."});
+  });
+  it("preserves agreement creation identity through save normalization",()=>{
+    const created=ok(createAgreement(base(),car()));
+    const restored=normalizeLedger(JSON.parse(JSON.stringify(created)),"camp1");
+    expect(createAgreement(restored,car())).toMatchObject({ok:true,ledger:restored});
+    expect(createAgreement(restored,car({upfrontCharges:5_000}))).toMatchObject({ok:false,error:"Agreement ID conflicts with a different financing request."});
+  });
+});
+
 describe("creating an agreement", () => {
   it("deducts only the down payment, grants no loan cash, and creates the 48-installment schedule", () => {
     const l = withCar();
