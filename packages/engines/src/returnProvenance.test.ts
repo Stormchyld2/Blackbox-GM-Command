@@ -1,3 +1,5 @@
+import {buildCoreDirectory,type CoreCatalogue} from "./inventoryDirectory";
+import {coreInventory,marketProduct} from "@blackbox/rules";
 import {describe,it,expect} from "vitest";
 import {emptyLedger,type Order,type Holding} from "./financeLedger";
 import {emptyInventory} from "./inventory";
@@ -68,6 +70,15 @@ describe("P4.2 exact return quantities",()=>{
 });
 
 import {reconcileAuthorizedMarketplaceTransaction} from "./inventoryMarketplaceStock";
+function catalogueFixture(){
+ const directory=buildCoreDirectory(coreInventory as unknown as CoreCatalogue,"core");
+ const offer=directory.retailers().flatMap(r=>directory.offers(r.id)).find(o=>marketProduct(o.sku));
+ if(!offer)throw Error("No compatible catalogue fixture");
+ const {before,after,order,holding}=fixture();
+ const realOrder={...order,seller:offer.sellerId,lines:order.lines.map(l=>({...l,productId:offer.sku}))};
+ const realHolding={...holding,productId:offer.sku};
+ return {before:{...before,commerce:{...before.commerce,orders:[realOrder],inventory:[realHolding]}},after:{...after,commerce:{...after.commerce,orders:[{...realOrder,state:"returned" as const}],inventory:[{...realHolding,custody:"returned" as const}]}}};
+}
 describe("P4.3 custody and replay",()=>{
  it("rejects repossessed or unchanged custody",()=>{
   const {before,after,holding}=fixture();
@@ -75,7 +86,7 @@ describe("P4.3 custody and replay",()=>{
   expect(resolveReturnProvenance(before,{...after,commerce:{...after.commerce,inventory:[holding]}},"order")).toMatchObject({ok:false,reason:"return_custody_transition"});
  });
  it("rejects missing physical provenance instead of migrating a return",()=>{
-  const {before,after}=fixture(),inventory=emptyInventory("campaign");
+  const {before,after}=catalogueFixture(),inventory=emptyInventory("campaign");
   expect(reconcileCommerceInventory(inventory,before,after)).toMatchObject({ok:false,reason:"return_missing_physical_provenance"});
  });
  it("rejects replay after serialization in each bridge",()=>{
@@ -87,7 +98,7 @@ describe("P4.3 custody and replay",()=>{
   }
  });
  it("combined boundary rejects missing custody without modifying input",()=>{
-  const {before,after}=fixture();
+  const {before,after}=catalogueFixture();
   const inventory={...emptyInventory("campaign"),revision:1,applied:[{id:"campaign-stock:initialized",fingerprint:JSON.stringify({era:"core"})}]};
   const snapshot=JSON.stringify(inventory);
   expect(reconcileAuthorizedMarketplaceTransaction(inventory,before,after,1)).toMatchObject({ok:false,reason:"return_missing_physical_provenance"});
