@@ -38,6 +38,7 @@ export interface ConfigurationHistoryEntry {
   eventId?: string;
   eventDisposition?: "scheduled" | "review-required";
   commandId?: string;
+  snapshotAt?: number;
 }
 export interface ConfigurationCampaignState {
   id: string;
