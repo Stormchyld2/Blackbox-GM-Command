@@ -213,6 +213,24 @@ describe("monthly processing", () => {
   });
 });
 
+describe("financing cash-flow reconciliation",()=>{
+  it("reconciles balances after scheduled installments, unpaid arrears and catch-up payments",()=>{
+    let l=ok(advanceTo(withCar(),1,"core"));
+    expect(auditFinanceLedger(l)).toEqual([]);
+    l=ok(advanceTo(broke(),3,"core"));
+    expect(l.agreements[0].installments.filter(i=>i.state==="unpaid")).toHaveLength(3);
+    expect(auditFinanceLedger(l)).toEqual([]);
+    const caught=ok(payArrears(l,{agreementId:"agr1",actor:"GM"}));
+    expect(auditFinanceLedger(caught)).toEqual([]);
+  });
+  it("reconciles early settlement without changing contractual totals",()=>{
+    let l=ok(advanceTo(withCar(),2,"core"));
+    l=ok(settleEarly(l,{agreementId:"agr1",actor:"GM"}));
+    expect(l.agreements[0].status).toBe("completed");
+    expect(auditFinanceLedger(l)).toEqual([]);
+  });
+});
+
 describe("repossession", () => {
   const defaulted = (unpaid: number) => ok(advanceTo(broke(), unpaid, "core"));
   it("is unavailable with two unpaid installments and available with three", () => {
