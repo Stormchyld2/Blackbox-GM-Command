@@ -1,4 +1,4 @@
-import {reconcileReturnQuantities} from "./returnQuantities";
+import {reconcileReturnQuantities,type ReturnDisposition} from "./returnQuantities";
 import {resolveReturnProvenance} from "./returnProvenance";
 import {applyInventoryCommand,availableQuantity,validateInventory,type InventoryLedger,type InventoryCommand} from "./inventory";
 import {evaluateMerchandiseAuthorization,persistedMerchandiseDecisions,type MerchandiseDecision} from "./merchandiseAuthorization";
@@ -12,7 +12,7 @@ const openStates=new Set(["reserved","paid","processing","dispatched"]);
  * Each reservation is isolated in a dedicated lot so cancellation cannot release another order's goods.
  * Legacy orders predating this bridge remain on their original fulfilment path.
  */
-export function reconcileMarketplaceStock(inventory:InventoryLedger,before:FinanceLedger,after:FinanceLedger,authorization?:{era:InventoryEra;decisions:readonly MerchandiseDecision[]}):Result{
+export function reconcileMarketplaceStock(inventory:InventoryLedger,before:FinanceLedger,after:FinanceLedger,authorization?:{era:InventoryEra;decisions:readonly MerchandiseDecision[]},dispositions?:readonly ReturnDisposition[]):Result{
  const fail=(reason:string):Result=>({ok:false,reason});
  if(!validateInventory(inventory)||inventory.campaignId!==before.campaignId||inventory.campaignId!==after.campaignId)return fail("scope");
  const marker=inventory.applied.find(a=>a.id==="campaign-stock:initialized");
@@ -28,7 +28,7 @@ export function reconcileMarketplaceStock(inventory:InventoryLedger,before:Finan
   const provenance=resolveReturnProvenance(before,after,order.id);
   if(!provenance.ok)return fail(provenance.reason);
  }
- const quantities=reconcileReturnQuantities(before,after);
+ const quantities=reconcileReturnQuantities(before,after,dispositions);
  if(!quantities.ok)return fail(quantities.reason);
  let next=inventory;
  const apply=(cmd:InventoryCommand)=>{const r=applyInventoryCommand(next,cmd);if(!r.ok)throw Error(r.reason);next=r.ledger;};
@@ -75,13 +75,26 @@ export function reconcileMarketplaceStock(inventory:InventoryLedger,before:Finan
    if(!["cancelled","returned","failed","delivered","collected"].includes(o.state))continue;
    // A failed delivery remains held until GM resolution; do not silently restock.
    if(o.state==="failed")continue;
+   if(o.state==="returned"){
+    for(const line of o.lines){
+     const linked=lots.filter(l=>l.id.startsWith(p+encodeURIComponent(line.lineId)+":")&&l.definitionId===line.productId);
+     if(linked.reduce((n,l)=>n+l.reserved,0)!==line.qty)return fail("return_reservation_quantity");
+    }
+   }
+   const remainingRestock=new Map(quantities.restock);
    for(const lot of lots){
     const quantity=lot.reserved;
     apply({...base(lot.id+":release"),kind:"release",lotId:lot.id,quantity});
     const line=o.lines.find(l=>lot.id.startsWith(p+encodeURIComponent(l.lineId)+":"));
     if(o.state==="returned"&&(!line||line.productId!==lot.definitionId))return fail("return_reservation_identity");
-    const restock=o.state==="returned"&&!!line&&(quantities.restock.get(JSON.stringify([o.id,line.lineId]))??0)===line.qty;
-    if(restock&&lot.condition!=="usable")return fail("returned_stock_not_usable");
+    const key=JSON.stringify([o.id,line?.lineId]);
+    const restored=o.state==="returned"&&lot.condition==="usable"?Math.min(quantity,remainingRestock.get(key)??0):0;
+    if(o.state==="returned"){
+     if(restored){apply({...base(lot.id+":return"),kind:"transfer",lotId:lot.id,quantity:restored,newLotId:"market-released:"+lot.id,destination:{ownerId:lot.ownerId,custodianId:lot.custodianId,locationId:lot.locationId,carried:false}});remainingRestock.set(key,(remainingRestock.get(key)??0)-restored);}
+     if(quantity>restored)apply({...base(lot.id+":fulfil"),kind:"consume",lotId:lot.id,quantity:quantity-restored});
+     continue;
+    }
+    const restock=false;
     if(o.state==="delivered"||o.state==="collected"||(o.state==="returned"&&!restock)){
      apply({...base(lot.id+":fulfil"),kind:"consume",lotId:lot.id,quantity});
     }else{
@@ -89,6 +102,7 @@ export function reconcileMarketplaceStock(inventory:InventoryLedger,before:Finan
      apply({...base(lot.id+":cancel"),kind:"transfer",lotId:lot.id,quantity,newLotId:"market-released:"+lot.id,destination:{ownerId:lot.ownerId,custodianId:lot.custodianId,locationId:lot.locationId,carried:false}});
     }
    }
+   if(o.state==="returned"&&o.lines.some(l=>(remainingRestock.get(JSON.stringify([o.id,l.lineId]))??0)>0))return fail("returned_stock_not_usable");
   }
   return {ok:true,ledger:next};
  }catch(e){return fail(e instanceof Error?e.message:"marketplace_stock_failed");}
@@ -97,10 +111,10 @@ export function reconcileMarketplaceStock(inventory:InventoryLedger,before:Finan
 /** Authoritative engine boundary. Host must persist the returned pair in one
  * compare-and-swap transaction; never publish the candidate finance ledger alone.
  */
-export function reconcileAuthorizedMarketplaceTransaction(inventory:InventoryLedger,before:FinanceLedger,candidate:FinanceLedger,expectedRevision:number):
+export function reconcileAuthorizedMarketplaceTransaction(inventory:InventoryLedger,before:FinanceLedger,candidate:FinanceLedger,expectedRevision:number,dispositions?:readonly ReturnDisposition[]):
  {ok:true;inventory:InventoryLedger;finance:FinanceLedger}|{ok:false;reason:string}{
  if(inventory.revision!==expectedRevision)return {ok:false,reason:"revision"};
  if(!inventory.applied.some(a=>a.id==="campaign-stock:initialized"))return {ok:false,reason:"campaign_era_required"};
- const result=reconcileMarketplaceStock(inventory,before,candidate);
+ const result=reconcileMarketplaceStock(inventory,before,candidate,undefined,dispositions);
  return result.ok?{ok:true,inventory:result.ledger,finance:candidate}:result;
 }
