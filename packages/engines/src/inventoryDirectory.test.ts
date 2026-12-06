@@ -1,3 +1,4 @@
+import {canonicalDeadZoneSku,resolveDeadZoneSaleUnit,deadZoneLocalAliases} from "./deadZoneSaleUnits";
 import {describe,it,expect} from "vitest";
 import {buildCoreDirectory,buildDeadZoneDirectory,inventoryDirectoryForEra,type CoreCatalogue,type DeadZoneCatalogue} from "./inventoryDirectory";
 import {coreInventory,deadZoneInventory,inventoryCatalogueForEra,market} from "@blackbox/rules";
@@ -84,12 +85,26 @@ describe("A2 canonical directory audit",()=>{
   for(const s of deadZoneInventory.settlements)for(const b of s.branches){
    const m=masters.get(b.masterInventoryId)!;
    const offers=d.offers(b.id);
-   expect(offers.map(o=>o.sku).sort()).toEqual([...m.items.map(i=>i.sku),...m.localItemIds].sort());
+   expect(offers.map(o=>o.sku).sort()).toEqual([...m.items.map(i=>i.sku),...new Set(m.localItemIds.map(canonicalDeadZoneSku))].sort());
    for(const o of offers){
-    if(o.local){const p=locals.get(o.sku)!;expect(o.unit).toBe(p.saleUnit??p.unit);expect(o.channel).toBe(p.channel);}
+    if(o.local){const p=locals.get(o.sku)!;expect(o.unit).toBe(p.saleUnit??p.unit);expect(o.channel).toBe(p.channel);expect(o.weightOz).toBe(p.saleUnit?resolveDeadZoneSaleUnit(p.saleUnit).weightOz:null);}
     else{const p=products.get(o.sku)!,i=m.items.find(i=>i.sku===o.sku)!;expect(o).toMatchObject({weightOz:p.weight_oz,unit:p.package,availability:i.availability,limitedSalvage:i.limitedSalvage,channel:p.channel,requiresGmApproval:p.requires_gm_approval});}
     expect(o.referencePriceCents).toBeNull();expect(o.stock).toBeNull();expect(o.checkoutEnabled).toBe(false);
    }
   }
  });
+});
+
+it("A3 resolves historical aliases without duplicate physical offers",()=>{
+ const d=buildDeadZoneDirectory(deadZoneInventory as unknown as DeadZoneCatalogue);
+ const masters=new Map(deadZoneInventory.inventories.map(m=>[m.inventoryId,m]));
+ for(const s of deadZoneInventory.settlements)for(const b of s.branches){
+  const m=masters.get(b.masterInventoryId)!;
+  for(const [alias,canonical] of deadZoneLocalAliases){
+   if(!m.localItemIds.some(id=>canonicalDeadZoneSku(id)===canonical))continue;
+   expect(d.offer(b.id,alias)).toEqual(d.offer(b.id,canonical));
+   expect(d.offers(b.id).filter(o=>o.sku===canonical)).toHaveLength(1);
+   expect(d.offers(b.id).some(o=>o.sku===alias)).toBe(false);
+  }
+ }
 });
