@@ -116,6 +116,13 @@ describe("F28 versioned complexity manifest", () => {
     expect(validateF27PackageDependencies(packages, ["local:pack:detail"])).toEqual(["local:pack:base", "local:pack:detail"]);
     expect(() => validateF27PackageDependencies([{ ...packages[0], approved: false }], ["local:pack:base"])).toThrow(/Unapproved F27 package/);
     expect(() => validateF27PackageDependencies([{ ...packages[0], packageDependencies: ["local:pack:missing"] }], ["local:pack:base"])).toThrow(/Missing F27 package dependency/);
+    const transitiveConflict = [
+      { id: "local:pack:root", approved: true, dependencies: [{ ruleId: "F17", version: sourceVersion("F17") }], packageDependencies: ["local:pack:base"] },
+      { id: "local:pack:base", approved: true, dependencies: [{ ruleId: "F17A", version: sourceVersion("F17A") }], conflicts: ["local:pack:detail"] },
+      { id: "local:pack:detail", approved: true, dependencies: [{ ruleId: "F17", version: sourceVersion("F17") }] },
+    ];
+    expect(() => validateF27PackageDependencies(transitiveConflict, ["local:pack:root", "local:pack:detail"])).toThrow(/F27 package conflict/);
+    expect(() => validateF27PackageDependencies([packages[0], packages[0]], ["local:pack:base"])).toThrow(/Duplicate F27 package ID/);
   });
 
 
