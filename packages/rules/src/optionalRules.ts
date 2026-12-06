@@ -87,9 +87,6 @@ export function optionalRuleValue(switches: OptionalRuleSwitches, id: string): s
   if (!rule) return "";
   const own = switches[id];
   if (own) return own;
-  const lethality = switches.lethality ?? "standard";
-  if (id === "resolve" && lethality === "forgiving") return "individual";
-  if (id === "lingering-injuries" && lethality === "unforgiving") return "on";
   return rule.default;
 }
 
