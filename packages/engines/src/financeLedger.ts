@@ -439,7 +439,7 @@ function bankGate(l: FinanceLedger, r: BankRequest, needsAccess: boolean): strin
 }
 const requestFingerprint = (kind:string,r:BankRequest,extra:unknown=null) => JSON.stringify([kind,r.requestId,r.characterId,r.amount,r.actor,r.date??"",r.era,r.note??"",r.accessConfirmed??false,extra]);
 const entry = (l: FinanceLedger, r: BankRequest, suffix: string, kind: JournalKind, characterId: string, counterpartyId = "", fingerprint=requestFingerprint(kind,r)): JournalEntry => ({
-  key: `bank:${r.requestId}:${suffix}`, cycle: l.cycle, characterId, kind, amount: r.amount, agreementId: "", counterpartyId, note: r.note ?? "", date: r.date ?? "", actor: r.actor, currency: "USD", requestFingerprint:fingerprint,
+  key: `bank:${r.requestId}:${suffix}`, cycle: l.cycle, characterId, kind, amount: r.amount, agreementId: "", counterpartyId, note: r.note ?? "", date: r.date ?? "", actor: r.actor, currency: "USD", requestFingerprint:fingerprint, cashDelta:kind==="deposit"?-r.amount:kind==="withdrawal"?r.amount:kind==="cash-payment"?-r.amount:0, bankDelta:kind==="deposit"?r.amount:kind==="withdrawal"?-r.amount:kind==="transfer-out"?-r.amount:kind==="transfer-in"?r.amount:kind==="debit"?-r.amount:0,
 });
 
 /** Move cash to the existing bank balance. Total funds do not change. */
@@ -547,6 +547,19 @@ export function auditFinanceLedger(l: FinanceLedger): string[] {
     const fingerprints=new Set(rows.map(j=>j.requestFingerprint).filter((x):x is string=>!!x));
     if(fingerprints.size>1)issues.push("bank_request_fingerprint_conflict:"+id);
     if(rows.some(j=>!j.requestFingerprint))issues.push("bank_request_fingerprint_missing:"+id);
+  }
+  const totals=new Map<string,{cash:number;bank:number;complete:boolean}>();
+  for(const j of l.journal){
+    const row=totals.get(j.characterId)??{cash:0,bank:0,complete:true};
+    if(!Number.isSafeInteger(j.cashDelta)||!Number.isSafeInteger(j.bankDelta))row.complete=false;
+    else {row.cash+=j.cashDelta!;row.bank+=j.bankDelta!;}
+    totals.set(j.characterId,row);
+  }
+  for(const [id,p] of Object.entries(l.profiles)){
+    const row=totals.get(id);
+    if(!row)issues.push("balance_opening_record_missing:"+id);
+    else if(!row.complete)issues.push("balance_journal_incomplete:"+id);
+    else if(row.cash!==p.cash||row.bank!==p.bank)issues.push("balance_reconciliation_mismatch:"+id);
   }
   return [...new Set(issues)].sort();
 }
