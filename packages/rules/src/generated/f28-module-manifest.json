@@ -1,14 +1,14 @@
 {
   "manifestId": "blackbox:f28:complexity-module-manifest",
-  "manifestVersion": "1.0.2",
+  "manifestVersion": "1.0.3",
   "schemaVersion": 1,
   "status": "canonical-reference-manifest",
   "canonicalSource": {
     "repository": "Stormchyld2/Blackbox-Protocol",
     "branch": "qs01-publication-reconciliation",
-    "commit": "63996fb5b54c9a39d96c92c42ceb9ba9b5fc4f2e",
+    "commit": "31a4326ee5342e5ed25c1a3603e030721d91d932",
     "path": "Rules/Optional-and-Configuration/F28-Complexity-and-Optional-Rules.md",
-    "blobSha": "722cc4a4bf89bbc162efbb880a96ea896bb4454d",
+    "blobSha": "5c6ed5f7bcbd1836b6b19ffe3f25f276aa373b67",
     "authority": "F28 with owner-rule sources; F27 governs layers/packages; F31 governs executable implementation"
   },
   "invariants": [
@@ -597,8 +597,8 @@
       "sourceFiles": [
         {
           "path": "Rules/Optional-and-Configuration/F28-Complexity-and-Optional-Rules.md",
-          "blobSha": "722cc4a4bf89bbc162efbb880a96ea896bb4454d",
-          "version": "git:722cc4a4bf89bbc162efbb880a96ea896bb4454d"
+          "blobSha": "5c6ed5f7bcbd1836b6b19ffe3f25f276aa373b67",
+          "version": "git:5c6ed5f7bcbd1836b6b19ffe3f25f276aa373b67"
         }
       ]
     },
@@ -1993,19 +1993,19 @@
       "sourceLine": 199
     },
     {
-      "id": "blackbox:f28:setting:f28-4:071-f18a-individual-bills-tax-and-business-detail",
+      "id": "blackbox:f28:setting:f28-4:071-f18a-lifestyle-costs-and-net-income-bands",
       "family": "F28.4",
-      "ownerLabel": "F18A individual bills, tax and business detail",
+      "ownerLabel": "F18A lifestyle costs and net-income bands",
       "ownerRuleIds": [
         "F18A"
       ],
       "presetValues": {
-        "quickStart": "Off",
-        "casual": "Off",
-        "standard": "Off",
-        "advanced": "Optional",
-        "simulation": "Optional",
-        "custom": "Explicit compatible detail"
+        "quickStart": "Guided if applicable",
+        "casual": "Compact",
+        "standard": "Reference costs and net-income bands",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Same owner-approved reference; Means campaigns use Means only"
       },
       "approvalStatus": "owner-governed",
       "sourceLine": 200
@@ -3715,7 +3715,7 @@
       "ownerRuleIds": [
         "F07A"
       ],
-      "status": "owner-governed",
+      "status": "approved",
       "selection": "Independent campaign/table agreement recorded before play; not derived from complexity.",
       "defaultPolicy": "independent-opt-in",
       "sourceLine": 765,
@@ -3739,8 +3739,10 @@
         "standard": false,
         "advanced": false,
         "simulation": false,
-        "custom": "explicit-selection"
-      }
+        "custom": "separate-setting"
+      },
+      "dimension": "session-zero",
+      "availablePresets": []
     },
     {
       "id": "blackbox:f28:option:r02-push-and-r04-circumstance-d20",
@@ -3773,8 +3775,10 @@
         "standard": false,
         "advanced": false,
         "simulation": false,
-        "custom": "explicit-selection"
-      }
+        "custom": "separate-setting"
+      },
+      "dimension": "independent-rule",
+      "availablePresets": []
     },
     {
       "id": "blackbox:f28:option:f12c-minor-npc-group-abstraction",
@@ -3801,8 +3805,10 @@
         "standard": false,
         "advanced": false,
         "simulation": false,
-        "custom": "explicit-selection"
-      }
+        "custom": "separate-setting"
+      },
+      "dimension": "independent-rule",
+      "availablePresets": []
     },
     {
       "id": "blackbox:f28:option:f12c-force-clashes",
@@ -3840,7 +3846,9 @@
         "advanced": false,
         "simulation": false,
         "custom": "blocked-unless-explicit-playtest"
-      }
+      },
+      "dimension": "independent-rule",
+      "availablePresets": []
     },
     {
       "id": "blackbox:f28:option:f14-persistent-pressure-conditions",
@@ -3867,8 +3875,10 @@
         "standard": false,
         "advanced": false,
         "simulation": false,
-        "custom": "explicit-selection"
-      }
+        "custom": "separate-setting"
+      },
+      "dimension": "independent-rule",
+      "availablePresets": []
     },
     {
       "id": "blackbox:f28:option:f16-contextual-standing-modifier-and-gm-18-starting-rank-table",
@@ -3895,8 +3905,10 @@
         "standard": false,
         "advanced": false,
         "simulation": false,
-        "custom": "explicit-selection"
-      }
+        "custom": "separate-setting"
+      },
+      "dimension": "independent-rule",
+      "availablePresets": []
     },
     {
       "id": "blackbox:f28:option:f17-optional-native-notifications",
@@ -3923,8 +3935,10 @@
         "standard": false,
         "advanced": false,
         "simulation": false,
-        "custom": "explicit-selection"
-      }
+        "custom": "separate-setting"
+      },
+      "dimension": "software",
+      "availablePresets": []
     },
     {
       "id": "blackbox:f28:option:f17a-encumbrance",
@@ -3972,7 +3986,13 @@
         "advanced": true,
         "simulation": true,
         "custom": "explicit-selection"
-      }
+      },
+      "dimension": "complexity",
+      "availablePresets": [
+        "advanced",
+        "simulation",
+        "custom"
+      ]
     },
     {
       "id": "blackbox:f28:option:f18-means-0-6",
@@ -4005,8 +4025,10 @@
         "standard": false,
         "advanced": false,
         "simulation": false,
-        "custom": "explicit-selection"
-      }
+        "custom": "separate-setting"
+      },
+      "dimension": "independent-rule",
+      "availablePresets": []
     },
     {
       "id": "blackbox:f28:option:f18b-financing-numerical-defaults",
@@ -4034,7 +4056,9 @@
         "advanced": false,
         "simulation": false,
         "custom": "blocked-unless-explicit-playtest"
-      }
+      },
+      "dimension": "independent-rule",
+      "availablePresets": []
     },
     {
       "id": "blackbox:f28:option:f19a-mounted-numerical-procedures",
@@ -4072,7 +4096,9 @@
         "advanced": false,
         "simulation": false,
         "custom": "blocked-unless-explicit-playtest"
-      }
+      },
+      "dimension": "independent-rule",
+      "availablePresets": []
     },
     {
       "id": "blackbox:f28:option:f19b-travel-detail",
@@ -4109,8 +4135,10 @@
         "standard": false,
         "advanced": false,
         "simulation": false,
-        "custom": "explicit-selection"
-      }
+        "custom": "separate-setting"
+      },
+      "dimension": "independent-rule",
+      "availablePresets": []
     },
     {
       "id": "blackbox:f28:option:f19c-environmental-hazard-procedure",
@@ -4158,7 +4186,9 @@
         "advanced": false,
         "simulation": false,
         "custom": "blocked-unless-explicit-playtest"
-      }
+      },
+      "dimension": "independent-rule",
+      "availablePresets": []
     },
     {
       "id": "blackbox:f28:option:f19d-detailed-exploration-applications",
@@ -4206,7 +4236,9 @@
         "advanced": false,
         "simulation": false,
         "custom": "blocked-unless-explicit-playtest"
-      }
+      },
+      "dimension": "independent-rule",
+      "availablePresets": []
     },
     {
       "id": "blackbox:f28:option:f20a-twelve-disease-profiles",
@@ -4234,7 +4266,9 @@
         "advanced": false,
         "simulation": false,
         "custom": "blocked-unless-explicit-playtest"
-      }
+      },
+      "dimension": "independent-rule",
+      "availablePresets": []
     },
     {
       "id": "blackbox:f28:option:f21-workmanship-quality-detail",
@@ -4261,8 +4295,10 @@
         "standard": false,
         "advanced": false,
         "simulation": false,
-        "custom": "explicit-selection"
-      }
+        "custom": "separate-setting"
+      },
+      "dimension": "independent-rule",
+      "availablePresets": []
     },
     {
       "id": "blackbox:f28:option:f22a-optional-business-demand-roll",
@@ -4304,8 +4340,10 @@
         "standard": false,
         "advanced": false,
         "simulation": false,
-        "custom": "explicit-selection"
-      }
+        "custom": "separate-setting"
+      },
+      "dimension": "independent-rule",
+      "availablePresets": []
     },
     {
       "id": "blackbox:f28:option:f23-optional-faction-progress-clocks",
@@ -4332,8 +4370,10 @@
         "standard": false,
         "advanced": false,
         "simulation": false,
-        "custom": "explicit-selection"
-      }
+        "custom": "separate-setting"
+      },
+      "dimension": "independent-rule",
+      "availablePresets": []
     },
     {
       "id": "blackbox:f28:option:f23a-helpers",
@@ -4381,7 +4421,9 @@
         "advanced": false,
         "simulation": false,
         "custom": "blocked-unless-explicit-playtest"
-      }
+      },
+      "dimension": "independent-rule",
+      "availablePresets": []
     },
     {
       "id": "blackbox:f28:option:f25-anomaly-horror-content",
@@ -4433,8 +4475,10 @@
         "standard": false,
         "advanced": false,
         "simulation": false,
-        "custom": "explicit-selection"
-      }
+        "custom": "separate-setting"
+      },
+      "dimension": "session-zero",
+      "availablePresets": []
     },
     {
       "id": "blackbox:f28:option:f26-mission-board-generation",
@@ -4461,8 +4505,10 @@
         "standard": false,
         "advanced": false,
         "simulation": false,
-        "custom": "explicit-selection"
-      }
+        "custom": "separate-setting"
+      },
+      "dimension": "software",
+      "availablePresets": []
     },
     {
       "id": "blackbox:f28:option:f26-collapse-overlays",
@@ -4499,8 +4545,10 @@
         "standard": false,
         "advanced": false,
         "simulation": false,
-        "custom": "explicit-selection"
-      }
+        "custom": "separate-setting"
+      },
+      "dimension": "session-zero",
+      "availablePresets": []
     },
     {
       "id": "blackbox:f28:option:f27-homebrew-packages",
@@ -4537,8 +4585,10 @@
         "standard": false,
         "advanced": false,
         "simulation": false,
-        "custom": "explicit-selection"
-      }
+        "custom": "separate-setting"
+      },
+      "dimension": "governance",
+      "availablePresets": []
     },
     {
       "id": "blackbox:f28:option:f28a-resolve",
@@ -4581,7 +4631,9 @@
         "advanced": false,
         "simulation": false,
         "custom": "blocked-unless-explicit-playtest"
-      }
+      },
+      "dimension": "session-zero",
+      "availablePresets": []
     },
     {
       "id": "blackbox:f28:option:f28b-tone-lethality-dials",
@@ -4589,7 +4641,7 @@
       "ownerRuleIds": [
         "F28B"
       ],
-      "status": "proposed",
+      "status": "approved",
       "selection": "Independent campaign agreement; not complexity settings and not approval of proposed F13A or F28A procedures.",
       "defaultPolicy": "independent-opt-in",
       "sourceLine": 789,
@@ -4624,7 +4676,10 @@
         "advanced": false,
         "simulation": false,
         "custom": "blocked-unless-explicit-playtest"
-      }
+      },
+      "dimension": "session-zero",
+      "availablePresets": [],
+      "approvalNotes": "The dial choice is approved; numerical tuning remains subject to playtest. It is not a complexity setting and does not approve F13A or F28A procedures."
     }
   ],
   "moduleLifecycle": {
