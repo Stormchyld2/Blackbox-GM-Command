@@ -1,3 +1,4 @@
+import {resolveReturnProvenance} from "./returnProvenance";
 import {applyInventoryCommand,availableQuantity,validateInventory,type InventoryLedger,type InventoryCommand} from "./inventory";
 import {evaluateMerchandiseAuthorization,persistedMerchandiseDecisions,type MerchandiseDecision} from "./merchandiseAuthorization";
 import type {InventoryEra} from "./inventoryDirectory";
@@ -21,6 +22,11 @@ export function reconcileMarketplaceStock(inventory:InventoryLedger,before:Finan
  }
  if(authorization&&era&&authorization.era!==era)return fail("campaign_era_mismatch");
  era=era??authorization?.era;
+ for(const order of after.commerce.orders){
+  if(order.state!=="returned"||before.commerce.orders.some(o=>o.id===order.id&&o.state==="returned"))continue;
+  const provenance=resolveReturnProvenance(before,after,order.id);
+  if(!provenance.ok)return fail(provenance.reason);
+ }
  let next=inventory;
  const apply=(cmd:InventoryCommand)=>{const r=applyInventoryCommand(next,cmd);if(!r.ok)throw Error(r.reason);next=r.ledger;};
  const base=(id:string)=>({id,campaignId:next.campaignId,expectedRevision:next.revision});
