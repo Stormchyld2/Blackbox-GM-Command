@@ -197,7 +197,9 @@ export function checkNew(l: FinanceLedger, n: NewAgreement): FinancingCheck {
 
 /** Create an agreement. Deducts only the down payment and upfront charges: no loan money reaches the wallet, and the asset is not granted before delivery. */
 export function createAgreement(l: FinanceLedger, n: NewAgreement): Result {
-  if (l.agreements.some((a) => a.id === n.id)) return { ok: true, ledger: l, notes: ["Duplicate request: that agreement already exists."] };
+  const creationFingerprint=JSON.stringify({characterId:n.characterId,input:n.input,retailerId:n.retailerId??"",orderId:n.orderId??"",orderLineIds:n.orderLineIds??[],sku:n.sku??"",assetName:n.assetName,upfrontCharges:n.upfrontCharges??0,delivered:n.delivered??false,instanceId:n.instanceId??"",lender:n.lender??"Cindrix Financial",currency:n.currency??"USD",gmApproved:n.gmApproved,reviewed:n.reviewed??false,gmRequiredDown:n.gmRequiredDown??0,era:n.era,payWith:n.payWith??"bank"});
+  const existing=l.agreements.find(a=>a.id===n.id);
+  if(existing){if(existing.creationFingerprint&&existing.creationFingerprint!==creationFingerprint)return fail("Agreement ID conflicts with a different financing request.");return { ok: true, ledger: l, notes: ["Duplicate request: that agreement already exists."] };}
   const check = checkNew(l, n);
   if (!check.eligible || !check.quote) return fail(check.blockers.join(" "));
   if (check.needs.length) return fail("Still needed: " + check.needs.join(", ") + ".");
@@ -208,7 +210,7 @@ export function createAgreement(l: FinanceLedger, n: NewAgreement): Result {
   next.profiles[n.characterId] = p;
   const installments: Installment[] = q.schedule.map((amount, i) => ({ n: i + 1, dueCycle: next.cycle + 1 + i, amount, state: "scheduled", paidCycle: null, txKey: "" }));
   const a: FinancingAgreement = {
-    schemaVersion: FINANCING_SCHEMA_VERSION, id: n.id, campaignId: next.campaignId, characterId: n.characterId, lender: n.lender ?? "Cindrix Financial", retailerId: n.retailerId ?? "", orderId: n.orderId ?? "",
+    schemaVersion: FINANCING_SCHEMA_VERSION, id: n.id, campaignId: next.campaignId, characterId: n.characterId, creationFingerprint, lender: n.lender ?? "Cindrix Financial", retailerId: n.retailerId ?? "", orderId: n.orderId ?? "",
     orderLineIds: n.orderLineIds ?? [], asset: { sku: n.sku ?? "", name: n.assetName, instanceId: n.delivered ? n.instanceId ?? "" : "", custody: n.delivered ? "character" : "pending-delivery" },
     currency: n.currency ?? "USD", category: n.input.category as PurchaseCategory, price: q.price, down: q.down, principal: q.principal, charge: q.charge, total: q.total, term: q.term, installment: q.installment,
     installments, createdCycle: next.cycle, status: "active", collectionSuspended: false, recovery: "none", residual: null, version: 1, audit: [],
@@ -585,7 +587,7 @@ function normalizeAgreement(raw: unknown, campaignId: string): FinancingAgreemen
   const asset = isObj(raw.asset) ? raw.asset : {};
   const residual = isObj(raw.residual) ? { amount: money(raw.residual.amount), terms: str(raw.residual.terms) } : null;
   return {
-    schemaVersion: FINANCING_SCHEMA_VERSION, id: str(raw.id), campaignId, characterId: str(raw.characterId), lender: str(raw.lender) || "Cindrix Financial", retailerId: str(raw.retailerId), orderId: str(raw.orderId),
+    schemaVersion: FINANCING_SCHEMA_VERSION, id: str(raw.id), campaignId, characterId: str(raw.characterId), creationFingerprint:typeof raw.creationFingerprint==="string"?raw.creationFingerprint:undefined, lender: str(raw.lender) || "Cindrix Financial", retailerId: str(raw.retailerId), orderId: str(raw.orderId),
     orderLineIds: Array.isArray(raw.orderLineIds) ? raw.orderLineIds.filter((x): x is string => typeof x === "string") : [],
     asset: { sku: str(asset.sku), name: str(asset.name), instanceId: str(asset.instanceId), custody: asset.custody === "character" || asset.custody === "lender" ? asset.custody : "pending-delivery" },
     currency: str(raw.currency) || "USD", category: raw.category as PurchaseCategory, price: money(raw.price), down: money(raw.down), principal: money(raw.principal), charge: money(raw.charge), total: money(raw.total), term: cyc(raw.term),
