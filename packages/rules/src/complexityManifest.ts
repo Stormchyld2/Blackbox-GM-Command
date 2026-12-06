@@ -14,6 +14,8 @@ export interface F28ConfigurationOption {
   label: string;
   ownerRuleIds: string[];
   status: ManifestRuleStatus;
+  dimension: "complexity" | "independent-rule" | "session-zero" | "software" | "governance";
+  availablePresets: ComplexityPresetId[];
   selection: string;
   defaultPolicy: string;
   sourceLine: number;
@@ -72,22 +74,20 @@ const ruleSourceById = new Map(F28_MODULE_MANIFEST.ruleSources.map((rule) => [ru
 const optionById = new Map(F28_CONFIGURATION_OPTIONS.map((option) => [option.id, option]));
 const presetIds = new Set(F28_MODULE_MANIFEST.presets.map((preset) => preset.id));
 
-export function resolveComplexityConfiguration(
-  preset: ComplexityPresetId,
-  customOptionIds: readonly string[] = [],
-  context: ComplexityResolutionContext = {},
-): ComplexityResolution {
-  if (!presetIds.has(preset)) throw new Error(`Unknown F28 preset: ${preset}`);
-  const selected = preset === "custom"
-    ? [...new Set(customOptionIds)]
-    : F28_CONFIGURATION_OPTIONS.filter((option) => option.presetActivation[preset === "quick-start" ? "quickStart" : preset] === true).map((option) => option.id);
+function resolveOptionIds(
+  selectedIds: readonly string[],
+  context: ComplexityResolutionContext,
+  allowedDimensions: readonly F28ConfigurationOption["dimension"][],
+  preset?: ComplexityPresetId,
+): { activeOptionIds: string[]; dependencyRuleIds: string[] } {
   const resolved = new Set<string>();
   const visiting = new Set<string>();
   const dependencyRuleIds = new Set<string>();
-
   const visit = (id: string) => {
     const option = optionById.get(id);
     if (!option) throw new Error(`Unknown F28 configuration option: ${id}`);
+    if (!allowedDimensions.includes(option.dimension)) throw new Error(`F28 option belongs to a separate configuration dimension: ${id}`);
+    if (preset && !option.availablePresets.includes(preset)) throw new Error(`F28 option is not available in preset ${preset}: ${id}`);
     if (resolved.has(id)) return;
     if (visiting.has(id)) throw new Error(`F27 configuration dependency cycle: ${id}`);
     if (option.status === "software-only") throw new Error(`Software preference is not a tabletop module: ${id}`);
@@ -112,20 +112,42 @@ export function resolveComplexityConfiguration(
     visiting.delete(id);
     resolved.add(id);
   };
+  selectedIds.forEach(visit);
+  return { activeOptionIds: [...resolved].sort(), dependencyRuleIds: [...dependencyRuleIds].sort() };
+}
 
-  selected.forEach(visit);
+/** Resolve complexity-only modules. Session Zero, independent rules, software preferences and packages stay separate. */
+export function resolveComplexityConfiguration(
+  preset: ComplexityPresetId,
+  selectedOptionIds: readonly string[] = [],
+  context: ComplexityResolutionContext = {},
+): ComplexityResolution {
+  if (!presetIds.has(preset)) throw new Error(`Unknown F28 preset: ${preset}`);
   const presetKey: ComplexityPresetKey = preset === "quick-start" ? "quickStart" : preset;
+  const defaults = preset === "custom" ? [] : F28_CONFIGURATION_OPTIONS
+    .filter((option) => option.dimension === "complexity" && option.presetActivation[presetKey] === true)
+    .map((option) => option.id);
+  const selected = [...new Set([...defaults, ...selectedOptionIds])];
+  const resolved = resolveOptionIds(selected, context, ["complexity"], preset);
   return {
     preset,
     manifestVersion: F28_MANIFEST_VERSION,
-    activeOptionIds: [...resolved].sort(),
+    activeOptionIds: resolved.activeOptionIds,
     subsystemSettings: F28_SUBSYSTEM_SETTINGS.map((setting) => ({
       id: setting.id,
       ownerRuleIds: setting.ownerRuleIds,
       value: setting.presetValues[presetKey],
     })),
-    dependencyRuleIds: [...dependencyRuleIds].sort(),
+    dependencyRuleIds: resolved.dependencyRuleIds,
   };
+}
+
+/** Resolve independent tabletop/Session Zero choices without mixing them into the complexity preset. */
+export function resolveIndependentConfigurationOptions(
+  selectedOptionIds: readonly string[],
+  context: ComplexityResolutionContext = {},
+): { activeOptionIds: string[]; dependencyRuleIds: string[] } {
+  return resolveOptionIds(selectedOptionIds, context, ["independent-rule", "session-zero"]);
 }
 
 /** F27 dependency-closure check for data-only packages. Dependencies pin an exact canonical rule-source revision. */
