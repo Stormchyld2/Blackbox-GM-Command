@@ -97,3 +97,14 @@ export function activeOptionalRules(switches: OptionalRuleSwitches): { id: strin
     return v === r.default ? [] : [{ id: r.id, name: r.name, label: r.choices.find((x) => x.id === v)?.label ?? v }];
   });
 }
+
+/** Reject proposed or provisional choices in official campaign state. */
+export function assertOptionalRuleSwitchesAllowed(switches: OptionalRuleSwitches): OptionalRuleSwitches {
+  for (const rule of OPTIONAL_RULES) {
+    const selected = switches[rule.id];
+    if (selected && selected !== rule.default && (rule.status === "proposed" || rule.status === "provisional")) {
+      throw new Error(`Unapproved optional rule cannot be active in an official campaign: ${rule.id}`);
+    }
+  }
+  return switches;
+}
