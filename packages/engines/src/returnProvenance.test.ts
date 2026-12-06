@@ -43,3 +43,26 @@ describe("P4.1 return provenance",()=>{
   expect(resolveReturnProvenance(after,after,"order")).toMatchObject({ok:false,reason:"return_state"});
  });
 });
+
+import {reconcileReturnQuantities} from "./returnQuantities";
+describe("P4.2 exact return quantities",()=>{
+ it("requires explicit disposition for partial restocking",()=>{
+  const {before,after}=fixture();
+  const partial={...after,commerce:{...after.commerce,stock:{"seller|sku":1}}};
+  expect(reconcileReturnQuantities(before,partial)).toMatchObject({ok:false,reason:"return_stock_delta_ambiguous"});
+  const result=reconcileReturnQuantities(before,partial,[{orderId:"order",lineId:"line",restockQuantity:1}]);
+  expect(result).toEqual({ok:true,restock:new Map([[JSON.stringify(["order","line"]),1]])});
+  expect(reconcileReturnQuantities(before,partial,[{orderId:"order",lineId:"line",restockQuantity:2}])).toMatchObject({ok:false,reason:"return_disposition_stock_mismatch"});
+ });
+ it("rejects excess, duplicate and unknown dispositions",()=>{
+  const {before,after}=fixture(),d={orderId:"order",lineId:"line",restockQuantity:0};
+  expect(reconcileReturnQuantities(before,after,[{...d,restockQuantity:3}]).ok).toBe(false);
+  expect(reconcileReturnQuantities(before,after,[d,d]).ok).toBe(false);
+  expect(reconcileReturnQuantities(before,after,[d,{...d,lineId:"unknown"}]).ok).toBe(false);
+ });
+ it("rejects excessive aggregate stock and accepts zero restock",()=>{
+  const {before,after}=fixture();
+  expect(reconcileReturnQuantities(before,after)).toEqual({ok:true,restock:new Map([[JSON.stringify(["order","line"]),0]])});
+  expect(reconcileReturnQuantities(before,{...after,commerce:{...after.commerce,stock:{"seller|sku":3}}}).ok).toBe(false);
+ });
+});
