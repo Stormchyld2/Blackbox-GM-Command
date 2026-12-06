@@ -304,6 +304,15 @@ describe("campaign and character isolation", () => {
     expect(back.requests).toEqual(["r1"]);
     expect(back.cycle).toBe(l.cycle);
   });
+  it("cannot transfer to a character who exists only in another campaign",()=>{
+    const source=base(400_000,260_000,100_000,"ana","camp1");
+    const foreign=base(400_000,260_000,50_000,"ben","camp2");
+    expect(transfer(source,{requestId:"cross-campaign",characterId:"ana",amount:10_000,actor:"GM",era:"core",toCharacterId:"ben",consent:true})).toMatchObject({ok:false,error:"The recipient is not a character of this campaign."});
+    const independent=transfer(foreign,{requestId:"cross-campaign",characterId:"ben",amount:10_000,actor:"GM",era:"core",toCharacterId:"ana",consent:true});
+    expect(independent.ok).toBe(false);
+    expect(source.profiles.ana.bank).toBe(100_000);
+    expect(foreign.profiles.ben.bank).toBe(50_000);
+  });
   it("an old save with no ledger starts empty", () => {
     expect(normalizeLedger(undefined, "c")).toMatchObject({ agreements: [], repossessions: [], cycle: 0, campaignId: "c" });
     expect(normalizeLedger("junk", "c").agreements).toEqual([]);
