@@ -53,6 +53,8 @@ export interface CommerceState {
   /** GM override for whether storefronts are live; null follows the era (Core on, Signal Lost and Dead Zone off). */
   storefront: boolean | null;
   checkouts: string[];
+  /** Payload fingerprints prevent a reused checkout ID from confirming a different cart. */
+  checkoutFingerprints: Record<string,string>;
   /** Mailbox: the authoritative answer to each player request (so a replay gets the same answer) and requests waiting for the GM. */
   acks: Record<string, Ack>;
   pending: PendingRequest[];
@@ -60,7 +62,7 @@ export interface CommerceState {
 export type AckStatus = "accepted" | "rejected" | "pending" | "stale" | "duplicate";
 export interface Ack { id: string; characterId: string; status: AckStatus; message: string; cycle: number }
 export interface PendingRequest { id: string; characterId: string; kind: string; payload: string; cycle: number }
-export const emptyCommerce = (): CommerceState => ({ stock: {}, orders: [], inventory: [], financeable: {}, tax: { enabled: false, generalBp: 600, groceryBp: 0, medicalBp: 0 }, storefront: null, checkouts: [], acks: {}, pending: [] });
+export const emptyCommerce = (): CommerceState => ({ stock: {}, orders: [], inventory: [], financeable: {}, tax: { enabled: false, generalBp: 600, groceryBp: 0, medicalBp: 0 }, storefront: null, checkouts: [], checkoutFingerprints: {}, acks: {}, pending: [] });
 
 export interface FinanceLedger {
   schemaVersion: number;
@@ -620,7 +622,8 @@ function normalizeCommerce(raw: unknown, _known: string[]): CommerceState {
   const pending = (Array.isArray(raw.pending) ? raw.pending : []).filter(isObj).filter((x) => str(x.id)).map((x): PendingRequest => ({ id: str(x.id), characterId: str(x.characterId), kind: str(x.kind), payload: str(x.payload), cycle: cyc(x.cycle) }));
   const t = isObj(raw.tax) ? raw.tax : {};
   const bp = (v: unknown, d: number) => (typeof v === "number" && Number.isSafeInteger(v) && v >= 0 && v <= 10_000 ? v : d);
-  return { stock, orders, inventory, financeable, tax: { enabled: t.enabled === true, generalBp: bp(t.generalBp, 600), groceryBp: bp(t.groceryBp, 0), medicalBp: bp(t.medicalBp, 0) }, storefront: typeof raw.storefront === "boolean" ? raw.storefront : null, checkouts: strs(raw.checkouts), acks, pending };
+  const checkoutFingerprints:Record<string,string>={}; if(isObj(raw.checkoutFingerprints)) for(const [id,fp] of Object.entries(raw.checkoutFingerprints)) if(typeof fp==="string"&&fp)checkoutFingerprints[id]=fp;
+  return { stock, orders, inventory, financeable, checkoutFingerprints, tax: { enabled: t.enabled === true, generalBp: bp(t.generalBp, 600), groceryBp: bp(t.groceryBp, 0), medicalBp: bp(t.medicalBp, 0) }, storefront: typeof raw.storefront === "boolean" ? raw.storefront : null, checkouts: strs(raw.checkouts), acks, pending };
 }
 
 /** Accept anything saved or imported. Records of another campaign are dropped; an old save with no ledger starts empty. */
