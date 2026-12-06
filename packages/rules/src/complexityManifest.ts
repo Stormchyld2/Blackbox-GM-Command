@@ -130,7 +130,7 @@ export function resolveComplexityConfiguration(
 
 /** F27 dependency-closure check for data-only packages. Dependencies pin an exact canonical rule-source revision. */
 export function validateF27PackageDependencies(
-  packages: readonly { id: string; approved: boolean; dependencies: readonly { ruleId: string; version: string }[]; conflicts?: readonly string[] }[],
+  packages: readonly { id: string; approved: boolean; dependencies: readonly { ruleId: string; version: string }[]; packageDependencies?: readonly string[]; conflicts?: readonly string[] }[],
   selectedPackageIds: readonly string[],
 ): string[] {
   const byId = new Map(packages.map((pack) => [pack.id, pack]));
@@ -149,6 +149,7 @@ export function validateF27PackageDependencies(
         throw new Error(`Missing or incompatible F27 canonical dependency: ${dep.ruleId}`);
       }
     }
+    for (const dependencyId of pack.packageDependencies ?? []) visit(dependencyId);
     for (const conflict of pack.conflicts ?? []) {
       if (selectedPackageIds.includes(conflict)) throw new Error(`F27 package conflict: ${id} / ${conflict}`);
     }
