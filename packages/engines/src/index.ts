@@ -36,3 +36,5 @@ export * from "./inventoryMarketplaceStock";
 export * from "./inventoryInitialization";
 
 export * from "./inventoryPhysicalIntegrity";
+
+export * from "./automatedStockRecovery";
