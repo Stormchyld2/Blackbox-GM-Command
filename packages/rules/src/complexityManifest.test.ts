@@ -98,7 +98,6 @@ describe("F28 versioned complexity manifest", () => {
   });
 
   it("rejects stale canonical rule pins and dependency cycles", () => {
-    const id = option("F17A encumbrance").id;
     // A stale canonical source pin is rejected by the F27 package validator.
     expect(() => validateF27PackageDependencies([{ id: "local:pack:stale", approved: true, dependencies: [{ ruleId: "F17A", version: "git:0000000000000000000000000000000000000000" }] }], ["local:pack:stale"])).toThrow(/Missing or incompatible/);
     const cyclic = [
