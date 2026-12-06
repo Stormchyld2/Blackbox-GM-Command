@@ -1,0 +1,110 @@
+import { describe, expect, it } from "vitest";
+import {
+  COMPLEXITY_PRESETS,
+  F27_LAYER_ORDER,
+  F28_CONFIGURATION_OPTIONS,
+  F28_MODULE_MANIFEST,
+  F28_SUBSYSTEM_SETTINGS,
+  resolveComplexityConfiguration,
+  validateF27PackageDependencies,
+} from "./complexityManifest";
+
+const option = (prefix: string) => {
+  const found = F28_CONFIGURATION_OPTIONS.find((item) => item.label.startsWith(prefix));
+  if (!found) throw new Error(`Missing manifest option: ${prefix}`);
+  return found;
+};
+const sourceVersion = (ruleId: string) => {
+  const source = F28_MODULE_MANIFEST.ruleSources.find((item) => item.ruleId === ruleId);
+  if (!source) throw new Error(`Missing canonical rule source: ${ruleId}`);
+  return source.sourceFiles[0].version;
+};
+
+describe("F28 versioned complexity manifest", () => {
+  it("pins all six presets and Standard remains the only default", () => {
+    expect(COMPLEXITY_PRESETS.map((preset) => preset.id)).toEqual(["quick-start", "casual", "standard", "advanced", "simulation", "custom"]);
+    expect(COMPLEXITY_PRESETS.filter((preset) => preset.default).map((preset) => preset.id)).toEqual(["standard"]);
+    expect(F28_MODULE_MANIFEST.manifestVersion).toBe("1.0.2");
+  });
+
+  it("imports the complete six-preset owner matrix from F28.1 through F28.8", () => {
+    expect(F28_SUBSYSTEM_SETTINGS).toHaveLength(165);
+    for (const setting of F28_SUBSYSTEM_SETTINGS) {
+      expect(setting.ownerRuleIds.length).toBeGreaterThan(0);
+      expect(Object.keys(setting.presetValues).sort()).toEqual(["advanced", "casual", "custom", "quickStart", "simulation", "standard"]);
+      for (const owner of setting.ownerRuleIds) expect(F28_MODULE_MANIFEST.ruleSources.some((rule) => rule.ruleId === owner)).toBe(true);
+    }
+  });
+
+  it("pins canonical source files by Git blob revision, not test or audit substitutes", () => {
+    const ids = F28_MODULE_MANIFEST.ruleSources.map((rule) => rule.ruleId);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const rule of F28_MODULE_MANIFEST.ruleSources) {
+      expect(rule.sourceFiles.length).toBeGreaterThan(0);
+      for (const file of rule.sourceFiles) {
+        expect(file.blobSha).toMatch(/^[a-f0-9]{40}$/);
+        expect(file.version).toBe(`git:${file.blobSha}`);
+        expect(file.path).not.toMatch(/^(tests|Development\/Audits)\//);
+      }
+    }
+  });
+
+  it("Advanced and Simulation resolve approved encumbrance; other presets do not auto-enable it", () => {
+    const id = option("F17A encumbrance").id;
+    for (const preset of ["quick-start", "casual", "standard"] as const) {
+      expect(resolveComplexityConfiguration(preset).activeOptionIds).not.toContain(id);
+    }
+    expect(resolveComplexityConfiguration("advanced").activeOptionIds).toContain(id);
+    expect(resolveComplexityConfiguration("simulation").activeOptionIds).toContain(id);
+  });
+
+  it("Custom activates only explicitly selected compatible options", () => {
+    const id = option("F17A encumbrance").id;
+    const result = resolveComplexityConfiguration("custom", [id]);
+    expect(result.activeOptionIds).toEqual([id]);
+    expect(result.dependencyRuleIds).toEqual(["F11", "F12", "F17", "F17A", "F19B"]);
+  });
+
+  it("proposed and provisional rules are blocked in official presets and Custom", () => {
+    const proposed = F28_CONFIGURATION_OPTIONS.filter((item) => ["proposed", "provisional"].includes(item.status));
+    expect(proposed.length).toBeGreaterThan(0);
+    for (const item of proposed) {
+      expect(() => resolveComplexityConfiguration("custom", [item.id])).toThrow(/Unapproved F28 option blocked/);
+    }
+  });
+
+  it("rejects incompatible cash and Means accounting selections", () => {
+    const means = option("F18 Means 0–6");
+    expect(() => resolveComplexityConfiguration("custom", [means.id], { accountingMode: "cash" })).toThrow(/configuration conflict/);
+    expect(resolveComplexityConfiguration("custom", [means.id], { accountingMode: "means" }).activeOptionIds).toContain(means.id);
+  });
+
+  it("rejects stale canonical rule pins and dependency cycles", () => {
+    const id = option("F17A encumbrance").id;
+    const optionWithStalePin = structuredClone(option("F17A encumbrance"));
+    optionWithStalePin.dependencies[0].version = "git:0000000000000000000000000000000000000000";
+    const staleManifest = structuredClone(F28_MODULE_MANIFEST);
+    staleManifest.configurationOptions = staleManifest.configurationOptions.map((item) => item.id === id ? optionWithStalePin : item);
+    // Public resolver reads the immutable canonical manifest, so stale source is rejected by the package validator below.
+    expect(() => validateF27PackageDependencies([{ id: "local:pack:stale", approved: true, dependencies: [{ ruleId: "F17A", version: "git:0000000000000000000000000000000000000000" }] }], ["local:pack:stale"])).toThrow(/Missing or incompatible/);
+    const cyclic = [
+      { id: "local:pack:a", approved: true, dependencies: [{ ruleId: "F17A", version: sourceVersion("F17A") }], packageDependencies: ["local:pack:b"] },
+      { id: "local:pack:b", approved: true, dependencies: [{ ruleId: "F17", version: sourceVersion("F17") }], packageDependencies: ["local:pack:a"] },
+    ];
+    expect(() => validateF27PackageDependencies(cyclic, ["local:pack:a"])).toThrow(/dependency cycle/);
+  });
+
+  it("validates transitive F27 package dependency closure and approval", () => {
+    const packages = [
+      { id: "local:pack:base", approved: true, dependencies: [{ ruleId: "F17", version: sourceVersion("F17") }] },
+      { id: "local:pack:detail", approved: true, dependencies: [{ ruleId: "F17A", version: sourceVersion("F17A") }], packageDependencies: ["local:pack:base"] },
+    ];
+    expect(validateF27PackageDependencies(packages, ["local:pack:detail"])).toEqual(["local:pack:base", "local:pack:detail"]);
+    expect(() => validateF27PackageDependencies([{ ...packages[0], approved: false }], ["local:pack:base"])).toThrow(/Unapproved F27 package/);
+    expect(() => validateF27PackageDependencies([{ ...packages[0], packageDependencies: ["local:pack:missing"] }], ["local:pack:base"])).toThrow(/Missing F27 package dependency/);
+  });
+
+  it("preserves F27's canonical layer precedence", () => {
+    expect(F27_LAYER_ORDER).toEqual(["core", "settings", "supplements", "homebrew", "campaign"]);
+  });
+});
