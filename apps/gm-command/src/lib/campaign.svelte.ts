@@ -534,7 +534,7 @@ export class CampaignStore {
     if (!this.checkExternalChange()) return { ok: false, reason: this.persistenceError || "campaign_changed" };
     let plan;
     try {
-      plan = planComplexityMigration($state.snapshot(this.value) as Campaign, preset, selectedOptionIds, approval);
+      plan = planComplexityMigration(JSON.parse(JSON.stringify(this.value)) as Campaign, preset, selectedOptionIds, approval);
     } catch (error) {
       return { ok: false, reason: error instanceof Error ? error.message : "configuration_invalid" };
     }
@@ -559,7 +559,7 @@ export class CampaignStore {
   /** Queue one future effect only when its owning F28 module is active. */
   scheduleModuleEvent(event: ConfigurationModuleEvent): { ok: true } | { ok: false; reason: string } {
     try {
-      const next = scheduleConfigurationModuleEvent($state.snapshot(this.value) as Campaign, event);
+      const next = scheduleConfigurationModuleEvent(JSON.parse(JSON.stringify(this.value)) as Campaign, event);
       if (!this.persist(next)) return { ok: false, reason: this.persistenceError || "save_failed" };
       this.value = next;
       this.savedAt = Date.now();
@@ -573,7 +573,7 @@ export class CampaignStore {
   recoverModuleEvent(eventId: string, commandId: string, approval: { gmApproved: boolean; prerequisitesValid: boolean }): { ok: true; replay: boolean; status?: string } | { ok: false; reason: string } {
     let result;
     try {
-      result = recoverConfigurationModuleEvent($state.snapshot(this.value) as Campaign, eventId, commandId, approval);
+      result = recoverConfigurationModuleEvent(JSON.parse(JSON.stringify(this.value)) as Campaign, eventId, commandId, approval);
     } catch (error) {
       return { ok: false, reason: error instanceof Error ? error.message : "recovery_invalid" };
     }
