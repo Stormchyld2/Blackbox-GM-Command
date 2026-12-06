@@ -97,9 +97,10 @@
       {#each suspendedEvents as event (event.id)}
         <div class="event-row" data-testid="suspended-event-{event.id}">
           <span>{F28_CONFIGURATION_OPTIONS.find((option) => option.id === event.optionId)?.label ?? event.optionId} · Event {event.id} · Due day {event.dueDay}</span>
-          <label class="module-option"><input type="checkbox" checked={recoveryApproval[event.id] === true} onchange={(e) => recoveryApproval = { ...recoveryApproval, [event.id]: e.currentTarget.checked }} /> I approve recovery</label>
-          <label class="module-option"><input type="checkbox" checked={recoveryPrerequisites[event.id] === true} onchange={(e) => recoveryPrerequisites = { ...recoveryPrerequisites, [event.id]: e.currentTarget.checked }} /> I verified prerequisites remain valid</label>
-          <button type="button" data-testid="recover-event-{event.id}" disabled={!recoveryApproval[event.id] || !recoveryPrerequisites[event.id]} onclick={() => recoverEvent(event.id)}>Review and recover</button>
+          <label class="module-option"><input type="checkbox" data-testid="approve-recovery-{event.id}" checked={recoveryApproval[event.id] === true} onchange={(e) => recoveryApproval = { ...recoveryApproval, [event.id]: e.currentTarget.checked }} /> I approve recovery</label>
+          <label class="module-option"><input type="checkbox" data-testid="verify-recovery-{event.id}" checked={recoveryPrerequisites[event.id] === true} onchange={(e) => recoveryPrerequisites = { ...recoveryPrerequisites, [event.id]: e.currentTarget.checked }} /> I verified prerequisites remain valid</label>
+          <p class="hint">{campaign.value.configuration.activeOptionIds.includes(event.optionId) ? "Owning module is active; review may proceed." : "Re-enable the owning module before recovering this event."}</p>
+          <button type="button" data-testid="recover-event-{event.id}" disabled={!campaign.value.configuration.activeOptionIds.includes(event.optionId) || !recoveryApproval[event.id] || !recoveryPrerequisites[event.id]} onclick={() => recoverEvent(event.id)}>Review and recover</button>
         </div>
       {/each}
       {#each reviewEvents as event (event.id)}
