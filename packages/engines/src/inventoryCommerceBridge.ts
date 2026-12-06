@@ -14,6 +14,7 @@ export function reconcileCommerceInventory(inventory:InventoryLedger,before:Fina
  if(!validateInventory(inventory)||before.campaignId!==inventory.campaignId||after.campaignId!==inventory.campaignId)return fail("scope");
  for(const order of after.commerce.orders){
   if(order.state!=="returned"||before.commerce.orders.some(o=>o.id===order.id&&o.state==="returned"))continue;
+  if(inventory.applied.some(a=>a.id==="return-completed:inventoryCommerceBridge:"+encodeURIComponent(order.id)))return fail("return_already_processed");
   const provenance=resolveReturnProvenance(before,after,order.id);
   if(!provenance.ok)return fail(provenance.reason);
  }
@@ -24,6 +25,10 @@ export function reconcileCommerceInventory(inventory:InventoryLedger,before:Fina
   const oldRows=commerceMigrationRows(before),newRows=commerceMigrationRows(after);
   const oldById=new Map(oldRows.map(r=>[r.sourceId,r]));
   const newById=new Map(newRows.map(r=>[r.sourceId,r]));
+  for(const h of before.commerce.inventory){
+   const successor=after.commerce.inventory.find(x=>x.instanceId===h.instanceId);
+   if(successor?.custody==="returned"&&h.custody!=="returned"&&!inventory.applied.some(a=>a.id==="legacy:commerce:"+encodeURIComponent(h.instanceId)))return fail("return_missing_physical_provenance");
+  }
   const seeded=migrateLegacyInventory(inventory,oldRows.filter(r=>!inventory.applied.some(a=>a.id==="legacy:commerce:"+encodeURIComponent(r.sourceId))));
   if(!seeded.ok)return seeded;
   let next=seeded.ledger,imported=seeded.imported;
@@ -57,6 +62,10 @@ export function reconcileCommerceInventory(inventory:InventoryLedger,before:Fina
   const received=migrateLegacyInventory(next,newRows.filter(r=>!before.commerce.inventory.some(h=>h.instanceId===r.sourceId)));
   if(!received.ok)return received;
   imported+=received.imported;
-  return {ok:true,ledger:received.ledger,imported};
+  let ledger=received.ledger;
+  for(const o of after.commerce.orders.filter(o=>o.state==="returned"&&before.commerce.orders.some(b=>b.id===o.id&&b.state!=="returned")&&before.commerce.inventory.some(h=>h.orderId===o.id))){
+   ledger={...ledger,revision:ledger.revision+1,applied:[...ledger.applied,{id:"return-completed:inventoryCommerceBridge:"+encodeURIComponent(o.id),fingerprint:JSON.stringify(o.lines)}]};
+  }
+  return validateInventory(ledger)?{ok:true,ledger,imported}:fail("invalid_return_ledger");
  }catch(e){return fail(e instanceof Error?e.message:"commerce_reconciliation_failed");}
 }
