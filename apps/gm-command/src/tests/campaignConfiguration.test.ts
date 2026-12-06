@@ -79,7 +79,7 @@ describe("CampaignStore F28 configuration persistence", () => {
   it("leaves live campaign untouched on storage failure and can restore the pre-migration snapshot", () => {
     const before = structuredClone(campaign.value);
     const originalSetItem = Storage.prototype.setItem;
-    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (key: string, value: string) {
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key: string, value: string) {
       if (key === CAMPAIGN_KEY) throw new DOMException("Storage full", "QuotaExceededError");
       return originalSetItem.call(this, key, value);
     });
