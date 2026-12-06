@@ -1,6 +1,6 @@
 <script lang="ts">
   /** Versioned F28 preset selection plus independent Session Zero switches. */
-  import { COMPLEXITY_PRESETS, F28_CONFIGURATION_OPTIONS, F28_MANIFEST_VERSION, OPTIONAL_RULES, optionalRuleValue } from "@blackbox/rules";
+  import { COMPLEXITY_PRESETS, F28_CONFIGURATION_OPTIONS, F28_MANIFEST_VERSION, OPTIONAL_RULES, optionalRuleValue, resolveIndependentConfigurationOptions } from "@blackbox/rules";
   import { campaign } from "../lib/campaign.svelte";
 
   const switches = $derived(campaign.value.optionalRuleSwitches);
@@ -21,7 +21,31 @@
   const suspendedEvents = $derived(campaign.value.moduleEvents.filter((event) => event.status === "suspended"));
   const reviewEvents = $derived(campaign.value.moduleEvents.filter((event) => event.status === "review-required"));
 
+  const independentOptionLabels: Record<string, string> = {
+    tone: "F28B tone/lethality dials",
+    lethality: "F28B tone/lethality dials",
+    resolve: "F28A Resolve",
+    mortality: "F07A Gentle death",
+    "group-conflict": "F12C force clashes",
+    anomalies: "F25 anomaly/horror content",
+    "circumstance-d20": "R02 Push and R04 circumstance D20",
+    "crafting-quality-risk": "F21 workmanship/quality detail",
+    "map-exploration": "F19D detailed exploration applications",
+  };
   function set(id: string, choice: string, def: string) {
+    if (choice !== def && independentOptionLabels[id]) {
+      const option = F28_CONFIGURATION_OPTIONS.find((item) => item.label.startsWith(independentOptionLabels[id]));
+      if (!option) {
+        statusMessage = `Optional rule not applied: missing canonical manifest entry for ${id}.`;
+        return;
+      }
+      try {
+        resolveIndependentConfigurationOptions([option.id]);
+      } catch (error) {
+        statusMessage = `Optional rule not applied: ${error instanceof Error ? error.message : "dependency validation failed"}`;
+        return;
+      }
+    }
     const next = { ...campaign.value.optionalRuleSwitches };
     if (choice === def) delete next[id];
     else next[id] = choice;
