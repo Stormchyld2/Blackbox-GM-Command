@@ -179,6 +179,7 @@ export function validateF27PackageDependencies(
   selectedPackageIds: readonly string[],
 ): string[] {
   const byId = new Map(packages.map((pack) => [pack.id, pack]));
+  if (byId.size !== packages.length) throw new Error("Duplicate F27 package ID.");
   const visiting = new Set<string>();
   const resolved = new Set<string>();
   const visit = (id: string) => {
@@ -195,12 +196,14 @@ export function validateF27PackageDependencies(
       }
     }
     for (const dependencyId of pack.packageDependencies ?? []) visit(dependencyId);
-    for (const conflict of pack.conflicts ?? []) {
-      if (selectedPackageIds.includes(conflict)) throw new Error(`F27 package conflict: ${id} / ${conflict}`);
-    }
     visiting.delete(id);
     resolved.add(id);
   };
   selectedPackageIds.forEach(visit);
+  for (const id of resolved) {
+    for (const conflict of byId.get(id)?.conflicts ?? []) {
+      if (resolved.has(conflict)) throw new Error(`F27 package conflict: ${id} / ${conflict}`);
+    }
+  }
   return [...resolved].sort();
 }
