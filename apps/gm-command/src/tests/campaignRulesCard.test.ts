@@ -55,6 +55,13 @@ describe("Campaign rules card", () => {
     expect(campaign.value.moduleEvents[0].status).toBe("suspended");
     expect(campaign.value.moduleEvents[0].payload).toEqual({ effect: "maintenance" });
     expect(campaign.value.moduleEvents[0].causalIds).toEqual(["root-1"]);
+    await fireEvent.change(screen.getByTestId("complexity-preset"), { target: { value: "advanced" } });
+    await fireEvent.click(screen.getByTestId("complexity-boundary"));
+    await fireEvent.click(screen.getByTestId("apply-complexity-preset"));
+    await fireEvent.click(screen.getByTestId("approve-recovery-future-1"));
+    await fireEvent.click(screen.getByTestId("verify-recovery-future-1"));
+    await fireEvent.click(screen.getByTestId("recover-event-future-1"));
+    expect(campaign.value.moduleEvents[0].status).toBe("scheduled");
   });
 
 });
