@@ -6,7 +6,7 @@
  */
 import { TIERS as RESOURCE_TIERS, type Tier } from "@blackbox/engines";
 import type { CampaignFile } from "@blackbox/sheet-ui";
-import { F28_CONFIGURATION_OPTIONS, F28_MANIFEST_VERSION, assertOptionalRuleSwitchesAllowed, isSupportedF28ManifestVersion, resolveComplexityConfiguration, validateOptionalRuleManifestDependencies, type ComplexityPresetId, type OptionalRuleSwitches } from "@blackbox/rules";
+import { F28_CONFIGURATION_OPTIONS, F28_MANIFEST_VERSION, assertOptionalRuleSwitchesAllowed, isSupportedF28ManifestVersion, parseOptionalRuleSwitches, resolveComplexityConfiguration, validateOptionalRuleManifestDependencies, type ComplexityPresetId, type OptionalRuleSwitches } from "@blackbox/rules";
 import { imageIds } from "./handoutImages";
 import { STANDING_MAX, STANDING_MIN, STANDING_START, STANDING_STEPS, isValidStanding, moveStanding, type StandingTier } from "@blackbox/engines";
 import { COLLECTIONS, COLLECTION_BY_KEY, blankItem, normalizeItem, type CollectionKey, type Item } from "./collections";
@@ -163,7 +163,7 @@ export function emptyCampaign(): Campaign {
     calendar: { date: "", day: 1 },
     encounters: [] as Encounter[],
     factions: [] as Faction[],
-  } as Campaign;
+  } as unknown as Campaign;
   c.finance = emptyLedger(c.id);
   c.inventory = emptyInventory(c.id);
   c.missionSettings = defaultMissionSettings();
