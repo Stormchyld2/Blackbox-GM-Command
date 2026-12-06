@@ -1,0 +1,160 @@
+import rawManifest from "./generated/f28-module-manifest.json";
+
+export type ComplexityPresetId = "quick-start" | "casual" | "standard" | "advanced" | "simulation" | "custom";
+export type ComplexityPresetKey = "quickStart" | "casual" | "standard" | "advanced" | "simulation" | "custom";
+export type ManifestRuleStatus = "approved" | "owner-governed" | "proposed" | "provisional" | "software-only";
+
+export interface CanonicalRuleSource {
+  ruleId: string;
+  authority: "canonical-owner";
+  sourceFiles: { path: string; blobSha: string; version: string; anchor?: string }[];
+}
+export interface F28ConfigurationOption {
+  id: string;
+  label: string;
+  ownerRuleIds: string[];
+  status: ManifestRuleStatus;
+  selection: string;
+  defaultPolicy: string;
+  sourceLine: number;
+  dependencies: { ruleId: string; version: string; kind: "owner" | "canonical-prerequisite" }[];
+  moduleDependencies: string[];
+  conflicts: { type: string; key: string; value: string }[];
+  presetActivation: Record<ComplexityPresetKey, boolean | string>;
+}
+export interface F28SubsystemSetting {
+  id: string;
+  family: string;
+  ownerLabel: string;
+  ownerRuleIds: string[];
+  presetValues: Record<ComplexityPresetKey, string>;
+  approvalStatus: string;
+  sourceLine: number;
+}
+export interface F28Manifest {
+  manifestId: string;
+  manifestVersion: string;
+  schemaVersion: number;
+  canonicalSource: { repository: string; branch: string; commit: string; path: string; blobSha: string; authority: string };
+  invariants: string[];
+  presets: { id: ComplexityPresetId; label: string; semantics: string; default: boolean }[];
+  ruleSources: CanonicalRuleSource[];
+  subsystemSettings: F28SubsystemSetting[];
+  configurationOptions: F28ConfigurationOption[];
+  moduleLifecycle: Record<string, string>;
+  unresolvedProductionGates: string[];
+}
+
+export const F28_MODULE_MANIFEST = rawManifest as unknown as F28Manifest;
+export const COMPLEXITY_PRESETS = F28_MODULE_MANIFEST.presets;
+export const F28_SUBSYSTEM_SETTINGS = F28_MODULE_MANIFEST.subsystemSettings;
+export const F28_CONFIGURATION_OPTIONS = F28_MODULE_MANIFEST.configurationOptions;
+export const F28_MANIFEST_VERSION = F28_MODULE_MANIFEST.manifestVersion;
+
+/** F27's canonical precedence. Official source records are never mutated by a campaign override. */
+export const F27_LAYER_ORDER = ["core", "settings", "supplements", "homebrew", "campaign"] as const;
+export type F27Layer = typeof F27_LAYER_ORDER[number];
+
+export interface ComplexityResolutionContext {
+  accountingMode?: string;
+  allowProposedPlaytest?: boolean;
+  tableAgreement?: boolean;
+}
+export interface ComplexityResolution {
+  preset: ComplexityPresetId;
+  manifestVersion: string;
+  activeOptionIds: string[];
+  subsystemSettings: { id: string; ownerRuleIds: string[]; value: string }[];
+  dependencyRuleIds: string[];
+}
+
+const ruleSourceById = new Map(F28_MODULE_MANIFEST.ruleSources.map((rule) => [rule.ruleId, rule]));
+const optionById = new Map(F28_CONFIGURATION_OPTIONS.map((option) => [option.id, option]));
+const presetIds = new Set(F28_MODULE_MANIFEST.presets.map((preset) => preset.id));
+
+export function resolveComplexityConfiguration(
+  preset: ComplexityPresetId,
+  customOptionIds: readonly string[] = [],
+  context: ComplexityResolutionContext = {},
+): ComplexityResolution {
+  if (!presetIds.has(preset)) throw new Error(`Unknown F28 preset: ${preset}`);
+  const selected = preset === "custom"
+    ? [...new Set(customOptionIds)]
+    : F28_CONFIGURATION_OPTIONS.filter((option) => option.presetActivation[preset === "quick-start" ? "quickStart" : preset] === true).map((option) => option.id);
+  const resolved = new Set<string>();
+  const visiting = new Set<string>();
+  const dependencyRuleIds = new Set<string>();
+
+  const visit = (id: string) => {
+    const option = optionById.get(id);
+    if (!option) throw new Error(`Unknown F28 configuration option: ${id}`);
+    if (resolved.has(id)) return;
+    if (visiting.has(id)) throw new Error(`F27 configuration dependency cycle: ${id}`);
+    if (option.status === "software-only") throw new Error(`Software preference is not a tabletop module: ${id}`);
+    if (option.status === "proposed" || option.status === "provisional") {
+      if (!context.allowProposedPlaytest || !context.tableAgreement) throw new Error(`Unapproved F28 option blocked: ${id}`);
+    }
+    visiting.add(id);
+    for (const dependency of option.dependencies) {
+      const source = ruleSourceById.get(dependency.ruleId);
+      if (!source) throw new Error(`Missing F27 canonical dependency: ${dependency.ruleId}`);
+      if (!source.sourceFiles.some((file) => file.version === dependency.version)) {
+        throw new Error(`F27 canonical dependency version mismatch: ${dependency.ruleId}`);
+      }
+      dependencyRuleIds.add(dependency.ruleId);
+    }
+    for (const dependencyId of option.moduleDependencies ?? []) visit(dependencyId);
+    for (const conflict of option.conflicts ?? []) {
+      if (context[conflict.key as keyof ComplexityResolutionContext] === conflict.value) {
+        throw new Error(`F27 configuration conflict: ${id} conflicts with ${conflict.key}=${conflict.value}`);
+      }
+    }
+    visiting.delete(id);
+    resolved.add(id);
+  };
+
+  selected.forEach(visit);
+  const presetKey: ComplexityPresetKey = preset === "quick-start" ? "quickStart" : preset;
+  return {
+    preset,
+    manifestVersion: F28_MANIFEST_VERSION,
+    activeOptionIds: [...resolved].sort(),
+    subsystemSettings: F28_SUBSYSTEM_SETTINGS.map((setting) => ({
+      id: setting.id,
+      ownerRuleIds: setting.ownerRuleIds,
+      value: setting.presetValues[presetKey],
+    })),
+    dependencyRuleIds: [...dependencyRuleIds].sort(),
+  };
+}
+
+/** F27 dependency-closure check for data-only packages. Dependencies pin an exact canonical rule-source revision. */
+export function validateF27PackageDependencies(
+  packages: readonly { id: string; approved: boolean; dependencies: readonly { ruleId: string; version: string }[]; conflicts?: readonly string[] }[],
+  selectedPackageIds: readonly string[],
+): string[] {
+  const byId = new Map(packages.map((pack) => [pack.id, pack]));
+  const visiting = new Set<string>();
+  const resolved = new Set<string>();
+  const visit = (id: string) => {
+    const pack = byId.get(id);
+    if (!pack) throw new Error(`Missing F27 package dependency: ${id}`);
+    if (!pack.approved) throw new Error(`Unapproved F27 package: ${id}`);
+    if (resolved.has(id)) return;
+    if (visiting.has(id)) throw new Error(`F27 package dependency cycle: ${id}`);
+    visiting.add(id);
+    for (const dep of pack.dependencies) {
+      const source = ruleSourceById.get(dep.ruleId);
+      if (!source || !source.sourceFiles.some((file) => file.version === dep.version)) {
+        throw new Error(`Missing or incompatible F27 canonical dependency: ${dep.ruleId}`);
+      }
+    }
+    for (const conflict of pack.conflicts ?? []) {
+      if (selectedPackageIds.includes(conflict)) throw new Error(`F27 package conflict: ${id} / ${conflict}`);
+    }
+    visiting.delete(id);
+    resolved.add(id);
+  };
+  selectedPackageIds.forEach(visit);
+  return [...resolved].sort();
+}
