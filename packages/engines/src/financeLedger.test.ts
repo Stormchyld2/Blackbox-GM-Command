@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  advanceTo, attention, characterStatus, checkNew, createAgreement, deliverAsset, emptyLedger, funds, hasRepo, monthlyFigures, normalizeLedger, payArrears, repossess, resolveHold, setCollectionSuspended,
+  advanceTo, attention, auditFinanceLedger, characterStatus, checkNew, createAgreement, deliverAsset, emptyLedger, funds, hasRepo, monthlyFigures, normalizeLedger, payArrears, repossess, resolveHold, setCollectionSuspended,
   setProfile, settleEarly, deposit, withdraw, transfer, purchase, historyOf, adjustBalance, accessibleFunds, waiveInstallment, blankProfile, type FinanceLedger, type NewAgreement, type Result, type RepoRequest,
 } from "./financeLedger";
 
@@ -14,6 +14,21 @@ const withCar = (l = base(), o: Partial<NewAgreement> = {}) => ok(createAgreemen
 /** An agreement whose owner has no income and almost no funds, so installments go unpaid. */
 const broke = () => { let l = withCar(base(400_000, 0, 5_000_000)); l = ok(setProfile(l, "ana", { netIncome: 0, bank: 0, cash: 0 })); return l; };
 const repo = (o: Partial<RepoRequest> = {}): RepoRequest => ({ requestId: "r1", agreementId: "agr1", recovered: true, settlement: "closed", actor: "GM", date: "day 90", ...o });
+
+describe("financing agreement replay integrity",()=>{
+  it("accepts an identical agreement replay but rejects a reused ID with altered terms",()=>{
+    const start=base(),created=ok(createAgreement(start,car()));
+    expect(createAgreement(created,car())).toMatchObject({ok:true,ledger:created});
+    expect(createAgreement(created,car({input:{price:2_500_000,down:240_000,term:48,category:"vehicle"}}))).toMatchObject({ok:false,error:"Agreement ID conflicts with a different financing request."});
+    expect(createAgreement(created,car({payWith:"cash"}))).toMatchObject({ok:false,error:"Agreement ID conflicts with a different financing request."});
+  });
+  it("preserves agreement creation identity through save normalization",()=>{
+    const created=ok(createAgreement(base(),car()));
+    const restored=normalizeLedger(JSON.parse(JSON.stringify(created)),"camp1");
+    expect(createAgreement(restored,car())).toMatchObject({ok:true,ledger:restored});
+    expect(createAgreement(restored,car({upfrontCharges:5_000}))).toMatchObject({ok:false,error:"Agreement ID conflicts with a different financing request."});
+  });
+});
 
 describe("creating an agreement", () => {
   it("deducts only the down payment, grants no loan cash, and creates the 48-installment schedule", () => {
@@ -198,6 +213,24 @@ describe("monthly processing", () => {
   });
 });
 
+describe("financing cash-flow reconciliation",()=>{
+  it("reconciles balances after scheduled installments, unpaid arrears and catch-up payments",()=>{
+    let l=ok(advanceTo(withCar(),1,"core"));
+    expect(auditFinanceLedger(l)).toEqual([]);
+    l=ok(advanceTo(broke(),3,"core"));
+    expect(l.agreements[0].installments.filter(i=>i.state==="unpaid")).toHaveLength(3);
+    expect(auditFinanceLedger(l)).toEqual([]);
+    const caught=ok(payArrears(l,{agreementId:"agr1",actor:"GM"}));
+    expect(auditFinanceLedger(caught)).toEqual([]);
+  });
+  it("reconciles early settlement without changing contractual totals",()=>{
+    let l=ok(advanceTo(withCar(),2,"core"));
+    l=ok(settleEarly(l,{agreementId:"agr1",actor:"GM"}));
+    expect(l.agreements[0].status).toBe("completed");
+    expect(auditFinanceLedger(l)).toEqual([]);
+  });
+});
+
 describe("repossession", () => {
   const defaulted = (unpaid: number) => ok(advanceTo(broke(), unpaid, "core"));
   it("is unavailable with two unpaid installments and available with three", () => {
@@ -304,6 +337,15 @@ describe("campaign and character isolation", () => {
     expect(back.requests).toEqual(["r1"]);
     expect(back.cycle).toBe(l.cycle);
   });
+  it("cannot transfer to a character who exists only in another campaign",()=>{
+    const source=base(400_000,260_000,100_000,"ana","camp1");
+    const foreign=base(400_000,260_000,50_000,"ben","camp2");
+    expect(transfer(source,{requestId:"cross-campaign",characterId:"ana",amount:10_000,actor:"GM",era:"core",toCharacterId:"ben",consent:true})).toMatchObject({ok:false,error:"The recipient is not a character of this campaign."});
+    const independent=transfer(foreign,{requestId:"cross-campaign",characterId:"ben",amount:10_000,actor:"GM",era:"core",toCharacterId:"ana",consent:true});
+    expect(independent.ok).toBe(false);
+    expect(source.profiles.ana.bank).toBe(100_000);
+    expect(foreign.profiles.ben.bank).toBe(50_000);
+  });
   it("an old save with no ledger starts empty", () => {
     expect(normalizeLedger(undefined, "c")).toMatchObject({ agreements: [], repossessions: [], cycle: 0, campaignId: "c" });
     expect(normalizeLedger("junk", "c").agreements).toEqual([]);
@@ -323,10 +365,56 @@ describe("campaign and character isolation", () => {
   });
 });
 
+describe("financial journal integrity audit",()=>{
+  const two=()=>ok(setProfile(ok(setProfile(emptyLedger("camp1"),"ana",{cash:50_000,bank:200_000})),"ben",{bank:10_000}));
+  it("accepts balanced internal transfers and persisted banking entries",()=>{
+    const start=two();
+    const moved=ok(transfer(start,{requestId:"audit-transfer",characterId:"ana",amount:25_000,actor:"GM",era:"core",toCharacterId:"ben",consent:true}));
+    expect(auditFinanceLedger(moved)).toEqual([]);
+    const deposited=ok(deposit(two(),{requestId:"audit-deposit",characterId:"ana",amount:10_000,actor:"GM",era:"core",accessConfirmed:true}));
+    expect(auditFinanceLedger(normalizeLedger(JSON.parse(JSON.stringify(deposited)),"camp1"))).toEqual([]);
+  });
+  it("detects duplicate journal keys, broken transfer pairs and malformed balances",()=>{
+    const moved=ok(transfer(two(),{requestId:"audit-transfer",characterId:"ana",amount:25_000,actor:"GM",era:"core",toCharacterId:"ben",consent:true}));
+    const broken=structuredClone(moved);
+    broken.journal.push({...broken.journal[0]});
+    broken.journal=broken.journal.filter(j=>j.kind!=="transfer-in");
+    broken.profiles.ana.bank=-1;
+    const issues=auditFinanceLedger(broken);
+    expect(issues).toContain("duplicate_journal_key:"+moved.journal[0].key);
+    expect(issues).toContain("transfer_pair_incomplete:bank:audit-transfer");
+    expect(issues).toContain("invalid_profile:ana");
+  });
+  it("detects mismatched fingerprints across paired transfer postings after persistence",()=>{
+    const l=ok(transfer(two(),{requestId:"audit-transfer",characterId:"ana",amount:10_000,actor:"GM",era:"core",toCharacterId:"ben",consent:true}));
+    const corrupted=structuredClone(l);
+    corrupted.journal.find(j=>j.kind==="transfer-in")!.requestFingerprint="changed";
+    expect(auditFinanceLedger(corrupted)).toContain("bank_request_fingerprint_conflict:audit-transfer");
+  });
+});
+
 describe("basic banking", () => {
   const two = () => ok(setProfile(ok(setProfile(emptyLedger("camp1"), "ana", { cash: 50_000, bank: 200_000, netIncome: 400_000, lifestyle: 260_000 })), "ben", { cash: 0, bank: 10_000 }));
   const rq = (o: object = {}) => ({ requestId: "t1", characterId: "ana", amount: 30_000, actor: "GM", era: "core" as const, accessConfirmed: true, ...o });
   const total = (l: FinanceLedger) => Object.values(l.profiles).reduce((s, p) => s + p.cash + p.bank, 0);
+  it("rejects reuse of a financial request ID with changed transaction details",()=>{
+    const start=two();
+    const deposited=ok(deposit(start,rq()));
+    expect(deposit(deposited,rq())).toMatchObject({ok:true,ledger:deposited});
+    expect(deposit(deposited,rq({amount:29_999}))).toMatchObject({ok:false,error:"Request ID conflicts with a different transaction."});
+    const moved=ok(transfer(start,{...rq(),toCharacterId:"ben",consent:true}));
+    expect(transfer(moved,{...rq(),toCharacterId:"ana",consent:true})).toMatchObject({ok:false,error:"Request ID conflicts with a different transaction."});
+    const bought=ok(purchase(start,{...rq(),method:"debit"}));
+    expect(purchase(bought,{...rq(),method:"cash"})).toMatchObject({ok:false,error:"Request ID conflicts with a different transaction."});
+    const adjusted=ok(adjustBalance(start,{requestId:"adjust-1",characterId:"ana",account:"cash",delta:100,note:"correction",actor:"GM"}));
+    expect(adjustBalance(adjusted,{requestId:"adjust-1",characterId:"ana",account:"cash",delta:200,note:"correction",actor:"GM"})).toMatchObject({ok:false,error:"Request ID conflicts with a different transaction."});
+  });
+  it("preserves transaction fingerprints through save normalization",()=>{
+    const start=two(),applied=ok(deposit(start,rq()));
+    const loaded=normalizeLedger(JSON.parse(JSON.stringify(applied)),"camp1");
+    expect(deposit(loaded,rq())).toMatchObject({ok:true,ledger:loaded});
+    expect(deposit(loaded,rq({characterId:"ben"}))).toMatchObject({ok:false,error:"Request ID conflicts with a different transaction."});
+  });
   it("a deposit moves cash to the bank and creates no money (the $500/$2,000 example)", () => {
     const l = ok(deposit(two(), rq()));
     expect(l.profiles.ana).toMatchObject({ cash: 20_000, bank: 230_000 });

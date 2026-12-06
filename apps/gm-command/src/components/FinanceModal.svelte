@@ -40,7 +40,7 @@
     const v = [fig.cash, fig.bank, fig.income, fig.lifestyle, fig.debt].map(toCents);
     if (v.some((x) => x === null)) { msg = { kind: "error", text: "Enter dollar amounts like 2500 or 2500.00." }; return; }
     const [cash, bank, netIncome, lifestyle, otherDebt] = v as number[];
-    done(runFinance((l) => setProfile(l, pcId, { cash, bank, netIncome, lifestyle, otherDebt, means: fig.means })), "Figures saved.");
+    done(runFinance((l) => setProfile(l, pcId, { cash, bank, netIncome, lifestyle, otherDebt, means: fig.means }, { actor, note: "GM saved character financial figures", date: dateNow() })), "Figures saved.");
   }
   function done(r: ReturnType<typeof runFinance>, ok: string) { msg = r.ok ? { kind: "ok", text: r.notes[0] ?? ok } : { kind: "error", text: r.error }; }
   const actor = "GM";

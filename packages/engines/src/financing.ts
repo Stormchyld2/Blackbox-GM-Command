@@ -200,6 +200,8 @@ export interface FinancingAgreement {
   id: string;
   campaignId: string;
   characterId: string;
+  /** Immutable payload identity used to reject conflicting agreement-ID replays. */
+  creationFingerprint?: string;
   lender: string;
   retailerId: string;
   orderId: string;

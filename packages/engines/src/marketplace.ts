@@ -123,9 +123,14 @@ export const financeCategory = (c: CommerceState, p: Product): PurchaseCategory 
  * Confirm a checkout atomically: every seller order is validated and paid on a copy, and the copy replaces the ledger only
  * if all of them succeed. A repeated checkout ID does nothing. Cash purchases and financed purchases use the same path.
  */
+const checkoutFingerprint=(r:CheckoutRequest)=>JSON.stringify({characterId:r.characterId,cart:r.cart,method:r.method,finance:r.finance??{},options:r.options??{},approvedProducts:[...(r.approvedProducts??[])].sort(),gmApprovedFinancing:r.gmApprovedFinancing===true,reviewedRepo:r.reviewedRepo===true,gmRequiredDown:r.gmRequiredDown??0,era:r.era});
 export function confirmCheckout(l: FinanceLedger, cat: Catalogue, r: CheckoutRequest): Result {
-  if (l.commerce.checkouts.includes(r.checkoutId)) return { ok: true, ledger: l, notes: ["Duplicate checkout: already confirmed."] };
-  if (!r.checkoutId) return fail("A checkout ID is required.");
+  if (!r.checkoutId?.trim()) return fail("A checkout ID is required.");
+  if (l.commerce.checkouts.includes(r.checkoutId)) {
+    const prior=l.commerce.checkoutFingerprints[r.checkoutId];
+    if(prior&&prior!==checkoutFingerprint(r))return fail("Checkout ID conflicts with a different purchase request.");
+    return { ok: true, ledger: l, notes: [prior?"Duplicate checkout: already confirmed.":"Legacy checkout replay: payload could not be verified."] };
+  }
   if (!l.profiles[r.characterId]) return fail("No balances are recorded for this character.");
   if (!storefrontOpen(l, r.era)) return fail("Storefronts are offline in this era. Ask the GM to enable local trade.");
   if (r.method === "debit" && !effectiveServices(l, r.era).banking) return fail("Banking is unavailable, so debit cannot be used.");
@@ -179,12 +184,13 @@ export function confirmCheckout(l: FinanceLedger, cat: Catalogue, r: CheckoutReq
       if (p.cash < 0 || next.profiles[r.characterId][from] < o.total) return fail(`${o.seller}: not enough ${from === "bank" ? "in the bank" : "cash"} for ${o.total} cents. No payment source is switched automatically.`);
       next.profiles[r.characterId][from] -= o.total;
       order.paid = o.total;
-      next.journal.push({ key: `order:${orderId}`, cycle: stamp, characterId: r.characterId, kind: r.method === "debit" ? "debit" : "cash-payment", amount: o.total, agreementId: "", note: `order ${orderId} · ${o.seller}`, date: r.date ?? "", actor: r.actor, currency: "USD" });
+      next.journal.push({ key: `order:${orderId}`, cycle: stamp, characterId: r.characterId, kind: r.method === "debit" ? "debit" : "cash-payment", amount: o.total, agreementId: "", note: `order ${orderId} · ${o.seller}`, date: r.date ?? "", actor: r.actor, currency: "USD", cashDelta:from==="cash"?-o.total:0, bankDelta:from==="bank"?-o.total:0 });
     }
     next.commerce.orders.push(order);
   }
   next.commerce.stock = stockLeft;
   next.commerce.checkouts.push(r.checkoutId);
+  next.commerce.checkoutFingerprints[r.checkoutId]=checkoutFingerprint(r);
   return { ok: true, ledger: next, notes: [`${q.orders.length} order(s) confirmed.`] };
 }
 
@@ -225,7 +231,7 @@ function refundTo(next: FinanceLedger, o: Order, amount: number, note: string, a
   const kind = o.method === "debit" ? "bank" : "cash";
   next.profiles[o.characterId][kind] += amount;
   o.refunded += amount;
-  next.journal.push({ key: `refund:${o.id}:${o.history.length}`, cycle: next.cycle, characterId: o.characterId, kind: "adjustment", amount, agreementId: o.financed?.agreementId ?? "", note: `refund ${o.id}: ${note}`, actor, currency: "USD" });
+  next.journal.push({ key: `refund:${o.id}:${o.history.length}`, cycle: next.cycle, characterId: o.characterId, kind: "adjustment", amount, agreementId: o.financed?.agreementId ?? "", note: `refund ${o.id}: ${note}`, actor, currency: "USD", cashDelta:kind==="cash"?amount:0, bankDelta:kind==="bank"?amount:0 });
 }
 function unwindAgreement(next: FinanceLedger, a: FinancingAgreement | undefined) {
   if (!a || a.status !== "active") return;

@@ -27,7 +27,7 @@ export type EraKey = "core" | "signal-lost" | "dead-zone";
 export interface FinanceServices { newFinancing: boolean | null; collection: boolean | null; /** Banking service (deposits, withdrawals, transfers). null follows the era. */ banking: boolean | null }
 export type JournalKind = "income" | "expense" | "installment" | "down" | "settle" | "arrears" | "deposit" | "withdrawal" | "transfer-out" | "transfer-in" | "debit" | "cash-payment" | "adjustment";
 /** The one financial journal: every tracked money movement of the campaign, keyed so a replay cannot repeat it. */
-export interface JournalEntry { key: string; cycle: number; characterId: string; kind: JournalKind; amount: number; agreementId: string; counterpartyId?: string; note?: string; date?: string; actor?: string; currency?: string }
+export interface JournalEntry { key: string; cycle: number; characterId: string; kind: JournalKind; amount: number; agreementId: string; counterpartyId?: string; note?: string; date?: string; actor?: string; currency?: string; requestFingerprint?: string; cashDelta?: number; bankDelta?: number }
 const JOURNAL_KINDS: JournalKind[] = ["income", "expense", "installment", "down", "settle", "arrears", "deposit", "withdrawal", "transfer-out", "transfer-in", "debit", "cash-payment", "adjustment"];
 export type HoldKind = "base" | "order";
 /** A cycle the ledger will not settle by itself: obligations exceed funds and F18 gives no priority, so the GM decides. */
@@ -53,6 +53,8 @@ export interface CommerceState {
   /** GM override for whether storefronts are live; null follows the era (Core on, Signal Lost and Dead Zone off). */
   storefront: boolean | null;
   checkouts: string[];
+  /** Payload fingerprints prevent a reused checkout ID from confirming a different cart. */
+  checkoutFingerprints: Record<string,string>;
   /** Mailbox: the authoritative answer to each player request (so a replay gets the same answer) and requests waiting for the GM. */
   acks: Record<string, Ack>;
   pending: PendingRequest[];
@@ -60,7 +62,7 @@ export interface CommerceState {
 export type AckStatus = "accepted" | "rejected" | "pending" | "stale" | "duplicate";
 export interface Ack { id: string; characterId: string; status: AckStatus; message: string; cycle: number }
 export interface PendingRequest { id: string; characterId: string; kind: string; payload: string; cycle: number }
-export const emptyCommerce = (): CommerceState => ({ stock: {}, orders: [], inventory: [], financeable: {}, tax: { enabled: false, generalBp: 600, groceryBp: 0, medicalBp: 0 }, storefront: null, checkouts: [], acks: {}, pending: [] });
+export const emptyCommerce = (): CommerceState => ({ stock: {}, orders: [], inventory: [], financeable: {}, tax: { enabled: false, generalBp: 600, groceryBp: 0, medicalBp: 0 }, storefront: null, checkouts: [], checkoutFingerprints: {}, acks: {}, pending: [] });
 
 export interface FinanceLedger {
   schemaVersion: number;
@@ -139,15 +141,20 @@ export function personOf(l: FinanceLedger, characterId: string, payWith: "bank" 
   };
 }
 
-export function setProfile(l: FinanceLedger, characterId: string, patch: Partial<Omit<FinanceProfile, "characterId">>): Result {
-  const next = copy(l);
-  const p = { ...blankProfile(characterId), ...next.profiles[characterId] };
+export function setProfile(l: FinanceLedger, characterId: string, patch: Partial<Omit<FinanceProfile, "characterId">>, auditInfo: { actor?: string; note?: string; date?: string } = {}): Result {
+  if(!characterId.trim())return fail("A character ID is required.");
+  const next = copy(l), prior=next.profiles[characterId], p = { ...blankProfile(characterId), ...prior };
   for (const [k, v] of Object.entries(patch) as [keyof FinanceProfile, unknown][]) {
     if (k === "means") p.means = v === true;
     else if (k !== "characterId") {
       if (typeof v !== "number" || !Number.isSafeInteger(v) || v < 0 || v > MAX_MINOR_UNITS) return fail("Amounts must be whole cents, zero or more.");
       (p[k] as number) = v;
     }
+  }
+  const cashDelta=p.cash-(prior?.cash??0),bankDelta=p.bank-(prior?.bank??0);
+  if(!prior||cashDelta!==0||bankDelta!==0){
+    const actor=auditInfo.actor?.trim()||"GM",note=auditInfo.note?.trim()||(prior?"GM profile balance correction":"Opening balance established");
+    next.journal.push({key:"profile:"+encodeURIComponent(characterId)+":"+next.cycle+":"+next.journal.length,cycle:next.cycle,characterId,kind:"adjustment",amount:Math.abs(cashDelta)+Math.abs(bankDelta),agreementId:"",note,date:auditInfo.date??"",actor,currency:"USD",cashDelta,bankDelta});
   }
   next.profiles[characterId] = p;
   return { ok: true, ledger: next, notes: [] };
@@ -190,7 +197,9 @@ export function checkNew(l: FinanceLedger, n: NewAgreement): FinancingCheck {
 
 /** Create an agreement. Deducts only the down payment and upfront charges: no loan money reaches the wallet, and the asset is not granted before delivery. */
 export function createAgreement(l: FinanceLedger, n: NewAgreement): Result {
-  if (l.agreements.some((a) => a.id === n.id)) return { ok: true, ledger: l, notes: ["Duplicate request: that agreement already exists."] };
+  const creationFingerprint=JSON.stringify({characterId:n.characterId,input:n.input,retailerId:n.retailerId??"",orderId:n.orderId??"",orderLineIds:n.orderLineIds??[],sku:n.sku??"",assetName:n.assetName,upfrontCharges:n.upfrontCharges??0,delivered:n.delivered??false,instanceId:n.instanceId??"",lender:n.lender??"Cindrix Financial",currency:n.currency??"USD",gmApproved:n.gmApproved,reviewed:n.reviewed??false,gmRequiredDown:n.gmRequiredDown??0,era:n.era,payWith:n.payWith??"bank"});
+  const existing=l.agreements.find(a=>a.id===n.id);
+  if(existing){if(existing.creationFingerprint&&existing.creationFingerprint!==creationFingerprint)return fail("Agreement ID conflicts with a different financing request.");return { ok: true, ledger: l, notes: ["Duplicate request: that agreement already exists."] };}
   const check = checkNew(l, n);
   if (!check.eligible || !check.quote) return fail(check.blockers.join(" "));
   if (check.needs.length) return fail("Still needed: " + check.needs.join(", ") + ".");
@@ -201,7 +210,7 @@ export function createAgreement(l: FinanceLedger, n: NewAgreement): Result {
   next.profiles[n.characterId] = p;
   const installments: Installment[] = q.schedule.map((amount, i) => ({ n: i + 1, dueCycle: next.cycle + 1 + i, amount, state: "scheduled", paidCycle: null, txKey: "" }));
   const a: FinancingAgreement = {
-    schemaVersion: FINANCING_SCHEMA_VERSION, id: n.id, campaignId: next.campaignId, characterId: n.characterId, lender: n.lender ?? "Cindrix Financial", retailerId: n.retailerId ?? "", orderId: n.orderId ?? "",
+    schemaVersion: FINANCING_SCHEMA_VERSION, id: n.id, campaignId: next.campaignId, characterId: n.characterId, creationFingerprint, lender: n.lender ?? "Cindrix Financial", retailerId: n.retailerId ?? "", orderId: n.orderId ?? "",
     orderLineIds: n.orderLineIds ?? [], asset: { sku: n.sku ?? "", name: n.assetName, instanceId: n.delivered ? n.instanceId ?? "" : "", custody: n.delivered ? "character" : "pending-delivery" },
     currency: n.currency ?? "USD", category: n.input.category as PurchaseCategory, price: q.price, down: q.down, principal: q.principal, charge: q.charge, total: q.total, term: q.term, installment: q.installment,
     installments, createdCycle: next.cycle, status: "active", collectionSuspended: false, recovery: "none", residual: null, version: 1, audit: [],
@@ -209,7 +218,7 @@ export function createAgreement(l: FinanceLedger, n: NewAgreement): Result {
   audit(a, next.cycle, n.actor, "created", `${CATEGORY_LABELS[a.category]}; down ${q.down}, financed ${q.principal}`, n.at);
   a.version = 1;
   next.agreements.push(a);
-  next.journal.push({ key: `down:${a.id}`, cycle: next.cycle, characterId: n.characterId, kind: "down", amount: q.down + (n.upfrontCharges ?? 0), agreementId: a.id });
+  next.journal.push({ key: `down:${a.id}`, cycle: next.cycle, characterId: n.characterId, kind: "down", amount: q.down + (n.upfrontCharges ?? 0), agreementId: a.id, cashDelta:(n.payWith??"bank")==="cash"?-(q.down+(n.upfrontCharges??0)):0, bankDelta:(n.payWith??"bank")==="bank"?-(q.down+(n.upfrontCharges??0)):0 });
   return { ok: true, ledger: next, notes: [] };
 }
 
@@ -221,7 +230,7 @@ function pay(l: FinanceLedger, a: FinancingAgreement, i: Installment, p: Finance
   if (hasKey(l, key)) return false;
   if (!spend(p, i.amount)) return false;
   i.state = "paid"; i.paidCycle = cycle; i.txKey = key;
-  l.journal.push({ key, cycle, characterId: a.characterId, kind, amount: i.amount, agreementId: a.id });
+  l.journal.push({ key, cycle, characterId: a.characterId, kind, amount: i.amount, agreementId: a.id, cashDelta:0, bankDelta:-i.amount });
   return true;
 }
 
@@ -258,7 +267,7 @@ export function advanceTo(l: FinanceLedger, target: number, era: EraKey): Result
       const p = next.profiles[id];
       const baseKey = `base:${id}:${c}`;
       if (hasKey(next, baseKey)) continue;
-      next.journal.push({ key: `income:${id}:${c}`, cycle: c, characterId: id, kind: "income", amount: p.netIncome, agreementId: "" });
+      next.journal.push({ key: `income:${id}:${c}`, cycle: c, characterId: id, kind: "income", amount: p.netIncome, agreementId: "", cashDelta:0, bankDelta:p.netIncome });
       p.bank += p.netIncome;
       const base = p.lifestyle + p.otherDebt;
       const due = agreementsOf(next, id).filter((a) => a.status === "active" && !a.collectionSuspended && a.installments.some((i) => i.dueCycle === c && i.state === "scheduled"));
@@ -266,8 +275,8 @@ export function advanceTo(l: FinanceLedger, target: number, era: EraKey): Result
       const payable = collectionOn;
       if (p.bank < base && payable && dueTotal > 0) { next.holds.push({ characterId: id, cycle: c, kind: "base" }); held = true; continue; }
       if (payable && due.length > 1 && p.bank - base < dueTotal) { next.holds.push({ characterId: id, cycle: c, kind: "order" }); held = true; continue; }
-      if (spend(p, base)) next.journal.push({ key: baseKey, cycle: c, characterId: id, kind: "expense", amount: base, agreementId: "" });
-      else { const all = p.bank; spend(p, all); next.journal.push({ key: baseKey, cycle: c, characterId: id, kind: "expense", amount: all, agreementId: "" }); notes.push(`${id}: income did not cover lifestyle and debts in cycle ${c}; the bank balance is zero, nothing went negative.`); }
+      if (spend(p, base)) next.journal.push({ key: baseKey, cycle: c, characterId: id, kind: "expense", amount: base, agreementId: "", cashDelta:0, bankDelta:-base });
+      else { const all = p.bank; spend(p, all); next.journal.push({ key: baseKey, cycle: c, characterId: id, kind: "expense", amount: all, agreementId: "", cashDelta:0, bankDelta:-all }); notes.push(`${id}: income did not cover lifestyle and debts in cycle ${c}; the bank balance is zero, nothing went negative.`); }
       settleInstallments(next, p, c, payable, "oldest", notes);
     }
     next.cycle = c;
@@ -287,7 +296,7 @@ export function resolveHold(l: FinanceLedger, characterId: string, choice: HoldC
   const base = p.lifestyle + p.otherDebt;
   const collectionOn = effectiveServices(next, era).collection;
   const baseKey = `base:${characterId}:${c}`;
-  const takeBase = () => { const amt = Math.min(base, p.bank); spend(p, amt); next.journal.push({ key: baseKey, cycle: c, characterId, kind: "expense", amount: amt, agreementId: "" }); };
+  const takeBase = () => { const amt = Math.min(base, p.bank); spend(p, amt); next.journal.push({ key: baseKey, cycle: c, characterId, kind: "expense", amount: amt, agreementId: "", cashDelta:0, bankDelta:-amt }); };
   if (h.kind === "base") {
     if (choice === "installments-first") { settleInstallments(next, p, c, collectionOn, "oldest", notes); takeBase(); }
     else if (choice === "lifestyle-first") { takeBase(); settleInstallments(next, p, c, collectionOn, "oldest", notes); }
@@ -344,7 +353,7 @@ export function settleEarly(l: FinanceLedger, e: Edit): Result {
     for (const i of a.installments) if (i.state !== "paid" && i.state !== "waived" && i.state !== "settled") {
       if (!spend(p, i.amount)) return "Funds do not cover the remaining balance.";
       i.state = "paid"; i.paidCycle = next.cycle; i.txKey = `settle:${a.id}:${i.n}`;
-      next.journal.push({ key: i.txKey, cycle: next.cycle, characterId: a.characterId, kind: "settle", amount: i.amount, agreementId: a.id });
+      next.journal.push({ key: i.txKey, cycle: next.cycle, characterId: a.characterId, kind: "settle", amount: i.amount, agreementId: a.id, cashDelta:0, bankDelta:-i.amount });
     }
     closeIfPaid(a);
     audit(a, next.cycle, e.actor, "settled-early", `${owed} cents`, e.at);
@@ -422,7 +431,7 @@ export interface BankRequest {
   /** The GM judged that the character can actually reach a bank, ATM or authorised service (deposits and withdrawals). */
   accessConfirmed?: boolean;
 }
-const dup = (l: FinanceLedger, id: string) => l.journal.some((j) => j.key.startsWith(`bank:${id}:`));
+const replay = (l: FinanceLedger, id: string, fingerprint: string): Result | null => { const rows=l.journal.filter(j=>j.key.startsWith(`bank:${id}:`)); if(!rows.length)return null; return rows.every(j=>j.requestFingerprint===fingerprint)?{ok:true,ledger:l,notes:["Duplicate request: already applied."]}:fail("Request ID conflicts with a different transaction."); };
 const positive = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n > 0 && n <= MAX_MINOR_UNITS;
 function bankGate(l: FinanceLedger, r: BankRequest, needsAccess: boolean): string | null {
   if (!r.requestId) return "A request ID is required.";
@@ -432,13 +441,14 @@ function bankGate(l: FinanceLedger, r: BankRequest, needsAccess: boolean): strin
   if (needsAccess && !r.accessConfirmed) return "Confirm that the character can reach a bank, ATM or authorised banking service.";
   return null;
 }
-const entry = (l: FinanceLedger, r: BankRequest, suffix: string, kind: JournalKind, characterId: string, counterpartyId = ""): JournalEntry => ({
-  key: `bank:${r.requestId}:${suffix}`, cycle: l.cycle, characterId, kind, amount: r.amount, agreementId: "", counterpartyId, note: r.note ?? "", date: r.date ?? "", actor: r.actor, currency: "USD",
+const requestFingerprint = (kind:string,r:BankRequest,extra:unknown=null) => JSON.stringify([kind,r.requestId,r.characterId,r.amount,r.actor,r.date??"",r.era,r.note??"",r.accessConfirmed??false,extra]);
+const entry = (l: FinanceLedger, r: BankRequest, suffix: string, kind: JournalKind, characterId: string, counterpartyId = "", fingerprint=requestFingerprint(kind,r)): JournalEntry => ({
+  key: `bank:${r.requestId}:${suffix}`, cycle: l.cycle, characterId, kind, amount: r.amount, agreementId: "", counterpartyId, note: r.note ?? "", date: r.date ?? "", actor: r.actor, currency: "USD", requestFingerprint:fingerprint, cashDelta:kind==="deposit"?-r.amount:kind==="withdrawal"?r.amount:kind==="cash-payment"?-r.amount:0, bankDelta:kind==="deposit"?r.amount:kind==="withdrawal"?-r.amount:kind==="transfer-out"?-r.amount:kind==="transfer-in"?r.amount:kind==="debit"?-r.amount:0,
 });
 
 /** Move cash to the existing bank balance. Total funds do not change. */
 export function deposit(l: FinanceLedger, r: BankRequest): Result {
-  if (dup(l, r.requestId)) return { ok: true, ledger: l, notes: ["Duplicate request: already applied."] };
+  const prior=replay(l,r.requestId,requestFingerprint("deposit",r)); if(prior)return prior;
   const bad = bankGate(l, r, true);
   if (bad) return fail(bad);
   if (l.profiles[r.characterId].cash < r.amount) return fail("Not enough physical cash.");
@@ -450,7 +460,7 @@ export function deposit(l: FinanceLedger, r: BankRequest): Result {
 }
 /** Move bank funds to physical cash. Total funds do not change. */
 export function withdraw(l: FinanceLedger, r: BankRequest): Result {
-  if (dup(l, r.requestId)) return { ok: true, ledger: l, notes: ["Duplicate request: already applied."] };
+  const prior=replay(l,r.requestId,requestFingerprint("withdrawal",r)); if(prior)return prior;
   const bad = bankGate(l, r, true);
   if (bad) return fail(bad);
   if (l.profiles[r.characterId].bank < r.amount) return fail("Not enough in the bank balance.");
@@ -462,7 +472,7 @@ export function withdraw(l: FinanceLedger, r: BankRequest): Result {
 }
 /** Bank-to-bank transfer between two characters of this campaign. Needs the sender's consent; it is not income. */
 export function transfer(l: FinanceLedger, r: BankRequest & { toCharacterId: string; consent: boolean }): Result {
-  if (dup(l, r.requestId)) return { ok: true, ledger: l, notes: ["Duplicate request: already applied."] };
+  const prior=replay(l,r.requestId,requestFingerprint("transfer",r,{to:r.toCharacterId,consent:r.consent})); if(prior)return prior;
   const bad = bankGate(l, r, false);
   if (bad) return fail(bad);
   if (!r.consent) return fail("The sender must consent to the transfer.");
@@ -472,23 +482,24 @@ export function transfer(l: FinanceLedger, r: BankRequest & { toCharacterId: str
   const next = copy(l);
   next.profiles[r.characterId].bank -= r.amount;
   next.profiles[r.toCharacterId].bank += r.amount;
-  next.journal.push(entry(next, r, "out", "transfer-out", r.characterId, r.toCharacterId), entry(next, r, "in", "transfer-in", r.toCharacterId, r.characterId));
+  const fingerprint=requestFingerprint("transfer",r,{to:r.toCharacterId,consent:r.consent});
+  next.journal.push(entry(next, r, "out", "transfer-out", r.characterId, r.toCharacterId,fingerprint), entry(next, r, "in", "transfer-in", r.toCharacterId, r.characterId,fingerprint));
   return { ok: true, ledger: next, notes: [] };
 }
 /** A purchase paid by debit (bank) or in cash. Never falls back to the other balance. Outright purchases are unaffected by financing history. */
 export function purchase(l: FinanceLedger, r: BankRequest & { method: "debit" | "cash" }): Result {
-  if (dup(l, r.requestId)) return { ok: true, ledger: l, notes: ["Duplicate request: already applied."] };
+  const prior=replay(l,r.requestId,requestFingerprint("purchase",r,{method:r.method})); if(prior)return prior;
   if (!r.requestId || !positive(r.amount) || !l.profiles[r.characterId]) return fail("Invalid purchase.");
   if (r.method === "debit" && !effectiveServices(l, r.era).banking) return fail("Banking service is not available for debit.");
   const from = r.method === "debit" ? "bank" : "cash";
   const next = copy(l);
   if (!spend(next.profiles[r.characterId], r.amount, from)) return fail(r.method === "debit" ? "Not enough in the bank balance." : "Not enough physical cash.");
-  next.journal.push(entry(next, r, "buy", r.method === "debit" ? "debit" : "cash-payment", r.characterId));
+  next.journal.push(entry(next, r, "buy", r.method === "debit" ? "debit" : "cash-payment", r.characterId,"",requestFingerprint("purchase",r,{method:r.method})));
   return { ok: true, ledger: next, notes: [] };
 }
 /** An audited GM correction of one balance (positive adds, negative removes). Never below zero; always needs a reason. */
 export function adjustBalance(l: FinanceLedger, r: { requestId: string; characterId: string; account: "cash" | "bank"; delta: number; note: string; actor: string; date?: string }): Result {
-  if (dup(l, r.requestId)) return { ok: true, ledger: l, notes: ["Duplicate request: already applied."] };
+  const fingerprint=JSON.stringify(["adjustment",r.requestId,r.characterId,r.account,r.delta,r.note,r.actor,r.date??""]); const prior=replay(l,r.requestId,fingerprint); if(prior)return prior;
   if (!r.requestId || !Number.isSafeInteger(r.delta) || r.delta === 0 || Math.abs(r.delta) > MAX_MINOR_UNITS) return fail("Enter a non-zero whole-cent amount.");
   if (!r.note.trim()) return fail("A GM adjustment needs a written reason.");
   const p0 = l.profiles[r.characterId];
@@ -496,7 +507,7 @@ export function adjustBalance(l: FinanceLedger, r: { requestId: string; characte
   if (p0[r.account] + r.delta < 0) return fail("That would make the balance negative.");
   const next = copy(l);
   next.profiles[r.characterId][r.account] += r.delta;
-  next.journal.push({ key: `bank:${r.requestId}:adj`, cycle: next.cycle, characterId: r.characterId, kind: "adjustment", amount: Math.abs(r.delta), agreementId: "", counterpartyId: "", note: `${r.account} ${r.delta > 0 ? "+" : "-"}: ${r.note.trim()}`, date: r.date ?? "", actor: r.actor, currency: "USD" });
+  next.journal.push({ key: `bank:${r.requestId}:adj`, cycle: next.cycle, characterId: r.characterId, kind: "adjustment", amount: Math.abs(r.delta), agreementId: "", counterpartyId: "", note: `${r.account} ${r.delta > 0 ? "+" : "-"}: ${r.note.trim()}`, date: r.date ?? "", actor: r.actor, currency: "USD", requestFingerprint:fingerprint, cashDelta:r.account==="cash"?r.delta:0, bankDelta:r.account==="bank"?r.delta:0 });
   return { ok: true, ledger: next, notes: [] };
 }
 /** Owned funds minus anything unreachable now: with banking unavailable only physical cash is spendable. Owned balances stay recorded. */
@@ -504,6 +515,59 @@ export function accessibleFunds(l: FinanceLedger, characterId: string, era: EraK
   const p = l.profiles[characterId];
   return !p ? 0 : p.cash + (effectiveServices(l, era).banking ? p.bank : 0);
 }
+/**
+ * Audit the financial journal without guessing missing opening balances. Detects malformed or duplicated
+ * postings, broken paired transfers and conflicting replay fingerprints. A clean result is necessary,
+ * but not sufficient, for reconciling current balances to an externally established opening snapshot.
+ */
+export function auditFinanceLedger(l: FinanceLedger): string[] {
+  const issues:string[]=[];
+  if(!l||!l.profiles||!Array.isArray(l.journal)||!Number.isSafeInteger(l.cycle)||l.cycle<0)return ["invalid_ledger_structure"];
+  for(const [id,p] of Object.entries(l.profiles)){
+    if(!id||p.characterId!==id||![p.cash,p.bank,p.netIncome,p.lifestyle,p.otherDebt].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=MAX_MINOR_UNITS))issues.push("invalid_profile:"+id);
+  }
+  const keys=new Set<string>(),bankRows=new Map<string,JournalEntry[]>(),transfers=new Map<string,JournalEntry[]>();
+  for(const j of l.journal){
+    if(!j||typeof j.key!=="string"||!j.key.trim()){issues.push("invalid_journal_key");continue;}
+    if(keys.has(j.key))issues.push("duplicate_journal_key:"+j.key); keys.add(j.key);
+    if(!l.profiles[j.characterId])issues.push("journal_character_missing:"+j.key);
+    if(!Number.isSafeInteger(j.amount)||j.amount<0||j.amount>MAX_MINOR_UNITS)issues.push("invalid_journal_amount:"+j.key);
+    if(!Number.isSafeInteger(j.cycle)||j.cycle<0||j.cycle>l.cycle)issues.push("invalid_journal_cycle:"+j.key);
+    if(!JOURNAL_KINDS.includes(j.kind))issues.push("invalid_journal_kind:"+j.key);
+    if(j.kind==="transfer-out"||j.kind==="transfer-in"){
+      const id=j.key.replace(/:(out|in)$/,"");const rows=transfers.get(id)??[];rows.push(j);transfers.set(id,rows);
+      if(!j.counterpartyId||!l.profiles[j.counterpartyId])issues.push("transfer_counterparty_missing:"+j.key);
+    }
+    if(j.key.startsWith("bank:")){
+      const id=j.key.slice(5).split(":")[0],rows=bankRows.get(id)??[];rows.push(j);bankRows.set(id,rows);
+    }
+  }
+  for(const [id,rows] of transfers){
+    const out=rows.filter(j=>j.kind==="transfer-out"),inside=rows.filter(j=>j.kind==="transfer-in");
+    if(out.length!==1||inside.length!==1)issues.push("transfer_pair_incomplete:"+id);
+    else if(out[0].amount!==inside[0].amount||out[0].characterId!==inside[0].counterpartyId||inside[0].characterId!==out[0].counterpartyId||out[0].counterpartyId!==inside[0].characterId)issues.push("transfer_pair_mismatch:"+id);
+  }
+  for(const [id,rows] of bankRows){
+    const fingerprints=new Set(rows.map(j=>j.requestFingerprint).filter((x):x is string=>!!x));
+    if(fingerprints.size>1)issues.push("bank_request_fingerprint_conflict:"+id);
+    if(rows.some(j=>!j.requestFingerprint))issues.push("bank_request_fingerprint_missing:"+id);
+  }
+  const totals=new Map<string,{cash:number;bank:number;complete:boolean}>();
+  for(const j of l.journal){
+    const row=totals.get(j.characterId)??{cash:0,bank:0,complete:true};
+    if(!Number.isSafeInteger(j.cashDelta)||!Number.isSafeInteger(j.bankDelta))row.complete=false;
+    else {row.cash+=j.cashDelta!;row.bank+=j.bankDelta!;}
+    totals.set(j.characterId,row);
+  }
+  for(const [id,p] of Object.entries(l.profiles)){
+    const row=totals.get(id);
+    if(!row)issues.push("balance_opening_record_missing:"+id);
+    else if(!row.complete)issues.push("balance_journal_incomplete:"+id);
+    else if(row.cash!==p.cash||row.bank!==p.bank)issues.push("balance_reconciliation_mismatch:"+id);
+  }
+  return [...new Set(issues)].sort();
+}
+
 /** Transaction history for one character, newest first. Records tracked exceptions, not itemised bills. */
 export const historyOf = (l: FinanceLedger, characterId: string): JournalEntry[] => l.journal.filter((j) => j.characterId === characterId).reverse();
 
@@ -523,7 +587,7 @@ function normalizeAgreement(raw: unknown, campaignId: string): FinancingAgreemen
   const asset = isObj(raw.asset) ? raw.asset : {};
   const residual = isObj(raw.residual) ? { amount: money(raw.residual.amount), terms: str(raw.residual.terms) } : null;
   return {
-    schemaVersion: FINANCING_SCHEMA_VERSION, id: str(raw.id), campaignId, characterId: str(raw.characterId), lender: str(raw.lender) || "Cindrix Financial", retailerId: str(raw.retailerId), orderId: str(raw.orderId),
+    schemaVersion: FINANCING_SCHEMA_VERSION, id: str(raw.id), campaignId, characterId: str(raw.characterId), creationFingerprint:typeof raw.creationFingerprint==="string"?raw.creationFingerprint:undefined, lender: str(raw.lender) || "Cindrix Financial", retailerId: str(raw.retailerId), orderId: str(raw.orderId),
     orderLineIds: Array.isArray(raw.orderLineIds) ? raw.orderLineIds.filter((x): x is string => typeof x === "string") : [],
     asset: { sku: str(asset.sku), name: str(asset.name), instanceId: str(asset.instanceId), custody: asset.custody === "character" || asset.custody === "lender" ? asset.custody : "pending-delivery" },
     currency: str(raw.currency) || "USD", category: raw.category as PurchaseCategory, price: money(raw.price), down: money(raw.down), principal: money(raw.principal), charge: money(raw.charge), total: money(raw.total), term: cyc(raw.term),
@@ -560,7 +624,8 @@ function normalizeCommerce(raw: unknown, _known: string[]): CommerceState {
   const pending = (Array.isArray(raw.pending) ? raw.pending : []).filter(isObj).filter((x) => str(x.id)).map((x): PendingRequest => ({ id: str(x.id), characterId: str(x.characterId), kind: str(x.kind), payload: str(x.payload), cycle: cyc(x.cycle) }));
   const t = isObj(raw.tax) ? raw.tax : {};
   const bp = (v: unknown, d: number) => (typeof v === "number" && Number.isSafeInteger(v) && v >= 0 && v <= 10_000 ? v : d);
-  return { stock, orders, inventory, financeable, tax: { enabled: t.enabled === true, generalBp: bp(t.generalBp, 600), groceryBp: bp(t.groceryBp, 0), medicalBp: bp(t.medicalBp, 0) }, storefront: typeof raw.storefront === "boolean" ? raw.storefront : null, checkouts: strs(raw.checkouts), acks, pending };
+  const checkoutFingerprints:Record<string,string>={}; if(isObj(raw.checkoutFingerprints)) for(const [id,fp] of Object.entries(raw.checkoutFingerprints)) if(typeof fp==="string"&&fp)checkoutFingerprints[id]=fp;
+  return { stock, orders, inventory, financeable, checkoutFingerprints, tax: { enabled: t.enabled === true, generalBp: bp(t.generalBp, 600), groceryBp: bp(t.groceryBp, 0), medicalBp: bp(t.medicalBp, 0) }, storefront: typeof raw.storefront === "boolean" ? raw.storefront : null, checkouts: strs(raw.checkouts), acks, pending };
 }
 
 /** Accept anything saved or imported. Records of another campaign are dropped; an old save with no ledger starts empty. */
@@ -581,7 +646,7 @@ export function normalizeLedger(raw: unknown, campaignId: string): FinanceLedger
     previousStatus: r.previousStatus === "completed" || r.previousStatus === "repossessed" ? r.previousStatus : "active", unpaidAtEvent: cyc(r.unpaidAtEvent), outstandingAtEvent: money(r.outstandingAtEvent),
     settlement: r.settlement === "residual" ? "residual" : "closed", residualAmount: money(r.residualAmount), gmReason: str(r.gmReason),
   }));
-  const journal = (Array.isArray(raw.journal) ? raw.journal : []).filter(isObj).filter((j) => str(j.key)).map((j): JournalEntry => ({ key: str(j.key), cycle: cyc(j.cycle), characterId: str(j.characterId), kind: (JOURNAL_KINDS.includes(j.kind as JournalKind) ? j.kind : "expense") as JournalKind, amount: money(j.amount), agreementId: str(j.agreementId), counterpartyId: str(j.counterpartyId), note: str(j.note), date: str(j.date), actor: str(j.actor), currency: str(j.currency) || "USD" }));
+  const journal = (Array.isArray(raw.journal) ? raw.journal : []).filter(isObj).filter((j) => str(j.key)).map((j): JournalEntry => ({ key: str(j.key), cycle: cyc(j.cycle), characterId: str(j.characterId), kind: (JOURNAL_KINDS.includes(j.kind as JournalKind) ? j.kind : "expense") as JournalKind, amount: money(j.amount), agreementId: str(j.agreementId), counterpartyId: str(j.counterpartyId), note: str(j.note), date: str(j.date), actor: str(j.actor), currency: str(j.currency) || "USD", requestFingerprint:str(j.requestFingerprint)||undefined, cashDelta:typeof j.cashDelta==="number"&&Number.isSafeInteger(j.cashDelta)?j.cashDelta:undefined, bankDelta:typeof j.bankDelta==="number"&&Number.isSafeInteger(j.bankDelta)?j.bankDelta:undefined }));
   const sv = isObj(raw.services) ? raw.services : {};
   const tri = (v: unknown) => (typeof v === "boolean" ? v : null);
   return {
