@@ -37,6 +37,19 @@ describe("F28 production migration engine", () => {
     }
   });
 
+
+  it("migrates supported v1.0.2 campaign configuration to the current manifest without losing active modules", () => {
+    const legacy = fixture();
+    legacy.configuration.manifestVersion = "1.0.2";
+    const plan = planComplexityMigration(legacy, "advanced", [], { gmApproved: true, meaningfulBoundary: true });
+    expect(plan.next.configuration.manifestVersion).toBe("1.0.3");
+    expect(plan.next.configuration.activeOptionIds).toContain(encumbranceId);
+    expect(plan.snapshot.configuration.manifestVersion).toBe("1.0.2");
+    const unsupported = fixture();
+    unsupported.configuration.manifestVersion = "0.9.0";
+    expect(() => planComplexityMigration(unsupported, "advanced", [], { gmApproved: true, meaningfulBoundary: true })).toThrow(/Unsupported source F28 manifest/);
+  });
+
   it("requires GM approval and a meaningful campaign boundary before planning", () => {
     const live = fixture();
     expect(() => planComplexityMigration(live, "standard", [], { gmApproved: false, meaningfulBoundary: true })).toThrow(/GM approval/);
