@@ -6,7 +6,7 @@
  * optional rules the app does not know are shown as notes, not applied.
  */
 import { STANDING_MAX, STANDING_MIN, TIERS, type Tier } from "@blackbox/engines";
-import { F28_MANIFEST_VERSION, assertOptionalRuleSwitchesAllowed, isSupportedF28ManifestVersion, parseOptionalRuleSwitches, resolveComplexityConfiguration, type ComplexityPresetId, type OptionalRuleSwitches } from "@blackbox/rules";
+import { F28_MANIFEST_VERSION, assertOptionalRuleSwitchesAllowed, isSupportedF28ManifestVersion, parseOptionalRuleSwitches, resolveComplexityConfiguration, validateOptionalRuleManifestDependencies, type ComplexityPresetId, type OptionalRuleSwitches } from "@blackbox/rules";
 
 export const CAMPAIGN_FILE_FORMAT = "blackbox-campaign-file";
 export const CAMPAIGN_FILE_VERSION = 1;
@@ -65,7 +65,7 @@ export function parseCampaignShareFile(text: string): ParsedCampaignFile {
   if (!CAMPAIGN_ERAS.includes(r.era as CampaignEra)) return { ok: false, error: "That campaign file names an era this app does not know." };
   if (!TIERS.includes(r.tier as Tier)) return { ok: false, error: "That campaign file names a resource tier this app does not know." };
   let switches: OptionalRuleSwitches;
-  try { switches = assertOptionalRuleSwitchesAllowed(parseOptionalRuleSwitches(r.optionalRuleSwitches)); }
+  try { switches = assertOptionalRuleSwitchesAllowed(parseOptionalRuleSwitches(r.optionalRuleSwitches)); validateOptionalRuleManifestDependencies(switches); }
   catch { return { ok: false, error: "That campaign file enables a proposed or provisional optional rule that is not approved for official play." }; }
   const complexityRaw = (r.complexity && typeof r.complexity === "object" ? r.complexity : {}) as Record<string, unknown>;
   const preset = typeof complexityRaw.preset === "string" ? complexityRaw.preset : (switches.complexity ?? "standard");
