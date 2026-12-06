@@ -22,13 +22,13 @@ export function reconcileCommerceInventory(inventory:InventoryLedger,before:Fina
  if(!quantities.ok)return fail(quantities.reason);
  if(JSON.stringify(before.commerce.inventory)===JSON.stringify(after.commerce.inventory))return {ok:true,ledger:inventory,imported:0};
  try {
-  const oldRows=commerceMigrationRows(before),newRows=commerceMigrationRows(after);
-  const oldById=new Map(oldRows.map(r=>[r.sourceId,r]));
-  const newById=new Map(newRows.map(r=>[r.sourceId,r]));
   for(const h of before.commerce.inventory){
    const successor=after.commerce.inventory.find(x=>x.instanceId===h.instanceId);
    if(successor?.custody==="returned"&&h.custody!=="returned"&&!inventory.applied.some(a=>a.id==="legacy:commerce:"+encodeURIComponent(h.instanceId)))return fail("return_missing_physical_provenance");
   }
+  const oldRows=commerceMigrationRows(before),newRows=commerceMigrationRows(after);
+  const oldById=new Map(oldRows.map(r=>[r.sourceId,r]));
+  const newById=new Map(newRows.map(r=>[r.sourceId,r]));
   const seeded=migrateLegacyInventory(inventory,oldRows.filter(r=>!inventory.applied.some(a=>a.id==="legacy:commerce:"+encodeURIComponent(r.sourceId))));
   if(!seeded.ok)return seeded;
   let next=seeded.ledger,imported=seeded.imported;
