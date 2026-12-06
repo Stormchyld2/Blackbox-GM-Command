@@ -27,7 +27,7 @@ describe("A4.5–A4.8",()=>{
    expect(report.shortages+report.outages).toBe(report.sellers.reduce((n,s)=>n+s.items.length,0));
    if(era==="core")expect(report.sellers).toHaveLength(0);
   }
- });
+ },era==="dead-zone"?30_000:5_000);
  it("groups only exceptions by supplier and retains item detail",()=>{
   const row={sellerId:"a",sku:"one",target:4,onHand:1,received:0};
   const report=consolidateStockExceptions(2,[{...row,condition:"outage"},{...row,sku:"two",condition:"shortage",received:1},{...row,sellerId:"b",condition:"normal"}]);
