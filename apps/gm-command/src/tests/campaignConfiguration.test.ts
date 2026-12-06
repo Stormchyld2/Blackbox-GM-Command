@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { F28_CONFIGURATION_OPTIONS, F28_MANIFEST_VERSION } from "@blackbox/rules";
-import { CAMPAIGN_KEY, CampaignStore, campaign, SCHEMA_VERSION } from "../lib/campaign.svelte";
+import { CAMPAIGN_KEY, CampaignStore, campaign, normalizeCampaign, SCHEMA_VERSION } from "../lib/campaign.svelte";
 
 const encumbrance = F28_CONFIGURATION_OPTIONS.find((option) => option.label.startsWith("F17A encumbrance"))!;
 const resolve = F28_CONFIGURATION_OPTIONS.find((option) => option.label.startsWith("F28A Resolve"))!;
@@ -122,6 +122,18 @@ describe("CampaignStore F28 configuration persistence", () => {
     const overdue = campaign.recoverModuleEvent("overdue-1", "recover-overdue", { gmApproved: true, prerequisitesValid: true });
     expect(overdue).toMatchObject({ ok: true, replay: false, status: "review-required" });
     expect(campaign.recoverModuleEvent("future-1", "recover-future", { gmApproved: true, prerequisitesValid: true })).toMatchObject({ ok: true, replay: true });
+  });
+
+
+  it("quarantines unknown module IDs and malformed event records instead of silently dropping them", () => {
+    expect(() => normalizeCampaign({
+      ...campaign.value,
+      configuration: { ...campaign.value.configuration, preset: "custom", activeOptionIds: ["unknown:module"] },
+    })).toThrow(/Unknown F28 configuration option/);
+    expect(() => normalizeCampaign({
+      ...campaign.value,
+      moduleEvents: [{ id: "bad-event", optionId: encumbrance.id, dueDay: "tomorrow", status: "scheduled", payload: {}, causalIds: [] }],
+    })).toThrow(/Invalid module event due day/);
   });
 
   it("does not expose module event queues in the player campaign file", () => {
