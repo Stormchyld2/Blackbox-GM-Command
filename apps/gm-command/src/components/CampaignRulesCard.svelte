@@ -15,6 +15,11 @@
   let customOptionIds = $state([...campaign.value.configuration.activeOptionIds]);
   let boundaryConfirmed = $state(false);
   let statusMessage = $state("");
+  let recoveryApproval = $state<Record<string, boolean>>({});
+  let recoveryPrerequisites = $state<Record<string, boolean>>({});
+  let recoveryMessage = $state("");
+  const suspendedEvents = $derived(campaign.value.moduleEvents.filter((event) => event.status === "suspended"));
+  const reviewEvents = $derived(campaign.value.moduleEvents.filter((event) => event.status === "review-required"));
 
   function set(id: string, choice: string, def: string) {
     const next = { ...campaign.value.optionalRuleSwitches };
@@ -26,6 +31,11 @@
     customOptionIds = checked
       ? [...new Set([...customOptionIds, id])]
       : customOptionIds.filter((value) => value !== id);
+  }
+  function recoverEvent(eventId: string) {
+    const commandId = `f28-recovery-${eventId}-${campaign.value.configuration.revision}`;
+    const result = campaign.recoverModuleEvent(eventId, commandId, { gmApproved: recoveryApproval[eventId] === true, prerequisitesValid: recoveryPrerequisites[eventId] === true });
+    recoveryMessage = result.ok ? (result.status === "review-required" ? `Event ${eventId} requires separate GM adjudication; it was not replayed.` : `Event ${eventId} returned to the future queue.`) : `Recovery not applied: ${result.reason}`;
   }
   function applyPreset() {
     const result = campaign.applyComplexityChange(
@@ -79,6 +89,26 @@
     <p class="hint">Manifest {campaign.value.configuration.manifestVersion} · revision {campaign.value.configuration.revision}</p>
   </section>
 
+  {#if suspendedEvents.length || reviewEvents.length}
+    <hr />
+    <section class="event-recovery" data-testid="module-event-recovery" aria-label="Suspended module events">
+      <strong>Suspended module events</strong>
+      <p class="hint">Re-enabling a module does not automatically resume its events. Each event requires GM approval and prerequisite review. Overdue events are held for adjudication, never replayed automatically.</p>
+      {#each suspendedEvents as event (event.id)}
+        <div class="event-row" data-testid="suspended-event-{event.id}">
+          <span>{F28_CONFIGURATION_OPTIONS.find((option) => option.id === event.optionId)?.label ?? event.optionId} · Event {event.id} · Due day {event.dueDay}</span>
+          <label class="module-option"><input type="checkbox" checked={recoveryApproval[event.id] === true} onchange={(e) => recoveryApproval = { ...recoveryApproval, [event.id]: e.currentTarget.checked }} /> I approve recovery</label>
+          <label class="module-option"><input type="checkbox" checked={recoveryPrerequisites[event.id] === true} onchange={(e) => recoveryPrerequisites = { ...recoveryPrerequisites, [event.id]: e.currentTarget.checked }} /> I verified prerequisites remain valid</label>
+          <button type="button" data-testid="recover-event-{event.id}" disabled={!recoveryApproval[event.id] || !recoveryPrerequisites[event.id]} onclick={() => recoverEvent(event.id)}>Review and recover</button>
+        </div>
+      {/each}
+      {#each reviewEvents as event (event.id)}
+        <p class="hint" data-testid="event-review-required-{event.id}">Event {event.id} is held for separate GM adjudication. No catch-up or replay has occurred.</p>
+      {/each}
+      <p class="hint" aria-live="polite" data-testid="event-recovery-status">{recoveryMessage}</p>
+    </section>
+  {/if}
+
   <hr />
   <p class="hint">Independent Session Zero and optional rule choices are not inferred from complexity. Proposed and provisional procedures are shown but cannot be enabled as official rules here.</p>
   {#each OPTIONAL_RULES.filter((rule) => rule.id !== "complexity") as r (r.id)}
@@ -103,6 +133,8 @@
   .rules summary { cursor: pointer; font-weight: 600; }
   .rules label { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(160px, 1fr); gap: 8px; align-items: center; margin-top: 6px; }
   .complexity { margin-top: 10px; display: grid; gap: 8px; }
+  .event-recovery { display: grid; gap: 8px; margin-top: 10px; }
+  .event-row { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--border, #444); border-radius: 5px; }
   .complexity > label:first-child { font-weight: 600; }
   .module-option, .boundary-confirm { grid-template-columns: auto 1fr !important; align-items: start !important; }
   .module-option input, .boundary-confirm input { margin-top: 3px; }
