@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  advanceTo, attention, characterStatus, checkNew, createAgreement, deliverAsset, emptyLedger, funds, hasRepo, monthlyFigures, normalizeLedger, payArrears, repossess, resolveHold, setCollectionSuspended,
+  advanceTo, attention, auditFinanceLedger, characterStatus, checkNew, createAgreement, deliverAsset, emptyLedger, funds, hasRepo, monthlyFigures, normalizeLedger, payArrears, repossess, resolveHold, setCollectionSuspended,
   setProfile, settleEarly, deposit, withdraw, transfer, purchase, historyOf, adjustBalance, accessibleFunds, waiveInstallment, blankProfile, type FinanceLedger, type NewAgreement, type Result, type RepoRequest,
 } from "./financeLedger";
 
@@ -320,6 +320,34 @@ describe("campaign and character isolation", () => {
     const n = normalizeLedger({ agreements: [{ id: "x", campaignId: "camp1", characterId: "a", category: "consumable", installments: [{}] }, { id: "", campaignId: "camp1" }, 5] }, "camp1");
     expect(n.agreements).toEqual([]);
     expect(blankProfile("a").means).toBe(false);
+  });
+});
+
+describe("financial journal integrity audit",()=>{
+  const two=()=>ok(setProfile(ok(setProfile(emptyLedger("camp1"),"ana",{cash:50_000,bank:200_000})),"ben",{bank:10_000}));
+  it("accepts balanced internal transfers and persisted banking entries",()=>{
+    const start=two();
+    const moved=ok(transfer(start,{requestId:"audit-transfer",characterId:"ana",amount:25_000,actor:"GM",era:"core",toCharacterId:"ben",consent:true}));
+    expect(auditFinanceLedger(moved)).toEqual([]);
+    const deposited=ok(deposit(two(),{requestId:"audit-deposit",characterId:"ana",amount:10_000,actor:"GM",era:"core",accessConfirmed:true}));
+    expect(auditFinanceLedger(normalizeLedger(JSON.parse(JSON.stringify(deposited)),"camp1"))).toEqual([]);
+  });
+  it("detects duplicate journal keys, broken transfer pairs and malformed balances",()=>{
+    const moved=ok(transfer(two(),{requestId:"audit-transfer",characterId:"ana",amount:25_000,actor:"GM",era:"core",toCharacterId:"ben",consent:true}));
+    const broken=structuredClone(moved);
+    broken.journal.push({...broken.journal[0]});
+    broken.journal=broken.journal.filter(j=>j.kind!=="transfer-in");
+    broken.profiles.ana.bank=-1;
+    const issues=auditFinanceLedger(broken);
+    expect(issues).toContain("duplicate_journal_key:"+moved.journal[0].key);
+    expect(issues).toContain("transfer_pair_incomplete:bank:audit-transfer");
+    expect(issues).toContain("invalid_profile:ana");
+  });
+  it("detects altered bank request fingerprints after persistence",()=>{
+    const l=ok(deposit(two(),{requestId:"audit-deposit",characterId:"ana",amount:10_000,actor:"GM",era:"core",accessConfirmed:true}));
+    const corrupted=structuredClone(l);
+    corrupted.journal[0].requestFingerprint="changed";
+    expect(auditFinanceLedger(corrupted)).toContain("bank_request_fingerprint_conflict:audit-deposit");
   });
 });
 
