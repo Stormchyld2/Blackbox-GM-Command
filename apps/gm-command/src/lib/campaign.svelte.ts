@@ -578,10 +578,15 @@ export class CampaignStore {
       return { ok: false, reason: error instanceof Error ? error.message : "recovery_invalid" };
     }
     if (result.replay) return { ok: true, replay: true };
-    if (!this.persist(result.campaign)) return { ok: false, reason: this.persistenceError || "save_failed" };
-    this.value = result.campaign;
+    if (!this.backup()) return { ok: false, reason: "pre-recovery backup failed" };
+    const snapshotAt = this.backups()[0]?.at;
+    const nextHistory = [...result.campaign.configurationHistory];
+    if (snapshotAt !== undefined && nextHistory.length) nextHistory[nextHistory.length - 1] = { ...nextHistory[nextHistory.length - 1], snapshotAt };
+    const next = { ...result.campaign, configurationHistory: nextHistory };
+    if (!this.persist(next)) return { ok: false, reason: this.persistenceError || "save_failed" };
+    this.value = next;
     this.savedAt = Date.now();
-    return { ok: true, replay: false, status: result.campaign.moduleEvents.find((event) => event.id === eventId)?.status };
+    return { ok: true, replay: false, status: next.moduleEvents.find((event) => event.id === eventId)?.status };
   }
 
   // ---- generic collections --------------------------------------------------
