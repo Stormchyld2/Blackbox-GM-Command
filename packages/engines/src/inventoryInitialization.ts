@@ -1,6 +1,6 @@
 import {coreInventory,deadZoneInventory} from "@blackbox/rules";
 import {validateInventory,type InventoryLedger,type InventoryLot} from "./inventory";
-import {resolveDeadZoneSaleUnit,deadZoneLocalAliases} from "./deadZoneSaleUnits";
+import {resolveDeadZoneSaleUnit,deadZoneLocalAliases,canonicalDeadZoneSku} from "./deadZoneSaleUnits";
 import type {InventoryEra} from "./inventoryDirectory";
 
 export interface StockPolicy {common:number;restricted:number;rare:number;unknown:number;asset:number;finite:number;local:number;referencePercent:number}
@@ -80,6 +80,17 @@ export function initializeCampaignStock(ledger:InventoryLedger,era:InventoryEra,
   const next={...ledger,revision:ledger.revision+1,lots,applied:[...applied,{id:marker,fingerprint:JSON.stringify(summary)}]};
   return validateInventory(next)?{ok:true,ledger:next,summary}:{ok:false,reason:"invalid_result"};
  }catch(e){return {ok:false,reason:e instanceof Error?e.message:"initialization_failed"};}
+}
+
+/** Immutable catalogue-derived templates shared across campaigns; mutable ledgers are never cached. */
+const stockTemplateCache=new Map<string,InventoryLedger>();
+function stockTemplate(era:InventoryEra,day:number,policy:StockPolicy):InventoryLedger{
+ const key=JSON.stringify([era,day,policy]);
+ const cached=stockTemplateCache.get(key);if(cached)return cached;
+ const result=initializeCampaignStock({schemaVersion:1,campaignId:"__catalogue_template__",revision:0,lots:[],applied:[]},era,day,policy);
+ if(!result.ok)throw Error(result.reason);
+ if(stockTemplateCache.size>=12)stockTemplateCache.delete(stockTemplateCache.keys().next().value!);
+ stockTemplateCache.set(key,result.ledger);return result.ledger;
 }
 
 /** Supply affects incoming stock only, never existing shelf stock or reservations. */
