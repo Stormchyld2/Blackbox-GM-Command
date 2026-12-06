@@ -1,3 +1,4 @@
+import {reconcileReturnQuantities} from "./returnQuantities";
 import {resolveReturnProvenance} from "./returnProvenance";
 import {applyInventoryCommand,availableQuantity,validateInventory,type InventoryLedger,type InventoryCommand} from "./inventory";
 import {evaluateMerchandiseAuthorization,persistedMerchandiseDecisions,type MerchandiseDecision} from "./merchandiseAuthorization";
@@ -27,6 +28,8 @@ export function reconcileMarketplaceStock(inventory:InventoryLedger,before:Finan
   const provenance=resolveReturnProvenance(before,after,order.id);
   if(!provenance.ok)return fail(provenance.reason);
  }
+ const quantities=reconcileReturnQuantities(before,after);
+ if(!quantities.ok)return fail(quantities.reason);
  let next=inventory;
  const apply=(cmd:InventoryCommand)=>{const r=applyInventoryCommand(next,cmd);if(!r.ok)throw Error(r.reason);next=r.ledger;};
  const base=(id:string)=>({id,campaignId:next.campaignId,expectedRevision:next.revision});
@@ -75,7 +78,10 @@ export function reconcileMarketplaceStock(inventory:InventoryLedger,before:Finan
    for(const lot of lots){
     const quantity=lot.reserved;
     apply({...base(lot.id+":release"),kind:"release",lotId:lot.id,quantity});
-    const restock=o.state==="returned" && (after.commerce.stock[o.seller+"|"+lot.definitionId]??0)-(before.commerce.stock[o.seller+"|"+lot.definitionId]??0)>0;
+    const line=o.lines.find(l=>lot.id.startsWith(p+encodeURIComponent(l.lineId)+":"));
+    if(o.state==="returned"&&(!line||line.productId!==lot.definitionId))return fail("return_reservation_identity");
+    const restock=o.state==="returned"&&!!line&&(quantities.restock.get(JSON.stringify([o.id,line.lineId]))??0)===line.qty;
+    if(restock&&lot.condition!=="usable")return fail("returned_stock_not_usable");
     if(o.state==="delivered"||o.state==="collected"||(o.state==="returned"&&!restock)){
      apply({...base(lot.id+":fulfil"),kind:"consume",lotId:lot.id,quantity});
     }else{
