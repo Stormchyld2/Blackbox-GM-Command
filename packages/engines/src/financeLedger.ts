@@ -473,7 +473,8 @@ export function transfer(l: FinanceLedger, r: BankRequest & { toCharacterId: str
   const next = copy(l);
   next.profiles[r.characterId].bank -= r.amount;
   next.profiles[r.toCharacterId].bank += r.amount;
-  next.journal.push(entry(next, r, "out", "transfer-out", r.characterId, r.toCharacterId), entry(next, r, "in", "transfer-in", r.toCharacterId, r.characterId));
+  const fingerprint=requestFingerprint("transfer",r,{to:r.toCharacterId,consent:r.consent});
+  next.journal.push(entry(next, r, "out", "transfer-out", r.characterId, r.toCharacterId,fingerprint), entry(next, r, "in", "transfer-in", r.toCharacterId, r.characterId,fingerprint));
   return { ok: true, ledger: next, notes: [] };
 }
 /** A purchase paid by debit (bank) or in cash. Never falls back to the other balance. Outright purchases are unaffected by financing history. */
@@ -484,7 +485,7 @@ export function purchase(l: FinanceLedger, r: BankRequest & { method: "debit" | 
   const from = r.method === "debit" ? "bank" : "cash";
   const next = copy(l);
   if (!spend(next.profiles[r.characterId], r.amount, from)) return fail(r.method === "debit" ? "Not enough in the bank balance." : "Not enough physical cash.");
-  next.journal.push(entry(next, r, "buy", r.method === "debit" ? "debit" : "cash-payment", r.characterId));
+  next.journal.push(entry(next, r, "buy", r.method === "debit" ? "debit" : "cash-payment", r.characterId,"",requestFingerprint("purchase",r,{method:r.method})));
   return { ok: true, ledger: next, notes: [] };
 }
 /** An audited GM correction of one balance (positive adds, negative removes). Never below zero; always needs a reason. */
