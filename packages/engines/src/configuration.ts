@@ -1,4 +1,6 @@
 import {
+  F28_MANIFEST_VERSION,
+  isSupportedF28ManifestVersion,
   resolveComplexityConfiguration,
   type ComplexityPresetId,
   type ComplexityResolutionContext,
@@ -67,6 +69,7 @@ export function planComplexityMigration<T extends ConfigurationCampaignState>(
 ): ConfigurationMigrationPlan<T> {
   if (!approval.gmApproved) throw new Error("Explicit GM approval is required.");
   if (!approval.meaningfulBoundary) throw new Error("A meaningful campaign boundary is required.");
+  if (!isSupportedF28ManifestVersion(campaign.configuration.manifestVersion)) throw new Error("Unsupported source F28 manifest version; campaign must be restored from a compatible backup.");
 
   const resolution = resolveComplexityConfiguration(nextPreset, customOptionIds, approval);
   const nextActive = resolution.activeOptionIds;
@@ -89,7 +92,7 @@ export function planComplexityMigration<T extends ConfigurationCampaignState>(
   });
   next.configuration = {
     preset: nextPreset,
-    manifestVersion: resolution.manifestVersion,
+    manifestVersion: F28_MANIFEST_VERSION,
     activeOptionIds: nextActive,
     revision: nextRevision,
   };
