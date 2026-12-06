@@ -11,7 +11,8 @@ for(const era of ["core","signal-lost","dead-zone"] as const satisfies readonly 
  describe("P4.4 "+era,()=>{
   const directory=inventoryDirectoryForEra(era);
   const offers=(directory.kind==="core"?directory.retailers().flatMap(r=>directory.offers(r.id)):directory.settlements().flatMap(s=>directory.branchesForSettlement(s.settlementId).flatMap(b=>directory.offers(b.id)))).filter(o=>!o.local&&o.weightOz!==null&&o.availability!=="U");
-  const sample=offers.slice(0,12);
+  const finite=offers.find(o=>o.limitedSalvage);
+  const sample=finite?[finite,...offers.filter(o=>o!==finite).slice(0,11)]:offers.slice(0,12);
   it("completes authorized reservation, delivery and return without creating stock",()=>{
    const offer=offers.find(o=>["ordinary","restricted"].includes(merchandiseEligibilityForOffer(o)));
    if(!offer)throw Error("No eligible catalogue offer");
@@ -68,6 +69,13 @@ for(const era of ["core","signal-lost","dead-zone"] as const satisfies readonly 
       const damaged={...inventory,lots:inventory.lots.map(l=>({...l,condition}))};
       expect(reconcileAuthorizedMarketplaceTransaction(damaged,before,after,damaged.revision,dispositions).ok).toBe(restock===0);
      }
+     for(const l of result.inventory.lots.filter(l=>l.ownerId===offer.sellerId&&l.quantity>0)){
+      expect(l.unitWeightOz).toBe(offer.weightOz);
+      expect(l.unit).toBe("each");
+      expect(l.custodianId).toBe(offer.sellerId);
+      expect(l.carried).toBe(false);
+     }
+     expect(result.inventory.lots.reduce((n,l)=>n+l.quantity,0)).toBe(restock);
      const reloaded=JSON.parse(JSON.stringify(result.inventory));
      expect(reconcileAuthorizedMarketplaceTransaction(reloaded,before,after,reloaded.revision,dispositions).ok).toBe(false);
      for(const patch of [{ownerId:"other"},{custodianId:"other"},{quantity:1},{reserved:1}]){
