@@ -114,3 +114,23 @@ for(const era of eras)describe("P4.4 delivered custody "+era,()=>{
   expect(reconcileAuthorizedMarketplaceTransaction(damaged,before,after(0),damaged.revision).ok).toBe(true);
  });
 });
+
+describe("P4.4 native Dead Zone delivered holding compatibility",()=>{
+ it("returns a native catalogue holding without legacy SKU dependency",()=>{
+  const d=buildDeadZoneDirectory(deadZoneInventory as unknown as DeadZoneCatalogue);
+  const offer=d.settlements().flatMap(s=>d.branchesForSettlement(s.settlementId).flatMap(b=>d.offers(b.id))).find(o=>!o.local&&o.weightOz!==null&&o.availability!=="U"&&!marketProduct(o.sku));
+  if(!offer)throw Error("No native Dead Zone fixture outside legacy catalogue");
+  const base=emptyLedger("native-dz"),order:Order={id:"order",checkoutId:"checkout",characterId:"player",seller:offer.sellerId,shippingClass:"parcel",state:"delivered",lines:[{lineId:"line",productId:offer.sku,name:offer.name,qty:2,unitCents:100}],merchandise:200,tax:0,shipping:0,total:200,method:"cash",financed:null,paid:200,refunded:0,createdCycle:0,history:[]};
+  const holding={instanceId:"holding",characterId:"player",productId:offer.sku,name:offer.name,qty:2,orderId:"order",lineId:"line",agreementId:"",custody:"character" as const};
+  const before={...base,commerce:{...base.commerce,orders:[order],inventory:[holding]}};
+  const initial={...emptyInventory(base.campaignId),revision:1,applied:[{id:"campaign-stock:initialized",fingerprint:JSON.stringify({era:"dead-zone"})}]};
+  const seeded=migrateLegacyInventory(initial,[{source:"commerce",sourceId:holding.instanceId,lot:{definitionId:offer.sku,ownerId:"player",custodianId:"player",locationId:"player",unit:offer.unit||"each",quantity:2,condition:"usable",unitWeightOz:offer.weightOz!,carried:true,asset:false}}]);
+  if(!seeded.ok)throw Error(seeded.reason);
+  const after={...before,commerce:{...before.commerce,orders:[{...order,state:"returned" as const}],inventory:[{...holding,custody:"returned" as const}],stock:{[order.seller+"|"+offer.sku]:2}}};
+  const snapshot=JSON.stringify(seeded.ledger);
+  const r=reconcileAuthorizedMarketplaceTransaction(seeded.ledger,before,after,seeded.ledger.revision);
+  expect(JSON.stringify(seeded.ledger)).toBe(snapshot);
+  if(!r.ok)throw Error(r.reason);
+  expect(r.inventory.lots.filter(l=>l.quantity>0)).toMatchObject([{definitionId:offer.sku,ownerId:offer.sellerId,quantity:2,unitWeightOz:offer.weightOz,unit:offer.unit||"each"}]);
+ });
+});
