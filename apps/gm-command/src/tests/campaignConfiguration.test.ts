@@ -120,6 +120,7 @@ describe("CampaignStore F28 configuration persistence", () => {
 
     const future = campaign.recoverModuleEvent("future-1", "recover-future", { gmApproved: true, prerequisitesValid: true });
     expect(future).toMatchObject({ ok: true, replay: false, status: "scheduled" });
+    expect(campaign.value.configurationHistory.at(-1)?.snapshotAt).toBe(campaign.backups()[0].at);
     const overdue = campaign.recoverModuleEvent("overdue-1", "recover-overdue", { gmApproved: true, prerequisitesValid: true });
     expect(overdue).toMatchObject({ ok: true, replay: false, status: "review-required" });
     expect(campaign.recoverModuleEvent("future-1", "recover-future", { gmApproved: true, prerequisitesValid: true })).toMatchObject({ ok: true, replay: true });
