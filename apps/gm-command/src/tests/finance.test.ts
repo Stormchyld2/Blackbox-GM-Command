@@ -234,7 +234,7 @@ describe("persistence and isolation", () => {
     localStorage.setItem(CAMPAIGN_KEY, original);
     campaign.reloadFromDisk();
     expect(campaign.value.finance.agreements).toEqual([]);
-    expect(SCHEMA_VERSION).toBe(4);
+    expect(SCHEMA_VERSION).toBe(5);
     expect(campaign.value.inventory).toMatchObject({ campaignId: "old", revision: 0, lots: [], applied: [] });
     expect(campaign.persistenceError).toBe("");
     expect(campaign.save()).toBe(true);
