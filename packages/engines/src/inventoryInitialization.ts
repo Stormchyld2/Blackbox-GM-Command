@@ -1,6 +1,6 @@
 import {coreInventory,deadZoneInventory} from "@blackbox/rules";
 import {validateInventory,type InventoryLedger,type InventoryLot} from "./inventory";
-import {resolveDeadZoneSaleUnit} from "./deadZoneSaleUnits";
+import {resolveDeadZoneSaleUnit,deadZoneLocalAliases} from "./deadZoneSaleUnits";
 import type {InventoryEra} from "./inventoryDirectory";
 
 export interface StockPolicy {common:number;restricted:number;rare:number;unknown:number;asset:number;finite:number;local:number;referencePercent:number}
@@ -47,7 +47,7 @@ export function initializeCampaignStock(ledger:InventoryLedger,era:InventoryEra,
    const products=new Map(deadZoneInventory.products.map(p=>[p.id,p]));
    const inventories=new Map(deadZoneInventory.inventories.map(m=>[m.inventoryId,m]));
    const locals=new Map(deadZoneInventory.localItems.map(p=>[p.id,p]));
-   const aliases=new Map([["DZ-LOCAL-030","DZ-LOCAL-131"],["DZ-LOCAL-112","DZ-LOCAL-111"],["DZ-LOCAL-147","DZ-LOCAL-035"]]);
+   const aliases=deadZoneLocalAliases;
    for(const settlement of deadZoneInventory.settlements)for(const branch of settlement.branches){
     const master=inventories.get(branch.masterInventoryId);if(!master)throw Error("missing_master");
     for(const item of master.items){
@@ -190,7 +190,7 @@ export function deadZoneReplenishmentClass(sellerId:string,sku:string):"renewabl
   if(item.limitedSalvage||p.sourceClass==="finite_salvage_or_exceptional")return "finite";
   return p.weight_oz===null?"unknown":"renewable";
  }
- const aliases=new Map([["DZ-LOCAL-030","DZ-LOCAL-131"],["DZ-LOCAL-112","DZ-LOCAL-111"],["DZ-LOCAL-147","DZ-LOCAL-035"]]);
+ const aliases=deadZoneLocalAliases;
  const canonical=aliases.get(sku)??sku;
  if(!master.localItemIds.some(id=>(aliases.get(id)??id)===canonical))return "unknown";
  const local=deadZoneInventory.localItems.find(p=>p.id===canonical);
@@ -212,7 +212,7 @@ export function replenishDeadZoneWeek(ledger:InventoryLedger,week:number,overrid
   if(ledger.applied.some(a=>a.id.startsWith("dead-zone:weekly:")&&Number(a.id.split(":").pop())>week))return fail("stale_week");
   const baseline=initializeCampaignStock({schemaVersion:1,campaignId:ledger.campaignId,revision:0,lots:[],applied:[]},"dead-zone",init.day,policy??init.policy);
   if(!baseline.ok)return baseline;
-  const aliases=new Map([["DZ-LOCAL-030","DZ-LOCAL-131"],["DZ-LOCAL-112","DZ-LOCAL-111"],["DZ-LOCAL-147","DZ-LOCAL-035"]]);
+  const aliases=deadZoneLocalAliases;
   const key=(seller:string,sku:string)=>JSON.stringify([seller,aliases.get(sku)??sku]);
   const templates=new Map(baseline.ledger.lots.map(l=>[key(l.ownerId,l.definitionId),l]));
   const rules=new Map<string,SignalLostSupplyOverride>();
@@ -255,7 +255,7 @@ export function generateDeadZoneDisruptions(campaignId:string,week:number,policy
  policy.shortageBasisPoints+policy.outageBasisPoints>10000||policy.shortagePercent>100)throw Error("invalid_disruption_policy");
  const shortageWeeks=policy.shortageWeeks??1,outageWeeks=policy.outageWeeks??1;
  if(![shortageWeeks,outageWeeks].every(n=>Number.isSafeInteger(n)&&n>=1&&n<=52))throw Error("invalid_disruption_duration");
- const aliases=new Map([["DZ-LOCAL-030","DZ-LOCAL-131"],["DZ-LOCAL-112","DZ-LOCAL-111"],["DZ-LOCAL-147","DZ-LOCAL-035"]]);
+ const aliases=deadZoneLocalAliases;
  const masters=new Map(deadZoneInventory.inventories.map(m=>[m.inventoryId,m]));
  const result:SignalLostSupplyOverride[]=[];
  for(const settlement of deadZoneInventory.settlements)for(const branch of settlement.branches){
@@ -277,7 +277,7 @@ export function generateDeadZoneDisruptions(campaignId:string,week:number,policy
 /** Explicit GM overrides take precedence, including canonical aliases and normal supply. */
 export function replenishAutomatedDeadZoneWeek(ledger:InventoryLedger,week:number,disruption:DeadZoneDisruptionPolicy,overrides:readonly SignalLostSupplyOverride[]=[],stockPolicy?:StockPolicy):SignalLostWeeklyResult{
  try{
-  const aliases=new Map([["DZ-LOCAL-030","DZ-LOCAL-131"],["DZ-LOCAL-112","DZ-LOCAL-111"],["DZ-LOCAL-147","DZ-LOCAL-035"]]);
+  const aliases=deadZoneLocalAliases;
   const key=(o:SignalLostSupplyOverride)=>JSON.stringify([o.sellerId,aliases.get(o.sku)??o.sku]);
   if(new Set(overrides.map(key)).size!==overrides.length)return {ok:false,reason:"invalid_override"};
   const generated=generateDeadZoneDisruptions(ledger.campaignId,week,disruption);
@@ -293,7 +293,7 @@ export interface DeadZoneStockReconciliation {
  saleUnit:string|null;weightOz:number|null;requiresMeasurement:boolean;
 }
 export function reconcileDeadZoneStockCatalogue():DeadZoneStockReconciliation[]{
- const aliases=new Map([["DZ-LOCAL-030","DZ-LOCAL-131"],["DZ-LOCAL-112","DZ-LOCAL-111"],["DZ-LOCAL-147","DZ-LOCAL-035"]]);
+ const aliases=deadZoneLocalAliases;
  const masters=new Map(deadZoneInventory.inventories.map(m=>[m.inventoryId,m]));
  const products=new Map(deadZoneInventory.products.map(p=>[p.id,p]));
  const locals=new Map(deadZoneInventory.localItems.map(p=>[p.id,p]));
