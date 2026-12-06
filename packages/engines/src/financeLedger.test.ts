@@ -343,11 +343,11 @@ describe("financial journal integrity audit",()=>{
     expect(issues).toContain("transfer_pair_incomplete:bank:audit-transfer");
     expect(issues).toContain("invalid_profile:ana");
   });
-  it("detects altered bank request fingerprints after persistence",()=>{
-    const l=ok(deposit(two(),{requestId:"audit-deposit",characterId:"ana",amount:10_000,actor:"GM",era:"core",accessConfirmed:true}));
+  it("detects mismatched fingerprints across paired transfer postings after persistence",()=>{
+    const l=ok(transfer(two(),{requestId:"audit-transfer",characterId:"ana",amount:10_000,actor:"GM",era:"core",toCharacterId:"ben",consent:true}));
     const corrupted=structuredClone(l);
-    corrupted.journal[0].requestFingerprint="changed";
-    expect(auditFinanceLedger(corrupted)).toContain("bank_request_fingerprint_conflict:audit-deposit");
+    corrupted.journal.find(j=>j.kind==="transfer-in")!.requestFingerprint="changed";
+    expect(auditFinanceLedger(corrupted)).toContain("bank_request_fingerprint_conflict:audit-transfer");
   });
 });
 
