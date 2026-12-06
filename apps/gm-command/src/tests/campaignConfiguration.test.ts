@@ -23,6 +23,7 @@ describe("CampaignStore F28 configuration persistence", () => {
     });
     expect(campaign.value.optionalRuleSwitches.complexity).toBe("advanced");
     expect(campaign.backups()).toHaveLength(1);
+    expect(campaign.value.configurationHistory[0].snapshotAt).toBe(campaign.backups()[0].at);
   });
 
   it("refuses unapproved, mid-scene and proposed module selections without changing the campaign", () => {
