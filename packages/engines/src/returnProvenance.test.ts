@@ -66,3 +66,31 @@ describe("P4.2 exact return quantities",()=>{
   expect(reconcileReturnQuantities(before,{...after,commerce:{...after.commerce,stock:{"seller|sku":3}}}).ok).toBe(false);
  });
 });
+
+import {reconcileAuthorizedMarketplaceTransaction} from "./inventoryMarketplaceStock";
+describe("P4.3 custody and replay",()=>{
+ it("rejects repossessed or unchanged custody",()=>{
+  const {before,after,holding}=fixture();
+  expect(resolveReturnProvenance({...before,commerce:{...before.commerce,inventory:[{...holding,custody:"lender"}]}},after,"order")).toMatchObject({ok:false,reason:"return_custody_transition"});
+  expect(resolveReturnProvenance(before,{...after,commerce:{...after.commerce,inventory:[holding]}},"order")).toMatchObject({ok:false,reason:"return_custody_transition"});
+ });
+ it("rejects missing physical provenance instead of migrating a return",()=>{
+  const {before,after}=fixture(),inventory=emptyInventory("campaign");
+  expect(reconcileCommerceInventory(inventory,before,after)).toMatchObject({ok:false,reason:"return_missing_physical_provenance"});
+ });
+ it("rejects replay after serialization in each bridge",()=>{
+  const {before,after,order}=fixture();
+  for(const bridge of ["inventoryMarketplaceStock","inventoryCommerceBridge"]){
+   const inventory=JSON.parse(JSON.stringify({...emptyInventory("campaign"),revision:1,applied:[{id:"return-completed:"+bridge+":order",fingerprint:JSON.stringify(order.lines)}]}));
+   const result=bridge==="inventoryMarketplaceStock"?reconcileMarketplaceStock(inventory,before,after):reconcileCommerceInventory(inventory,before,after);
+   expect(result).toMatchObject({ok:false,reason:"return_already_processed"});
+  }
+ });
+ it("combined boundary rejects missing custody without modifying input",()=>{
+  const {before,after}=fixture();
+  const inventory={...emptyInventory("campaign"),revision:1,applied:[{id:"campaign-stock:initialized",fingerprint:JSON.stringify({era:"core"})}]};
+  const snapshot=JSON.stringify(inventory);
+  expect(reconcileAuthorizedMarketplaceTransaction(inventory,before,after,1)).toMatchObject({ok:false,reason:"return_missing_physical_provenance"});
+  expect(JSON.stringify(inventory)).toBe(snapshot);
+ });
+});
