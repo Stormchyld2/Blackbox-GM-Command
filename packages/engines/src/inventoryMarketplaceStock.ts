@@ -1,3 +1,4 @@
+import {reconcileCommerceInventory} from "./inventoryCommerceBridge";
 import {reconcileReturnQuantities,type ReturnDisposition} from "./returnQuantities";
 import {resolveReturnProvenance} from "./returnProvenance";
 import {applyInventoryCommand,availableQuantity,validateInventory,type InventoryLedger,type InventoryCommand} from "./inventory";
@@ -76,6 +77,7 @@ export function reconcileMarketplaceStock(inventory:InventoryLedger,before:Finan
     if(o.state==="returned"&&!["delivered","collected"].includes(previous.state)&&era)return fail("return_missing_reservation");
     continue;
    }
+   if(o.state==="returned"&&before.commerce.inventory.some(h=>h.orderId===o.id))return fail("return_conflicting_physical_sources");
    if(o.state==="returned"&&lots.some(l=>l.ownerId!==o.seller||l.custodianId!==o.seller||l.carried))return fail("return_reservation_custody");
    if(!["cancelled","returned","failed","delivered","collected"].includes(o.state))continue;
    // A failed delivery remains held until GM resolution; do not silently restock.
@@ -123,5 +125,8 @@ export function reconcileAuthorizedMarketplaceTransaction(inventory:InventoryLed
  if(inventory.revision!==expectedRevision)return {ok:false,reason:"revision"};
  if(!inventory.applied.some(a=>a.id==="campaign-stock:initialized"))return {ok:false,reason:"campaign_era_required"};
  const result=reconcileMarketplaceStock(inventory,before,candidate,undefined,dispositions);
- return result.ok?{ok:true,inventory:result.ledger,finance:candidate}:result;
+ if(!result.ok)return result;
+ const custody=reconcileCommerceInventory(result.ledger,before,candidate,dispositions);
+ if(!custody.ok)return custody;
+ return {ok:true,inventory:custody.ledger,finance:candidate};
 }
