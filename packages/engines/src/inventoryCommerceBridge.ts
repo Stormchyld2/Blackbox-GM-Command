@@ -1,3 +1,4 @@
+import {resolveReturnProvenance} from "./returnProvenance";
 import {applyInventoryCommand,validateInventory,type InventoryLedger} from "./inventory";
 import {migrateLegacyInventory,type MigrationResult} from "./inventoryMigration";
 import {commerceMigrationRows} from "./inventoryLegacyAdapters";
@@ -10,6 +11,11 @@ import type {FinanceLedger} from "./financeLedger";
 export function reconcileCommerceInventory(inventory:InventoryLedger,before:FinanceLedger,after:FinanceLedger):MigrationResult {
  const fail=(reason:string):MigrationResult=>({ok:false,reason});
  if(!validateInventory(inventory)||before.campaignId!==inventory.campaignId||after.campaignId!==inventory.campaignId)return fail("scope");
+ for(const order of after.commerce.orders){
+  if(order.state!=="returned"||before.commerce.orders.some(o=>o.id===order.id&&o.state==="returned"))continue;
+  const provenance=resolveReturnProvenance(before,after,order.id);
+  if(!provenance.ok)return fail(provenance.reason);
+ }
  if(JSON.stringify(before.commerce.inventory)===JSON.stringify(after.commerce.inventory))return {ok:true,ledger:inventory,imported:0};
  try {
   const oldRows=commerceMigrationRows(before),newRows=commerceMigrationRows(after);
