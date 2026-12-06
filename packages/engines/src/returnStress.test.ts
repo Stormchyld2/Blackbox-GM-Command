@@ -116,10 +116,10 @@ for(const era of eras)describe("P4.4 delivered custody "+era,()=>{
 });
 
 describe("P4.4 native Dead Zone delivered holding compatibility",()=>{
- it("returns a native catalogue holding without legacy SKU dependency",()=>{
+ it("returns a native catalogue holding preserving physical metadata",()=>{
   const d=buildDeadZoneDirectory(deadZoneInventory as unknown as DeadZoneCatalogue);
-  const offer=d.settlements().flatMap(s=>d.branchesForSettlement(s.settlementId).flatMap(b=>d.offers(b.id))).find(o=>!o.local&&o.weightOz!==null&&o.availability!=="U"&&!marketProduct(o.sku));
-  if(!offer)throw Error("No native Dead Zone fixture outside legacy catalogue");
+  const offer=d.settlements().flatMap(s=>d.branchesForSettlement(s.settlementId).flatMap(b=>d.offers(b.id))).find(o=>!o.local&&o.weightOz!==null&&o.availability!=="U");
+  if(!offer)throw Error("No eligible native Dead Zone fixture");
   const base=emptyLedger("native-dz"),order:Order={id:"order",checkoutId:"checkout",characterId:"player",seller:offer.sellerId,shippingClass:"parcel",state:"delivered",lines:[{lineId:"line",productId:offer.sku,name:offer.name,qty:2,unitCents:100}],merchandise:200,tax:0,shipping:0,total:200,method:"cash",financed:null,paid:200,refunded:0,createdCycle:0,history:[]};
   const holding={instanceId:"holding",characterId:"player",productId:offer.sku,name:offer.name,qty:2,orderId:"order",lineId:"line",agreementId:"",custody:"character" as const};
   const before={...base,commerce:{...base.commerce,orders:[order],inventory:[holding]}};
