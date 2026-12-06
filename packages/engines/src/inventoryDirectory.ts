@@ -8,7 +8,7 @@ export interface CoreCatalogue {
 }
 export interface DeadZoneCatalogue {
  schemaVersion:number;era:string;status:string;products:CanonicalProduct[];
- localItems:{id:string;name:string;unit:string|null;channel?:string|null}[];
+ localItems:{id:string;name:string;unit:string|null;saleUnit?:string|null;channel?:string|null}[];
  inventories:{chainId:string;inventoryId:string;items:{sku:string;availability:string;category:string;limitedSalvage:boolean}[];localItemIds:string[]}[];
  chains:{id:string;name:string;masterInventoryId:string}[];
  settlements:{regionId:string;settlementId:string;name:string;branches:{id:string;chainId:string;masterInventoryId:string;status:string}[]}[];
@@ -65,7 +65,7 @@ export function buildDeadZoneDirectory(dz:DeadZoneCatalogue){
  function offers(branchId:string):DirectoryOffer[]{
   const b=required(branches,branchId),m=required(inventories,b.masterInventoryId);
   return [...m.items.map(x=>{const p=required(products,x.sku);return {sellerId:b.id,sku:p.id,name:p.name,category:x.category,availability:x.availability,referencePriceCents:null,referenceStock:null,weightOz:p.weight_oz,unit:p.package,limitedSalvage:x.limitedSalvage,local:false,stock:null,checkoutEnabled:false as const,channel:p.channel??null,requiresGmApproval:p.requires_gm_approval};}),
-   ...m.localItemIds.map(id=>{const p=required(locals,id);return {sellerId:b.id,sku:id,name:p.name,category:"Local trade goods",availability:null,referencePriceCents:null,referenceStock:null,weightOz:null,unit:p.unit,limitedSalvage:false,local:true,stock:null,checkoutEnabled:false as const,channel:p.channel??null};})];
+   ...m.localItemIds.map(id=>{const p=required(locals,id);return {sellerId:b.id,sku:id,name:p.name,category:"Local trade goods",availability:null,referencePriceCents:null,referenceStock:null,weightOz:null,unit:p.saleUnit??p.unit,limitedSalvage:false,local:true,stock:null,checkoutEnabled:false as const,channel:p.channel??null};})];
  }
  return {
   kind:"dead-zone" as const,era:"dead-zone" as const,status:dz.status,productCount:products.size,localItemCount:locals.size,branchCount:branches.size,settlementCount:settlements.size,
