@@ -5,8 +5,8 @@
   "status": "canonical-reference-manifest",
   "canonicalSource": {
     "repository": "Stormchyld2/Blackbox-Protocol",
-    "branch": "qs01-publication-reconciliation",
-    "commit": "635ab01758bd75d17e93d643556afeff55c99ebb",
+    "branch": "qs01-publication-reconciliation-mainline",
+    "commit": "54f6ab10eb38d3c91eb633a8a207a545577924df",
     "path": "Rules/Optional-and-Configuration/F28-Complexity-and-Optional-Rules.md",
     "blobSha": "ea9f2e6d381eb5e11b19b8aa6cda1810bc790d01",
     "authority": "F28 with owner-rule sources; F27 governs layers/packages; F31 governs executable implementation"
