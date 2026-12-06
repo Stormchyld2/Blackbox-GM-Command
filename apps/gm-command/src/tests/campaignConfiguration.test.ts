@@ -125,7 +125,8 @@ describe("CampaignStore F28 configuration persistence", () => {
   });
 
 
-  it("quarantines unknown module IDs and malformed event records instead of silently dropping them", () => {
+  it("quarantines unknown module IDs, proposed optional rules and malformed event records", () => {
+    expect(() => normalizeCampaign({ ...campaign.value, optionalRuleSwitches: { resolve: "individual" } })).toThrow(/Unapproved optional rule/);
     expect(() => normalizeCampaign({
       ...campaign.value,
       configuration: { ...campaign.value.configuration, preset: "custom", activeOptionIds: ["unknown:module"] },
