@@ -179,7 +179,7 @@ export function confirmCheckout(l: FinanceLedger, cat: Catalogue, r: CheckoutReq
       if (p.cash < 0 || next.profiles[r.characterId][from] < o.total) return fail(`${o.seller}: not enough ${from === "bank" ? "in the bank" : "cash"} for ${o.total} cents. No payment source is switched automatically.`);
       next.profiles[r.characterId][from] -= o.total;
       order.paid = o.total;
-      next.journal.push({ key: `order:${orderId}`, cycle: stamp, characterId: r.characterId, kind: r.method === "debit" ? "debit" : "cash-payment", amount: o.total, agreementId: "", note: `order ${orderId} · ${o.seller}`, date: r.date ?? "", actor: r.actor, currency: "USD" });
+      next.journal.push({ key: `order:${orderId}`, cycle: stamp, characterId: r.characterId, kind: r.method === "debit" ? "debit" : "cash-payment", amount: o.total, agreementId: "", note: `order ${orderId} · ${o.seller}`, date: r.date ?? "", actor: r.actor, currency: "USD", cashDelta:from==="cash"?-o.total:0, bankDelta:from==="bank"?-o.total:0 });
     }
     next.commerce.orders.push(order);
   }
@@ -225,7 +225,7 @@ function refundTo(next: FinanceLedger, o: Order, amount: number, note: string, a
   const kind = o.method === "debit" ? "bank" : "cash";
   next.profiles[o.characterId][kind] += amount;
   o.refunded += amount;
-  next.journal.push({ key: `refund:${o.id}:${o.history.length}`, cycle: next.cycle, characterId: o.characterId, kind: "adjustment", amount, agreementId: o.financed?.agreementId ?? "", note: `refund ${o.id}: ${note}`, actor, currency: "USD" });
+  next.journal.push({ key: `refund:${o.id}:${o.history.length}`, cycle: next.cycle, characterId: o.characterId, kind: "adjustment", amount, agreementId: o.financed?.agreementId ?? "", note: `refund ${o.id}: ${note}`, actor, currency: "USD", cashDelta:kind==="cash"?amount:0, bankDelta:kind==="bank"?amount:0 });
 }
 function unwindAgreement(next: FinanceLedger, a: FinancingAgreement | undefined) {
   if (!a || a.status !== "active") return;
