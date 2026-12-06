@@ -40,6 +40,11 @@ describe("campaign file", () => {
     expect(invalid).toMatchObject({ ok: false, error: expect.stringContaining("unknown, incompatible or unapproved") });
   });
 
+  it("rejects campaign files that enable proposed optional procedures", () => {
+    const proposed = parseCampaignShareFile(campaignFileJson({ ...file, optionalRuleSwitches: { resolve: "individual" } }));
+    expect(proposed).toMatchObject({ ok: false, error: expect.stringContaining("unapproved") });
+  });
+
   it("says why a file is refused", () => {
     const bad = (o: object) => parseCampaignShareFile(JSON.stringify({ format: CAMPAIGN_FILE_FORMAT, version: CAMPAIGN_FILE_VERSION, ...file, ...o }));
     expect(parseCampaignShareFile("nope")).toMatchObject({ ok: false, error: expect.stringContaining("not a campaign file") });
