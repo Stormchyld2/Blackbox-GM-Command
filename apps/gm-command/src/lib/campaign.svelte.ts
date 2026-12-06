@@ -6,7 +6,7 @@
  */
 import { TIERS as RESOURCE_TIERS, type Tier } from "@blackbox/engines";
 import type { CampaignFile } from "@blackbox/sheet-ui";
-import { parseOptionalRuleSwitches, type OptionalRuleSwitches } from "@blackbox/rules";
+import { F28_CONFIGURATION_OPTIONS, F28_MANIFEST_VERSION, assertOptionalRuleSwitchesAllowed, isSupportedF28ManifestVersion, parseOptionalRuleSwitches, resolveComplexityConfiguration, validateOptionalRuleManifestDependencies, type ComplexityPresetId, type OptionalRuleSwitches } from "@blackbox/rules";
 import { imageIds } from "./handoutImages";
 import { STANDING_MAX, STANDING_MIN, STANDING_START, STANDING_STEPS, isValidStanding, moveStanding, type StandingTier } from "@blackbox/engines";
 import { COLLECTIONS, COLLECTION_BY_KEY, blankItem, normalizeItem, type CollectionKey, type Item } from "./collections";
@@ -14,11 +14,12 @@ import { isEra, type EraId } from "./era";
 import { defaultMissionSettings, emptyLedger, normalizeLedger, normalizeMail, normalizeMissionSettings, type FinanceLedger, type MailMessage, type MissionSettings } from "@blackbox/engines";
 import { reconcileMarketplaceStock, reconcileCommerceInventory, migrateLegacyInventory, type LegacyInventoryRow, applyInventoryTrade, type InventoryTrade, emptyInventory, validateInventory, applyInventoryCommand, type InventoryLedger, type InventoryCommand } from "@blackbox/engines";
 import { readJson, writeJson } from "./storage";
+import { planComplexityMigration, recoverConfigurationModuleEvent, scheduleConfigurationModuleEvent, type CampaignConfigurationState, type ConfigurationHistoryEntry, type ConfigurationModuleEvent } from "@blackbox/engines";
 
 export const CAMPAIGN_KEY = "blackbox-gm-command:campaign";
 export const BACKUPS_KEY = "blackbox-gm-command:campaign-backups";
 export const BACKUPS_KEPT = 10;
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 export interface Combatant {
   id: string;
@@ -114,6 +115,14 @@ export interface Campaign extends Record<CollectionKey, Item[]> {
   optionalRules: string;
   /** Optional rule switches (rule id to choice id); empty means every default. Shared in the campaign file. */
   optionalRuleSwitches: OptionalRuleSwitches;
+  /** Version-pinned F28 complexity profile and approved active module IDs. */
+  configuration: CampaignConfigurationState;
+  /** Append-only configuration migration and module-event recovery audit. */
+  configurationHistory: ConfigurationHistoryEntry[];
+  /** Future effects owned by optional modules; F24 owns scheduling and recovery boundaries. */
+  moduleEvents: ConfigurationModuleEvent[];
+  /** Idempotency keys for explicit module-event recovery commands. */
+  recoveryCommands: string[];
   /** The GM's in-world date and day count. F11 owns elapsed time; this only records it. */
   calendar: { date: string; day: number };
   encounters: Encounter[];
@@ -147,10 +156,14 @@ export function emptyCampaign(): Campaign {
     premise: "",
     optionalRules: "",
     optionalRuleSwitches: {} as OptionalRuleSwitches,
+    configuration: { preset: "standard", manifestVersion: F28_MANIFEST_VERSION, activeOptionIds: [], revision: 0 },
+    configurationHistory: [],
+    moduleEvents: [],
+    recoveryCommands: [],
     calendar: { date: "", day: 1 },
     encounters: [] as Encounter[],
     factions: [] as Faction[],
-  } as Campaign;
+  } as unknown as Campaign;
   c.finance = emptyLedger(c.id);
   c.inventory = emptyInventory(c.id);
   c.missionSettings = defaultMissionSettings();
@@ -269,7 +282,7 @@ export function normalizeCampaign(raw: unknown): Campaign {
     location: str(r.location),
     premise: str(r.premise),
     optionalRules: str(r.optionalRules),
-    optionalRuleSwitches: parseOptionalRuleSwitches(r.optionalRuleSwitches),
+    optionalRuleSwitches: (() => { const switches = assertOptionalRuleSwitchesAllowed(parseOptionalRuleSwitches(r.optionalRuleSwitches)); validateOptionalRuleManifestDependencies(switches); return switches; })(),
   };
   const cal = (r.calendar && typeof r.calendar === "object" ? r.calendar : {}) as Record<string, unknown>;
   c.calendar = { date: str(cal.date), day: int(cal.day, 1, 99999, 1) };
@@ -288,6 +301,55 @@ export function normalizeCampaign(raw: unknown): Campaign {
   c.missionSettings = normalizeMissionSettings(r.missionSettings);
   c.mail = normalizeMail(r.mail);
   c.mailSettings = { hold: (r.mailSettings as { hold?: unknown } | undefined)?.hold === true };
+  const rawConfiguration = (r.configuration && typeof r.configuration === "object" && !Array.isArray(r.configuration) ? r.configuration : {}) as Record<string, unknown>;
+  const presetValue = typeof rawConfiguration.preset === "string" ? rawConfiguration.preset : (c.optionalRuleSwitches.complexity ?? "standard");
+  const presetIds: ComplexityPresetId[] = ["quick-start", "casual", "standard", "advanced", "simulation", "custom"];
+  if (!presetIds.includes(presetValue as ComplexityPresetId)) throw Error("Unknown F28 complexity preset. Original campaign protected.");
+  const manifestVersion = typeof rawConfiguration.manifestVersion === "string" ? rawConfiguration.manifestVersion : F28_MANIFEST_VERSION;
+  if (!isSupportedF28ManifestVersion(manifestVersion)) throw Error("Campaign uses an unsupported F28 manifest version. Update the app or migrate from a compatible build.");
+  if (rawConfiguration.activeOptionIds !== undefined && (!Array.isArray(rawConfiguration.activeOptionIds) || rawConfiguration.activeOptionIds.some((x) => typeof x !== "string"))) throw Error("Invalid F28 module ID list. Original campaign protected.");
+  const activeOptionIds = Array.isArray(rawConfiguration.activeOptionIds) ? rawConfiguration.activeOptionIds as string[] : [];
+  const resolvedConfiguration = resolveComplexityConfiguration(presetValue as ComplexityPresetId, activeOptionIds, { accountingMode: typeof rawConfiguration.accountingMode === "string" ? rawConfiguration.accountingMode : undefined });
+  if (presetValue !== "custom" && activeOptionIds.length && [...activeOptionIds].sort().join("|") !== [...resolvedConfiguration.activeOptionIds].sort().join("|")) {
+    throw Error("Campaign complexity modules do not match the selected preset. Original campaign protected.");
+  }
+  c.configuration = {
+    preset: presetValue as ComplexityPresetId,
+    manifestVersion,
+    activeOptionIds: resolvedConfiguration.activeOptionIds,
+    revision: int(rawConfiguration.revision, 0, Number.MAX_SAFE_INTEGER),
+  };
+  const allowedModuleIds = new Set(F28_CONFIGURATION_OPTIONS.map((option) => option.id));
+  const rawEvents = Array.isArray(r.moduleEvents) ? r.moduleEvents : [];
+  if (rawEvents.length > 10000) throw Error("Invalid or oversized module event queue.");
+  const seenModuleEventIds = new Set<string>();
+  c.moduleEvents = rawEvents.map((value): ConfigurationModuleEvent => {
+    const e = (value && typeof value === "object" && !Array.isArray(value) ? value : {}) as Record<string, unknown>;
+    const id = str(e.id);
+    const optionId = str(e.optionId);
+    if (!id || seenModuleEventIds.has(id)) throw Error("Module event IDs must be unique and nonblank.");
+    seenModuleEventIds.add(id);
+    if (!allowedModuleIds.has(optionId)) throw Error("Module event references an unknown F28 option. Original campaign protected.");
+    if (!Number.isSafeInteger(e.dueDay) || (e.dueDay as number) < 1) throw Error("Invalid module event due day. Original campaign protected.");
+    const status = ["scheduled", "suspended", "review-required", "blocked", "completed", "cancelled"].includes(String(e.status)) ? e.status as ConfigurationModuleEvent["status"] : "blocked";
+    if (e.payload !== undefined && (!e.payload || typeof e.payload !== "object" || Array.isArray(e.payload))) throw Error("Invalid module event payload. Original campaign protected.");
+    if (e.causalIds !== undefined && (!Array.isArray(e.causalIds) || e.causalIds.some((x) => typeof x !== "string"))) throw Error("Invalid module event causality. Original campaign protected.");
+    const payload = e.payload && typeof e.payload === "object" ? e.payload as Record<string, unknown> : {};
+    return {
+      id, optionId, dueDay: int(e.dueDay, 1, 999999, 1), status,
+      visibility: e.visibility === "players" ? "players" : "gm",
+      payload, causalIds: Array.isArray(e.causalIds) ? e.causalIds as string[] : [],
+      ...(typeof e.suspendedAtDay === "number" ? { suspendedAtDay: int(e.suspendedAtDay, 1, 999999, 1) } : {}),
+      ...(typeof e.suspendedByRevision === "number" ? { suspendedByRevision: int(e.suspendedByRevision, 0, Number.MAX_SAFE_INTEGER) } : {}),
+      ...(typeof e.recoveredByCommand === "string" ? { recoveredByCommand: e.recoveredByCommand } : {}),
+    };
+  });
+  c.configurationHistory = Array.isArray(r.configurationHistory)
+    ? r.configurationHistory.slice(-10000).filter((x): x is ConfigurationHistoryEntry => !!x && typeof x === "object" && typeof (x as Record<string, unknown>).id === "string" && typeof (x as Record<string, unknown>).kind === "string")
+    : [];
+  c.recoveryCommands = Array.isArray(r.recoveryCommands)
+    ? [...new Set(r.recoveryCommands.filter((x): x is string => typeof x === "string" && !!x.trim()))].slice(-10000)
+    : [];
   c.encounters = (Array.isArray(r.encounters) ? r.encounters : []).filter((o) => o && typeof o === "object").map(normalizeEncounter);
   c.npcs = c.npcs.map(n => {
     const linked = c.factions.find(f => f.id === n.factionId);
@@ -338,7 +400,7 @@ export function parseCampaignFile(text: string): { campaign: Campaign; images: u
     }
   }
   for (const e of unique(raw.encounters, "encounters")) unique(e.combatants, "combatants");
-  if (d.version === 4 && raw.inventory === undefined) throw Error("Campaign inventory missing.");
+  if (typeof d.version === "number" && d.version >= 4 && raw.inventory === undefined) throw Error("Campaign inventory missing.");
   return { campaign: normalizeCampaign(raw), images: d.images };
 }
 
@@ -461,6 +523,70 @@ export class CampaignStore {
   update(patch: Partial<Campaign>) {
     this.value = { ...this.value, ...patch };
     this.save();
+  }
+
+  /** Apply a versioned F28 preset at an explicitly approved campaign boundary. */
+  applyComplexityChange(
+    preset: ComplexityPresetId,
+    selectedOptionIds: readonly string[] = [],
+    approval: { gmApproved: boolean; meaningfulBoundary: boolean; allowProposedPlaytest?: boolean; tableAgreement?: boolean; accountingMode?: string } = { gmApproved: false, meaningfulBoundary: false },
+  ): { ok: true; disabledOptionIds: string[]; suspendedEventIds: string[]; revision: number } | { ok: false; reason: string } {
+    if (!this.checkExternalChange()) return { ok: false, reason: this.persistenceError || "campaign_changed" };
+    let plan;
+    try {
+      plan = planComplexityMigration(JSON.parse(JSON.stringify(this.value)) as Campaign, preset, selectedOptionIds, approval);
+    } catch (error) {
+      return { ok: false, reason: error instanceof Error ? error.message : "configuration_invalid" };
+    }
+    if (!this.backup()) return { ok: false, reason: "prechange_backup_failed" };
+    const snapshotAt = this.backups()[0]?.at;
+    const configurationHistory = [...plan.next.configurationHistory];
+    if (snapshotAt !== undefined && configurationHistory.length) {
+      configurationHistory[configurationHistory.length - 1] = { ...configurationHistory[configurationHistory.length - 1], snapshotAt };
+    }
+    const next: Campaign = {
+      ...plan.next,
+      configurationHistory,
+      optionalRuleSwitches: { ...this.value.optionalRuleSwitches, complexity: preset },
+    };
+    if (!this.persist(next)) return { ok: false, reason: this.persistenceError || "save_failed" };
+    this.value = next;
+    this.savedAt = Date.now();
+    this.saveFailed = false;
+    return { ok: true, disabledOptionIds: plan.disabledOptionIds, suspendedEventIds: plan.suspendedEventIds, revision: next.configuration.revision };
+  }
+
+  /** Queue one future effect only when its owning F28 module is active. */
+  scheduleModuleEvent(event: ConfigurationModuleEvent): { ok: true } | { ok: false; reason: string } {
+    try {
+      const next = scheduleConfigurationModuleEvent(JSON.parse(JSON.stringify(this.value)) as Campaign, event);
+      if (!this.persist(next)) return { ok: false, reason: this.persistenceError || "save_failed" };
+      this.value = next;
+      this.savedAt = Date.now();
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, reason: error instanceof Error ? error.message : "event_invalid" };
+    }
+  }
+
+  /** Explicitly recover one suspended module event; command IDs make retries idempotent. */
+  recoverModuleEvent(eventId: string, commandId: string, approval: { gmApproved: boolean; prerequisitesValid: boolean }): { ok: true; replay: boolean; status?: string } | { ok: false; reason: string } {
+    let result;
+    try {
+      result = recoverConfigurationModuleEvent(JSON.parse(JSON.stringify(this.value)) as Campaign, eventId, commandId, approval);
+    } catch (error) {
+      return { ok: false, reason: error instanceof Error ? error.message : "recovery_invalid" };
+    }
+    if (result.replay) return { ok: true, replay: true };
+    if (!this.backup()) return { ok: false, reason: "pre-recovery backup failed" };
+    const snapshotAt = this.backups()[0]?.at;
+    const nextHistory = [...result.campaign.configurationHistory];
+    if (snapshotAt !== undefined && nextHistory.length) nextHistory[nextHistory.length - 1] = { ...nextHistory[nextHistory.length - 1], snapshotAt };
+    const next = { ...result.campaign, configurationHistory: nextHistory };
+    if (!this.persist(next)) return { ok: false, reason: this.persistenceError || "save_failed" };
+    this.value = next;
+    this.savedAt = Date.now();
+    return { ok: true, replay: false, status: next.moduleEvents.find((event) => event.id === eventId)?.status };
   }
 
   // ---- generic collections --------------------------------------------------
@@ -673,7 +799,7 @@ export class CampaignStore {
   shareFile(): CampaignFile {
     const v = this.value;
     const startingStanding = this.startingStanding();
-    return { id: v.id, name: v.name, era: v.era, tier: v.resourceTier, optionalRules: v.optionalRules, ...(startingStanding.length ? { startingStanding } : {}), ...(Object.keys(v.optionalRuleSwitches).length ? { optionalRuleSwitches: { ...v.optionalRuleSwitches } } : {}), issuedAt: new Date().toISOString() };
+    return { id: v.id, name: v.name, era: v.era, tier: v.resourceTier, optionalRules: v.optionalRules, complexity: { manifestVersion: v.configuration.manifestVersion, preset: v.configuration.preset, activeOptionIds: [...v.configuration.activeOptionIds] }, ...(startingStanding.length ? { startingStanding } : {}), ...(Object.keys(v.optionalRuleSwitches).length ? { optionalRuleSwitches: { ...v.optionalRuleSwitches } } : {}), issuedAt: new Date().toISOString() };
   }
   /** Standings the GM marked player-visible and verified, shared as the campaign's starting standing. GM-only and rumor standings never go in the file. */
   startingStanding(): { faction: string; audience: string; value: number }[] {

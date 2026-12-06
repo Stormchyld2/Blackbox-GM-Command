@@ -44,8 +44,8 @@ describe("optional rule switches in the shared campaign file", () => {
     expect(campaign.shareFile().optionalRuleSwitches).toEqual({ tone: "harrowing" });
   });
   it("drops unknown ids and choices when a campaign file is loaded", () => {
-    const next = parseCampaignFile(JSON.stringify({ app: "blackbox-gm-command", campaign: { optionalRuleSwitches: { tone: "grim", resolve: "team", nope: "on" } } })).campaign;
-    expect(next.optionalRuleSwitches).toEqual({ resolve: "team" });
+    const next = parseCampaignFile(JSON.stringify({ app: "blackbox-gm-command", campaign: { optionalRuleSwitches: { tone: "grim", anomalies: "on", nope: "on" } } })).campaign;
+    expect(next.optionalRuleSwitches).toEqual({ anomalies: "on" });
   });
 });
 

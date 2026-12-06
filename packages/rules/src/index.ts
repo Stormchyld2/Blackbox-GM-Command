@@ -190,6 +190,7 @@ export function dataSet(id: string): ReferencePanel {
   return found;
 }
 export * from "./optionalRules";
+export * from "./complexityManifest";
 
 import coreInventoryData from "./generated/core-inventory-catalogue.json";
 import deadZoneInventoryData from "./generated/dead-zone-catalogue.json";

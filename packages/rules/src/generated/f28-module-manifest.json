@@ -1,0 +1,4700 @@
+{
+  "manifestId": "blackbox:f28:complexity-module-manifest",
+  "manifestVersion": "1.0.3",
+  "schemaVersion": 1,
+  "status": "canonical-reference-manifest",
+  "canonicalSource": {
+    "repository": "Stormchyld2/Blackbox-Protocol",
+    "branch": "qs01-publication-reconciliation-mainline",
+    "commit": "54f6ab10eb38d3c91eb633a8a207a545577924df",
+    "path": "Rules/Optional-and-Configuration/F28-Complexity-and-Optional-Rules.md",
+    "blobSha": "ea9f2e6d381eb5e11b19b8aa6cda1810bc790d01",
+    "authority": "F28 with owner-rule sources; F27 governs layers/packages; F31 governs executable implementation"
+  },
+  "invariants": [
+    "Core resolution, agency, continuity and authoritative records remain enabled unless a compatible owner-approved replacement is explicitly selected.",
+    "A preset changes detail and record depth, not core character systems or arithmetic.",
+    "Proposed and provisional procedures are never activated by an official preset.",
+    "Custom does not bypass F27 precedence, dependencies, conflicts, approval, rights or source immutability.",
+    "Disabling a module stops future module effects but never reverses historical consequences.",
+    "Disabled-module pending events are suspended, retained and auditable; recovery requires explicit GM review."
+  ],
+  "presets": [
+    {
+      "id": "quick-start",
+      "label": "Quick Start",
+      "semantics": "Guided presentation; retain applicable approved core procedures and outcomes.",
+      "default": false
+    },
+    {
+      "id": "casual",
+      "label": "Casual",
+      "semantics": "Compact records and presentation; no change to core arithmetic or consequences.",
+      "default": false
+    },
+    {
+      "id": "standard",
+      "label": "Standard",
+      "semantics": "Complete approved core procedures; default campaign profile.",
+      "default": true
+    },
+    {
+      "id": "advanced",
+      "label": "Advanced",
+      "semantics": "Approved additional detail only; proposed procedures remain excluded.",
+      "default": false
+    },
+    {
+      "id": "simulation",
+      "label": "Simulation",
+      "semantics": "Approved linked records and resource detail only; no irrelevant-world simulation.",
+      "default": false
+    },
+    {
+      "id": "custom",
+      "label": "Custom",
+      "semantics": "Independent selection of declared compatible and approved options; mandatory core and F27 governance remain.",
+      "default": false
+    }
+  ],
+  "ruleSources": [
+    {
+      "ruleId": "F02",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/Foundation/F02-SETTING-STRUCTURE.md",
+          "blobSha": "dd9e28e2cd6df8c74cb52c2ae5c4df31a7f605d3",
+          "version": "git:dd9e28e2cd6df8c74cb52c2ae5c4df31a7f605d3"
+        }
+      ]
+    },
+    {
+      "ruleId": "F07",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/Characters/F07.1-Character-Creation-Sequence.md",
+          "blobSha": "682c3082980e1dba9675adca7824105f664b56e6",
+          "version": "git:682c3082980e1dba9675adca7824105f664b56e6"
+        },
+        {
+          "path": "Mechanics/Characters/F07.2-F07.12-Character-Creation-Requirements.md",
+          "blobSha": "78f93ceb663e90584d0eeeb1ee353818de18d850",
+          "version": "git:78f93ceb663e90584d0eeeb1ee353818de18d850"
+        }
+      ]
+    },
+    {
+      "ruleId": "F07A",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/Characters/F07A-Personal-Identity-Age-and-Succession.md",
+          "blobSha": "8bb226c8fbad36bd285de295324db9a045b1ee07",
+          "version": "git:8bb226c8fbad36bd285de295324db9a045b1ee07"
+        }
+      ]
+    },
+    {
+      "ruleId": "F07B",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/Characters/F07B-Languages.md",
+          "blobSha": "cea55d9b5c8190bc4950588d774a0ac432ebdae8",
+          "version": "git:cea55d9b5c8190bc4950588d774a0ac432ebdae8"
+        }
+      ]
+    },
+    {
+      "ruleId": "F08",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Mechanics/Characters/F08-Occupational-Framework.md",
+          "blobSha": "807037ce31959ee77e3e4ca3ac51ba42e0d2e5c7",
+          "version": "git:807037ce31959ee77e3e4ca3ac51ba42e0d2e5c7"
+        }
+      ]
+    },
+    {
+      "ruleId": "F09",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Mechanics/Characters/F09-Skills-and-Specializations.md",
+          "blobSha": "14579612b6abd69984b903d4643eae455fcf7825",
+          "version": "git:14579612b6abd69984b903d4643eae455fcf7825"
+        }
+      ]
+    },
+    {
+      "ruleId": "F09B",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/Characters/F09B-General-Skill-Examples.md",
+          "blobSha": "98045f33a69bffe426b1ba12e52e5323939054ee",
+          "version": "git:98045f33a69bffe426b1ba12e52e5323939054ee"
+        }
+      ]
+    },
+    {
+      "ruleId": "F10",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/Characters/F10-Advancement-and-Career-Evolution.md",
+          "blobSha": "0bfa678c9699749e324423d05df35201b1f4e2d5",
+          "version": "git:0bfa678c9699749e324423d05df35201b1f4e2d5"
+        }
+      ]
+    },
+    {
+      "ruleId": "F10A",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/Characters/F10A-Everyday-Life-and-Personal-Development.md",
+          "blobSha": "a5a6176fbfde133e46261daca54d58305e09dfaa",
+          "version": "git:a5a6176fbfde133e46261daca54d58305e09dfaa"
+        }
+      ]
+    },
+    {
+      "ruleId": "F10B",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Mechanics/Characters/F10B-Advancement-Checkpoints.md",
+          "blobSha": "8b47a5cc8ebb73d9cf869236b53816794fcecc4f",
+          "version": "git:8b47a5cc8ebb73d9cf869236b53816794fcecc4f"
+        }
+      ]
+    },
+    {
+      "ruleId": "F10C",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Mechanics/Characters/F10C-Training-Credit-Reconciliation-2026-12-01.md",
+          "blobSha": "22af084aed7c3392a5956afa38ef235763a7806c",
+          "version": "git:22af084aed7c3392a5956afa38ef235763a7806c"
+        }
+      ]
+    },
+    {
+      "ruleId": "F11",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/Combat-and-Health/F11-Time-and-Action-Economy.md",
+          "blobSha": "fb5d7b5ee6299c8f953ca85b33336002ea17c6a3",
+          "version": "git:fb5d7b5ee6299c8f953ca85b33336002ea17c6a3"
+        }
+      ]
+    },
+    {
+      "ruleId": "F11A",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/Combat-and-Health/F11A-Standard-Actions.md",
+          "blobSha": "90774be578e9abf37ac2bcc6b060370eb3ab9c2d",
+          "version": "git:90774be578e9abf37ac2bcc6b060370eb3ab9c2d"
+        }
+      ]
+    },
+    {
+      "ruleId": "F12",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/Combat-and-Health/F12-Combat.md",
+          "blobSha": "d083350a4e316d9e64b6fbeda8d585f18229e8a1",
+          "version": "git:d083350a4e316d9e64b6fbeda8d585f18229e8a1"
+        }
+      ]
+    },
+    {
+      "ruleId": "F12A",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Mechanics/Combat-and-Health/F12A-Weapons-Ranges-and-Armor.md",
+          "blobSha": "6d7e30a9d9f874e7fdfd95070e071d073c689b75",
+          "version": "git:6d7e30a9d9f874e7fdfd95070e071d073c689b75"
+        }
+      ]
+    },
+    {
+      "ruleId": "F12B",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/Combat-and-Health/F12B-Conditions-Area-Effects-and-Vehicles.md",
+          "blobSha": "36ff6794e8649b0ebbe46c7c6585ae7f19843b4b",
+          "version": "git:36ff6794e8649b0ebbe46c7c6585ae7f19843b4b"
+        }
+      ]
+    },
+    {
+      "ruleId": "F12C",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/Combat-and-Health/F12C-Minor-NPCs-NPC-Groups-and-Group-Conflict.md",
+          "blobSha": "2801843d6f90430959f391f5f7266c59be762c06",
+          "version": "git:2801843d6f90430959f391f5f7266c59be762c06"
+        }
+      ]
+    },
+    {
+      "ruleId": "F13",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Mechanics/Combat-and-Health/F13-Damage-Injuries-and-Recovery.md",
+          "blobSha": "e5894ae5dba51ffdf55352713207e685ffc362cc",
+          "version": "git:e5894ae5dba51ffdf55352713207e685ffc362cc"
+        }
+      ]
+    },
+    {
+      "ruleId": "F13A",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/Combat-and-Health/F13A-Lingering-Injuries.md",
+          "blobSha": "016240cf574a9d6f3282a857438c78ece4bd3a96",
+          "version": "git:016240cf574a9d6f3282a857438c78ece4bd3a96"
+        }
+      ]
+    },
+    {
+      "ruleId": "F14",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Mechanics/Combat-and-Health/F14-Psychological-Mechanics.md",
+          "blobSha": "418caddd83294fd7c9a048169f5edc6187e80f03",
+          "version": "git:418caddd83294fd7c9a048169f5edc6187e80f03"
+        }
+      ]
+    },
+    {
+      "ruleId": "F14A",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/Combat-and-Health/F14A-Fear-and-Pressure-Examples.md",
+          "blobSha": "58f0bb32143fe3b44405f7b30817268def9b82f3",
+          "version": "git:58f0bb32143fe3b44405f7b30817268def9b82f3"
+        }
+      ]
+    },
+    {
+      "ruleId": "F15",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/World-Systems/F15-Investigation-and-Evidence.md",
+          "blobSha": "bdd746123ed1cbc6c59888cff412e2901b4038fa",
+          "version": "git:bdd746123ed1cbc6c59888cff412e2901b4038fa"
+        }
+      ]
+    },
+    {
+      "ruleId": "F15A",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/World-Systems/F15A-Physical-Security-and-Entry.md",
+          "blobSha": "55cc823d6972d9bc4e0f5ffcff172a3d9e9ad923",
+          "version": "git:55cc823d6972d9bc4e0f5ffcff172a3d9e9ad923"
+        }
+      ]
+    },
+    {
+      "ruleId": "F15B",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/World-Systems/F15B-Technology-Intrusion.md",
+          "blobSha": "020050c4aa84282c81048ae01884b5be1a16687c",
+          "version": "git:020050c4aa84282c81048ae01884b5be1a16687c"
+        }
+      ]
+    },
+    {
+      "ruleId": "F15C",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/World-Systems/F15C-Infiltration-and-Heist.md",
+          "blobSha": "9bd34f6f2635f4abfc3ae4254b58cb1771964483",
+          "version": "git:9bd34f6f2635f4abfc3ae4254b58cb1771964483"
+        }
+      ]
+    },
+    {
+      "ruleId": "F16",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/World-Systems/F16-Social-Interaction-and-Reputation.md",
+          "blobSha": "457fbb0f561cc7b1d5283361cc56644e0433ce46",
+          "version": "git:457fbb0f561cc7b1d5283361cc56644e0433ce46"
+        }
+      ]
+    },
+    {
+      "ruleId": "F16A",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/World-Systems/F16A-Law-and-Legal-Consequences.md",
+          "blobSha": "b7e537a5af24bdb6f49b4eb31cb7e9e45f734f73",
+          "version": "git:b7e537a5af24bdb6f49b4eb31cb7e9e45f734f73"
+        }
+      ]
+    },
+    {
+      "ruleId": "F17",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Development/F17-PREGEN-INSTANCE-CUSTODY-ACCEPTANCE-2026-11-26.md",
+          "blobSha": "d85c00ca08ba1593050fc9ecf64bdf22f9b724d5",
+          "version": "git:d85c00ca08ba1593050fc9ecf64bdf22f9b724d5"
+        }
+      ]
+    },
+    {
+      "ruleId": "F17A",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Mechanics/Equipment-and-Economy/F17A-Carry-Capacity-and-Encumbrance.md",
+          "blobSha": "be768daabd9faa7132f53a4d7fa561cff0a1931f",
+          "version": "git:be768daabd9faa7132f53a4d7fa561cff0a1931f"
+        }
+      ]
+    },
+    {
+      "ruleId": "F18",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/World-Systems/F18-Economics-and-Trade.md",
+          "blobSha": "e67e30065937c1d9c24184a6b98c488d8479efd1",
+          "version": "git:e67e30065937c1d9c24184a6b98c488d8479efd1"
+        }
+      ]
+    },
+    {
+      "ruleId": "F18A",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Mechanics/Equipment-and-Economy/F18A-Lifestyle-and-Income-Calibration.md",
+          "blobSha": "959fc1e688097d228df6e3976f2e8303d3fd58c7",
+          "version": "git:959fc1e688097d228df6e3976f2e8303d3fd58c7"
+        }
+      ]
+    },
+    {
+      "ruleId": "F18B",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Mechanics/Equipment-and-Economy/F18B-Cindrix-Financial-and-Purchase-Financing.md",
+          "blobSha": "a3e783228949726e939e42b93bcccee0e430deb9",
+          "version": "git:a3e783228949726e939e42b93bcccee0e430deb9"
+        }
+      ]
+    },
+    {
+      "ruleId": "F19",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/World-Systems/F19-Travel-and-Environment.md",
+          "blobSha": "1301f2377c922418c3774ee882886cc61b0bf6a1",
+          "version": "git:1301f2377c922418c3774ee882886cc61b0bf6a1"
+        }
+      ]
+    },
+    {
+      "ruleId": "F19A",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/World-Systems/F19A-Mounts-and-Animal-Travel.md",
+          "blobSha": "4cb7787fd8a024b26790a26bb67713f90778e841",
+          "version": "git:4cb7787fd8a024b26790a26bb67713f90778e841"
+        }
+      ]
+    },
+    {
+      "ruleId": "F19B",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Mechanics/Travel-and-Survival/F19B-Travel-Speed-and-Exertion-Calibration.md",
+          "blobSha": "87ca9de8e0d91d2eae7ec5ad1b9a881bd382c2f8",
+          "version": "git:87ca9de8e0d91d2eae7ec5ad1b9a881bd382c2f8"
+        }
+      ]
+    },
+    {
+      "ruleId": "F19C",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/World-Systems/F19C-Core-Environmental-Hazards.md",
+          "blobSha": "997e8fc62b1b9cac3294f637dd9051e0a73c5b25",
+          "version": "git:997e8fc62b1b9cac3294f637dd9051e0a73c5b25"
+        }
+      ]
+    },
+    {
+      "ruleId": "F19D",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/World-Systems/F19D-Exploration-and-Extended-Activities.md",
+          "blobSha": "07a8b77c7323c57e61d97380214ffbf5f300604a",
+          "version": "git:07a8b77c7323c57e61d97380214ffbf5f300604a"
+        }
+      ]
+    },
+    {
+      "ruleId": "F20",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/World-Systems/F20-Survival-and-Resources.md",
+          "blobSha": "e7ccd93fc2325d7e8aa2ffba991636048e96e4a3",
+          "version": "git:e7ccd93fc2325d7e8aa2ffba991636048e96e4a3"
+        }
+      ]
+    },
+    {
+      "ruleId": "F20A",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Mechanics/Travel-and-Survival/F20A-Disease-Catalogue.md",
+          "blobSha": "71b28ab65e88374c81bc7a7bdc3b0e0d2bf732df",
+          "version": "git:71b28ab65e88374c81bc7a7bdc3b0e0d2bf732df"
+        }
+      ]
+    },
+    {
+      "ruleId": "F21",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Mechanics/Crafting-and-Construction/F21-Crafting-and-Manufacturing.md",
+          "blobSha": "9b0e0c832eee55cfab7a3f5598e0e145d6a2d6e9",
+          "version": "git:9b0e0c832eee55cfab7a3f5598e0e145d6a2d6e9"
+        }
+      ]
+    },
+    {
+      "ruleId": "F22",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Mechanics/Crafting-and-Construction/F22-Construction-and-Settlements.md",
+          "blobSha": "b62b3ba5e5761dd32a3105b841a50a1aa7ff0d7f",
+          "version": "git:b62b3ba5e5761dd32a3105b841a50a1aa7ff0d7f"
+        }
+      ]
+    },
+    {
+      "ruleId": "F22A",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/World-Systems/F22A-Property-and-Headquarters.md",
+          "blobSha": "b3def53e81b9bb5adbb3ab43ecab7b964414ff13",
+          "version": "git:b3def53e81b9bb5adbb3ab43ecab7b964414ff13"
+        }
+      ]
+    },
+    {
+      "ruleId": "F23",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/World-Systems/F23-Factions-and-Organizations.md",
+          "blobSha": "19a35f0a61727c46dbb1bafd6bad66faef5e7440",
+          "version": "git:19a35f0a61727c46dbb1bafd6bad66faef5e7440"
+        }
+      ]
+    },
+    {
+      "ruleId": "F23A",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/World-Systems/F23A-Followers-Allies-and-Hirelings.md",
+          "blobSha": "003dcc29f172a74e84b2467554e01a27770fb675",
+          "version": "git:003dcc29f172a74e84b2467554e01a27770fb675"
+        }
+      ]
+    },
+    {
+      "ruleId": "F24",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/World-Systems/F24-Persistent-World-Simulation.md",
+          "blobSha": "156fba08aebee9a31ab755ccdbd997e30a6cb48b",
+          "version": "git:156fba08aebee9a31ab755ccdbd997e30a6cb48b"
+        }
+      ]
+    },
+    {
+      "ruleId": "F25",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/World-Systems/F25-Anomalies-and-Optional-Horror.md",
+          "blobSha": "7dbdbf24561cd8d25e7eec322ec1f073917cea46",
+          "version": "git:7dbdbf24561cd8d25e7eec322ec1f073917cea46"
+        }
+      ]
+    },
+    {
+      "ruleId": "F26",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/World-Systems/F26-Adventures-and-Campaign-Design.md",
+          "blobSha": "9964a587fcbeb2b7ff55c67cd01012b96fc46b77",
+          "version": "git:9964a587fcbeb2b7ff55c67cd01012b96fc46b77"
+        }
+      ]
+    },
+    {
+      "ruleId": "F27",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/Optional-and-Configuration/F27-Homebrew-and-Extensibility.md",
+          "blobSha": "1caa4087f61fc7bdec5e8ef935f4458b82f23fea",
+          "version": "git:1caa4087f61fc7bdec5e8ef935f4458b82f23fea"
+        }
+      ]
+    },
+    {
+      "ruleId": "F28",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/Optional-and-Configuration/F28-Complexity-and-Optional-Rules.md",
+          "blobSha": "ea9f2e6d381eb5e11b19b8aa6cda1810bc790d01",
+          "version": "git:ea9f2e6d381eb5e11b19b8aa6cda1810bc790d01"
+        }
+      ]
+    },
+    {
+      "ruleId": "F28A",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/Optional-and-Configuration/F28A-Hero-Resource-and-Shared-Resolve.md",
+          "blobSha": "a36b623ad548d115276b5d68b9a036a46b614c53",
+          "version": "git:a36b623ad548d115276b5d68b9a036a46b614c53"
+        }
+      ]
+    },
+    {
+      "ruleId": "F28B",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Rules/Optional-and-Configuration/F28B-Tone-and-Lethality-Dials.md",
+          "blobSha": "ef3ea674e6ed56c7bf631d916e0c533332d18f99",
+          "version": "git:ef3ea674e6ed56c7bf631d916e0c533332d18f99"
+        }
+      ]
+    },
+    {
+      "ruleId": "F30",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Publications/F30-Licensing-and-Intellectual-Property.md",
+          "blobSha": "75268ff721e952b01dc2826e29a997977db5961a",
+          "version": "git:75268ff721e952b01dc2826e29a997977db5961a"
+        }
+      ]
+    },
+    {
+      "ruleId": "F31",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Development/Software/F31-Digital-Architecture.md",
+          "blobSha": "5e89f5f7d3819c7ec2df8c49832cc62424fd1888",
+          "version": "git:5e89f5f7d3819c7ec2df8c49832cc62424fd1888"
+        }
+      ]
+    },
+    {
+      "ruleId": "R01",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Development/DESIGN-NOTES.md",
+          "blobSha": "53b8a194d902613e81c8943cc67dcf1b002a955e",
+          "version": "git:53b8a194d902613e81c8943cc67dcf1b002a955e",
+          "anchor": "R01 Direct attribute checks"
+        }
+      ]
+    },
+    {
+      "ruleId": "R02",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Development/DESIGN-NOTES.md",
+          "blobSha": "53b8a194d902613e81c8943cc67dcf1b002a955e",
+          "version": "git:53b8a194d902613e81c8943cc67dcf1b002a955e",
+          "anchor": "R02 Assistance, retries and extended checks"
+        }
+      ]
+    },
+    {
+      "ruleId": "R03",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Development/DESIGN-NOTES.md",
+          "blobSha": "53b8a194d902613e81c8943cc67dcf1b002a955e",
+          "version": "git:53b8a194d902613e81c8943cc67dcf1b002a955e",
+          "anchor": "R03 Difficulty and modifier handling"
+        }
+      ]
+    },
+    {
+      "ruleId": "R04",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Development/DESIGN-NOTES.md",
+          "blobSha": "53b8a194d902613e81c8943cc67dcf1b002a955e",
+          "version": "git:53b8a194d902613e81c8943cc67dcf1b002a955e",
+          "anchor": "R04 Circumstance D20"
+        }
+      ]
+    },
+    {
+      "ruleId": "R05",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Development/DESIGN-NOTES.md",
+          "blobSha": "53b8a194d902613e81c8943cc67dcf1b002a955e",
+          "version": "git:53b8a194d902613e81c8943cc67dcf1b002a955e",
+          "anchor": "R05 Psychological pressure"
+        }
+      ]
+    },
+    {
+      "ruleId": "R06",
+      "authority": "canonical-owner",
+      "sourceFiles": [
+        {
+          "path": "Development/DESIGN-NOTES.md",
+          "blobSha": "53b8a194d902613e81c8943cc67dcf1b002a955e",
+          "version": "git:53b8a194d902613e81c8943cc67dcf1b002a955e",
+          "anchor": "R06 Probability reference"
+        }
+      ]
+    }
+  ],
+  "subsystemSettings": [
+    {
+      "id": "blackbox:f28:setting:f28-1:001-f07-creation-and-validation",
+      "family": "F28.1",
+      "ownerLabel": "F07 creation and validation",
+      "ownerRuleIds": [
+        "F07"
+      ],
+      "presetValues": {
+        "quickStart": "Guided or validated pregen",
+        "casual": "Guided",
+        "standard": "Full",
+        "advanced": "Full",
+        "simulation": "Full",
+        "custom": "Full; authorized campaign restrictions"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 81
+    },
+    {
+      "id": "blackbox:f28:setting:f28-1:002-f07a-starting-age",
+      "family": "F28.1",
+      "ownerLabel": "F07A starting age",
+      "ownerRuleIds": [
+        "F07A"
+      ],
+      "presetValues": {
+        "quickStart": "Standard",
+        "casual": "Standard",
+        "standard": "Standard",
+        "advanced": "Standard",
+        "simulation": "Standard",
+        "custom": "Standard"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 82
+    },
+    {
+      "id": "blackbox:f28:setting:f28-1:003-f08-occupations-and-grants",
+      "family": "F28.1",
+      "ownerLabel": "F08 occupations and grants",
+      "ownerRuleIds": [
+        "F08"
+      ],
+      "presetValues": {
+        "quickStart": "Guided selection",
+        "casual": "Full",
+        "standard": "Full",
+        "advanced": "Full",
+        "simulation": "Full",
+        "custom": "Authorized catalogue choices"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 83
+    },
+    {
+      "id": "blackbox:f28:setting:f28-1:004-f09-skills-competencies-specializations",
+      "family": "F28.1",
+      "ownerLabel": "F09 skills, competencies, specializations",
+      "ownerRuleIds": [
+        "F09"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Full",
+        "standard": "Full",
+        "advanced": "Full",
+        "simulation": "Full",
+        "custom": "Full"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 84
+    },
+    {
+      "id": "blackbox:f28:setting:f28-1:005-f10-skill-and-attribute-advancement-f10b-approved-checkpoints",
+      "family": "F28.1",
+      "ownerLabel": "F10 skill and attribute advancement; F10B approved checkpoints",
+      "ownerRuleIds": [
+        "F10",
+        "F10B"
+      ],
+      "presetValues": {
+        "quickStart": "When earned",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Same"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 85
+    },
+    {
+      "id": "blackbox:f28:setting:f28-1:006-f09-f10-f10c-training-and-assessment",
+      "family": "F28.1",
+      "ownerLabel": "F09/F10/F10C training and assessment",
+      "ownerRuleIds": [
+        "F09",
+        "F10",
+        "F10C"
+      ],
+      "presetValues": {
+        "quickStart": "When undertaken",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Same"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 86
+    },
+    {
+      "id": "blackbox:f28:setting:f28-1:007-f10-era-adaptation-and-career-history",
+      "family": "F28.1",
+      "ownerLabel": "F10 era adaptation and career history",
+      "ownerRuleIds": [
+        "F10"
+      ],
+      "presetValues": {
+        "quickStart": "When applicable",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Same"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 87
+    },
+    {
+      "id": "blackbox:f28:setting:f28-1:008-f10-disuse-review",
+      "family": "F28.1",
+      "ownerLabel": "F10 disuse review",
+      "ownerRuleIds": [
+        "F10"
+      ],
+      "presetValues": {
+        "quickStart": "Off",
+        "casual": "Off",
+        "standard": "Off",
+        "advanced": "Optional",
+        "simulation": "Optional",
+        "custom": "Optional Advanced/Simulation detail"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 88
+    },
+    {
+      "id": "blackbox:f28:setting:f28-1:009-f07a-identity-prompts",
+      "family": "F28.1",
+      "ownerLabel": "F07A identity prompts",
+      "ownerRuleIds": [
+        "F07A"
+      ],
+      "presetValues": {
+        "quickStart": "Optional narrative",
+        "casual": "Optional narrative",
+        "standard": "Optional narrative",
+        "advanced": "Optional narrative",
+        "simulation": "Optional narrative",
+        "custom": "Optional narrative"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 89
+    },
+    {
+      "id": "blackbox:f28:setting:f28-1:010-f07a-mortality-alternatives",
+      "family": "F28.1",
+      "ownerLabel": "F07A mortality alternatives",
+      "ownerRuleIds": [
+        "F07A"
+      ],
+      "presetValues": {
+        "quickStart": "Independent",
+        "casual": "Independent",
+        "standard": "Independent",
+        "advanced": "Independent",
+        "simulation": "Independent",
+        "custom": "Independent"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 90
+    },
+    {
+      "id": "blackbox:f28:setting:f28-1:011-f07a-long-campaign-aging-and-detailed-succession-procedures",
+      "family": "F28.1",
+      "ownerLabel": "F07A long-campaign aging and detailed succession procedures",
+      "ownerRuleIds": [
+        "F07A"
+      ],
+      "presetValues": {
+        "quickStart": "P",
+        "casual": "P",
+        "standard": "P",
+        "advanced": "P",
+        "simulation": "P",
+        "custom": "P"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 91
+    },
+    {
+      "id": "blackbox:f28:setting:f28-1:012-f07b-language-calibration-and-detailed-procedure",
+      "family": "F28.1",
+      "ownerLabel": "F07B language calibration and detailed procedure",
+      "ownerRuleIds": [
+        "F07B"
+      ],
+      "presetValues": {
+        "quickStart": "P",
+        "casual": "P",
+        "standard": "P",
+        "advanced": "P",
+        "simulation": "P",
+        "custom": "P"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 92
+    },
+    {
+      "id": "blackbox:f28:setting:f28-1:013-f09b-skill-examples",
+      "family": "F28.1",
+      "ownerLabel": "F09B skill examples",
+      "ownerRuleIds": [
+        "F09B"
+      ],
+      "presetValues": {
+        "quickStart": "P",
+        "casual": "P",
+        "standard": "P",
+        "advanced": "P",
+        "simulation": "P",
+        "custom": "P"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 93
+    },
+    {
+      "id": "blackbox:f28:setting:f28-1:014-f10a-detailed-downtime-objective-procedures",
+      "family": "F28.1",
+      "ownerLabel": "F10A detailed downtime/objective procedures",
+      "ownerRuleIds": [
+        "F10A"
+      ],
+      "presetValues": {
+        "quickStart": "P",
+        "casual": "P",
+        "standard": "P",
+        "advanced": "P",
+        "simulation": "P",
+        "custom": "P"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 94
+    },
+    {
+      "id": "blackbox:f28:setting:f28-1:015-f10b-proposed-evidence-reuse-and-detailed-ledger-fields-f10-corr",
+      "family": "F28.1",
+      "ownerLabel": "F10B proposed evidence reuse and detailed ledger fields; F10 correction addendum",
+      "ownerRuleIds": [
+        "F10B",
+        "F10"
+      ],
+      "presetValues": {
+        "quickStart": "P",
+        "casual": "P",
+        "standard": "P",
+        "advanced": "P",
+        "simulation": "P",
+        "custom": "P"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 95
+    },
+    {
+      "id": "blackbox:f28:setting:f28-2:016-r01-r03-r06-checks-difficulty-degrees-opposition",
+      "family": "F28.2",
+      "ownerLabel": "R01/R03/R06 checks, difficulty, degrees, opposition",
+      "ownerRuleIds": [
+        "R01",
+        "R03",
+        "R06"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Core",
+        "advanced": "Core",
+        "simulation": "Core",
+        "custom": "Mandatory core"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 111
+    },
+    {
+      "id": "blackbox:f28:setting:f28-2:017-r02-assistance-retries-combined-skills",
+      "family": "F28.2",
+      "ownerLabel": "R02 assistance, retries, combined skills",
+      "ownerRuleIds": [
+        "R02"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Core",
+        "advanced": "Core",
+        "simulation": "Core",
+        "custom": "Mandatory core"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 112
+    },
+    {
+      "id": "blackbox:f28:setting:f28-2:018-r02-extended-tasks",
+      "family": "F28.2",
+      "ownerLabel": "R02 extended tasks",
+      "ownerRuleIds": [
+        "R02"
+      ],
+      "presetValues": {
+        "quickStart": "Guided when relevant",
+        "casual": "Compact progress",
+        "standard": "Core progress",
+        "advanced": "Detailed intervals",
+        "simulation": "Detailed resource/time ledger",
+        "custom": "Core progress; compatible records"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 113
+    },
+    {
+      "id": "blackbox:f28:setting:f28-2:019-r02-push",
+      "family": "F28.2",
+      "ownerLabel": "R02 push",
+      "ownerRuleIds": [
+        "R02"
+      ],
+      "presetValues": {
+        "quickStart": "Explicit optional choice",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Independent opt-in"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 114
+    },
+    {
+      "id": "blackbox:f28:setting:f28-2:020-r04-circumstance-d20",
+      "family": "F28.2",
+      "ownerLabel": "R04 circumstance D20",
+      "ownerRuleIds": [
+        "R04"
+      ],
+      "presetValues": {
+        "quickStart": "Explicit optional choice",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Independent opt-in"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 115
+    },
+    {
+      "id": "blackbox:f28:setting:f28-2:021-r05-pressure-die",
+      "family": "F28.2",
+      "ownerLabel": "R05 pressure die",
+      "ownerRuleIds": [
+        "R05"
+      ],
+      "presetValues": {
+        "quickStart": "Excluded",
+        "casual": "Excluded",
+        "standard": "Excluded",
+        "advanced": "Excluded",
+        "simulation": "Excluded",
+        "custom": "Excluded from canon"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 116
+    },
+    {
+      "id": "blackbox:f28:setting:f28-2:022-f11-clock-deadlines-concurrency",
+      "family": "F28.2",
+      "ownerLabel": "F11 clock, deadlines, concurrency",
+      "ownerRuleIds": [
+        "F11"
+      ],
+      "presetValues": {
+        "quickStart": "Guided elapsed blocks",
+        "casual": "Compact blocks",
+        "standard": "Calendar and meaningful blocks",
+        "advanced": "Individual schedules and interruptions",
+        "simulation": "Event/resource ledger",
+        "custom": "Core clock; independent detail"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 117
+    },
+    {
+      "id": "blackbox:f28:setting:f28-2:023-f11-action-budget-and-initiative",
+      "family": "F28.2",
+      "ownerLabel": "F11 action budget and initiative",
+      "ownerRuleIds": [
+        "F11"
+      ],
+      "presetValues": {
+        "quickStart": "Guided; quick initiative option available",
+        "casual": "Compact; quick option available",
+        "standard": "Rolled initiative default",
+        "advanced": "Rolled default",
+        "simulation": "Rolled default",
+        "custom": "Core budget; explicit quick option"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 118
+    },
+    {
+      "id": "blackbox:f28:setting:f28-2:024-f11-surprise-delay-ready-joiners-f11a-proposed-additions",
+      "family": "F28.2",
+      "ownerLabel": "F11 surprise, delay/ready, joiners; F11A proposed additions",
+      "ownerRuleIds": [
+        "F11",
+        "F11A"
+      ],
+      "presetValues": {
+        "quickStart": "Provisional only",
+        "casual": "Provisional only",
+        "standard": "Provisional only",
+        "advanced": "Provisional only",
+        "simulation": "Provisional only",
+        "custom": "Explicit authorized playtest only"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 119
+    },
+    {
+      "id": "blackbox:f28:setting:f28-2:025-f12-attacks-defense-grappling-chases-harm",
+      "family": "F28.2",
+      "ownerLabel": "F12 attacks, defense, grappling, chases, harm",
+      "ownerRuleIds": [
+        "F12"
+      ],
+      "presetValues": {
+        "quickStart": "Guided when relevant",
+        "casual": "Compact",
+        "standard": "Core",
+        "advanced": "Core",
+        "simulation": "Core",
+        "custom": "Mandatory when applicable"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 120
+    },
+    {
+      "id": "blackbox:f28:setting:f28-2:026-f12-f12a-range-and-ammunition",
+      "family": "F28.2",
+      "ownerLabel": "F12/F12A range and ammunition",
+      "ownerRuleIds": [
+        "F12",
+        "F12A"
+      ],
+      "presetValues": {
+        "quickStart": "Abstract bands and encounter uses",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Distance detail; defined capacity/load costs",
+        "simulation": "Advanced plus resource ledger",
+        "custom": "Compatible abstract or detailed accounting"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 121
+    },
+    {
+      "id": "blackbox:f28:setting:f28-2:027-f12-f12a-armor-rapid-fire",
+      "family": "F28.2",
+      "ownerLabel": "F12/F12A armor, rapid fire",
+      "ownerRuleIds": [
+        "F12",
+        "F12A"
+      ],
+      "presetValues": {
+        "quickStart": "Guided when relevant",
+        "casual": "Compact",
+        "standard": "Core",
+        "advanced": "Core",
+        "simulation": "Core",
+        "custom": "Core; equipment prerequisites"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 122
+    },
+    {
+      "id": "blackbox:f28:setting:f28-2:028-f12-functional-objectives",
+      "family": "F28.2",
+      "ownerLabel": "F12 functional objectives",
+      "ownerRuleIds": [
+        "F12"
+      ],
+      "presetValues": {
+        "quickStart": "Not default",
+        "casual": "Not default",
+        "standard": "Not default",
+        "advanced": "Available",
+        "simulation": "Available",
+        "custom": "Explicit compatible selection"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 123
+    },
+    {
+      "id": "blackbox:f28:setting:f28-2:029-f12-equipment-wear",
+      "family": "F28.2",
+      "ownerLabel": "F12 equipment wear",
+      "ownerRuleIds": [
+        "F12"
+      ],
+      "presetValues": {
+        "quickStart": "No granular ledger",
+        "casual": "Same",
+        "standard": "Condition record",
+        "advanced": "Detailed condition",
+        "simulation": "Explicit wear events and resource records",
+        "custom": "Independent compatible detail"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 124
+    },
+    {
+      "id": "blackbox:f28:setting:f28-2:030-f12b-conditions-area-effects-vehicle-combat",
+      "family": "F28.2",
+      "ownerLabel": "F12B conditions, area effects, vehicle combat",
+      "ownerRuleIds": [
+        "F12B"
+      ],
+      "presetValues": {
+        "quickStart": "Guided if relevant",
+        "casual": "Compact",
+        "standard": "Core if relevant",
+        "advanced": "Detailed conditions",
+        "simulation": "Detailed records",
+        "custom": "Core effects when applicable"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 125
+    },
+    {
+      "id": "blackbox:f28:setting:f28-2:031-f12c-minor-npcs-and-npc-groups",
+      "family": "F28.2",
+      "ownerLabel": "F12C minor NPCs and NPC Groups",
+      "ownerRuleIds": [
+        "F12C"
+      ],
+      "presetValues": {
+        "quickStart": "Available GM abstraction",
+        "casual": "Available",
+        "standard": "Available",
+        "advanced": "Available",
+        "simulation": "Available",
+        "custom": "Independent GM selection"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 126
+    },
+    {
+      "id": "blackbox:f28:setting:f28-2:032-f12c-force-clashes",
+      "family": "F28.2",
+      "ownerLabel": "F12C force clashes",
+      "ownerRuleIds": [
+        "F12C"
+      ],
+      "presetValues": {
+        "quickStart": "Optional provisional use",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Explicit opt-in"
+      },
+      "approvalStatus": "provisional",
+      "sourceLine": 127
+    },
+    {
+      "id": "blackbox:f28:setting:f28-2:033-f13-hp-severity-stability-deterioration-consciousness",
+      "family": "F28.2",
+      "ownerLabel": "F13 HP, severity, stability, deterioration, consciousness",
+      "ownerRuleIds": [
+        "F13"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "HP and primary condition",
+        "advanced": "Individual injury records",
+        "simulation": "Advanced plus care capacity",
+        "custom": "Core outcomes; independent records"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 128
+    },
+    {
+      "id": "blackbox:f28:setting:f28-2:034-f13-exposure-falls-recovery-stamina",
+      "family": "F28.2",
+      "ownerLabel": "F13 exposure, falls, recovery, stamina",
+      "ownerRuleIds": [
+        "F13"
+      ],
+      "presetValues": {
+        "quickStart": "Guided if relevant",
+        "casual": "Compact",
+        "standard": "Core",
+        "advanced": "Detailed care/rest records",
+        "simulation": "Provider, supply and time ledger",
+        "custom": "Core outcomes; compatible detail"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 129
+    },
+    {
+      "id": "blackbox:f28:setting:f28-2:035-f13a-lingering-injuries",
+      "family": "F28.2",
+      "ownerLabel": "F13A lingering injuries",
+      "ownerRuleIds": [
+        "F13A"
+      ],
+      "presetValues": {
+        "quickStart": "Proposed; off",
+        "casual": "Off",
+        "standard": "Off",
+        "advanced": "Off",
+        "simulation": "Off",
+        "custom": "Authorized playtest only"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 130
+    },
+    {
+      "id": "blackbox:f28:setting:f28-2:036-f14-stress-resilience-bands-recovery",
+      "family": "F28.2",
+      "ownerLabel": "F14 stress, resilience, bands, recovery",
+      "ownerRuleIds": [
+        "F14"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Stress and current band",
+        "advanced": "Distinct event records",
+        "simulation": "Longitudinal records and support availability",
+        "custom": "Core outcomes; compatible detail"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 131
+    },
+    {
+      "id": "blackbox:f28:setting:f28-2:037-f14-persistent-pressure-conditions",
+      "family": "F28.2",
+      "ownerLabel": "F14 persistent pressure conditions",
+      "ownerRuleIds": [
+        "F14"
+      ],
+      "presetValues": {
+        "quickStart": "Not default",
+        "casual": "Not default",
+        "standard": "Not default",
+        "advanced": "Player/GM agreement",
+        "simulation": "Player/GM agreement plus longitudinal detail",
+        "custom": "Explicit agreement"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 132
+    },
+    {
+      "id": "blackbox:f28:setting:f28-2:038-f14a-pressure-examples",
+      "family": "F28.2",
+      "ownerLabel": "F14A pressure examples",
+      "ownerRuleIds": [
+        "F14A"
+      ],
+      "presetValues": {
+        "quickStart": "Proposed reference",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Reference only; no new mechanics"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 133
+    },
+    {
+      "id": "blackbox:f28:setting:f28-2:039-f07a-mortality-alternatives-f28b-tone-and-lethality",
+      "family": "F28.2",
+      "ownerLabel": "F07A mortality alternatives / F28B tone and lethality",
+      "ownerRuleIds": [
+        "F07A",
+        "F28B"
+      ],
+      "presetValues": {
+        "quickStart": "Independent",
+        "casual": "Independent",
+        "standard": "Independent",
+        "advanced": "Independent",
+        "simulation": "Independent",
+        "custom": "Independent"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 134
+    },
+    {
+      "id": "blackbox:f28:setting:f28-3:040-f15-essential-conclusions-and-independent-routes",
+      "family": "F28.3",
+      "ownerLabel": "F15 essential conclusions and independent routes",
+      "ownerRuleIds": [
+        "F15"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Core",
+        "advanced": "Core",
+        "simulation": "Core",
+        "custom": "Mandatory core"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 153
+    },
+    {
+      "id": "blackbox:f28:setting:f28-3:041-f15-observation-interpretation-and-verification",
+      "family": "F28.3",
+      "ownerLabel": "F15 observation, interpretation and verification",
+      "ownerRuleIds": [
+        "F15"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Core",
+        "advanced": "Core",
+        "simulation": "Core",
+        "custom": "Mandatory core"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 154
+    },
+    {
+      "id": "blackbox:f28:setting:f28-3:042-f15-evidence-records",
+      "family": "F28.3",
+      "ownerLabel": "F15 evidence records",
+      "ownerRuleIds": [
+        "F15"
+      ],
+      "presetValues": {
+        "quickStart": "Guided clue cards",
+        "casual": "Compact clue cards",
+        "standard": "Clue cards",
+        "advanced": "Custody and competing hypotheses",
+        "simulation": "Detailed fictional procedure",
+        "custom": "Core plus compatible detail"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 155
+    },
+    {
+      "id": "blackbox:f28:setting:f28-3:043-f15-visibility-and-gm-truth-separation",
+      "family": "F28.3",
+      "ownerLabel": "F15 visibility and GM truth separation",
+      "ownerRuleIds": [
+        "F15"
+      ],
+      "presetValues": {
+        "quickStart": "Mandatory",
+        "casual": "Mandatory",
+        "standard": "Mandatory",
+        "advanced": "Mandatory",
+        "simulation": "Mandatory",
+        "custom": "Mandatory"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 156
+    },
+    {
+      "id": "blackbox:f28:setting:f28-3:044-f15-f19d-sustained-research",
+      "family": "F28.3",
+      "ownerLabel": "F15/F19D sustained research",
+      "ownerRuleIds": [
+        "F15",
+        "F19D"
+      ],
+      "presetValues": {
+        "quickStart": "Guided if relevant",
+        "casual": "Compact progress",
+        "standard": "R02 progress",
+        "advanced": "Detailed intervals",
+        "simulation": "Time/resource records",
+        "custom": "Core plus compatible detail"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 157
+    },
+    {
+      "id": "blackbox:f28:setting:f28-3:045-f15a-approved-task-scope-and-authorization-distinction",
+      "family": "F28.3",
+      "ownerLabel": "F15A approved task scope and authorization distinction",
+      "ownerRuleIds": [
+        "F15A"
+      ],
+      "presetValues": {
+        "quickStart": "Guided if relevant",
+        "casual": "Compact",
+        "standard": "Core",
+        "advanced": "Core",
+        "simulation": "Core",
+        "custom": "Mandatory when applicable"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 158
+    },
+    {
+      "id": "blackbox:f28:setting:f28-3:046-f15a-detailed-security-grades-intervals-and-response-proposals",
+      "family": "F28.3",
+      "ownerLabel": "F15A detailed security grades, intervals and response proposals",
+      "ownerRuleIds": [
+        "F15A"
+      ],
+      "presetValues": {
+        "quickStart": "P",
+        "casual": "P",
+        "standard": "P",
+        "advanced": "P",
+        "simulation": "P",
+        "custom": "Authorized playtest only"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 159
+    },
+    {
+      "id": "blackbox:f28:setting:f28-3:047-f15b-approved-alert-state-scope-and-fictional-causality",
+      "family": "F28.3",
+      "ownerLabel": "F15B approved alert-state scope and fictional causality",
+      "ownerRuleIds": [
+        "F15B"
+      ],
+      "presetValues": {
+        "quickStart": "Guided if relevant",
+        "casual": "Compact",
+        "standard": "Core",
+        "advanced": "Core",
+        "simulation": "Core",
+        "custom": "Mandatory when applicable"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 160
+    },
+    {
+      "id": "blackbox:f28:setting:f28-3:048-f15b-granular-intrusion-and-alert-effect-proposals",
+      "family": "F28.3",
+      "ownerLabel": "F15B granular intrusion and alert-effect proposals",
+      "ownerRuleIds": [
+        "F15B"
+      ],
+      "presetValues": {
+        "quickStart": "P",
+        "casual": "P",
+        "standard": "P",
+        "advanced": "P",
+        "simulation": "P",
+        "custom": "Authorized playtest only"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 161
+    },
+    {
+      "id": "blackbox:f28:setting:f28-3:049-f15c-optional-operation-procedure",
+      "family": "F28.3",
+      "ownerLabel": "F15C optional operation procedure",
+      "ownerRuleIds": [
+        "F15C"
+      ],
+      "presetValues": {
+        "quickStart": "P",
+        "casual": "P",
+        "standard": "P",
+        "advanced": "P",
+        "simulation": "P",
+        "custom": "Authorized playtest only"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 162
+    },
+    {
+      "id": "blackbox:f28:setting:f28-3:050-f16-social-resolution-and-player-agency",
+      "family": "F28.3",
+      "ownerLabel": "F16 social resolution and player agency",
+      "ownerRuleIds": [
+        "F16"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Core",
+        "advanced": "Core",
+        "simulation": "Core",
+        "custom": "Mandatory core"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 163
+    },
+    {
+      "id": "blackbox:f28:setting:f28-3:051-f16-attitude-standing-and-reputation",
+      "family": "F28.3",
+      "ownerLabel": "F16 attitude, standing and reputation",
+      "ownerRuleIds": [
+        "F16"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Qualitative NPC cards; faction standing",
+        "advanced": "Relationship and faction records",
+        "simulation": "Evolving networks",
+        "custom": "Core plus compatible detail"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 164
+    },
+    {
+      "id": "blackbox:f28:setting:f28-3:052-f16-optional-contextual-standing-modifier",
+      "family": "F28.3",
+      "ownerLabel": "F16 optional contextual standing modifier",
+      "ownerRuleIds": [
+        "F16"
+      ],
+      "presetValues": {
+        "quickStart": "Independent opt-in",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Independent opt-in"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 165
+    },
+    {
+      "id": "blackbox:f28:setting:f28-3:053-f16-authority-and-obligations",
+      "family": "F28.3",
+      "ownerLabel": "F16 authority and obligations",
+      "ownerRuleIds": [
+        "F16"
+      ],
+      "presetValues": {
+        "quickStart": "Guided if relevant",
+        "casual": "Compact",
+        "standard": "Core records",
+        "advanced": "Detailed relationships",
+        "simulation": "Network and obligation records",
+        "custom": "Core plus compatible detail"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 166
+    },
+    {
+      "id": "blackbox:f28:setting:f28-3:054-f16-gm-18-optional-starting-rank",
+      "family": "F28.3",
+      "ownerLabel": "F16/GM-18 optional starting rank",
+      "ownerRuleIds": [
+        "F16"
+      ],
+      "presetValues": {
+        "quickStart": "Independent opt-in",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Independent opt-in"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 167
+    },
+    {
+      "id": "blackbox:f28:setting:f28-3:055-f16a-approved-six-step-legal-procedure-and-era-adaptation",
+      "family": "F28.3",
+      "ownerLabel": "F16A approved six-step legal procedure and era adaptation",
+      "ownerRuleIds": [
+        "F16A"
+      ],
+      "presetValues": {
+        "quickStart": "Guided if relevant",
+        "casual": "Compact",
+        "standard": "Core",
+        "advanced": "Core",
+        "simulation": "Core",
+        "custom": "Mandatory when applicable"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 168
+    },
+    {
+      "id": "blackbox:f28:setting:f28-3:056-f16a-unreviewed-granular-numerical-subproposals",
+      "family": "F28.3",
+      "ownerLabel": "F16A unreviewed granular numerical subproposals",
+      "ownerRuleIds": [
+        "F16A"
+      ],
+      "presetValues": {
+        "quickStart": "P",
+        "casual": "P",
+        "standard": "P",
+        "advanced": "P",
+        "simulation": "P",
+        "custom": "Authorized playtest only"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 169
+    },
+    {
+      "id": "blackbox:f28:setting:f28-3:057-f16a-safety-and-off-screen-presentation",
+      "family": "F28.3",
+      "ownerLabel": "F16A safety and off-screen presentation",
+      "ownerRuleIds": [
+        "F16A"
+      ],
+      "presetValues": {
+        "quickStart": "Independent table agreement",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Independent table agreement"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 170
+    },
+    {
+      "id": "blackbox:f28:setting:f28-4:058-f17-item-identity-ownership-custody-and-access",
+      "family": "F28.4",
+      "ownerLabel": "F17 item identity, ownership, custody and access",
+      "ownerRuleIds": [
+        "F17"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Core",
+        "advanced": "Core",
+        "simulation": "Core",
+        "custom": "Mandatory core"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 187
+    },
+    {
+      "id": "blackbox:f28:setting:f28-4:059-f17-quantity-unit-consumption-and-transfer",
+      "family": "F28.4",
+      "ownerLabel": "F17 quantity, unit, consumption and transfer",
+      "ownerRuleIds": [
+        "F17"
+      ],
+      "presetValues": {
+        "quickStart": "Guided counts",
+        "casual": "Compact counts",
+        "standard": "Relevant counts/uses",
+        "advanced": "Counts and mass",
+        "simulation": "Component lots and logistics",
+        "custom": "Core plus compatible detail"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 188
+    },
+    {
+      "id": "blackbox:f28:setting:f28-4:060-f17-condition-and-explicit-wear",
+      "family": "F28.4",
+      "ownerLabel": "F17 condition and explicit wear",
+      "ownerRuleIds": [
+        "F17"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Condition",
+        "advanced": "Maintenance records",
+        "simulation": "Component records",
+        "custom": "Core plus compatible detail"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 189
+    },
+    {
+      "id": "blackbox:f28:setting:f28-4:061-f17-compatibility-and-requirements",
+      "family": "F28.4",
+      "ownerLabel": "F17 compatibility and requirements",
+      "ownerRuleIds": [
+        "F17"
+      ],
+      "presetValues": {
+        "quickStart": "Guided if relevant",
+        "casual": "Compact",
+        "standard": "Applicable requirements",
+        "advanced": "Detailed records",
+        "simulation": "Detailed records",
+        "custom": "Mandatory applicable requirements"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 190
+    },
+    {
+      "id": "blackbox:f28:setting:f28-4:062-f17a-mass-based-encumbrance",
+      "family": "F28.4",
+      "ownerLabel": "F17A mass-based encumbrance",
+      "ownerRuleIds": [
+        "F17A"
+      ],
+      "presetValues": {
+        "quickStart": "Off; feasibility",
+        "casual": "Off; feasibility",
+        "standard": "Off; feasibility",
+        "advanced": "Approved bands",
+        "simulation": "Approved bands",
+        "custom": "Explicit Advanced/Simulation detail"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 191
+    },
+    {
+      "id": "blackbox:f28:setting:f28-4:063-f17a-athletics-capacity-adjustment",
+      "family": "F28.4",
+      "ownerLabel": "F17A Athletics capacity adjustment",
+      "ownerRuleIds": [
+        "F17A"
+      ],
+      "presetValues": {
+        "quickStart": "No band effects",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Approved adjustment",
+        "simulation": "Approved adjustment",
+        "custom": "With mass-based encumbrance"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 192
+    },
+    {
+      "id": "blackbox:f28:setting:f28-4:064-f17-shared-stock-reservations-and-fulfillment",
+      "family": "F28.4",
+      "ownerLabel": "F17 shared stock, reservations and fulfillment",
+      "ownerRuleIds": [
+        "F17"
+      ],
+      "presetValues": {
+        "quickStart": "Guided if used",
+        "casual": "Compact",
+        "standard": "Authoritative ledger",
+        "advanced": "Same",
+        "simulation": "Same plus optional logistics",
+        "custom": "Mandatory integrity"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 193
+    },
+    {
+      "id": "blackbox:f28:setting:f28-4:065-f17-campaign-stock-initialization-and-weekly-restock",
+      "family": "F28.4",
+      "ownerLabel": "F17 campaign stock initialization and weekly restock",
+      "ownerRuleIds": [
+        "F17"
+      ],
+      "presetValues": {
+        "quickStart": "Automated if software commerce used",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Same; GM overrides"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 194
+    },
+    {
+      "id": "blackbox:f28:setting:f28-4:066-f17-supply-reports-and-player-availability",
+      "family": "F28.4",
+      "ownerLabel": "F17 supply reports and player availability",
+      "ownerRuleIds": [
+        "F17"
+      ],
+      "presetValues": {
+        "quickStart": "Automated if software commerce used",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Same"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 195
+    },
+    {
+      "id": "blackbox:f28:setting:f28-4:067-f17-optional-native-notifications",
+      "family": "F28.4",
+      "ownerLabel": "F17 optional native notifications",
+      "ownerRuleIds": [
+        "F17"
+      ],
+      "presetValues": {
+        "quickStart": "Independent settings",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Independent settings"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 196
+    },
+    {
+      "id": "blackbox:f28:setting:f28-4:068-f18-local-quotes-currency-and-barter",
+      "family": "F28.4",
+      "ownerLabel": "F18 local quotes, currency and barter",
+      "ownerRuleIds": [
+        "F18"
+      ],
+      "presetValues": {
+        "quickStart": "Guided if relevant",
+        "casual": "Compact",
+        "standard": "Agreed exchange",
+        "advanced": "Regional quotes and quantities",
+        "simulation": "Optional economic detail",
+        "custom": "Core plus compatible detail"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 197
+    },
+    {
+      "id": "blackbox:f28:setting:f28-4:069-f18-atomic-purchases-resale-and-compensation",
+      "family": "F28.4",
+      "ownerLabel": "F18 atomic purchases, resale and compensation",
+      "ownerRuleIds": [
+        "F18"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Core",
+        "advanced": "Core",
+        "simulation": "Core",
+        "custom": "Mandatory integrity"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 198
+    },
+    {
+      "id": "blackbox:f28:setting:f28-4:070-f18-f18a-starting-funds-and-monthly-accounting",
+      "family": "F28.4",
+      "ownerLabel": "F18/F18A starting funds and monthly accounting",
+      "ownerRuleIds": [
+        "F18",
+        "F18A"
+      ],
+      "presetValues": {
+        "quickStart": "Guided if applicable",
+        "casual": "Compact",
+        "standard": "Flat monthly cycle",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Core cash accounting if selected"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 199
+    },
+    {
+      "id": "blackbox:f28:setting:f28-4:071-f18a-lifestyle-costs-and-net-income-bands",
+      "family": "F28.4",
+      "ownerLabel": "F18A lifestyle costs and net-income bands",
+      "ownerRuleIds": [
+        "F18A"
+      ],
+      "presetValues": {
+        "quickStart": "Guided if applicable",
+        "casual": "Compact",
+        "standard": "Reference costs and net-income bands",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Same owner-approved reference; Means campaigns use Means only"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 200
+    },
+    {
+      "id": "blackbox:f28:setting:f28-4:072-f18-means-0-6-alternative",
+      "family": "F28.4",
+      "ownerLabel": "F18 Means 0–6 alternative",
+      "ownerRuleIds": [
+        "F18"
+      ],
+      "presetValues": {
+        "quickStart": "Independent opt-in",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Mutually exclusive with cash tracking"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 201
+    },
+    {
+      "id": "blackbox:f28:setting:f28-4:073-f18-basic-banking",
+      "family": "F28.4",
+      "ownerLabel": "F18 basic banking",
+      "ownerRuleIds": [
+        "F18"
+      ],
+      "presetValues": {
+        "quickStart": "Guided if accessible",
+        "casual": "Compact",
+        "standard": "Core cash feature",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Cash mode and service access required"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 202
+    },
+    {
+      "id": "blackbox:f28:setting:f28-4:074-f18b-purchase-financing",
+      "family": "F28.4",
+      "ownerLabel": "F18B purchase financing",
+      "ownerRuleIds": [
+        "F18B"
+      ],
+      "presetValues": {
+        "quickStart": "Guided if eligible",
+        "casual": "Compact",
+        "standard": "Core cash feature",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Cash mode and service access required"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 203
+    },
+    {
+      "id": "blackbox:f28:setting:f28-4:075-f18b-proposed-numerical-terms",
+      "family": "F28.4",
+      "ownerLabel": "F18B proposed numerical terms",
+      "ownerRuleIds": [
+        "F18B"
+      ],
+      "presetValues": {
+        "quickStart": "Proposed working defaults",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "No ratification by preset"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 204
+    },
+    {
+      "id": "blackbox:f28:setting:f28-4:076-f18b-monthly-payment-arrears-and-repo",
+      "family": "F28.4",
+      "ownerLabel": "F18B monthly payment, arrears and REPO",
+      "ownerRuleIds": [
+        "F18B"
+      ],
+      "presetValues": {
+        "quickStart": "Guided if applicable",
+        "casual": "Compact",
+        "standard": "Core financial procedure",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Mandatory for applicable agreements"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 205
+    },
+    {
+      "id": "blackbox:f28:setting:f28-4:077-f18-f18b-service-disruption-and-era-transition",
+      "family": "F28.4",
+      "ownerLabel": "F18/F18B service disruption and era transition",
+      "ownerRuleIds": [
+        "F18",
+        "F18B"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Core",
+        "advanced": "Core",
+        "simulation": "Core",
+        "custom": "Mandatory continuity"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 206
+    },
+    {
+      "id": "blackbox:f28:setting:f28-5:078-f19-route-feasibility-access-and-knowledge",
+      "family": "F28.5",
+      "ownerLabel": "F19 route feasibility, access and knowledge",
+      "ownerRuleIds": [
+        "F19"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Narrative blocks",
+        "advanced": "Segment records",
+        "simulation": "Detailed routes",
+        "custom": "Core plus compatible detail"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 225
+    },
+    {
+      "id": "blackbox:f28:setting:f28-5:079-f19-elapsed-time-stops-and-interruptions",
+      "family": "F28.5",
+      "ownerLabel": "F19 elapsed time, stops and interruptions",
+      "ownerRuleIds": [
+        "F19"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Declared blocks",
+        "advanced": "Exact segments",
+        "simulation": "Exact segments and schedules",
+        "custom": "Mandatory elapsed-time continuity"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 226
+    },
+    {
+      "id": "blackbox:f28:setting:f28-5:080-f19b-foot-speed-terrain-and-pace",
+      "family": "F28.5",
+      "ownerLabel": "F19B foot speed, terrain and pace",
+      "ownerRuleIds": [
+        "F19B"
+      ],
+      "presetValues": {
+        "quickStart": "Guided table",
+        "casual": "Compact table",
+        "standard": "Day/block table",
+        "advanced": "Segment calculation",
+        "simulation": "Segment calculation",
+        "custom": "Approved calibration"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 227
+    },
+    {
+      "id": "blackbox:f28:setting:f28-5:081-f19b-exertion-and-recovery",
+      "family": "F28.5",
+      "ownerLabel": "F19B exertion and recovery",
+      "ownerRuleIds": [
+        "F19B"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Meaningful blocks",
+        "advanced": "Cumulative precise accounting",
+        "simulation": "Same",
+        "custom": "Mandatory applicable effects"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 228
+    },
+    {
+      "id": "blackbox:f28:setting:f28-5:082-f19b-burden-effects",
+      "family": "F28.5",
+      "ownerLabel": "F19B burden effects",
+      "ownerRuleIds": [
+        "F19B"
+      ],
+      "presetValues": {
+        "quickStart": "Feasibility",
+        "casual": "Feasibility",
+        "standard": "Declared burden where applicable",
+        "advanced": "F17A derived bands",
+        "simulation": "F17A derived bands",
+        "custom": "Compatible F17/F17A mode"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 229
+    },
+    {
+      "id": "blackbox:f28:setting:f28-5:083-f19b-bicycle-vehicle-and-boat-travel",
+      "family": "F28.5",
+      "ownerLabel": "F19B bicycle, vehicle and boat travel",
+      "ownerRuleIds": [
+        "F19B"
+      ],
+      "presetValues": {
+        "quickStart": "Guided if used",
+        "casual": "Compact",
+        "standard": "Approved travel reference",
+        "advanced": "Segment records",
+        "simulation": "Detailed schedules",
+        "custom": "Approved reference"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 230
+    },
+    {
+      "id": "blackbox:f28:setting:f28-5:084-f19a-supported-riding-animals",
+      "family": "F28.5",
+      "ownerLabel": "F19A supported riding animals",
+      "ownerRuleIds": [
+        "F19A"
+      ],
+      "presetValues": {
+        "quickStart": "Horses only",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Mandatory restriction"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 231
+    },
+    {
+      "id": "blackbox:f28:setting:f28-5:085-f19a-detailed-gait-animal-stamina-load-care-and-mounted-combat",
+      "family": "F28.5",
+      "ownerLabel": "F19A detailed gait, animal stamina, load, care and mounted combat",
+      "ownerRuleIds": [
+        "F19A"
+      ],
+      "presetValues": {
+        "quickStart": "Proposed",
+        "casual": "Proposed",
+        "standard": "Proposed",
+        "advanced": "Proposed",
+        "simulation": "Proposed",
+        "custom": "Explicit playtest only"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 232
+    },
+    {
+      "id": "blackbox:f28:setting:f28-5:086-f19-environmental-exposure-and-hazard-consequences",
+      "family": "F28.5",
+      "ownerLabel": "F19 environmental exposure and hazard consequences",
+      "ownerRuleIds": [
+        "F19"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Existing core checks",
+        "advanced": "Event records",
+        "simulation": "Event records",
+        "custom": "Mandatory applicable core"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 233
+    },
+    {
+      "id": "blackbox:f28:setting:f28-5:087-f19c-unified-hazard-procedure-and-profile-guidance",
+      "family": "F28.5",
+      "ownerLabel": "F19C unified hazard procedure and profile guidance",
+      "ownerRuleIds": [
+        "F19C"
+      ],
+      "presetValues": {
+        "quickStart": "Proposed",
+        "casual": "Proposed",
+        "standard": "Proposed",
+        "advanced": "Proposed",
+        "simulation": "Proposed",
+        "custom": "Explicit playtest only"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 234
+    },
+    {
+      "id": "blackbox:f28:setting:f28-5:088-f19d-exploration-activities-and-team-assistance-applications",
+      "family": "F28.5",
+      "ownerLabel": "F19D exploration activities and team assistance applications",
+      "ownerRuleIds": [
+        "F19D"
+      ],
+      "presetValues": {
+        "quickStart": "Scope approved; applications proposed",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Explicit playtest applications"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 235
+    },
+    {
+      "id": "blackbox:f28:setting:f28-5:089-f19d-extended-research-and-negotiations-applications",
+      "family": "F28.5",
+      "ownerLabel": "F19D extended research and negotiations applications",
+      "ownerRuleIds": [
+        "F19D"
+      ],
+      "presetValues": {
+        "quickStart": "Scope approved; applications proposed",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Explicit playtest applications"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 236
+    },
+    {
+      "id": "blackbox:f28:setting:f28-5:090-f19d-regional-map-grid-exploration",
+      "family": "F28.5",
+      "ownerLabel": "F19D regional map/grid exploration",
+      "ownerRuleIds": [
+        "F19D"
+      ],
+      "presetValues": {
+        "quickStart": "Proposed optional application",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Explicit playtest only"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 237
+    },
+    {
+      "id": "blackbox:f28:setting:f28-5:091-f19d-competitions-and-gatherings-applications",
+      "family": "F28.5",
+      "ownerLabel": "F19D competitions and gatherings applications",
+      "ownerRuleIds": [
+        "F19D"
+      ],
+      "presetValues": {
+        "quickStart": "Scope approved; applications proposed",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Explicit playtest applications"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 238
+    },
+    {
+      "id": "blackbox:f28:setting:f28-5:092-f20-resource-identity-stock-and-allocation",
+      "family": "F28.5",
+      "ownerLabel": "F20 resource identity, stock and allocation",
+      "ownerRuleIds": [
+        "F20"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Abstract rations",
+        "advanced": "Quantities and lots",
+        "simulation": "Detailed balances",
+        "custom": "Mandatory ledger integrity"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 239
+    },
+    {
+      "id": "blackbox:f28:setting:f28-5:093-f20-daily-food-water-demand-and-shortage",
+      "family": "F28.5",
+      "ownerLabel": "F20 daily food/water demand and shortage",
+      "ownerRuleIds": [
+        "F20"
+      ],
+      "presetValues": {
+        "quickStart": "Guided ticks",
+        "casual": "Compact ticks",
+        "standard": "Integer shortage ticks",
+        "advanced": "Fractional accounting",
+        "simulation": "Fractional accounting",
+        "custom": "Compatible accounting mode"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 240
+    },
+    {
+      "id": "blackbox:f28:setting:f28-5:094-f20-shelter-sanitation-and-energy-constraints",
+      "family": "F28.5",
+      "ownerLabel": "F20 shelter, sanitation and energy constraints",
+      "ownerRuleIds": [
+        "F20"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Contextual conditions",
+        "advanced": "Detailed records",
+        "simulation": "Detailed records",
+        "custom": "Applicable core constraints"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 241
+    },
+    {
+      "id": "blackbox:f28:setting:f28-5:095-f20-quality-expiry-and-spoilage",
+      "family": "F28.5",
+      "ownerLabel": "F20 quality, expiry and spoilage",
+      "ownerRuleIds": [
+        "F20"
+      ],
+      "presetValues": {
+        "quickStart": "Guided if relevant",
+        "casual": "Compact",
+        "standard": "Usability",
+        "advanced": "Quality and expiry",
+        "simulation": "Detailed lot records",
+        "custom": "Core plus compatible detail"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 242
+    },
+    {
+      "id": "blackbox:f28:setting:f28-5:096-f20-production-replenishment-and-loss",
+      "family": "F28.5",
+      "ownerLabel": "F20 production, replenishment and loss",
+      "ownerRuleIds": [
+        "F20"
+      ],
+      "presetValues": {
+        "quickStart": "Guided if relevant",
+        "casual": "Compact",
+        "standard": "Declared inputs/output",
+        "advanced": "Seasonal capacity",
+        "simulation": "Optional detailed yields/labor",
+        "custom": "Core plus compatible detail"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 243
+    },
+    {
+      "id": "blackbox:f28:setting:f28-5:097-f20a-twelve-fictional-disease-profiles",
+      "family": "F28.5",
+      "ownerLabel": "F20A twelve fictional disease profiles",
+      "ownerRuleIds": [
+        "F20A"
+      ],
+      "presetValues": {
+        "quickStart": "Retained catalogue",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Subject to table boundaries"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 244
+    },
+    {
+      "id": "blackbox:f28:setting:f28-5:098-f20a-granular-disease-parameters-and-epidemic-clocks",
+      "family": "F28.5",
+      "ownerLabel": "F20A granular disease parameters and epidemic clocks",
+      "ownerRuleIds": [
+        "F20A"
+      ],
+      "presetValues": {
+        "quickStart": "Proposed",
+        "casual": "Proposed",
+        "standard": "Proposed",
+        "advanced": "Proposed",
+        "simulation": "Proposed",
+        "custom": "Explicit playtest only"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 245
+    },
+    {
+      "id": "blackbox:f28:setting:f28-5:099-f20a-illness-related-stress-recovery",
+      "family": "F28.5",
+      "ownerLabel": "F20A illness-related stress recovery",
+      "ownerRuleIds": [
+        "F20A"
+      ],
+      "presetValues": {
+        "quickStart": "F14 unchanged",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Mandatory F14 when rest qualifies"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 246
+    },
+    {
+      "id": "blackbox:f28:setting:f28-6:100-f21-project-identity-and-prerequisites",
+      "family": "F28.6",
+      "ownerLabel": "F21 project identity and prerequisites",
+      "ownerRuleIds": [
+        "F21"
+      ],
+      "presetValues": {
+        "quickStart": "Guided if used",
+        "casual": "Compact",
+        "standard": "Recipe card",
+        "advanced": "Component records",
+        "simulation": "Linked production",
+        "custom": "Mandatory gates"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 268
+    },
+    {
+      "id": "blackbox:f28:setting:f28-6:101-f21-labor-elapsed-time-and-capacity",
+      "family": "F28.6",
+      "ownerLabel": "F21 labor, elapsed time and capacity",
+      "ownerRuleIds": [
+        "F21"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Completion block",
+        "advanced": "Worker schedules",
+        "simulation": "Workshop schedules",
+        "custom": "Mandatory actual time"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 269
+    },
+    {
+      "id": "blackbox:f28:setting:f28-6:102-f21-input-reservation-and-consumption",
+      "family": "F28.6",
+      "ownerLabel": "F21 input reservation and consumption",
+      "ownerRuleIds": [
+        "F21"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Declared inputs",
+        "advanced": "Stage records",
+        "simulation": "Linked lots",
+        "custom": "Mandatory stock integrity"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 270
+    },
+    {
+      "id": "blackbox:f28:setting:f28-6:103-f21-routine-guaranteed-standard",
+      "family": "F28.6",
+      "ownerLabel": "F21 routine guaranteed Standard",
+      "ownerRuleIds": [
+        "F21"
+      ],
+      "presetValues": {
+        "quickStart": "Available",
+        "casual": "Available",
+        "standard": "Available",
+        "advanced": "Available",
+        "simulation": "Available",
+        "custom": "Mandatory player choice when eligible"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 271
+    },
+    {
+      "id": "blackbox:f28:setting:f28-6:104-f21-uncertain-completion-and-workmanship",
+      "family": "F28.6",
+      "ownerLabel": "F21 uncertain completion and workmanship",
+      "ownerRuleIds": [
+        "F21"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "One canonical check per declared uncertainty",
+        "advanced": "Quality records",
+        "simulation": "Quality records",
+        "custom": "Approved resolution"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 272
+    },
+    {
+      "id": "blackbox:f28:setting:f28-6:105-f21-scale-and-competency-gates",
+      "family": "F28.6",
+      "ownerLabel": "F21 scale and competency gates",
+      "ownerRuleIds": [
+        "F21"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Approved scale table",
+        "advanced": "Detailed prerequisites",
+        "simulation": "Same",
+        "custom": "Mandatory gates"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 273
+    },
+    {
+      "id": "blackbox:f28:setting:f28-6:106-f21-substitutions-and-supervision",
+      "family": "F28.6",
+      "ownerLabel": "F21 substitutions and supervision",
+      "ownerRuleIds": [
+        "F21"
+      ],
+      "presetValues": {
+        "quickStart": "Guided if relevant",
+        "casual": "Compact",
+        "standard": "Validated substitution",
+        "advanced": "Component detail",
+        "simulation": "Supply chain detail",
+        "custom": "Approved modifiers only"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 274
+    },
+    {
+      "id": "blackbox:f28:setting:f28-6:107-f21-stages-rework-and-abandonment",
+      "family": "F28.6",
+      "ownerLabel": "F21 stages, rework and abandonment",
+      "ownerRuleIds": [
+        "F21"
+      ],
+      "presetValues": {
+        "quickStart": "Guided if relevant",
+        "casual": "Compact",
+        "standard": "Declared stages and costs",
+        "advanced": "Stage ledger",
+        "simulation": "Linked project ledger",
+        "custom": "Mandatory actual consequences"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 275
+    },
+    {
+      "id": "blackbox:f28:setting:f28-6:108-f21-repair-and-maintenance",
+      "family": "F28.6",
+      "ownerLabel": "F21 repair and maintenance",
+      "ownerRuleIds": [
+        "F21"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Instance condition",
+        "advanced": "Component/quality records",
+        "simulation": "Workshop scheduling",
+        "custom": "Mandatory instance identity"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 276
+    },
+    {
+      "id": "blackbox:f28:setting:f28-6:109-f21-manufacturing-output",
+      "family": "F28.6",
+      "ownerLabel": "F21 manufacturing output",
+      "ownerRuleIds": [
+        "F21"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Completed output lot",
+        "advanced": "Lot provenance",
+        "simulation": "Production chain",
+        "custom": "Mandatory unique output"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 277
+    },
+    {
+      "id": "blackbox:f28:setting:f28-6:110-f21-quality-sensitive-valuation",
+      "family": "F28.6",
+      "ownerLabel": "F21 quality-sensitive valuation",
+      "ownerRuleIds": [
+        "F21"
+      ],
+      "presetValues": {
+        "quickStart": "Actual quote",
+        "casual": "Same",
+        "standard": "Actual quote",
+        "advanced": "Quote detail",
+        "simulation": "Quote detail",
+        "custom": "F18 authority; multipliers proposed"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 278
+    },
+    {
+      "id": "blackbox:f28:setting:f28-6:111-f21-recovered-recipe-data",
+      "family": "F28.6",
+      "ownerLabel": "F21 recovered recipe data",
+      "ownerRuleIds": [
+        "F21"
+      ],
+      "presetValues": {
+        "quickStart": "Proposed content",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Explicit validation/playtest only"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 279
+    },
+    {
+      "id": "blackbox:f28:setting:f28-6:112-f22-construction-and-handover",
+      "family": "F28.6",
+      "ownerLabel": "F22 construction and handover",
+      "ownerRuleIds": [
+        "F22"
+      ],
+      "presetValues": {
+        "quickStart": "Guided if used",
+        "casual": "Compact",
+        "standard": "Size class and project queue",
+        "advanced": "Inspection and dependencies",
+        "simulation": "Linked infrastructure",
+        "custom": "Mandatory completion gates"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 280
+    },
+    {
+      "id": "blackbox:f28:setting:f28-6:113-f22-settlement-and-population-records",
+      "family": "F28.6",
+      "ownerLabel": "F22 settlement and population records",
+      "ownerRuleIds": [
+        "F22"
+      ],
+      "presetValues": {
+        "quickStart": "Guided if relevant",
+        "casual": "Compact",
+        "standard": "Summary",
+        "advanced": "Detailed records",
+        "simulation": "Linked trends",
+        "custom": "Mandatory actual events"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 281
+    },
+    {
+      "id": "blackbox:f28:setting:f28-6:114-f22-installed-operational-capacity-and-demand",
+      "family": "F28.6",
+      "ownerLabel": "F22 installed/operational capacity and demand",
+      "ownerRuleIds": [
+        "F22"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Service summary",
+        "advanced": "Capacity and staffing",
+        "simulation": "Infrastructure flows",
+        "custom": "Approved applicable calculation"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 282
+    },
+    {
+      "id": "blackbox:f28:setting:f28-6:115-f22-service-units-and-ratings",
+      "family": "F28.6",
+      "ownerLabel": "F22 service units and ratings",
+      "ownerRuleIds": [
+        "F22"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Approved service ratings",
+        "advanced": "Detailed service units",
+        "simulation": "Linked indicators",
+        "custom": "No independent rating"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 283
+    },
+    {
+      "id": "blackbox:f28:setting:f28-6:116-f22-labor-and-upkeep",
+      "family": "F28.6",
+      "ownerLabel": "F22 labor and upkeep",
+      "ownerRuleIds": [
+        "F22"
+      ],
+      "presetValues": {
+        "quickStart": "Guided if relevant",
+        "casual": "Compact",
+        "standard": "Declared commitments",
+        "advanced": "Labor/upkeep ledger",
+        "simulation": "Linked schedules",
+        "custom": "Approved applicable costs"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 284
+    },
+    {
+      "id": "blackbox:f28:setting:f28-6:117-f22-morale-and-reviews",
+      "family": "F28.6",
+      "ownerLabel": "F22 morale and reviews",
+      "ownerRuleIds": [
+        "F22"
+      ],
+      "presetValues": {
+        "quickStart": "Guided if relevant",
+        "casual": "Compact",
+        "standard": "Recorded event review",
+        "advanced": "Detailed review",
+        "simulation": "Linked world events",
+        "custom": "Approved review rules"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 285
+    },
+    {
+      "id": "blackbox:f28:setting:f28-6:118-f22a-property-business-hq-scope",
+      "family": "F28.6",
+      "ownerLabel": "F22A property/business/HQ scope",
+      "ownerRuleIds": [
+        "F22A"
+      ],
+      "presetValues": {
+        "quickStart": "Available if relevant",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Scope approved"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 286
+    },
+    {
+      "id": "blackbox:f28:setting:f28-6:119-f22a-detailed-property-operating-procedure",
+      "family": "F28.6",
+      "ownerLabel": "F22A detailed property operating procedure",
+      "ownerRuleIds": [
+        "F22A"
+      ],
+      "presetValues": {
+        "quickStart": "Proposed",
+        "casual": "Proposed",
+        "standard": "Proposed",
+        "advanced": "Proposed",
+        "simulation": "Proposed",
+        "custom": "Explicit playtest only"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 287
+    },
+    {
+      "id": "blackbox:f28:setting:f28-6:120-f22a-optional-business-demand-generation",
+      "family": "F28.6",
+      "ownerLabel": "F22A optional business demand generation",
+      "ownerRuleIds": [
+        "F22A"
+      ],
+      "presetValues": {
+        "quickStart": "Off unless selected",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Independently selectable"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 288
+    },
+    {
+      "id": "blackbox:f28:setting:f28-6:121-f22a-ownership-access-and-obligations",
+      "family": "F28.6",
+      "ownerLabel": "F22A ownership, access and obligations",
+      "ownerRuleIds": [
+        "F22A"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Existing F17/F18/F16 records",
+        "advanced": "Linked records",
+        "simulation": "Linked records",
+        "custom": "Mandatory authority and consent"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 289
+    },
+    {
+      "id": "blackbox:f28:setting:f28-7:122-f23-faction-identity-and-purpose",
+      "family": "F28.7",
+      "ownerLabel": "F23 faction identity and purpose",
+      "ownerRuleIds": [
+        "F23"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Goals and leadership",
+        "advanced": "Detailed records",
+        "simulation": "Internal divisions",
+        "custom": "Mandatory identity"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 311
+    },
+    {
+      "id": "blackbox:f28:setting:f28-7:123-f23-membership-and-assets",
+      "family": "F28.7",
+      "ownerLabel": "F23 membership and assets",
+      "ownerRuleIds": [
+        "F23"
+      ],
+      "presetValues": {
+        "quickStart": "Relevant summary",
+        "casual": "Compact",
+        "standard": "Ledger references",
+        "advanced": "Resource detail",
+        "simulation": "Regional competition",
+        "custom": "Mandatory provenance"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 312
+    },
+    {
+      "id": "blackbox:f28:setting:f28-7:124-f23-audience-standing",
+      "family": "F28.7",
+      "ownerLabel": "F23 audience standing",
+      "ownerRuleIds": [
+        "F23"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Scoped standing",
+        "advanced": "Relationship map",
+        "simulation": "Linked relationships",
+        "custom": "F16 scale"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 313
+    },
+    {
+      "id": "blackbox:f28:setting:f28-7:125-f23-hidden-objectives-and-standing",
+      "family": "F28.7",
+      "ownerLabel": "F23 hidden objectives and standing",
+      "ownerRuleIds": [
+        "F23"
+      ],
+      "presetValues": {
+        "quickStart": "GM only",
+        "casual": "GM only",
+        "standard": "GM only",
+        "advanced": "GM only",
+        "simulation": "GM only",
+        "custom": "Mandatory visibility"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 314
+    },
+    {
+      "id": "blackbox:f28:setting:f28-7:126-f23-independent-actions",
+      "family": "F28.7",
+      "ownerLabel": "F23 independent actions",
+      "ownerRuleIds": [
+        "F23"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Relevant objectives",
+        "advanced": "Projects/resources",
+        "simulation": "Linked regional actions",
+        "custom": "Actual prerequisites"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 315
+    },
+    {
+      "id": "blackbox:f28:setting:f28-7:127-f23-optional-progress-clocks",
+      "family": "F28.7",
+      "ownerLabel": "F23 optional progress clocks",
+      "ownerRuleIds": [
+        "F23"
+      ],
+      "presetValues": {
+        "quickStart": "Off unless selected",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Independently selectable"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 316
+    },
+    {
+      "id": "blackbox:f28:setting:f28-7:128-f23-review-and-labor",
+      "family": "F28.7",
+      "ownerLabel": "F23 review and labor",
+      "ownerRuleIds": [
+        "F23"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Approved intervals",
+        "advanced": "Scheduling detail",
+        "simulation": "Linked commitments",
+        "custom": "F11 authority"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 317
+    },
+    {
+      "id": "blackbox:f28:setting:f28-7:129-f23-succession-split-merger",
+      "family": "F28.7",
+      "ownerLabel": "F23 succession/split/merger",
+      "ownerRuleIds": [
+        "F23"
+      ],
+      "presetValues": {
+        "quickStart": "Guided if relevant",
+        "casual": "Compact",
+        "standard": "Event and transfer record",
+        "advanced": "Detailed provenance",
+        "simulation": "Linked organizational history",
+        "custom": "Mandatory integrity"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 318
+    },
+    {
+      "id": "blackbox:f28:setting:f28-7:130-f23a-helper-classifications-and-acquisition",
+      "family": "F28.7",
+      "ownerLabel": "F23A helper classifications and acquisition",
+      "ownerRuleIds": [
+        "F23A"
+      ],
+      "presetValues": {
+        "quickStart": "Proposed",
+        "casual": "Proposed",
+        "standard": "Proposed",
+        "advanced": "Proposed",
+        "simulation": "Proposed",
+        "custom": "Explicit playtest only"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 319
+    },
+    {
+      "id": "blackbox:f28:setting:f28-7:131-f23a-command-limits-and-direction",
+      "family": "F28.7",
+      "ownerLabel": "F23A command limits and direction",
+      "ownerRuleIds": [
+        "F23A"
+      ],
+      "presetValues": {
+        "quickStart": "Proposed",
+        "casual": "Proposed",
+        "standard": "Proposed",
+        "advanced": "Proposed",
+        "simulation": "Proposed",
+        "custom": "Explicit playtest only"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 320
+    },
+    {
+      "id": "blackbox:f28:setting:f28-7:132-f23a-pay-ratios-and-provisions",
+      "family": "F28.7",
+      "ownerLabel": "F23A pay ratios and provisions",
+      "ownerRuleIds": [
+        "F23A"
+      ],
+      "presetValues": {
+        "quickStart": "Proposed",
+        "casual": "Proposed",
+        "standard": "Proposed",
+        "advanced": "Proposed",
+        "simulation": "Proposed",
+        "custom": "Explicit playtest only"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 321
+    },
+    {
+      "id": "blackbox:f28:setting:f28-7:133-f23a-loyalty-defaults-and-departure-thresholds",
+      "family": "F28.7",
+      "ownerLabel": "F23A loyalty defaults and departure thresholds",
+      "ownerRuleIds": [
+        "F23A"
+      ],
+      "presetValues": {
+        "quickStart": "Proposed",
+        "casual": "Proposed",
+        "standard": "Proposed",
+        "advanced": "Proposed",
+        "simulation": "Proposed",
+        "custom": "Explicit playtest only"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 322
+    },
+    {
+      "id": "blackbox:f28:setting:f28-7:134-f11-f12-f13-f14-r02-existing-npc-action-harm-pressure-and-assist",
+      "family": "F28.7",
+      "ownerLabel": "F11/F12/F13/F14/R02 existing NPC action, harm, pressure and assistance rules",
+      "ownerRuleIds": [
+        "F11",
+        "F12",
+        "F13",
+        "F14",
+        "R02"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Owning rules",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Mandatory when applicable"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 323
+    },
+    {
+      "id": "blackbox:f28:setting:f28-7:135-f24-authoritative-entity-references",
+      "family": "F28.7",
+      "ownerLabel": "F24 authoritative entity references",
+      "ownerRuleIds": [
+        "F24"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Relevant state",
+        "advanced": "Regional records",
+        "simulation": "Linked flows",
+        "custom": "No shadow ledgers"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 324
+    },
+    {
+      "id": "blackbox:f28:setting:f28-7:136-f24-campaign-clock-and-event-queue",
+      "family": "F28.7",
+      "ownerLabel": "F24 campaign clock and event queue",
+      "ownerRuleIds": [
+        "F24"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Relevant event list",
+        "advanced": "Regional clocks",
+        "simulation": "Linked events",
+        "custom": "F11 authority"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 325
+    },
+    {
+      "id": "blackbox:f28:setting:f28-7:137-f24-prerequisites-and-blocked-events",
+      "family": "F28.7",
+      "ownerLabel": "F24 prerequisites and blocked events",
+      "ownerRuleIds": [
+        "F24"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Event review",
+        "advanced": "Dependency detail",
+        "simulation": "Linked dependencies",
+        "custom": "Mandatory"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 326
+    },
+    {
+      "id": "blackbox:f28:setting:f28-7:138-f24-simultaneous-event-conflicts",
+      "family": "F28.7",
+      "ownerLabel": "F24 simultaneous event conflicts",
+      "ownerRuleIds": [
+        "F24"
+      ],
+      "presetValues": {
+        "quickStart": "GM adjudication",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Mandatory"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 327
+    },
+    {
+      "id": "blackbox:f28:setting:f28-7:139-f24-event-identity-and-causal-triggers",
+      "family": "F28.7",
+      "ownerLabel": "F24 event identity and causal triggers",
+      "ownerRuleIds": [
+        "F24"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Event history",
+        "advanced": "Causal links",
+        "simulation": "Linked triggers",
+        "custom": "Mandatory replay protection"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 328
+    },
+    {
+      "id": "blackbox:f28:setting:f28-7:140-f24-actual-state-versus-knowledge",
+      "family": "F28.7",
+      "ownerLabel": "F24 actual state versus knowledge",
+      "ownerRuleIds": [
+        "F24"
+      ],
+      "presetValues": {
+        "quickStart": "Separate",
+        "casual": "Separate",
+        "standard": "Separate",
+        "advanced": "Separate",
+        "simulation": "Separate",
+        "custom": "Mandatory privacy"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 329
+    },
+    {
+      "id": "blackbox:f28:setting:f28-7:141-f24-regional-indicators-and-era-eligibility",
+      "family": "F28.7",
+      "ownerLabel": "F24 regional indicators and era eligibility",
+      "ownerRuleIds": [
+        "F24"
+      ],
+      "presetValues": {
+        "quickStart": "Guided if relevant",
+        "casual": "Compact",
+        "standard": "Relevant indicators",
+        "advanced": "Regional trends",
+        "simulation": "Relevant linked flows",
+        "custom": "Approved thresholds"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 330
+    },
+    {
+      "id": "blackbox:f28:setting:f28-7:142-f24-collapse-scenarios-and-overlays",
+      "family": "F28.7",
+      "ownerLabel": "F24 collapse scenarios and overlays",
+      "ownerRuleIds": [
+        "F24"
+      ],
+      "presetValues": {
+        "quickStart": "Optional direction",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "No compulsory collapse"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 331
+    },
+    {
+      "id": "blackbox:f28:setting:f28-7:143-f24-snapshots-and-corrections",
+      "family": "F28.7",
+      "ownerLabel": "F24 snapshots and corrections",
+      "ownerRuleIds": [
+        "F24"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Audited history",
+        "advanced": "Detailed snapshots",
+        "simulation": "Linked history",
+        "custom": "Mandatory continuity"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 332
+    },
+    {
+      "id": "blackbox:f28:setting:f28-8:144-f25-anomaly-horror-opt-in",
+      "family": "F28.8",
+      "ownerLabel": "F25 anomaly/horror opt-in",
+      "ownerRuleIds": [
+        "F25"
+      ],
+      "presetValues": {
+        "quickStart": "Off unless agreed",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Independent consent"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 353
+    },
+    {
+      "id": "blackbox:f28:setting:f28-8:145-f25-dossier-truth-and-limits",
+      "family": "F28.8",
+      "ownerLabel": "F25 dossier truth and limits",
+      "ownerRuleIds": [
+        "F25"
+      ],
+      "presetValues": {
+        "quickStart": "Guided if enabled",
+        "casual": "Compact",
+        "standard": "Narrative dossier",
+        "advanced": "Exposure records",
+        "simulation": "Relevant event detail",
+        "custom": "Mandatory limits/privacy"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 354
+    },
+    {
+      "id": "blackbox:f28:setting:f28-8:146-f25-discovery-and-counterplay",
+      "family": "F28.8",
+      "ownerLabel": "F25 discovery and counterplay",
+      "ownerRuleIds": [
+        "F25"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "F15 routes",
+        "advanced": "Investigation records",
+        "simulation": "Linked evidence",
+        "custom": "Mandatory feasible routes"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 355
+    },
+    {
+      "id": "blackbox:f28:setting:f28-8:147-f25-exposure-and-pressure",
+      "family": "F28.8",
+      "ownerLabel": "F25 exposure and pressure",
+      "ownerRuleIds": [
+        "F25"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "F14 conditions",
+        "advanced": "Exposure history",
+        "simulation": "Relevant event tracking",
+        "custom": "F14 authority"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 356
+    },
+    {
+      "id": "blackbox:f28:setting:f28-8:148-f25-recovery-and-harm",
+      "family": "F28.8",
+      "ownerLabel": "F25 recovery and harm",
+      "ownerRuleIds": [
+        "F25"
+      ],
+      "presetValues": {
+        "quickStart": "Owning rules",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "No alternate recovery"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 357
+    },
+    {
+      "id": "blackbox:f28:setting:f28-8:149-f25-tone-and-boundaries",
+      "family": "F28.8",
+      "ownerLabel": "F25 tone and boundaries",
+      "ownerRuleIds": [
+        "F25"
+      ],
+      "presetValues": {
+        "quickStart": "Agreed",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Mandatory consent"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 358
+    },
+    {
+      "id": "blackbox:f28:setting:f28-8:150-f26-adventure-contract",
+      "family": "F28.8",
+      "ownerLabel": "F26 adventure contract",
+      "ownerRuleIds": [
+        "F26"
+      ],
+      "presetValues": {
+        "quickStart": "Guided starter",
+        "casual": "Compact",
+        "standard": "Concise scenario",
+        "advanced": "Branching dependencies",
+        "simulation": "Persistent links",
+        "custom": "Mandatory applicable references"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 359
+    },
+    {
+      "id": "blackbox:f28:setting:f28-8:151-f26-preparation-and-clue-redundancy",
+      "family": "F28.8",
+      "ownerLabel": "F26 preparation and clue redundancy",
+      "ownerRuleIds": [
+        "F26"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Feasibility review",
+        "advanced": "Dependency map",
+        "simulation": "Linked world state",
+        "custom": "F15 authority"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 360
+    },
+    {
+      "id": "blackbox:f28:setting:f28-8:152-f26-character-entry-and-scaling",
+      "family": "F28.8",
+      "ownerLabel": "F26 character entry and scaling",
+      "ownerRuleIds": [
+        "F26"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "F07 and declared circumstances",
+        "advanced": "Detailed resources",
+        "simulation": "Linked resources",
+        "custom": "No forced occupation"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 361
+    },
+    {
+      "id": "blackbox:f28:setting:f28-8:153-f26-missions-and-employment",
+      "family": "F28.8",
+      "ownerLabel": "F26 missions and employment",
+      "ownerRuleIds": [
+        "F26"
+      ],
+      "presetValues": {
+        "quickStart": "Guided if relevant",
+        "casual": "Compact",
+        "standard": "Relevant offers",
+        "advanced": "Assignment records",
+        "simulation": "Linked work/events",
+        "custom": "Voluntary participation"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 362
+    },
+    {
+      "id": "blackbox:f28:setting:f28-8:154-f26-software-board-generation",
+      "family": "F28.8",
+      "ownerLabel": "F26 software board generation",
+      "ownerRuleIds": [
+        "F26"
+      ],
+      "presetValues": {
+        "quickStart": "Configurable if used",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Independent setting"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 363
+    },
+    {
+      "id": "blackbox:f28:setting:f28-8:155-f26-personal-objectives-and-handouts",
+      "family": "F28.8",
+      "ownerLabel": "F26 personal objectives and handouts",
+      "ownerRuleIds": [
+        "F26"
+      ],
+      "presetValues": {
+        "quickStart": "Private unless shared",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Mandatory visibility"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 364
+    },
+    {
+      "id": "blackbox:f28:setting:f28-8:156-f26-session-closure",
+      "family": "F28.8",
+      "ownerLabel": "F26 session closure",
+      "ownerRuleIds": [
+        "F26"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "Consequences and review",
+        "advanced": "Branch history",
+        "simulation": "Linked world updates",
+        "custom": "F10/F24 authority"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 365
+    },
+    {
+      "id": "blackbox:f28:setting:f28-8:157-f26-open-world-creation",
+      "family": "F28.8",
+      "ownerLabel": "F26 open-world creation",
+      "ownerRuleIds": [
+        "F26"
+      ],
+      "presetValues": {
+        "quickStart": "Guided",
+        "casual": "Compact",
+        "standard": "GM-18",
+        "advanced": "Detailed continuity",
+        "simulation": "Persistent links",
+        "custom": "No mandatory adventure"
+      },
+      "approvalStatus": "proposed",
+      "sourceLine": 366
+    },
+    {
+      "id": "blackbox:f28:setting:f28-8:158-f26-collapse-overlays",
+      "family": "F28.8",
+      "ownerLabel": "F26 collapse overlays",
+      "ownerRuleIds": [
+        "F26"
+      ],
+      "presetValues": {
+        "quickStart": "Off unless chosen",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Independent campaign choice"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 367
+    },
+    {
+      "id": "blackbox:f28:setting:f28-8:159-f27-content-layers",
+      "family": "F28.8",
+      "ownerLabel": "F27 content layers",
+      "ownerRuleIds": [
+        "F27"
+      ],
+      "presetValues": {
+        "quickStart": "If used",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Mandatory precedence"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 368
+    },
+    {
+      "id": "blackbox:f28:setting:f28-8:160-f27-namespaced-identity-version",
+      "family": "F28.8",
+      "ownerLabel": "F27 namespaced identity/version",
+      "ownerRuleIds": [
+        "F27"
+      ],
+      "presetValues": {
+        "quickStart": "If used",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Mandatory provenance"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 369
+    },
+    {
+      "id": "blackbox:f28:setting:f28-8:161-f27-package-manifest-and-validation",
+      "family": "F28.8",
+      "ownerLabel": "F27 package manifest and validation",
+      "ownerRuleIds": [
+        "F27"
+      ],
+      "presetValues": {
+        "quickStart": "If used",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Mandatory validation"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 370
+    },
+    {
+      "id": "blackbox:f28:setting:f28-8:162-f27-override-conflicts-dependencies",
+      "family": "F28.8",
+      "ownerLabel": "F27 override conflicts/dependencies",
+      "ownerRuleIds": [
+        "F27"
+      ],
+      "presetValues": {
+        "quickStart": "If used",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Mandatory closure"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 371
+    },
+    {
+      "id": "blackbox:f28:setting:f28-8:163-f27-activation-and-disable",
+      "family": "F28.8",
+      "ownerLabel": "F27 activation and disable",
+      "ownerRuleIds": [
+        "F27"
+      ],
+      "presetValues": {
+        "quickStart": "GM approved",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Mandatory safe migration"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 372
+    },
+    {
+      "id": "blackbox:f28:setting:f28-8:164-f27-offline-export-and-rights",
+      "family": "F28.8",
+      "ownerLabel": "F27 offline export and rights",
+      "ownerRuleIds": [
+        "F27"
+      ],
+      "presetValues": {
+        "quickStart": "If used",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "F30 authority"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 373
+    },
+    {
+      "id": "blackbox:f28:setting:f28-8:165-f27-creator-templates-and-conversions",
+      "family": "F28.8",
+      "ownerLabel": "F27 creator templates and conversions",
+      "ownerRuleIds": [
+        "F27"
+      ],
+      "presetValues": {
+        "quickStart": "Optional",
+        "casual": "Same",
+        "standard": "Same",
+        "advanced": "Same",
+        "simulation": "Same",
+        "custom": "Explicit compatibility"
+      },
+      "approvalStatus": "owner-governed",
+      "sourceLine": 374
+    }
+  ],
+  "configurationOptions": [
+    {
+      "id": "blackbox:f28:option:f07a-gentle-death-no-death",
+      "label": "F07A Gentle death / No death",
+      "ownerRuleIds": [
+        "F07A"
+      ],
+      "status": "approved",
+      "selection": "Independent campaign/table agreement recorded before play; not derived from complexity.",
+      "defaultPolicy": "independent-opt-in",
+      "sourceLine": 765,
+      "dependencies": [
+        {
+          "ruleId": "F07A",
+          "version": "git:8bb226c8fbad36bd285de295324db9a045b1ee07",
+          "kind": "owner"
+        },
+        {
+          "ruleId": "F13",
+          "version": "git:e5894ae5dba51ffdf55352713207e685ffc362cc",
+          "kind": "canonical-prerequisite"
+        }
+      ],
+      "moduleDependencies": [],
+      "conflicts": [],
+      "presetActivation": {
+        "quickStart": false,
+        "casual": false,
+        "standard": false,
+        "advanced": false,
+        "simulation": false,
+        "custom": "separate-setting"
+      },
+      "dimension": "session-zero",
+      "availablePresets": []
+    },
+    {
+      "id": "blackbox:f28:option:r02-push-and-r04-circumstance-d20",
+      "label": "R02 Push and R04 circumstance D20",
+      "ownerRuleIds": [
+        "R02",
+        "R04"
+      ],
+      "status": "owner-governed",
+      "selection": "Independent optional selections under their owning rules; never inferred from preset.",
+      "defaultPolicy": "independent-opt-in",
+      "sourceLine": 766,
+      "dependencies": [
+        {
+          "ruleId": "R02",
+          "version": "git:53b8a194d902613e81c8943cc67dcf1b002a955e",
+          "kind": "owner"
+        },
+        {
+          "ruleId": "R04",
+          "version": "git:53b8a194d902613e81c8943cc67dcf1b002a955e",
+          "kind": "canonical-prerequisite"
+        }
+      ],
+      "moduleDependencies": [],
+      "conflicts": [],
+      "presetActivation": {
+        "quickStart": false,
+        "casual": false,
+        "standard": false,
+        "advanced": false,
+        "simulation": false,
+        "custom": "separate-setting"
+      },
+      "dimension": "independent-rule",
+      "availablePresets": []
+    },
+    {
+      "id": "blackbox:f28:option:f12c-minor-npc-group-abstraction",
+      "label": "F12C minor NPC/group abstraction",
+      "ownerRuleIds": [
+        "F12C"
+      ],
+      "status": "owner-governed",
+      "selection": "GM abstraction available where useful; named NPCs retain full records.",
+      "defaultPolicy": "owner-governed",
+      "sourceLine": 767,
+      "dependencies": [
+        {
+          "ruleId": "F12C",
+          "version": "git:2801843d6f90430959f391f5f7266c59be762c06",
+          "kind": "owner"
+        }
+      ],
+      "moduleDependencies": [],
+      "conflicts": [],
+      "presetActivation": {
+        "quickStart": false,
+        "casual": false,
+        "standard": false,
+        "advanced": false,
+        "simulation": false,
+        "custom": "separate-setting"
+      },
+      "dimension": "independent-rule",
+      "availablePresets": []
+    },
+    {
+      "id": "blackbox:f28:option:f12c-force-clashes",
+      "label": "F12C force clashes",
+      "ownerRuleIds": [
+        "F12C"
+      ],
+      "status": "provisional",
+      "selection": "Optional provisional use only under its recorded approval boundary; never a mandatory Simulation feature.",
+      "defaultPolicy": "owner-governed",
+      "sourceLine": 768,
+      "dependencies": [
+        {
+          "ruleId": "F12C",
+          "version": "git:2801843d6f90430959f391f5f7266c59be762c06",
+          "kind": "owner"
+        },
+        {
+          "ruleId": "F12",
+          "version": "git:d083350a4e316d9e64b6fbeda8d585f18229e8a1",
+          "kind": "canonical-prerequisite"
+        },
+        {
+          "ruleId": "F23",
+          "version": "git:19a35f0a61727c46dbb1bafd6bad66faef5e7440",
+          "kind": "canonical-prerequisite"
+        }
+      ],
+      "moduleDependencies": [],
+      "conflicts": [],
+      "presetActivation": {
+        "quickStart": false,
+        "casual": false,
+        "standard": false,
+        "advanced": false,
+        "simulation": false,
+        "custom": "blocked-unless-explicit-playtest"
+      },
+      "dimension": "independent-rule",
+      "availablePresets": []
+    },
+    {
+      "id": "blackbox:f28:option:f14-persistent-pressure-conditions",
+      "label": "F14 persistent pressure conditions",
+      "ownerRuleIds": [
+        "F14"
+      ],
+      "status": "owner-governed",
+      "selection": "Requires player/GM agreement; no automatic diagnosis or forced behavior.",
+      "defaultPolicy": "owner-governed",
+      "sourceLine": 769,
+      "dependencies": [
+        {
+          "ruleId": "F14",
+          "version": "git:418caddd83294fd7c9a048169f5edc6187e80f03",
+          "kind": "owner"
+        }
+      ],
+      "moduleDependencies": [],
+      "conflicts": [],
+      "presetActivation": {
+        "quickStart": false,
+        "casual": false,
+        "standard": false,
+        "advanced": false,
+        "simulation": false,
+        "custom": "separate-setting"
+      },
+      "dimension": "independent-rule",
+      "availablePresets": []
+    },
+    {
+      "id": "blackbox:f28:option:f16-contextual-standing-modifier-and-gm-18-starting-rank-table",
+      "label": "F16 contextual standing modifier and GM-18 starting-rank table",
+      "ownerRuleIds": [
+        "F16"
+      ],
+      "status": "owner-governed",
+      "selection": "Independent choices; optional starting-rank use remains subject to its playtest status.",
+      "defaultPolicy": "independent-opt-in",
+      "sourceLine": 770,
+      "dependencies": [
+        {
+          "ruleId": "F16",
+          "version": "git:457fbb0f561cc7b1d5283361cc56644e0433ce46",
+          "kind": "owner"
+        }
+      ],
+      "moduleDependencies": [],
+      "conflicts": [],
+      "presetActivation": {
+        "quickStart": false,
+        "casual": false,
+        "standard": false,
+        "advanced": false,
+        "simulation": false,
+        "custom": "separate-setting"
+      },
+      "dimension": "independent-rule",
+      "availablePresets": []
+    },
+    {
+      "id": "blackbox:f28:option:f17-optional-native-notifications",
+      "label": "F17 optional native notifications",
+      "ownerRuleIds": [
+        "F17"
+      ],
+      "status": "software-only",
+      "selection": "User-controlled software preference, not a tabletop rules module.",
+      "defaultPolicy": "owner-governed",
+      "sourceLine": 771,
+      "dependencies": [
+        {
+          "ruleId": "F17",
+          "version": "git:d85c00ca08ba1593050fc9ecf64bdf22f9b724d5",
+          "kind": "owner"
+        }
+      ],
+      "moduleDependencies": [],
+      "conflicts": [],
+      "presetActivation": {
+        "quickStart": false,
+        "casual": false,
+        "standard": false,
+        "advanced": false,
+        "simulation": false,
+        "custom": "separate-setting"
+      },
+      "dimension": "software",
+      "availablePresets": []
+    },
+    {
+      "id": "blackbox:f28:option:f17a-encumbrance",
+      "label": "F17A encumbrance",
+      "ownerRuleIds": [
+        "F17A"
+      ],
+      "status": "approved",
+      "selection": "Approved optional Advanced/Simulation detail; off in Quick Start/Casual/Standard; Custom may select compatible detail.",
+      "defaultPolicy": "owner-governed",
+      "sourceLine": 772,
+      "dependencies": [
+        {
+          "ruleId": "F17A",
+          "version": "git:be768daabd9faa7132f53a4d7fa561cff0a1931f",
+          "kind": "owner"
+        },
+        {
+          "ruleId": "F17",
+          "version": "git:d85c00ca08ba1593050fc9ecf64bdf22f9b724d5",
+          "kind": "canonical-prerequisite"
+        },
+        {
+          "ruleId": "F19B",
+          "version": "git:87ca9de8e0d91d2eae7ec5ad1b9a881bd382c2f8",
+          "kind": "canonical-prerequisite"
+        },
+        {
+          "ruleId": "F11",
+          "version": "git:fb5d7b5ee6299c8f953ca85b33336002ea17c6a3",
+          "kind": "canonical-prerequisite"
+        },
+        {
+          "ruleId": "F12",
+          "version": "git:d083350a4e316d9e64b6fbeda8d585f18229e8a1",
+          "kind": "canonical-prerequisite"
+        }
+      ],
+      "moduleDependencies": [],
+      "conflicts": [],
+      "presetActivation": {
+        "quickStart": false,
+        "casual": false,
+        "standard": false,
+        "advanced": true,
+        "simulation": true,
+        "custom": "explicit-selection"
+      },
+      "dimension": "complexity",
+      "availablePresets": [
+        "advanced",
+        "simulation",
+        "custom"
+      ]
+    },
+    {
+      "id": "blackbox:f28:option:f18-means-0-6",
+      "label": "F18 Means 0–6",
+      "ownerRuleIds": [
+        "F18"
+      ],
+      "status": "owner-governed",
+      "selection": "Independent campaign accounting alternative; mutually exclusive with cash accounting.",
+      "defaultPolicy": "independent-opt-in",
+      "sourceLine": 773,
+      "dependencies": [
+        {
+          "ruleId": "F18",
+          "version": "git:e67e30065937c1d9c24184a6b98c488d8479efd1",
+          "kind": "owner"
+        }
+      ],
+      "moduleDependencies": [],
+      "conflicts": [
+        {
+          "type": "campaign-setting",
+          "key": "accountingMode",
+          "value": "cash"
+        }
+      ],
+      "presetActivation": {
+        "quickStart": false,
+        "casual": false,
+        "standard": false,
+        "advanced": false,
+        "simulation": false,
+        "custom": "separate-setting"
+      },
+      "dimension": "independent-rule",
+      "availablePresets": []
+    },
+    {
+      "id": "blackbox:f28:option:f18b-financing-numerical-defaults",
+      "label": "F18B financing numerical defaults",
+      "ownerRuleIds": [
+        "F18B"
+      ],
+      "status": "proposed",
+      "selection": "Proposed until expressly ratified; no preset activates them as approved numbers.",
+      "defaultPolicy": "owner-governed",
+      "sourceLine": 774,
+      "dependencies": [
+        {
+          "ruleId": "F18B",
+          "version": "git:a3e783228949726e939e42b93bcccee0e430deb9",
+          "kind": "owner"
+        }
+      ],
+      "moduleDependencies": [],
+      "conflicts": [],
+      "presetActivation": {
+        "quickStart": false,
+        "casual": false,
+        "standard": false,
+        "advanced": false,
+        "simulation": false,
+        "custom": "blocked-unless-explicit-playtest"
+      },
+      "dimension": "independent-rule",
+      "availablePresets": []
+    },
+    {
+      "id": "blackbox:f28:option:f19a-mounted-numerical-procedures",
+      "label": "F19A mounted numerical procedures",
+      "ownerRuleIds": [
+        "F19A"
+      ],
+      "status": "proposed",
+      "selection": "Proposed; the horses-only riding restriction remains universal.",
+      "defaultPolicy": "owner-governed",
+      "sourceLine": 775,
+      "dependencies": [
+        {
+          "ruleId": "F19A",
+          "version": "git:4cb7787fd8a024b26790a26bb67713f90778e841",
+          "kind": "owner"
+        },
+        {
+          "ruleId": "F19",
+          "version": "git:1301f2377c922418c3774ee882886cc61b0bf6a1",
+          "kind": "canonical-prerequisite"
+        },
+        {
+          "ruleId": "F12B",
+          "version": "git:36ff6794e8649b0ebbe46c7c6585ae7f19843b4b",
+          "kind": "canonical-prerequisite"
+        }
+      ],
+      "moduleDependencies": [],
+      "conflicts": [],
+      "presetActivation": {
+        "quickStart": false,
+        "casual": false,
+        "standard": false,
+        "advanced": false,
+        "simulation": false,
+        "custom": "blocked-unless-explicit-playtest"
+      },
+      "dimension": "independent-rule",
+      "availablePresets": []
+    },
+    {
+      "id": "blackbox:f28:option:f19b-travel-detail",
+      "label": "F19B travel detail",
+      "ownerRuleIds": [
+        "F19B"
+      ],
+      "status": "approved",
+      "selection": "Use the approved travel reference where applicable; presentation/record depth may vary, without stacking load/exertion effects.",
+      "defaultPolicy": "owner-governed",
+      "sourceLine": 776,
+      "dependencies": [
+        {
+          "ruleId": "F19B",
+          "version": "git:87ca9de8e0d91d2eae7ec5ad1b9a881bd382c2f8",
+          "kind": "owner"
+        },
+        {
+          "ruleId": "F19",
+          "version": "git:1301f2377c922418c3774ee882886cc61b0bf6a1",
+          "kind": "canonical-prerequisite"
+        },
+        {
+          "ruleId": "F17A",
+          "version": "git:be768daabd9faa7132f53a4d7fa561cff0a1931f",
+          "kind": "canonical-prerequisite"
+        }
+      ],
+      "moduleDependencies": [],
+      "conflicts": [],
+      "presetActivation": {
+        "quickStart": false,
+        "casual": false,
+        "standard": false,
+        "advanced": false,
+        "simulation": false,
+        "custom": "separate-setting"
+      },
+      "dimension": "independent-rule",
+      "availablePresets": []
+    },
+    {
+      "id": "blackbox:f28:option:f19c-environmental-hazard-procedure",
+      "label": "F19C environmental hazard procedure",
+      "ownerRuleIds": [
+        "F19C"
+      ],
+      "status": "proposed",
+      "selection": "Proposed; existing F12/F13/F14 rules remain applicable.",
+      "defaultPolicy": "owner-governed",
+      "sourceLine": 777,
+      "dependencies": [
+        {
+          "ruleId": "F19C",
+          "version": "git:997e8fc62b1b9cac3294f637dd9051e0a73c5b25",
+          "kind": "owner"
+        },
+        {
+          "ruleId": "F19",
+          "version": "git:1301f2377c922418c3774ee882886cc61b0bf6a1",
+          "kind": "canonical-prerequisite"
+        },
+        {
+          "ruleId": "F12",
+          "version": "git:d083350a4e316d9e64b6fbeda8d585f18229e8a1",
+          "kind": "canonical-prerequisite"
+        },
+        {
+          "ruleId": "F13",
+          "version": "git:e5894ae5dba51ffdf55352713207e685ffc362cc",
+          "kind": "canonical-prerequisite"
+        },
+        {
+          "ruleId": "F14",
+          "version": "git:418caddd83294fd7c9a048169f5edc6187e80f03",
+          "kind": "canonical-prerequisite"
+        }
+      ],
+      "moduleDependencies": [],
+      "conflicts": [],
+      "presetActivation": {
+        "quickStart": false,
+        "casual": false,
+        "standard": false,
+        "advanced": false,
+        "simulation": false,
+        "custom": "blocked-unless-explicit-playtest"
+      },
+      "dimension": "independent-rule",
+      "availablePresets": []
+    },
+    {
+      "id": "blackbox:f28:option:f19d-detailed-exploration-applications",
+      "label": "F19D detailed exploration applications",
+      "ownerRuleIds": [
+        "F19D"
+      ],
+      "status": "proposed",
+      "selection": "Scope approved; working applications remain proposed for playtest.",
+      "defaultPolicy": "owner-governed",
+      "sourceLine": 778,
+      "dependencies": [
+        {
+          "ruleId": "F19D",
+          "version": "git:07a8b77c7323c57e61d97380214ffbf5f300604a",
+          "kind": "owner"
+        },
+        {
+          "ruleId": "F19",
+          "version": "git:1301f2377c922418c3774ee882886cc61b0bf6a1",
+          "kind": "canonical-prerequisite"
+        },
+        {
+          "ruleId": "F11",
+          "version": "git:fb5d7b5ee6299c8f953ca85b33336002ea17c6a3",
+          "kind": "canonical-prerequisite"
+        },
+        {
+          "ruleId": "R02",
+          "version": "git:53b8a194d902613e81c8943cc67dcf1b002a955e",
+          "kind": "canonical-prerequisite"
+        },
+        {
+          "ruleId": "F15",
+          "version": "git:bdd746123ed1cbc6c59888cff412e2901b4038fa",
+          "kind": "canonical-prerequisite"
+        }
+      ],
+      "moduleDependencies": [],
+      "conflicts": [],
+      "presetActivation": {
+        "quickStart": false,
+        "casual": false,
+        "standard": false,
+        "advanced": false,
+        "simulation": false,
+        "custom": "blocked-unless-explicit-playtest"
+      },
+      "dimension": "independent-rule",
+      "availablePresets": []
+    },
+    {
+      "id": "blackbox:f28:option:f20a-twelve-disease-profiles",
+      "label": "F20A twelve disease profiles",
+      "ownerRuleIds": [
+        "F20A"
+      ],
+      "status": "proposed",
+      "selection": "Catalogue inclusion retained; detailed disease parameters and epidemic clocks remain proposed; table boundaries apply.",
+      "defaultPolicy": "owner-governed",
+      "sourceLine": 779,
+      "dependencies": [
+        {
+          "ruleId": "F20A",
+          "version": "git:71b28ab65e88374c81bc7a7bdc3b0e0d2bf732df",
+          "kind": "owner"
+        }
+      ],
+      "moduleDependencies": [],
+      "conflicts": [],
+      "presetActivation": {
+        "quickStart": false,
+        "casual": false,
+        "standard": false,
+        "advanced": false,
+        "simulation": false,
+        "custom": "blocked-unless-explicit-playtest"
+      },
+      "dimension": "independent-rule",
+      "availablePresets": []
+    },
+    {
+      "id": "blackbox:f28:option:f21-workmanship-quality-detail",
+      "label": "F21 workmanship/quality detail",
+      "ownerRuleIds": [
+        "F21"
+      ],
+      "status": "approved",
+      "selection": "Use only the approved D100 roll-under procedure and declared recipe consequences; playtest remains required.",
+      "defaultPolicy": "owner-governed",
+      "sourceLine": 780,
+      "dependencies": [
+        {
+          "ruleId": "F21",
+          "version": "git:9b0e0c832eee55cfab7a3f5598e0e145d6a2d6e9",
+          "kind": "owner"
+        }
+      ],
+      "moduleDependencies": [],
+      "conflicts": [],
+      "presetActivation": {
+        "quickStart": false,
+        "casual": false,
+        "standard": false,
+        "advanced": false,
+        "simulation": false,
+        "custom": "separate-setting"
+      },
+      "dimension": "independent-rule",
+      "availablePresets": []
+    },
+    {
+      "id": "blackbox:f28:option:f22a-optional-business-demand-roll",
+      "label": "F22A optional business-demand roll",
+      "ownerRuleIds": [
+        "F22A"
+      ],
+      "status": "owner-governed",
+      "selection": "Independent opt-in in any preset; not automatically enabled by Advanced/Simulation.",
+      "defaultPolicy": "independent-opt-in",
+      "sourceLine": 781,
+      "dependencies": [
+        {
+          "ruleId": "F22A",
+          "version": "git:b3def53e81b9bb5adbb3ab43ecab7b964414ff13",
+          "kind": "owner"
+        },
+        {
+          "ruleId": "F22",
+          "version": "git:b62b3ba5e5761dd32a3105b841a50a1aa7ff0d7f",
+          "kind": "canonical-prerequisite"
+        },
+        {
+          "ruleId": "F18",
+          "version": "git:e67e30065937c1d9c24184a6b98c488d8479efd1",
+          "kind": "canonical-prerequisite"
+        },
+        {
+          "ruleId": "F20",
+          "version": "git:e7ccd93fc2325d7e8aa2ffba991636048e96e4a3",
+          "kind": "canonical-prerequisite"
+        }
+      ],
+      "moduleDependencies": [],
+      "conflicts": [],
+      "presetActivation": {
+        "quickStart": false,
+        "casual": false,
+        "standard": false,
+        "advanced": false,
+        "simulation": false,
+        "custom": "separate-setting"
+      },
+      "dimension": "independent-rule",
+      "availablePresets": []
+    },
+    {
+      "id": "blackbox:f28:option:f23-optional-faction-progress-clocks",
+      "label": "F23 optional faction progress clocks",
+      "ownerRuleIds": [
+        "F23"
+      ],
+      "status": "owner-governed",
+      "selection": "Independent per-project use with a declared positive-integer target; no universal clock length.",
+      "defaultPolicy": "independent-opt-in",
+      "sourceLine": 782,
+      "dependencies": [
+        {
+          "ruleId": "F23",
+          "version": "git:19a35f0a61727c46dbb1bafd6bad66faef5e7440",
+          "kind": "owner"
+        }
+      ],
+      "moduleDependencies": [],
+      "conflicts": [],
+      "presetActivation": {
+        "quickStart": false,
+        "casual": false,
+        "standard": false,
+        "advanced": false,
+        "simulation": false,
+        "custom": "separate-setting"
+      },
+      "dimension": "independent-rule",
+      "availablePresets": []
+    },
+    {
+      "id": "blackbox:f28:option:f23a-helpers",
+      "label": "F23A helpers",
+      "ownerRuleIds": [
+        "F23A"
+      ],
+      "status": "proposed",
+      "selection": "Proposed framework and numerical procedures; no official preset activates them pending ratification/playtest.",
+      "defaultPolicy": "owner-governed",
+      "sourceLine": 783,
+      "dependencies": [
+        {
+          "ruleId": "F23A",
+          "version": "git:003dcc29f172a74e84b2467554e01a27770fb675",
+          "kind": "owner"
+        },
+        {
+          "ruleId": "F23",
+          "version": "git:19a35f0a61727c46dbb1bafd6bad66faef5e7440",
+          "kind": "canonical-prerequisite"
+        },
+        {
+          "ruleId": "F16",
+          "version": "git:457fbb0f561cc7b1d5283361cc56644e0433ce46",
+          "kind": "canonical-prerequisite"
+        },
+        {
+          "ruleId": "F18",
+          "version": "git:e67e30065937c1d9c24184a6b98c488d8479efd1",
+          "kind": "canonical-prerequisite"
+        },
+        {
+          "ruleId": "F11",
+          "version": "git:fb5d7b5ee6299c8f953ca85b33336002ea17c6a3",
+          "kind": "canonical-prerequisite"
+        }
+      ],
+      "moduleDependencies": [],
+      "conflicts": [],
+      "presetActivation": {
+        "quickStart": false,
+        "casual": false,
+        "standard": false,
+        "advanced": false,
+        "simulation": false,
+        "custom": "blocked-unless-explicit-playtest"
+      },
+      "dimension": "independent-rule",
+      "availablePresets": []
+    },
+    {
+      "id": "blackbox:f28:option:f25-anomaly-horror-content",
+      "label": "F25 anomaly/horror content",
+      "ownerRuleIds": [
+        "F25"
+      ],
+      "status": "owner-governed",
+      "selection": "Independent campaign opt-in and Session Zero boundaries; off by default in every preset.",
+      "defaultPolicy": "off",
+      "sourceLine": 784,
+      "dependencies": [
+        {
+          "ruleId": "F25",
+          "version": "git:7dbdbf24561cd8d25e7eec322ec1f073917cea46",
+          "kind": "owner"
+        },
+        {
+          "ruleId": "F15",
+          "version": "git:bdd746123ed1cbc6c59888cff412e2901b4038fa",
+          "kind": "canonical-prerequisite"
+        },
+        {
+          "ruleId": "F14",
+          "version": "git:418caddd83294fd7c9a048169f5edc6187e80f03",
+          "kind": "canonical-prerequisite"
+        },
+        {
+          "ruleId": "F12",
+          "version": "git:d083350a4e316d9e64b6fbeda8d585f18229e8a1",
+          "kind": "canonical-prerequisite"
+        },
+        {
+          "ruleId": "F13",
+          "version": "git:e5894ae5dba51ffdf55352713207e685ffc362cc",
+          "kind": "canonical-prerequisite"
+        },
+        {
+          "ruleId": "F24",
+          "version": "git:156fba08aebee9a31ab755ccdbd997e30a6cb48b",
+          "kind": "canonical-prerequisite"
+        }
+      ],
+      "moduleDependencies": [],
+      "conflicts": [],
+      "presetActivation": {
+        "quickStart": false,
+        "casual": false,
+        "standard": false,
+        "advanced": false,
+        "simulation": false,
+        "custom": "separate-setting"
+      },
+      "dimension": "session-zero",
+      "availablePresets": []
+    },
+    {
+      "id": "blackbox:f28:option:f26-mission-board-generation",
+      "label": "F26 mission-board generation",
+      "ownerRuleIds": [
+        "F26"
+      ],
+      "status": "software-only",
+      "selection": "Configurable software default only; two optional jobs per in-game week plus GM postings; not a paper-play obligation.",
+      "defaultPolicy": "owner-governed",
+      "sourceLine": 785,
+      "dependencies": [
+        {
+          "ruleId": "F26",
+          "version": "git:9964a587fcbeb2b7ff55c67cd01012b96fc46b77",
+          "kind": "owner"
+        }
+      ],
+      "moduleDependencies": [],
+      "conflicts": [],
+      "presetActivation": {
+        "quickStart": false,
+        "casual": false,
+        "standard": false,
+        "advanced": false,
+        "simulation": false,
+        "custom": "separate-setting"
+      },
+      "dimension": "software",
+      "availablePresets": []
+    },
+    {
+      "id": "blackbox:f28:option:f26-collapse-overlays",
+      "label": "F26 collapse overlays",
+      "ownerRuleIds": [
+        "F26"
+      ],
+      "status": "owner-governed",
+      "selection": "Independent campaign choice; never a compulsory era transition.",
+      "defaultPolicy": "independent-opt-in",
+      "sourceLine": 786,
+      "dependencies": [
+        {
+          "ruleId": "F26",
+          "version": "git:9964a587fcbeb2b7ff55c67cd01012b96fc46b77",
+          "kind": "owner"
+        },
+        {
+          "ruleId": "F02",
+          "version": "git:dd9e28e2cd6df8c74cb52c2ae5c4df31a7f605d3",
+          "kind": "canonical-prerequisite"
+        },
+        {
+          "ruleId": "F24",
+          "version": "git:156fba08aebee9a31ab755ccdbd997e30a6cb48b",
+          "kind": "canonical-prerequisite"
+        }
+      ],
+      "moduleDependencies": [],
+      "conflicts": [],
+      "presetActivation": {
+        "quickStart": false,
+        "casual": false,
+        "standard": false,
+        "advanced": false,
+        "simulation": false,
+        "custom": "separate-setting"
+      },
+      "dimension": "session-zero",
+      "availablePresets": []
+    },
+    {
+      "id": "blackbox:f28:option:f27-homebrew-packages",
+      "label": "F27 homebrew packages",
+      "ownerRuleIds": [
+        "F27"
+      ],
+      "status": "owner-governed",
+      "selection": "Only compatible, validated, data-only packages after preview, GM approval, snapshot and safe activation.",
+      "defaultPolicy": "owner-governed",
+      "sourceLine": 787,
+      "dependencies": [
+        {
+          "ruleId": "F27",
+          "version": "git:1caa4087f61fc7bdec5e8ef935f4458b82f23fea",
+          "kind": "owner"
+        },
+        {
+          "ruleId": "F30",
+          "version": "git:75268ff721e952b01dc2826e29a997977db5961a",
+          "kind": "canonical-prerequisite"
+        },
+        {
+          "ruleId": "F31",
+          "version": "git:5e89f5f7d3819c7ec2df8c49832cc62424fd1888",
+          "kind": "canonical-prerequisite"
+        }
+      ],
+      "moduleDependencies": [],
+      "conflicts": [],
+      "presetActivation": {
+        "quickStart": false,
+        "casual": false,
+        "standard": false,
+        "advanced": false,
+        "simulation": false,
+        "custom": "separate-setting"
+      },
+      "dimension": "governance",
+      "availablePresets": []
+    },
+    {
+      "id": "blackbox:f28:option:f28a-resolve",
+      "label": "F28A Resolve",
+      "ownerRuleIds": [
+        "F28A"
+      ],
+      "status": "proposed",
+      "selection": "Optional concept only; numerical procedure remains proposed and off in every official preset.",
+      "defaultPolicy": "owner-governed",
+      "sourceLine": 788,
+      "dependencies": [
+        {
+          "ruleId": "F28A",
+          "version": "git:a36b623ad548d115276b5d68b9a036a46b614c53",
+          "kind": "owner"
+        },
+        {
+          "ruleId": "R02",
+          "version": "git:53b8a194d902613e81c8943cc67dcf1b002a955e",
+          "kind": "canonical-prerequisite"
+        },
+        {
+          "ruleId": "R04",
+          "version": "git:53b8a194d902613e81c8943cc67dcf1b002a955e",
+          "kind": "canonical-prerequisite"
+        },
+        {
+          "ruleId": "F14",
+          "version": "git:418caddd83294fd7c9a048169f5edc6187e80f03",
+          "kind": "canonical-prerequisite"
+        }
+      ],
+      "moduleDependencies": [],
+      "conflicts": [],
+      "presetActivation": {
+        "quickStart": false,
+        "casual": false,
+        "standard": false,
+        "advanced": false,
+        "simulation": false,
+        "custom": "blocked-unless-explicit-playtest"
+      },
+      "dimension": "session-zero",
+      "availablePresets": []
+    },
+    {
+      "id": "blackbox:f28:option:f28b-tone-lethality-dials",
+      "label": "F28B tone/lethality dials",
+      "ownerRuleIds": [
+        "F28B"
+      ],
+      "status": "approved",
+      "selection": "Independent campaign agreement; not complexity settings and not approval of proposed F13A or F28A procedures.",
+      "defaultPolicy": "independent-opt-in",
+      "sourceLine": 789,
+      "dependencies": [
+        {
+          "ruleId": "F28B",
+          "version": "git:ef3ea674e6ed56c7bf631d916e0c533332d18f99",
+          "kind": "owner"
+        },
+        {
+          "ruleId": "F13",
+          "version": "git:e5894ae5dba51ffdf55352713207e685ffc362cc",
+          "kind": "canonical-prerequisite"
+        },
+        {
+          "ruleId": "F14",
+          "version": "git:418caddd83294fd7c9a048169f5edc6187e80f03",
+          "kind": "canonical-prerequisite"
+        },
+        {
+          "ruleId": "F25",
+          "version": "git:7dbdbf24561cd8d25e7eec322ec1f073917cea46",
+          "kind": "canonical-prerequisite"
+        }
+      ],
+      "moduleDependencies": [],
+      "conflicts": [],
+      "presetActivation": {
+        "quickStart": false,
+        "casual": false,
+        "standard": false,
+        "advanced": false,
+        "simulation": false,
+        "custom": "blocked-unless-explicit-playtest"
+      },
+      "dimension": "session-zero",
+      "availablePresets": [],
+      "approvalNotes": "The dial choice is approved; numerical tuning remains subject to playtest. It is not a complexity setting and does not approve F13A or F28A procedures."
+    }
+  ],
+  "moduleLifecycle": {
+    "scheduledEventOwner": "F24",
+    "campaignClockOwner": "F11",
+    "packageAndLayerResolver": "F27",
+    "durableSchemaAndTransactions": "F31",
+    "disablePolicy": "suspend-pending-events; preserve history and consequences",
+    "recoveryPolicy": "explicit GM review; validate prerequisites; overdue events require review; no automatic catch-up or duplicate replay",
+    "snapshotPolicy": "pre-migration full authoritative campaign snapshot; preserve GM-only state"
+  },
+  "unresolvedProductionGates": [
+    "F31 production schema binding and durable transaction implementation",
+    "Persisted campaign fixture migration and crash-safe rollback",
+    "F24 production event queue integration and replay/idempotency",
+    "F36 paper tabletop and workload/accessibility testing"
+  ]
+}

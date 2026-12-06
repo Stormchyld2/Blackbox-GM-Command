@@ -90,7 +90,7 @@ describe("Campaign file and the GM's own campaign", () => {
     const json = JSON.parse(await (blob as unknown as Blob).text());
     expect(json).toMatchObject({ format: "blackbox-campaign-file", version: 1, id: campaign.value.id, name: "Cold Harbor", era: "dead-zone", tier: "constrained", optionalRules: "Slow healing" });
     // Nothing else from the campaign leaves with the file.
-    expect(Object.keys(json).sort()).toEqual(["era", "format", "id", "issuedAt", "name", "optionalRules", "tier", "version"]);
+    expect(Object.keys(json).sort()).toEqual(["complexity", "era", "format", "id", "issuedAt", "name", "optionalRules", "tier", "version"]);
   });
 
   it("an older campaign without a tier or id loads with ordinary and a fresh id", () => {
