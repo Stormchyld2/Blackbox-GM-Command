@@ -6,7 +6,7 @@
  * optional rules the app does not know are shown as notes, not applied.
  */
 import { STANDING_MAX, STANDING_MIN, TIERS, type Tier } from "@blackbox/engines";
-import { F28_MANIFEST_VERSION, parseOptionalRuleSwitches, resolveComplexityConfiguration, type ComplexityPresetId, type OptionalRuleSwitches } from "@blackbox/rules";
+import { F28_MANIFEST_VERSION, isSupportedF28ManifestVersion, parseOptionalRuleSwitches, resolveComplexityConfiguration, type ComplexityPresetId, type OptionalRuleSwitches } from "@blackbox/rules";
 
 export const CAMPAIGN_FILE_FORMAT = "blackbox-campaign-file";
 export const CAMPAIGN_FILE_VERSION = 1;
@@ -70,7 +70,7 @@ export function parseCampaignShareFile(text: string): ParsedCampaignFile {
   const validPresets: ComplexityPresetId[] = ["quick-start", "casual", "standard", "advanced", "simulation", "custom"];
   if (!validPresets.includes(preset as ComplexityPresetId)) return { ok: false, error: "That campaign file names an unknown F28 complexity preset." };
   const manifestVersion = typeof complexityRaw.manifestVersion === "string" ? complexityRaw.manifestVersion : F28_MANIFEST_VERSION;
-  if (manifestVersion !== F28_MANIFEST_VERSION) return { ok: false, error: "That campaign file uses a different F28 manifest. Update the app before importing it." };
+  if (!isSupportedF28ManifestVersion(manifestVersion)) return { ok: false, error: "That campaign file uses an unsupported F28 manifest. Update the app before importing it." };
   const activeOptionIds = Array.isArray(complexityRaw.activeOptionIds) ? complexityRaw.activeOptionIds.filter((x): x is string => typeof x === "string") : [];
   let complexity: { manifestVersion: string; preset: ComplexityPresetId; activeOptionIds: string[] };
   try {
