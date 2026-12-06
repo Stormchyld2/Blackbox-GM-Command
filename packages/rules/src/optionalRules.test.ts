@@ -4,13 +4,13 @@ import { describe, expect, it } from "vitest";
 import { OPTIONAL_RULES, activeOptionalRules, optionalRuleValue, parseOptionalRuleSwitches } from "./optionalRules";
 
 const dir = process.env.BLACKBOX_PROTOCOL_DIR;
-const available = !!dir && existsSync(join(dir, "docs/rules"));
+const available = !!dir && existsSync(join(dir, "Rules"));
 
 describe("optional rules catalogue", () => {
-  it("has 13 rules with unique ids, a default among the choices", () => {
+  it("has 13 rules with unique ids, canonical owners and a default among the choices", () => {
     expect(OPTIONAL_RULES).toHaveLength(13);
     expect(new Set(OPTIONAL_RULES.map((r) => r.id)).size).toBe(13);
-    for (const r of OPTIONAL_RULES) expect(r.choices.map((x) => x.id)).toContain(r.default);
+    for (const r of OPTIONAL_RULES) { expect(r.choices.map((x) => x.id)).toContain(r.default); expect(r.canonicalRuleIds.length).toBeGreaterThan(0); expect(r.source).toMatch(/^(Rules|Mechanics|Development)\\//); }
   });
   it("a campaign that sets nothing shows nothing", () => {
     expect(activeOptionalRules({})).toEqual([]);
