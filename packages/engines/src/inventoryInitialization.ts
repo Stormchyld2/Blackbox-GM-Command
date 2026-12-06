@@ -122,8 +122,7 @@ function replenishCoreFamilyWeek(ledger:InventoryLedger,era:"core"|"signal-lost"
    if(rules.has(k)||!offers.has(k))return fail("invalid_override");
    signalLostRestockQuantity(0,0,o.condition,o.shortagePercent);rules.set(k,o);
   }
-  const baseline=initializeCampaignStock({schemaVersion:1,campaignId:ledger.campaignId,revision:0,lots:[],applied:[]},era,init.day,policy??init.policy);
-  if(!baseline.ok)return baseline;
+  const baseline={ok:true as const,ledger:stockTemplate(era,init.day,policy??init.policy)};
   const lots=[...ledger.lots],report:SignalLostRestockReport[]=[];
   const aliases=new Map(coreInventory.retailers.map(r=>[r.id,r.name]));
   for(const template of baseline.ledger.lots){
@@ -187,24 +186,27 @@ export function replenishAutomatedSignalLostWeek(ledger:InventoryLedger,week:num
  }catch(e){return {ok:false,reason:e instanceof Error?e.message:"disruption_failed"};}
 }
 
-/** Finite salvage is never automatically recreated. Unknown physical units remain unresolved. */
-export function deadZoneReplenishmentClass(sellerId:string,sku:string):"renewable"|"finite"|"unavailable"|"unknown"{
- const branch=deadZoneInventory.settlements.flatMap(s=>s.branches).find(b=>b.id===sellerId);
- const master=deadZoneInventory.inventories.find(m=>m.inventoryId===branch?.masterInventoryId);
- if(!master)return "unknown";
- const item=master.items.find(i=>i.sku===sku);
- if(item){
-  const p=deadZoneInventory.products.find(p=>p.id===sku);
-  if(!p)return "unknown";
-  if(item.availability==="U")return "unavailable";
-  if(item.limitedSalvage||p.sourceClass==="finite_salvage_or_exceptional")return "finite";
-  return p.weight_oz===null?"unknown":"renewable";
+/** Immutable catalogue classification index; campaign stock remains exclusively in each ledger. */
+const deadZoneClassificationIndex=new Map<string,"renewable"|"finite"|"unavailable"|"unknown">();
+{
+ const masters=new Map(deadZoneInventory.inventories.map(m=>[m.inventoryId,m]));
+ const products=new Map(deadZoneInventory.products.map(p=>[p.id,p]));
+ const locals=new Map(deadZoneInventory.localItems.map(p=>[p.id,p]));
+ for(const settlement of deadZoneInventory.settlements)for(const branch of settlement.branches){
+  const master=masters.get(branch.masterInventoryId);if(!master)throw Error("missing_master");
+  for(const item of master.items){
+   const p=products.get(item.sku);if(!p)throw Error("missing_product");
+   deadZoneClassificationIndex.set(JSON.stringify([branch.id,item.sku]),item.availability==="U"?"unavailable":item.limitedSalvage||p.sourceClass==="finite_salvage_or_exceptional"?"finite":p.weight_oz===null?"unknown":"renewable");
+  }
+  for(const source of master.localItemIds){
+   const sku=canonicalDeadZoneSku(source),p=locals.get(sku);if(!p)throw Error("missing_local_item");
+   deadZoneClassificationIndex.set(JSON.stringify([branch.id,sku]),p.saleUnit&&resolveDeadZoneSaleUnit(p.saleUnit).weightOz!==null?"renewable":"unknown");
+  }
  }
- const aliases=deadZoneLocalAliases;
- const canonical=aliases.get(sku)??sku;
- if(!master.localItemIds.some(id=>(aliases.get(id)??id)===canonical))return "unknown";
- const local=deadZoneInventory.localItems.find(p=>p.id===canonical);
- return local?.saleUnit&&resolveDeadZoneSaleUnit(local.saleUnit).weightOz!==null?"renewable":"unknown";
+}
+/** Static catalogue lookup is O(1); mutable campaign inventory is never cached here. */
+export function deadZoneReplenishmentClass(sellerId:string,sku:string):"renewable"|"finite"|"unavailable"|"unknown"{
+ return deadZoneClassificationIndex.get(JSON.stringify([sellerId,canonicalDeadZoneSku(sku)]))??"unknown";
 }
 
 /** Branch-local weekly replenishment. Finite, unavailable and unresolved offers never auto-refill. */
@@ -220,8 +222,7 @@ export function replenishDeadZoneWeek(ledger:InventoryLedger,week:number,overrid
   const previous=ledger.applied.find(a=>a.id===id);
   if(previous)return {ok:true,ledger,replay:true,report:JSON.parse(previous.fingerprint)};
   if(ledger.applied.some(a=>a.id.startsWith("dead-zone:weekly:")&&Number(a.id.split(":").pop())>week))return fail("stale_week");
-  const baseline=initializeCampaignStock({schemaVersion:1,campaignId:ledger.campaignId,revision:0,lots:[],applied:[]},"dead-zone",init.day,policy??init.policy);
-  if(!baseline.ok)return baseline;
+  const baseline={ok:true as const,ledger:stockTemplate("dead-zone",init.day,policy??init.policy)};
   const aliases=deadZoneLocalAliases;
   const key=(seller:string,sku:string)=>JSON.stringify([seller,aliases.get(sku)??sku]);
   const templates=new Map(baseline.ledger.lots.map(l=>[key(l.ownerId,l.definitionId),l]));
