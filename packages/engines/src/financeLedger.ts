@@ -27,7 +27,7 @@ export type EraKey = "core" | "signal-lost" | "dead-zone";
 export interface FinanceServices { newFinancing: boolean | null; collection: boolean | null; /** Banking service (deposits, withdrawals, transfers). null follows the era. */ banking: boolean | null }
 export type JournalKind = "income" | "expense" | "installment" | "down" | "settle" | "arrears" | "deposit" | "withdrawal" | "transfer-out" | "transfer-in" | "debit" | "cash-payment" | "adjustment";
 /** The one financial journal: every tracked money movement of the campaign, keyed so a replay cannot repeat it. */
-export interface JournalEntry { key: string; cycle: number; characterId: string; kind: JournalKind; amount: number; agreementId: string; counterpartyId?: string; note?: string; date?: string; actor?: string; currency?: string }
+export interface JournalEntry { key: string; cycle: number; characterId: string; kind: JournalKind; amount: number; agreementId: string; counterpartyId?: string; note?: string; date?: string; actor?: string; currency?: string; requestFingerprint?: string }
 const JOURNAL_KINDS: JournalKind[] = ["income", "expense", "installment", "down", "settle", "arrears", "deposit", "withdrawal", "transfer-out", "transfer-in", "debit", "cash-payment", "adjustment"];
 export type HoldKind = "base" | "order";
 /** A cycle the ledger will not settle by itself: obligations exceed funds and F18 gives no priority, so the GM decides. */
@@ -422,7 +422,7 @@ export interface BankRequest {
   /** The GM judged that the character can actually reach a bank, ATM or authorised service (deposits and withdrawals). */
   accessConfirmed?: boolean;
 }
-const dup = (l: FinanceLedger, id: string) => l.journal.some((j) => j.key.startsWith(`bank:${id}:`));
+const replay = (l: FinanceLedger, id: string, fingerprint: string): Result | null => { const rows=l.journal.filter(j=>j.key.startsWith(`bank:${id}:`)); if(!rows.length)return null; return rows.every(j=>j.requestFingerprint===fingerprint)?{ok:true,ledger:l,notes:["Duplicate request: already applied."]}:fail("Request ID conflicts with a different transaction."); };
 const positive = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n > 0 && n <= MAX_MINOR_UNITS;
 function bankGate(l: FinanceLedger, r: BankRequest, needsAccess: boolean): string | null {
   if (!r.requestId) return "A request ID is required.";
@@ -432,13 +432,14 @@ function bankGate(l: FinanceLedger, r: BankRequest, needsAccess: boolean): strin
   if (needsAccess && !r.accessConfirmed) return "Confirm that the character can reach a bank, ATM or authorised banking service.";
   return null;
 }
-const entry = (l: FinanceLedger, r: BankRequest, suffix: string, kind: JournalKind, characterId: string, counterpartyId = ""): JournalEntry => ({
-  key: `bank:${r.requestId}:${suffix}`, cycle: l.cycle, characterId, kind, amount: r.amount, agreementId: "", counterpartyId, note: r.note ?? "", date: r.date ?? "", actor: r.actor, currency: "USD",
+const requestFingerprint = (kind:string,r:BankRequest,extra:unknown=null) => JSON.stringify([kind,r.requestId,r.characterId,r.amount,r.actor,r.date??"",r.era,r.note??"",r.accessConfirmed??false,extra]);
+const entry = (l: FinanceLedger, r: BankRequest, suffix: string, kind: JournalKind, characterId: string, counterpartyId = "", fingerprint=requestFingerprint(kind,r)): JournalEntry => ({
+  key: `bank:${r.requestId}:${suffix}`, cycle: l.cycle, characterId, kind, amount: r.amount, agreementId: "", counterpartyId, note: r.note ?? "", date: r.date ?? "", actor: r.actor, currency: "USD", requestFingerprint:fingerprint,
 });
 
 /** Move cash to the existing bank balance. Total funds do not change. */
 export function deposit(l: FinanceLedger, r: BankRequest): Result {
-  if (dup(l, r.requestId)) return { ok: true, ledger: l, notes: ["Duplicate request: already applied."] };
+  const prior=replay(l,r.requestId,requestFingerprint("deposit",r)); if(prior)return prior;
   const bad = bankGate(l, r, true);
   if (bad) return fail(bad);
   if (l.profiles[r.characterId].cash < r.amount) return fail("Not enough physical cash.");
@@ -450,7 +451,7 @@ export function deposit(l: FinanceLedger, r: BankRequest): Result {
 }
 /** Move bank funds to physical cash. Total funds do not change. */
 export function withdraw(l: FinanceLedger, r: BankRequest): Result {
-  if (dup(l, r.requestId)) return { ok: true, ledger: l, notes: ["Duplicate request: already applied."] };
+  const prior=replay(l,r.requestId,requestFingerprint("withdrawal",r)); if(prior)return prior;
   const bad = bankGate(l, r, true);
   if (bad) return fail(bad);
   if (l.profiles[r.characterId].bank < r.amount) return fail("Not enough in the bank balance.");
@@ -462,7 +463,7 @@ export function withdraw(l: FinanceLedger, r: BankRequest): Result {
 }
 /** Bank-to-bank transfer between two characters of this campaign. Needs the sender's consent; it is not income. */
 export function transfer(l: FinanceLedger, r: BankRequest & { toCharacterId: string; consent: boolean }): Result {
-  if (dup(l, r.requestId)) return { ok: true, ledger: l, notes: ["Duplicate request: already applied."] };
+  const prior=replay(l,r.requestId,requestFingerprint("transfer",r,{to:r.toCharacterId,consent:r.consent})); if(prior)return prior;
   const bad = bankGate(l, r, false);
   if (bad) return fail(bad);
   if (!r.consent) return fail("The sender must consent to the transfer.");
@@ -477,7 +478,7 @@ export function transfer(l: FinanceLedger, r: BankRequest & { toCharacterId: str
 }
 /** A purchase paid by debit (bank) or in cash. Never falls back to the other balance. Outright purchases are unaffected by financing history. */
 export function purchase(l: FinanceLedger, r: BankRequest & { method: "debit" | "cash" }): Result {
-  if (dup(l, r.requestId)) return { ok: true, ledger: l, notes: ["Duplicate request: already applied."] };
+  const prior=replay(l,r.requestId,requestFingerprint("purchase",r,{method:r.method})); if(prior)return prior;
   if (!r.requestId || !positive(r.amount) || !l.profiles[r.characterId]) return fail("Invalid purchase.");
   if (r.method === "debit" && !effectiveServices(l, r.era).banking) return fail("Banking service is not available for debit.");
   const from = r.method === "debit" ? "bank" : "cash";
@@ -488,7 +489,7 @@ export function purchase(l: FinanceLedger, r: BankRequest & { method: "debit" | 
 }
 /** An audited GM correction of one balance (positive adds, negative removes). Never below zero; always needs a reason. */
 export function adjustBalance(l: FinanceLedger, r: { requestId: string; characterId: string; account: "cash" | "bank"; delta: number; note: string; actor: string; date?: string }): Result {
-  if (dup(l, r.requestId)) return { ok: true, ledger: l, notes: ["Duplicate request: already applied."] };
+  const fingerprint=JSON.stringify(["adjustment",r.requestId,r.characterId,r.account,r.delta,r.note,r.actor,r.date??""]); const prior=replay(l,r.requestId,fingerprint); if(prior)return prior;
   if (!r.requestId || !Number.isSafeInteger(r.delta) || r.delta === 0 || Math.abs(r.delta) > MAX_MINOR_UNITS) return fail("Enter a non-zero whole-cent amount.");
   if (!r.note.trim()) return fail("A GM adjustment needs a written reason.");
   const p0 = l.profiles[r.characterId];
@@ -496,7 +497,7 @@ export function adjustBalance(l: FinanceLedger, r: { requestId: string; characte
   if (p0[r.account] + r.delta < 0) return fail("That would make the balance negative.");
   const next = copy(l);
   next.profiles[r.characterId][r.account] += r.delta;
-  next.journal.push({ key: `bank:${r.requestId}:adj`, cycle: next.cycle, characterId: r.characterId, kind: "adjustment", amount: Math.abs(r.delta), agreementId: "", counterpartyId: "", note: `${r.account} ${r.delta > 0 ? "+" : "-"}: ${r.note.trim()}`, date: r.date ?? "", actor: r.actor, currency: "USD" });
+  next.journal.push({ key: `bank:${r.requestId}:adj`, cycle: next.cycle, characterId: r.characterId, kind: "adjustment", amount: Math.abs(r.delta), agreementId: "", counterpartyId: "", note: `${r.account} ${r.delta > 0 ? "+" : "-"}: ${r.note.trim()}`, date: r.date ?? "", actor: r.actor, currency: "USD", requestFingerprint:fingerprint });
   return { ok: true, ledger: next, notes: [] };
 }
 /** Owned funds minus anything unreachable now: with banking unavailable only physical cash is spendable. Owned balances stay recorded. */
@@ -581,7 +582,7 @@ export function normalizeLedger(raw: unknown, campaignId: string): FinanceLedger
     previousStatus: r.previousStatus === "completed" || r.previousStatus === "repossessed" ? r.previousStatus : "active", unpaidAtEvent: cyc(r.unpaidAtEvent), outstandingAtEvent: money(r.outstandingAtEvent),
     settlement: r.settlement === "residual" ? "residual" : "closed", residualAmount: money(r.residualAmount), gmReason: str(r.gmReason),
   }));
-  const journal = (Array.isArray(raw.journal) ? raw.journal : []).filter(isObj).filter((j) => str(j.key)).map((j): JournalEntry => ({ key: str(j.key), cycle: cyc(j.cycle), characterId: str(j.characterId), kind: (JOURNAL_KINDS.includes(j.kind as JournalKind) ? j.kind : "expense") as JournalKind, amount: money(j.amount), agreementId: str(j.agreementId), counterpartyId: str(j.counterpartyId), note: str(j.note), date: str(j.date), actor: str(j.actor), currency: str(j.currency) || "USD" }));
+  const journal = (Array.isArray(raw.journal) ? raw.journal : []).filter(isObj).filter((j) => str(j.key)).map((j): JournalEntry => ({ key: str(j.key), cycle: cyc(j.cycle), characterId: str(j.characterId), kind: (JOURNAL_KINDS.includes(j.kind as JournalKind) ? j.kind : "expense") as JournalKind, amount: money(j.amount), agreementId: str(j.agreementId), counterpartyId: str(j.counterpartyId), note: str(j.note), date: str(j.date), actor: str(j.actor), currency: str(j.currency) || "USD", requestFingerprint:str(j.requestFingerprint)||undefined }));
   const sv = isObj(raw.services) ? raw.services : {};
   const tri = (v: unknown) => (typeof v === "boolean" ? v : null);
   return {
