@@ -8,7 +8,7 @@ export function resolveReturnProvenance(before:FinanceLedger,after:FinanceLedger
  const originals=before.commerce.orders.filter(o=>o.id===orderId),successors=after.commerce.orders.filter(o=>o.id===orderId);
  if(originals.length!==1||successors.length!==1)return fail("return_order_identity");
  const original=originals[0],next=successors[0];
- if(original.state==="returned"||next.state!=="returned")return fail("return_state");
+ if(!["reserved","paid","processing","dispatched","failed","delivered","collected"].includes(original.state)||next.state!=="returned")return fail("return_state");
  if(original.characterId!==next.characterId||original.seller!==next.seller||original.checkoutId!==next.checkoutId||JSON.stringify(original.lines)!==JSON.stringify(next.lines))return fail("return_order_changed");
  if(!original.lines.length||new Set(original.lines.map(l=>l.lineId)).size!==original.lines.length)return fail("return_line_identity");
  const holdings=before.commerce.inventory.filter(h=>h.orderId===orderId);
@@ -19,6 +19,7 @@ export function resolveReturnProvenance(before:FinanceLedger,after:FinanceLedger
  for(const h of holdings){
   const line=original.lines.find(l=>l.lineId===h.lineId);
   const successor=successorsHoldings.find(x=>x.instanceId===h.instanceId);
+  if(h.custody!=="character"||successor?.custody!=="returned")return fail("return_custody_transition");
   if(!line||h.productId!==line.productId||h.characterId!==original.characterId||!successor||!sameHolding(h,successor))return fail("return_holding_changed");
  }
  if(successorsHoldings.some(h=>!holdings.some(x=>x.instanceId===h.instanceId)))return fail("return_new_holding");
