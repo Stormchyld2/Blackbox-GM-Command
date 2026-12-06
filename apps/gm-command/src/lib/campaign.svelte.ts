@@ -307,7 +307,8 @@ export function normalizeCampaign(raw: unknown): Campaign {
   if (!presetIds.includes(presetValue as ComplexityPresetId)) throw Error("Unknown F28 complexity preset. Original campaign protected.");
   const manifestVersion = typeof rawConfiguration.manifestVersion === "string" ? rawConfiguration.manifestVersion : F28_MANIFEST_VERSION;
   if (!isSupportedF28ManifestVersion(manifestVersion)) throw Error("Campaign uses an unsupported F28 manifest version. Update the app or migrate from a compatible build.");
-  const activeOptionIds = Array.isArray(rawConfiguration.activeOptionIds) ? rawConfiguration.activeOptionIds.filter((x): x is string => typeof x === "string") : [];
+  if (rawConfiguration.activeOptionIds !== undefined && (!Array.isArray(rawConfiguration.activeOptionIds) || rawConfiguration.activeOptionIds.some((x) => typeof x !== "string"))) throw Error("Invalid F28 module ID list. Original campaign protected.");
+  const activeOptionIds = Array.isArray(rawConfiguration.activeOptionIds) ? rawConfiguration.activeOptionIds as string[] : [];
   const resolvedConfiguration = resolveComplexityConfiguration(presetValue as ComplexityPresetId, activeOptionIds, { accountingMode: typeof rawConfiguration.accountingMode === "string" ? rawConfiguration.accountingMode : undefined });
   if (presetValue !== "custom" && activeOptionIds.length && [...activeOptionIds].sort().join("|") !== [...resolvedConfiguration.activeOptionIds].sort().join("|")) {
     throw Error("Campaign complexity modules do not match the selected preset. Original campaign protected.");
@@ -329,12 +330,15 @@ export function normalizeCampaign(raw: unknown): Campaign {
     if (!id || seenModuleEventIds.has(id)) throw Error("Module event IDs must be unique and nonblank.");
     seenModuleEventIds.add(id);
     if (!allowedModuleIds.has(optionId)) throw Error("Module event references an unknown F28 option. Original campaign protected.");
+    if (!Number.isSafeInteger(e.dueDay) || (e.dueDay as number) < 1) throw Error("Invalid module event due day. Original campaign protected.");
     const status = ["scheduled", "suspended", "review-required", "blocked", "completed", "cancelled"].includes(String(e.status)) ? e.status as ConfigurationModuleEvent["status"] : "blocked";
-    const payload = e.payload && typeof e.payload === "object" && !Array.isArray(e.payload) ? e.payload as Record<string, unknown> : {};
+    if (e.payload !== undefined && (!e.payload || typeof e.payload !== "object" || Array.isArray(e.payload))) throw Error("Invalid module event payload. Original campaign protected.");
+    if (e.causalIds !== undefined && (!Array.isArray(e.causalIds) || e.causalIds.some((x) => typeof x !== "string"))) throw Error("Invalid module event causality. Original campaign protected.");
+    const payload = e.payload && typeof e.payload === "object" ? e.payload as Record<string, unknown> : {};
     return {
       id, optionId, dueDay: int(e.dueDay, 1, 999999, 1), status,
       visibility: e.visibility === "players" ? "players" : "gm",
-      payload, causalIds: Array.isArray(e.causalIds) ? e.causalIds.filter((x): x is string => typeof x === "string") : [],
+      payload, causalIds: Array.isArray(e.causalIds) ? e.causalIds as string[] : [],
       ...(typeof e.suspendedAtDay === "number" ? { suspendedAtDay: int(e.suspendedAtDay, 1, 999999, 1) } : {}),
       ...(typeof e.suspendedByRevision === "number" ? { suspendedByRevision: int(e.suspendedByRevision, 0, Number.MAX_SAFE_INTEGER) } : {}),
       ...(typeof e.recoveredByCommand === "string" ? { recoveredByCommand: e.recoveredByCommand } : {}),
