@@ -6,7 +6,7 @@
  */
 import { TIERS as RESOURCE_TIERS, type Tier } from "@blackbox/engines";
 import type { CampaignFile } from "@blackbox/sheet-ui";
-import { F28_CONFIGURATION_OPTIONS, F28_MANIFEST_VERSION, resolveComplexityConfiguration, type ComplexityPresetId, type OptionalRuleSwitches } from "@blackbox/rules";
+import { F28_CONFIGURATION_OPTIONS, F28_MANIFEST_VERSION, isSupportedF28ManifestVersion, resolveComplexityConfiguration, type ComplexityPresetId, type OptionalRuleSwitches } from "@blackbox/rules";
 import { imageIds } from "./handoutImages";
 import { STANDING_MAX, STANDING_MIN, STANDING_START, STANDING_STEPS, isValidStanding, moveStanding, type StandingTier } from "@blackbox/engines";
 import { COLLECTIONS, COLLECTION_BY_KEY, blankItem, normalizeItem, type CollectionKey, type Item } from "./collections";
@@ -306,7 +306,7 @@ export function normalizeCampaign(raw: unknown): Campaign {
   const presetIds: ComplexityPresetId[] = ["quick-start", "casual", "standard", "advanced", "simulation", "custom"];
   if (!presetIds.includes(presetValue as ComplexityPresetId)) throw Error("Unknown F28 complexity preset. Original campaign protected.");
   const manifestVersion = typeof rawConfiguration.manifestVersion === "string" ? rawConfiguration.manifestVersion : F28_MANIFEST_VERSION;
-  if (manifestVersion !== F28_MANIFEST_VERSION) throw Error("Campaign uses an unsupported F28 manifest version. Update the app or migrate from a compatible build.");
+  if (!isSupportedF28ManifestVersion(manifestVersion)) throw Error("Campaign uses an unsupported F28 manifest version. Update the app or migrate from a compatible build.");
   const activeOptionIds = Array.isArray(rawConfiguration.activeOptionIds) ? rawConfiguration.activeOptionIds.filter((x): x is string => typeof x === "string") : [];
   const resolvedConfiguration = resolveComplexityConfiguration(presetValue as ComplexityPresetId, activeOptionIds, { accountingMode: typeof rawConfiguration.accountingMode === "string" ? rawConfiguration.accountingMode : undefined });
   if (presetValue !== "custom" && activeOptionIds.length && [...activeOptionIds].sort().join("|") !== [...resolvedConfiguration.activeOptionIds].sort().join("|")) {
