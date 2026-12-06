@@ -327,6 +327,24 @@ describe("basic banking", () => {
   const two = () => ok(setProfile(ok(setProfile(emptyLedger("camp1"), "ana", { cash: 50_000, bank: 200_000, netIncome: 400_000, lifestyle: 260_000 })), "ben", { cash: 0, bank: 10_000 }));
   const rq = (o: object = {}) => ({ requestId: "t1", characterId: "ana", amount: 30_000, actor: "GM", era: "core" as const, accessConfirmed: true, ...o });
   const total = (l: FinanceLedger) => Object.values(l.profiles).reduce((s, p) => s + p.cash + p.bank, 0);
+  it("rejects reuse of a financial request ID with changed transaction details",()=>{
+    const start=two();
+    const deposited=ok(deposit(start,rq()));
+    expect(deposit(deposited,rq())).toMatchObject({ok:true,ledger:deposited});
+    expect(deposit(deposited,rq({amount:29_999}))).toMatchObject({ok:false,error:"Request ID conflicts with a different transaction."});
+    const moved=ok(transfer(start,{...rq(),toCharacterId:"ben",consent:true}));
+    expect(transfer(moved,{...rq(),toCharacterId:"ana",consent:true})).toMatchObject({ok:false,error:"Request ID conflicts with a different transaction."});
+    const bought=ok(purchase(start,{...rq(),method:"debit"}));
+    expect(purchase(bought,{...rq(),method:"cash"})).toMatchObject({ok:false,error:"Request ID conflicts with a different transaction."});
+    const adjusted=ok(adjustBalance(start,{requestId:"adjust-1",characterId:"ana",account:"cash",delta:100,note:"correction",actor:"GM"}));
+    expect(adjustBalance(adjusted,{requestId:"adjust-1",characterId:"ana",account:"cash",delta:200,note:"correction",actor:"GM"})).toMatchObject({ok:false,error:"Request ID conflicts with a different transaction."});
+  });
+  it("preserves transaction fingerprints through save normalization",()=>{
+    const start=two(),applied=ok(deposit(start,rq()));
+    const loaded=normalizeLedger(JSON.parse(JSON.stringify(applied)),"camp1");
+    expect(deposit(loaded,rq())).toMatchObject({ok:true,ledger:loaded});
+    expect(deposit(loaded,rq({characterId:"ben"}))).toMatchObject({ok:false,error:"Request ID conflicts with a different transaction."});
+  });
   it("a deposit moves cash to the bank and creates no money (the $500/$2,000 example)", () => {
     const l = ok(deposit(two(), rq()));
     expect(l.profiles.ana).toMatchObject({ cash: 20_000, bank: 230_000 });
