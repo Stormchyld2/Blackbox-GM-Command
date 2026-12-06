@@ -8,6 +8,7 @@ import {
   resolveComplexityConfiguration,
   resolveIndependentConfigurationOptions,
   validateF27PackageDependencies,
+  validateOptionalRuleManifestDependencies,
 } from "./complexityManifest";
 
 const option = (prefix: string) => {
@@ -115,6 +116,11 @@ describe("F28 versioned complexity manifest", () => {
     expect(validateF27PackageDependencies(packages, ["local:pack:detail"])).toEqual(["local:pack:base", "local:pack:detail"]);
     expect(() => validateF27PackageDependencies([{ ...packages[0], approved: false }], ["local:pack:base"])).toThrow(/Unapproved F27 package/);
     expect(() => validateF27PackageDependencies([{ ...packages[0], packageDependencies: ["local:pack:missing"] }], ["local:pack:base"])).toThrow(/Missing F27 package dependency/);
+  });
+
+
+  it("validates independent Session Zero selections against their pinned canonical dependencies", () => {
+    expect(() => validateOptionalRuleManifestDependencies({ tone: "harrowing", anomalies: "on", "crafting-quality-risk": "quality-risk", "circumstance-d20": "on" })).not.toThrow();
   });
 
   it("preserves F27's canonical layer precedence", () => {
