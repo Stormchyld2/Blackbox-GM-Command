@@ -1,4 +1,5 @@
 /** Read-only inventory directory; the two definitive era bundles are the only inputs. */
+import {canonicalDeadZoneSku,resolveDeadZoneSaleUnit} from "./deadZoneSaleUnits";
 import {coreInventory,deadZoneInventory} from "@blackbox/rules";
 
 export interface CanonicalProduct {id:string;name:string;price_cents:number|null;weight_oz:number|null;package:string|null;availability:string|null;channel?:string|null;requires_gm_approval?:boolean}
@@ -65,14 +66,14 @@ export function buildDeadZoneDirectory(dz:DeadZoneCatalogue){
  function offers(branchId:string):DirectoryOffer[]{
   const b=required(branches,branchId),m=required(inventories,b.masterInventoryId);
   return [...m.items.map(x=>{const p=required(products,x.sku);return {sellerId:b.id,sku:p.id,name:p.name,category:x.category,availability:x.availability,referencePriceCents:null,referenceStock:null,weightOz:p.weight_oz,unit:p.package,limitedSalvage:x.limitedSalvage,local:false,stock:null,checkoutEnabled:false as const,channel:p.channel??null,requiresGmApproval:p.requires_gm_approval};}),
-   ...m.localItemIds.map(id=>{const p=required(locals,id);return {sellerId:b.id,sku:id,name:p.name,category:"Local trade goods",availability:null,referencePriceCents:null,referenceStock:null,weightOz:null,unit:p.saleUnit??p.unit,limitedSalvage:false,local:true,stock:null,checkoutEnabled:false as const,channel:p.channel??null};})];
+   ...Array.from(new Set(m.localItemIds.map(canonicalDeadZoneSku))).map(id=>{const p=required(locals,id);return {sellerId:b.id,sku:id,name:p.name,category:"Local trade goods",availability:null,referencePriceCents:null,referenceStock:null,weightOz:p.saleUnit?resolveDeadZoneSaleUnit(p.saleUnit).weightOz:null,unit:p.saleUnit??p.unit,limitedSalvage:false,local:true,stock:null,checkoutEnabled:false as const,channel:p.channel??null};})];
  }
  return {
   kind:"dead-zone" as const,era:"dead-zone" as const,status:dz.status,productCount:products.size,localItemCount:locals.size,branchCount:branches.size,settlementCount:settlements.size,
   settlements:()=>Array.from(settlements.values(),s=>({settlementId:s.settlementId,regionId:s.regionId,name:s.name})),
-  product(sku:string){const p=products.get(sku)??locals.get(sku);return p?{...p}:undefined;},
+  product(sku:string){const p=products.get(sku)??locals.get(canonicalDeadZoneSku(sku));return p?{...p}:undefined;},
   offers,
-  offer(branchId:string,sku:string):DirectoryOffer|undefined{return offers(branchId).find(x=>x.sku===sku);},
+  offer(branchId:string,sku:string):DirectoryOffer|undefined{return offers(branchId).find(x=>x.sku===canonicalDeadZoneSku(sku));},
   branchesForSettlement(settlementId:string){required(settlements,settlementId);return [...branches.values()].filter(b=>b.settlementId===settlementId).map(b=>({...b,name:required(chains,b.chainId).name}));}
  };
 }
