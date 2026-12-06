@@ -1,3 +1,4 @@
+import {canonicalDeadZoneSku} from "./deadZoneSaleUnits";
 import {inventoryDirectoryForEra,merchandiseEligibilityForOffer,type InventoryEra} from "./inventoryDirectory";
 
 export interface MerchandiseRequest {
@@ -24,7 +25,7 @@ export function recordMerchandiseDecision(request:MerchandiseRequest,decision:"a
  return {...request,decision,gmActorId:trustedGmActorId};
 }
 export function evaluateMerchandiseAuthorization(request:MerchandiseRequest,trustedDecisions:readonly MerchandiseDecision[]=[]):MerchandiseGate{
- if(!valid(request))return "invalid_request";
+ if(!valid(request)||request.era==="dead-zone"&&canonicalDeadZoneSku(request.sku)!==request.sku)return "invalid_request";
  let eligibility;
  try{eligibility=merchandiseEligibilityForOffer(inventoryDirectoryForEra(request.era).offer(request.sellerId,request.sku));}
  catch{return "unresolved";}
