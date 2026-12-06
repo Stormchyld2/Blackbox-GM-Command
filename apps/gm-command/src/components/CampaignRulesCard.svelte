@@ -1,25 +1,99 @@
 <script lang="ts">
-  /** Optional rule switches for the campaign file (F28 and the optional modules). A default campaign lists nothing. */
-  import { OPTIONAL_RULES, optionalRuleValue } from "@blackbox/rules";
+  /** Versioned F28 preset selection plus independent Session Zero switches. */
+  import { COMPLEXITY_PRESETS, F28_CONFIGURATION_OPTIONS, OPTIONAL_RULES, optionalRuleValue } from "@blackbox/rules";
   import { campaign } from "../lib/campaign.svelte";
 
   const switches = $derived(campaign.value.optionalRuleSwitches);
+  const complexityOptions = F28_CONFIGURATION_OPTIONS.filter((option) =>
+    option.dimension === "complexity" && option.availablePresets.includes("custom") &&
+    (option.status === "approved" || option.status === "owner-governed")
+  );
+  const activeOptionLabels = $derived(campaign.value.configuration.activeOptionIds.map((id) =>
+    F28_CONFIGURATION_OPTIONS.find((option) => option.id === id)?.label ?? id
+  ));
+  let pendingPreset = $state(campaign.value.configuration.preset);
+  let customOptionIds = $state([...campaign.value.configuration.activeOptionIds]);
+  let boundaryConfirmed = $state(false);
+  let statusMessage = $state("");
+
   function set(id: string, choice: string, def: string) {
     const next = { ...campaign.value.optionalRuleSwitches };
     if (choice === def) delete next[id];
     else next[id] = choice;
     campaign.update({ optionalRuleSwitches: next });
   }
+  function toggleCustomOption(id: string, checked: boolean) {
+    customOptionIds = checked
+      ? [...new Set([...customOptionIds, id])]
+      : customOptionIds.filter((value) => value !== id);
+  }
+  function applyPreset() {
+    const result = campaign.applyComplexityChange(
+      pendingPreset,
+      pendingPreset === "custom" ? customOptionIds : [],
+      { gmApproved: true, meaningfulBoundary: boundaryConfirmed },
+    );
+    if (!result.ok) {
+      statusMessage = `Preset not applied: ${result.reason}`;
+      return;
+    }
+    statusMessage = `Applied ${pendingPreset}. ${result.suspendedEventIds.length} pending module event(s) suspended; ${result.disabledOptionIds.length} module(s) disabled.`;
+    boundaryConfirmed = false;
+    customOptionIds = [...campaign.value.configuration.activeOptionIds];
+  }
 </script>
 
 <details class="rules" data-testid="campaign-rules-card">
-  <summary>Campaign rules (optional rules switches)</summary>
-  <p class="hint">Defaults are the standard game. Only what you change is shared in the campaign file. Lethality turns Resolve and lingering injuries on at its Forgiving and Unforgiving settings unless you set them here.</p>
-  {#each OPTIONAL_RULES as r (r.id)}
+  <summary>Campaign rules and complexity</summary>
+  <p class="hint">Complexity changes alter record depth and approved detail, never core arithmetic. Changes create a pre-change backup and must be applied at a meaningful campaign boundary. Pending effects owned by disabled modules are suspended, not deleted or replayed.</p>
+
+  <section class="complexity" aria-label="F28 complexity preset">
+    <label for="complexity-preset">Complexity preset</label>
+    <select id="complexity-preset" data-testid="complexity-preset" bind:value={pendingPreset}>
+      {#each COMPLEXITY_PRESETS as preset (preset.id)}
+        <option value={preset.id}>{preset.label}{preset.default ? " (default)" : ""}</option>
+      {/each}
+    </select>
+    {#if pendingPreset === "custom"}
+      <p class="hint">Select only approved complexity modules. Independent Session Zero choices remain separate.</p>
+      {#each complexityOptions as option (option.id)}
+        <label class="module-option">
+          <input
+            type="checkbox"
+            data-testid="complexity-option-{option.id}"
+            checked={customOptionIds.includes(option.id)}
+            onchange={(event) => toggleCustomOption(option.id, event.currentTarget.checked)}
+          />
+          <span>{option.label}</span>
+        </label>
+      {/each}
+    {:else}
+      <p class="hint">Active complexity detail: {activeOptionLabels.length ? activeOptionLabels.join(", ") : "preset-defined core detail only"}.</p>
+    {/if}
+    <label class="boundary-confirm">
+      <input type="checkbox" data-testid="complexity-boundary" bind:checked={boundaryConfirmed} />
+      <span>I confirm this change is being applied at a meaningful campaign boundary and has GM approval.</span>
+    </label>
+    <button type="button" data-testid="apply-complexity-preset" disabled={!boundaryConfirmed || pendingPreset === campaign.value.configuration.preset && (pendingPreset !== "custom" || customOptionIds.join("|") === campaign.value.configuration.activeOptionIds.join("|"))} onclick={applyPreset}>Apply preset</button>
+    <p class="hint" data-testid="complexity-status" aria-live="polite">{statusMessage}</p>
+    <p class="hint">Manifest {campaign.value.configuration.manifestVersion} · revision {campaign.value.configuration.revision}</p>
+  </section>
+
+  <hr />
+  <p class="hint">Independent Session Zero and optional rule choices are not inferred from complexity. Proposed and provisional procedures are shown but cannot be enabled as official rules here.</p>
+  {#each OPTIONAL_RULES.filter((rule) => rule.id !== "complexity") as r (r.id)}
     <label title={r.effect}>{r.name}
-      <select data-testid="rule-{r.id}" value={optionalRuleValue(switches, r.id)} onchange={(e) => set(r.id, e.currentTarget.value, r.default)}>
+      <select
+        data-testid="rule-{r.id}"
+        value={optionalRuleValue(switches, r.id)}
+        disabled={r.status === "proposed" || r.status === "provisional"}
+        onchange={(e) => set(r.id, e.currentTarget.value, r.default)}
+      >
         {#each r.choices as ch (ch.id)}<option value={ch.id}>{ch.label}{ch.id === r.default ? " (default)" : ""}</option>{/each}
       </select>
+      {#if r.status === "proposed" || r.status === "provisional"}
+        <small class="status">{r.status === "proposed" ? "Proposed — playtest only" : "Provisional — approval boundary required"}</small>
+      {/if}
     </label>
   {/each}
 </details>
@@ -28,5 +102,10 @@
   .rules { border: 1px solid var(--border, #444); border-radius: 6px; padding: 8px 12px; }
   .rules summary { cursor: pointer; font-weight: 600; }
   .rules label { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(160px, 1fr); gap: 8px; align-items: center; margin-top: 6px; }
+  .complexity { margin-top: 10px; display: grid; gap: 8px; }
+  .complexity > label:first-child { font-weight: 600; }
+  .module-option, .boundary-confirm { grid-template-columns: auto 1fr !important; align-items: start !important; }
+  .module-option input, .boundary-confirm input { margin-top: 3px; }
   .hint { margin: 6px 0 0; opacity: 0.8; font-size: 0.9em; }
+  .status { grid-column: 1 / -1; opacity: 0.75; font-size: 0.82em; }
 </style>
