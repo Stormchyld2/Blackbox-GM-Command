@@ -506,6 +506,46 @@ export function accessibleFunds(l: FinanceLedger, characterId: string, era: EraK
   const p = l.profiles[characterId];
   return !p ? 0 : p.cash + (effectiveServices(l, era).banking ? p.bank : 0);
 }
+/**
+ * Audit the financial journal without guessing missing opening balances. Detects malformed or duplicated
+ * postings, broken paired transfers and conflicting replay fingerprints. A clean result is necessary,
+ * but not sufficient, for reconciling current balances to an externally established opening snapshot.
+ */
+export function auditFinanceLedger(l: FinanceLedger): string[] {
+  const issues:string[]=[];
+  if(!l||!l.profiles||!Array.isArray(l.journal)||!Number.isSafeInteger(l.cycle)||l.cycle<0)return ["invalid_ledger_structure"];
+  for(const [id,p] of Object.entries(l.profiles)){
+    if(!id||p.characterId!==id||![p.cash,p.bank,p.netIncome,p.lifestyle,p.otherDebt].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=MAX_MINOR_UNITS))issues.push("invalid_profile:"+id);
+  }
+  const keys=new Set<string>(),bankRows=new Map<string,JournalEntry[]>(),transfers=new Map<string,JournalEntry[]>();
+  for(const j of l.journal){
+    if(!j||typeof j.key!=="string"||!j.key.trim()){issues.push("invalid_journal_key");continue;}
+    if(keys.has(j.key))issues.push("duplicate_journal_key:"+j.key); keys.add(j.key);
+    if(!l.profiles[j.characterId])issues.push("journal_character_missing:"+j.key);
+    if(!Number.isSafeInteger(j.amount)||j.amount<0||j.amount>MAX_MINOR_UNITS)issues.push("invalid_journal_amount:"+j.key);
+    if(!Number.isSafeInteger(j.cycle)||j.cycle<0||j.cycle>l.cycle)issues.push("invalid_journal_cycle:"+j.key);
+    if(!JOURNAL_KINDS.includes(j.kind))issues.push("invalid_journal_kind:"+j.key);
+    if(j.kind==="transfer-out"||j.kind==="transfer-in"){
+      const id=j.key.replace(/:(out|in)$/,"");const rows=transfers.get(id)??[];rows.push(j);transfers.set(id,rows);
+      if(!j.counterpartyId||!l.profiles[j.counterpartyId])issues.push("transfer_counterparty_missing:"+j.key);
+    }
+    if(j.key.startsWith("bank:")){
+      const id=j.key.slice(5).split(":")[0],rows=bankRows.get(id)??[];rows.push(j);bankRows.set(id,rows);
+    }
+  }
+  for(const [id,rows] of transfers){
+    const out=rows.filter(j=>j.kind==="transfer-out"),inside=rows.filter(j=>j.kind==="transfer-in");
+    if(out.length!==1||inside.length!==1)issues.push("transfer_pair_incomplete:"+id);
+    else if(out[0].amount!==inside[0].amount||out[0].characterId!==inside[0].counterpartyId||inside[0].characterId!==out[0].counterpartyId||out[0].counterpartyId!==inside[0].characterId)issues.push("transfer_pair_mismatch:"+id);
+  }
+  for(const [id,rows] of bankRows){
+    const fingerprints=new Set(rows.map(j=>j.requestFingerprint).filter((x):x is string=>!!x));
+    if(fingerprints.size>1)issues.push("bank_request_fingerprint_conflict:"+id);
+    if(rows.some(j=>!j.requestFingerprint))issues.push("bank_request_fingerprint_missing:"+id);
+  }
+  return [...new Set(issues)].sort();
+}
+
 /** Transaction history for one character, newest first. Records tracked exceptions, not itemised bills. */
 export const historyOf = (l: FinanceLedger, characterId: string): JournalEntry[] => l.journal.filter((j) => j.characterId === characterId).reverse();
 
