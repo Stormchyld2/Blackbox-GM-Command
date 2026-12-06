@@ -26,7 +26,7 @@ export function reconcileCommerceInventory(inventory:InventoryLedger,before:Fina
    const successor=after.commerce.inventory.find(x=>x.instanceId===h.instanceId);
    if(successor?.custody==="returned"&&h.custody!=="returned"&&!inventory.applied.some(a=>a.id==="legacy:commerce:"+encodeURIComponent(h.instanceId)))return fail("return_missing_physical_provenance");
   }
-  const oldRows=commerceMigrationRows(before),newRows=commerceMigrationRows(after);
+  const oldRows=commerceMigrationRows(before,inventory),newRows=commerceMigrationRows(after,inventory);
   const oldById=new Map(oldRows.map(r=>[r.sourceId,r]));
   const newById=new Map(newRows.map(r=>[r.sourceId,r]));
   const seeded=migrateLegacyInventory(inventory,oldRows.filter(r=>!inventory.applied.some(a=>a.id==="legacy:commerce:"+encodeURIComponent(r.sourceId))));
@@ -42,7 +42,7 @@ export function reconcileCommerceInventory(inventory:InventoryLedger,before:Fina
    const key="legacy:commerce:"+encodeURIComponent(h.instanceId);
    const old=oldById.get(h.instanceId),dest=newById.get(h.instanceId);
    const lot=next.lots.find(l=>l.id===key);
-   if(!old||!lot||lot.ownerId!==old.lot.ownerId||lot.custodianId!==old.lot.custodianId||lot.quantity!==h.qty||lot.reserved!==0)return fail("holding_unavailable");
+   if(!old||!lot||lot.ownerId!==old.lot.ownerId||lot.custodianId!==old.lot.custodianId||lot.definitionId!==h.productId||lot.quantity!==h.qty||lot.reserved!==0)return fail("holding_unavailable");
    const base={id:"commerce-custody:"+encodeURIComponent(h.instanceId)+":"+successor.custody,campaignId:inventory.campaignId,expectedRevision:next.revision,lotId:key,quantity:h.qty};
    const order=after.commerce.orders.find(o=>o.id===h.orderId);
    const returnKey=JSON.stringify([h.orderId,h.lineId]);
