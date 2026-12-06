@@ -97,6 +97,7 @@ describe("CampaignStore F28 configuration persistence", () => {
 
   it("restores the full prior configuration, event queue and campaign state", () => {
     campaign.applyComplexityChange("advanced", [], { gmApproved: true, meaningfulBoundary: true });
+    campaign.backup();
     const before = structuredClone(campaign.value);
     const backupAt = campaign.backups()[0].at;
     campaign.update({ name: "Changed after migration", calendar: { date: "Day 9", day: 9 } });
