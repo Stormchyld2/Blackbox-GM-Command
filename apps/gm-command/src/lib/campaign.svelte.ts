@@ -784,7 +784,7 @@ export class CampaignStore {
   shareFile(): CampaignFile {
     const v = this.value;
     const startingStanding = this.startingStanding();
-    return { id: v.id, name: v.name, era: v.era, tier: v.resourceTier, optionalRules: v.optionalRules, ...(startingStanding.length ? { startingStanding } : {}), ...(Object.keys(v.optionalRuleSwitches).length ? { optionalRuleSwitches: { ...v.optionalRuleSwitches } } : {}), issuedAt: new Date().toISOString() };
+    return { id: v.id, name: v.name, era: v.era, tier: v.resourceTier, optionalRules: v.optionalRules, complexity: { manifestVersion: v.configuration.manifestVersion, preset: v.configuration.preset, activeOptionIds: [...v.configuration.activeOptionIds] }, ...(startingStanding.length ? { startingStanding } : {}), ...(Object.keys(v.optionalRuleSwitches).length ? { optionalRuleSwitches: { ...v.optionalRuleSwitches } } : {}), issuedAt: new Date().toISOString() };
   }
   /** Standings the GM marked player-visible and verified, shared as the campaign's starting standing. GM-only and rumor standings never go in the file. */
   startingStanding(): { faction: string; audience: string; value: number }[] {
