@@ -6,7 +6,7 @@
  */
 import { TIERS as RESOURCE_TIERS, type Tier } from "@blackbox/engines";
 import type { CampaignFile } from "@blackbox/sheet-ui";
-import { F28_CONFIGURATION_OPTIONS, F28_MANIFEST_VERSION, isSupportedF28ManifestVersion, resolveComplexityConfiguration, type ComplexityPresetId, type OptionalRuleSwitches } from "@blackbox/rules";
+import { F28_CONFIGURATION_OPTIONS, F28_MANIFEST_VERSION, assertOptionalRuleSwitchesAllowed, isSupportedF28ManifestVersion, resolveComplexityConfiguration, type ComplexityPresetId, type OptionalRuleSwitches } from "@blackbox/rules";
 import { imageIds } from "./handoutImages";
 import { STANDING_MAX, STANDING_MIN, STANDING_START, STANDING_STEPS, isValidStanding, moveStanding, type StandingTier } from "@blackbox/engines";
 import { COLLECTIONS, COLLECTION_BY_KEY, blankItem, normalizeItem, type CollectionKey, type Item } from "./collections";
@@ -282,7 +282,7 @@ export function normalizeCampaign(raw: unknown): Campaign {
     location: str(r.location),
     premise: str(r.premise),
     optionalRules: str(r.optionalRules),
-    optionalRuleSwitches: parseOptionalRuleSwitches(r.optionalRuleSwitches),
+    optionalRuleSwitches: assertOptionalRuleSwitchesAllowed(parseOptionalRuleSwitches(r.optionalRuleSwitches)),
   };
   const cal = (r.calendar && typeof r.calendar === "object" ? r.calendar : {}) as Record<string, unknown>;
   c.calendar = { date: str(cal.date), day: int(cal.day, 1, 99999, 1) };
