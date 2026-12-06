@@ -57,3 +57,60 @@ for(const era of eras)describe("P4.4 reservation returns "+era,()=>{
   expect(reconcileAuthorizedMarketplaceTransaction(consumed.ledger,before,after(3),consumed.ledger.revision)).toMatchObject({ok:false,reason:"return_reservation_quantity"});
  });
 });
+
+import {marketProduct} from "@blackbox/rules";
+import {commerceMigrationRows} from "./inventoryLegacyAdapters";
+import {migrateLegacyInventory} from "./inventoryMigration";
+for(const era of eras)describe("P4.4 delivered custody "+era,()=>{
+ const d=buildCoreDirectory(coreInventory as unknown as CoreCatalogue,"core");
+ const offer=d.retailers().flatMap(r=>d.offers(r.id)).find(o=>marketProduct(o.sku));
+ function scenario(i:number){
+  if(!offer)throw Error("Missing compatible legacy holding");
+  const campaignId=era+"-holding-"+i,base=emptyLedger(campaignId);
+  const order:Order={id:"order",checkoutId:"checkout",characterId:"player",seller:offer.sellerId,shippingClass:"parcel",state:"delivered",lines:[{lineId:"line",productId:offer.sku,name:offer.name,qty:3,unitCents:100}],merchandise:300,tax:0,shipping:0,total:300,method:"cash",financed:null,paid:300,refunded:0,createdCycle:0,history:[]};
+  const holding={instanceId:"holding",characterId:"player",productId:offer.sku,name:offer.name,qty:3,orderId:"order",lineId:"line",agreementId:"",custody:"character" as const};
+  const before={...base,commerce:{...base.commerce,orders:[order],inventory:[holding]}};
+  const initial={...emptyInventory(campaignId),revision:1,applied:[{id:"campaign-stock:initialized",fingerprint:JSON.stringify({era})}]};
+  const migrated=migrateLegacyInventory(initial,commerceMigrationRows(before));
+  if(!migrated.ok)throw Error(migrated.reason);
+  const inventory=migrated.ledger,lot=inventory.lots[0];
+  const after=(q:number)=>({...before,commerce:{...before.commerce,orders:[{...order,state:"returned" as const}],inventory:[{...holding,custody:"returned" as const}],stock:{[order.seller+"|"+offer.sku]:q}}});
+  return {inventory,before,after,lot,order};
+ }
+ it("returns delivered holdings exactly once with full, partial and zero restock",()=>{
+  for(let i=0;i<24;i++){
+   const {inventory,before,after,lot,order}=scenario(i),q=i%4;
+   const snap=JSON.stringify(inventory);
+   const dispositions=[{orderId:"order",lineId:"line",restockQuantity:q}];
+   const r=reconcileAuthorizedMarketplaceTransaction(inventory,before,after(q),inventory.revision,dispositions);
+   if(!r.ok)throw Error(r.reason);
+   expect(r.inventory.lots.reduce((n,l)=>n+l.quantity,0)).toBe(q);
+   expect(r.inventory.lots.reduce((n,l)=>n+l.quantity*l.unitWeightOz,0)).toBe(q*lot.unitWeightOz);
+   expect(r.inventory.lots.filter(l=>l.quantity>0).every(l=>l.ownerId===order.seller&&l.custodianId===order.seller&&!l.carried)).toBe(true);
+   expect(JSON.stringify(inventory)).toBe(snap);
+   const loaded=JSON.parse(JSON.stringify(r.inventory)) as InventoryLedger;
+   expect(reconcileAuthorizedMarketplaceTransaction(loaded,before,after(q),loaded.revision,dispositions)).toMatchObject({ok:false,reason:"return_already_processed"});
+  }
+ });
+ it("rejects transferred, consumed, reserved and conflicting physical sources",()=>{
+  const {inventory,before,after,lot,order}=scenario(0);
+  for(const kind of ["transfer","consume","reserve"] as const){
+   const base={id:kind,campaignId:inventory.campaignId,expectedRevision:inventory.revision,lotId:lot.id,quantity:1};
+   const changed=applyInventoryCommand(inventory,kind==="transfer"?{...base,kind,newLotId:"other",destination:{ownerId:"other",custodianId:"other",locationId:"other",carried:false}}:{...base,kind});
+   if(!changed.ok)throw Error(changed.reason);
+   const snap=JSON.stringify(changed.ledger);
+   expect(reconcileAuthorizedMarketplaceTransaction(changed.ledger,before,after(3),changed.ledger.revision)).toMatchObject({ok:false,reason:"holding_unavailable"});
+   expect(JSON.stringify(changed.ledger)).toBe(snap);
+  }
+  const conflict={...inventory,lots:[...inventory.lots,{...lot,id:"market-reservation:order:line:0",ownerId:order.seller,custodianId:order.seller,locationId:order.seller,carried:false,reserved:3}]};
+  expect(reconcileAuthorizedMarketplaceTransaction(conflict,before,after(3),conflict.revision)).toMatchObject({ok:false,reason:"return_conflicting_physical_sources"});
+ });
+ it("rejects damaged restocking without changing the input",()=>{
+  const {inventory,before,after,lot}=scenario(0);
+  const damaged:InventoryLedger={...inventory,lots:[{...lot,condition:"degraded"}]};
+  const snap=JSON.stringify(damaged);
+  expect(reconcileAuthorizedMarketplaceTransaction(damaged,before,after(3),damaged.revision)).toMatchObject({ok:false,reason:"returned_stock_not_usable"});
+  expect(JSON.stringify(damaged)).toBe(snap);
+  expect(reconcileAuthorizedMarketplaceTransaction(damaged,before,after(0),damaged.revision).ok).toBe(true);
+ });
+});
