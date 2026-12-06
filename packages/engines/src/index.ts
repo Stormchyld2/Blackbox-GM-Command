@@ -34,3 +34,5 @@ export * from "./inventoryCommerceBridge";
 export * from "./inventoryMarketplaceStock";
 
 export * from "./inventoryInitialization";
+
+export * from "./inventoryPhysicalIntegrity";
