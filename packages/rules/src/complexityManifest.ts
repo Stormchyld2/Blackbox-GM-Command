@@ -52,6 +52,8 @@ export const COMPLEXITY_PRESETS = F28_MODULE_MANIFEST.presets;
 export const F28_SUBSYSTEM_SETTINGS = F28_MODULE_MANIFEST.subsystemSettings;
 export const F28_CONFIGURATION_OPTIONS = F28_MODULE_MANIFEST.configurationOptions;
 export const F28_MANIFEST_VERSION = F28_MODULE_MANIFEST.manifestVersion;
+export const SUPPORTED_F28_MANIFEST_VERSIONS = [F28_MANIFEST_VERSION, "1.0.2"] as const;
+export const isSupportedF28ManifestVersion = (version: string): boolean => (SUPPORTED_F28_MANIFEST_VERSIONS as readonly string[]).includes(version);
 
 /** F27's canonical precedence. Official source records are never mutated by a campaign override. */
 export const F27_LAYER_ORDER = ["core", "settings", "supplements", "homebrew", "campaign"] as const;
