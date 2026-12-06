@@ -7,7 +7,7 @@ describe("A4.9d automated stock performance",()=>{
  it.each(["core","signal-lost","dead-zone"] as const)("benchmarks %s weekly replenishment and 12-week catch-up",era=>{
   const init=initializeCampaignStock(emptyInventory("benchmark-"+era),era,1);
   if(!init.ok)throw Error(init.reason);
-  const start=Date.now();
+  const start=globalThis.performance.now();
   const result=recoverAutomatedStock(init.ledger,{campaignId:init.ledger.campaignId,expectedRevision:init.ledger.revision,throughWeek:12,disruption});
   const elapsed=performance.now()-start;
   if(!result.ok)throw Error(result.reason);
