@@ -10,7 +10,7 @@ describe("optional rules catalogue", () => {
   it("has 13 rules with unique ids, canonical owners and a default among the choices", () => {
     expect(OPTIONAL_RULES).toHaveLength(13);
     expect(new Set(OPTIONAL_RULES.map((r) => r.id)).size).toBe(13);
-    for (const r of OPTIONAL_RULES) { expect(r.choices.map((x) => x.id)).toContain(r.default); expect(r.canonicalRuleIds.length).toBeGreaterThan(0); expect(r.source).toMatch(/^(Rules|Mechanics|Development)\\//); }
+    for (const r of OPTIONAL_RULES) { expect(r.choices.map((x) => x.id)).toContain(r.default); expect(r.canonicalRuleIds.length).toBeGreaterThan(0); expect(r.source).toMatch(/^(Rules|Mechanics|Development)\//); }
   });
   it("a campaign that sets nothing shows nothing", () => {
     expect(activeOptionalRules({})).toEqual([]);
