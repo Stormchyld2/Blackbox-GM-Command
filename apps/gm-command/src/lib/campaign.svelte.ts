@@ -539,8 +539,14 @@ export class CampaignStore {
       return { ok: false, reason: error instanceof Error ? error.message : "configuration_invalid" };
     }
     if (!this.backup()) return { ok: false, reason: "prechange_backup_failed" };
+    const snapshotAt = this.backups()[0]?.at;
+    const configurationHistory = [...plan.next.configurationHistory];
+    if (snapshotAt !== undefined && configurationHistory.length) {
+      configurationHistory[configurationHistory.length - 1] = { ...configurationHistory[configurationHistory.length - 1], snapshotAt };
+    }
     const next: Campaign = {
       ...plan.next,
+      configurationHistory,
       optionalRuleSwitches: { ...this.value.optionalRuleSwitches, complexity: preset },
     };
     if (!this.persist(next)) return { ok: false, reason: this.persistenceError || "save_failed" };
