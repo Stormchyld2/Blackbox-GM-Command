@@ -6,6 +6,7 @@ import {
   F28_MODULE_MANIFEST,
   F28_SUBSYSTEM_SETTINGS,
   resolveComplexityConfiguration,
+  resolveIndependentConfigurationOptions,
   validateF27PackageDependencies,
 } from "./complexityManifest";
 
@@ -24,7 +25,7 @@ describe("F28 versioned complexity manifest", () => {
   it("pins all six presets and Standard remains the only default", () => {
     expect(COMPLEXITY_PRESETS.map((preset) => preset.id)).toEqual(["quick-start", "casual", "standard", "advanced", "simulation", "custom"]);
     expect(COMPLEXITY_PRESETS.filter((preset) => preset.default).map((preset) => preset.id)).toEqual(["standard"]);
-    expect(F28_MODULE_MANIFEST.manifestVersion).toBe("1.0.2");
+    expect(F28_MODULE_MANIFEST.manifestVersion).toBe("1.0.3");
   });
 
   it("imports the complete six-preset owner matrix from F28.1 through F28.8", () => {
@@ -65,18 +66,35 @@ describe("F28 versioned complexity manifest", () => {
     expect(result.dependencyRuleIds).toEqual(["F11", "F12", "F17", "F17A", "F19B"]);
   });
 
-  it("proposed and provisional rules are blocked in official presets and Custom", () => {
+  it("keeps proposed and provisional procedures outside official presets and the Custom complexity layer", () => {
     const proposed = F28_CONFIGURATION_OPTIONS.filter((item) => ["proposed", "provisional"].includes(item.status));
     expect(proposed.length).toBeGreaterThan(0);
     for (const item of proposed) {
-      expect(() => resolveComplexityConfiguration("custom", [item.id])).toThrow(/Unapproved F28 option blocked/);
+      expect(item.dimension).not.toBe("complexity");
+      expect(Object.values(item.presetActivation).every((value) => value !== true)).toBe(true);
+      expect(() => resolveComplexityConfiguration("custom", [item.id])).toThrow(/separate configuration dimension/);
     }
+    const resolve = option("F28A Resolve");
+    expect(() => resolveIndependentConfigurationOptions([resolve.id])).toThrow(/Unapproved F28 option blocked/);
+    expect(resolveIndependentConfigurationOptions([resolve.id], { allowProposedPlaytest: true, tableAgreement: true }).activeOptionIds).toContain(resolve.id);
   });
 
-  it("rejects incompatible cash and Means accounting selections", () => {
+  it("rejects incompatible cash and Means accounting selections without folding them into complexity", () => {
     const means = option("F18 Means 0–6");
-    expect(() => resolveComplexityConfiguration("custom", [means.id], { accountingMode: "cash" })).toThrow(/configuration conflict/);
-    expect(resolveComplexityConfiguration("custom", [means.id], { accountingMode: "means" }).activeOptionIds).toContain(means.id);
+    expect(means.dimension).toBe("independent-rule");
+    expect(() => resolveIndependentConfigurationOptions([means.id], { accountingMode: "cash" })).toThrow(/configuration conflict/);
+    expect(resolveIndependentConfigurationOptions([means.id], { accountingMode: "means" }).activeOptionIds).toContain(means.id);
+    expect(() => resolveComplexityConfiguration("custom", [means.id])).toThrow(/separate configuration dimension/);
+  });
+
+  it("keeps F18A lifestyle and income calibration as an owner-approved baseline, not itemized bills", () => {
+    const row = F28_SUBSYSTEM_SETTINGS.find((item) => item.ownerLabel.startsWith("F18A lifestyle costs and net-income bands"));
+    expect(row).toBeTruthy();
+    expect(row!.ownerRuleIds).toEqual(["F18A"]);
+    expect(row!.presetValues.standard).toBe("Reference costs and net-income bands");
+    expect(row!.presetValues.advanced).toBe("Same");
+    expect(row!.presetValues.simulation).toBe("Same");
+    expect(row!.presetValues.custom).toContain("Means campaigns use Means only");
   });
 
   it("rejects stale canonical rule pins and dependency cycles", () => {
