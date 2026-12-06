@@ -400,7 +400,7 @@ export function parseCampaignFile(text: string): { campaign: Campaign; images: u
     }
   }
   for (const e of unique(raw.encounters, "encounters")) unique(e.combatants, "combatants");
-  if (d.version === 4 && raw.inventory === undefined) throw Error("Campaign inventory missing.");
+  if (typeof d.version === "number" && d.version >= 4 && raw.inventory === undefined) throw Error("Campaign inventory missing.");
   return { campaign: normalizeCampaign(raw), images: d.images };
 }
 
