@@ -6,7 +6,7 @@
  * optional rules the app does not know are shown as notes, not applied.
  */
 import { STANDING_MAX, STANDING_MIN, TIERS, type Tier } from "@blackbox/engines";
-import { parseOptionalRuleSwitches, type OptionalRuleSwitches } from "@blackbox/rules";
+import { F28_MANIFEST_VERSION, parseOptionalRuleSwitches, resolveComplexityConfiguration, type ComplexityPresetId, type OptionalRuleSwitches } from "@blackbox/rules";
 
 export const CAMPAIGN_FILE_FORMAT = "blackbox-campaign-file";
 export const CAMPAIGN_FILE_VERSION = 1;
@@ -35,6 +35,8 @@ export interface CampaignFile {
   startingStanding?: StartingStanding[];
   /** Optional rule switches the GM set (rule id to choice id). Only known ids and choices are kept; defaults are not listed. */
   optionalRuleSwitches?: OptionalRuleSwitches;
+  /** Version-pinned F28 preset and approved module selections. */
+  complexity?: { manifestVersion: string; preset: ComplexityPresetId; activeOptionIds: string[] };
   /** When the GM shared it (ISO). Later files from the same campaign replace earlier ones. */
   issuedAt: string;
 }
@@ -62,6 +64,24 @@ export function parseCampaignShareFile(text: string): ParsedCampaignFile {
   if (typeof r.id !== "string" || !r.id) return { ok: false, error: "That campaign file has no campaign id." };
   if (!CAMPAIGN_ERAS.includes(r.era as CampaignEra)) return { ok: false, error: "That campaign file names an era this app does not know." };
   if (!TIERS.includes(r.tier as Tier)) return { ok: false, error: "That campaign file names a resource tier this app does not know." };
+  const switches = parseOptionalRuleSwitches(r.optionalRuleSwitches);
+  const complexityRaw = (r.complexity && typeof r.complexity === "object" ? r.complexity : {}) as Record<string, unknown>;
+  const preset = typeof complexityRaw.preset === "string" ? complexityRaw.preset : (switches.complexity ?? "standard");
+  const validPresets: ComplexityPresetId[] = ["quick-start", "casual", "standard", "advanced", "simulation", "custom"];
+  if (!validPresets.includes(preset as ComplexityPresetId)) return { ok: false, error: "That campaign file names an unknown F28 complexity preset." };
+  const manifestVersion = typeof complexityRaw.manifestVersion === "string" ? complexityRaw.manifestVersion : F28_MANIFEST_VERSION;
+  if (manifestVersion !== F28_MANIFEST_VERSION) return { ok: false, error: "That campaign file uses a different F28 manifest. Update the app before importing it." };
+  const activeOptionIds = Array.isArray(complexityRaw.activeOptionIds) ? complexityRaw.activeOptionIds.filter((x): x is string => typeof x === "string") : [];
+  let complexity: { manifestVersion: string; preset: ComplexityPresetId; activeOptionIds: string[] };
+  try {
+    const resolved = resolveComplexityConfiguration(preset as ComplexityPresetId, activeOptionIds);
+    if (preset !== "custom" && activeOptionIds.length && [...activeOptionIds].sort().join("|") !== [...resolved.activeOptionIds].sort().join("|")) {
+      return { ok: false, error: "That campaign file's active modules do not match its selected preset." };
+    }
+    complexity = { manifestVersion, preset: preset as ComplexityPresetId, activeOptionIds: resolved.activeOptionIds };
+  } catch {
+    return { ok: false, error: "That campaign file contains an unknown, incompatible or unapproved F28 module." };
+  }
   return {
     ok: true,
     file: {
@@ -70,7 +90,8 @@ export function parseCampaignShareFile(text: string): ParsedCampaignFile {
       era: r.era as CampaignEra,
       tier: r.tier as Tier,
       optionalRules: typeof r.optionalRules === "string" ? r.optionalRules : "",
-      ...(Object.keys(parseOptionalRuleSwitches(r.optionalRuleSwitches)).length ? { optionalRuleSwitches: parseOptionalRuleSwitches(r.optionalRuleSwitches) } : {}),
+      ...(Object.keys(switches).length ? { optionalRuleSwitches: switches } : {}),
+      complexity,
       ...(parseStartingStanding(r.startingStanding).length ? { startingStanding: parseStartingStanding(r.startingStanding) } : {}),
       issuedAt: typeof r.issuedAt === "string" ? r.issuedAt : "",
     },
@@ -91,5 +112,5 @@ export function parseStartingStanding(raw: unknown): StartingStanding[] {
 
 /** What a new character takes from a campaign file. */
 export function seedFromCampaign(file: CampaignFile) {
-  return { setting: ERA_SETTING[file.era], tier: file.tier, tierSource: "campaign" as const, campaignId: file.id, campaignName: file.name, startingStanding: (file.startingStanding ?? []).map((s) => ({ ...s })), campaignRules: { ...(file.optionalRuleSwitches ?? {}) } };
+  return { setting: ERA_SETTING[file.era], tier: file.tier, tierSource: "campaign" as const, campaignId: file.id, campaignName: file.name, startingStanding: (file.startingStanding ?? []).map((s) => ({ ...s })), campaignRules: { ...(file.optionalRuleSwitches ?? {}) }, complexity: file.complexity ?? { manifestVersion: F28_MANIFEST_VERSION, preset: "standard", activeOptionIds: [] } };
 }
