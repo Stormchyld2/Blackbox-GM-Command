@@ -39,12 +39,11 @@ export interface ConfigurationHistoryEntry {
 }
 export interface ConfigurationCampaignState {
   id: string;
-  calendar: { day: number; [key: string]: unknown };
+  calendar: { day: number };
   configuration: CampaignConfigurationState;
   configurationHistory: ConfigurationHistoryEntry[];
   moduleEvents: ConfigurationModuleEvent[];
   recoveryCommands: string[];
-  [key: string]: unknown;
 }
 export interface ConfigurationMigrationApproval extends ComplexityResolutionContext {
   gmApproved: boolean;
