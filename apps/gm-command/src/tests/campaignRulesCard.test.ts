@@ -14,10 +14,10 @@ describe("Campaign rules card", () => {
     await fireEvent.change(screen.getByTestId("rule-tone"), { target: { value: "tense" } });
     expect(campaign.value.optionalRuleSwitches).toEqual({});
   });
-  it("shows Forgiving lethality turning Resolve on until Resolve is set directly", async () => {
+  it("keeps proposed Resolve off when the lethality dial changes", async () => {
     render(CampaignRulesCard);
     await fireEvent.change(screen.getByTestId("rule-lethality"), { target: { value: "forgiving" } });
-    expect((screen.getByTestId("rule-resolve") as HTMLSelectElement).value).toBe("individual");
+    expect((screen.getByTestId("rule-resolve") as HTMLSelectElement).value).toBe("off");
   });
   it("applies Advanced only after an explicit campaign-boundary confirmation", async () => {
     render(CampaignRulesCard);
