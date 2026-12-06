@@ -99,11 +99,7 @@ describe("F28 versioned complexity manifest", () => {
 
   it("rejects stale canonical rule pins and dependency cycles", () => {
     const id = option("F17A encumbrance").id;
-    const optionWithStalePin = structuredClone(option("F17A encumbrance"));
-    optionWithStalePin.dependencies[0].version = "git:0000000000000000000000000000000000000000";
-    const staleManifest = structuredClone(F28_MODULE_MANIFEST);
-    staleManifest.configurationOptions = staleManifest.configurationOptions.map((item) => item.id === id ? optionWithStalePin : item);
-    // Public resolver reads the immutable canonical manifest, so stale source is rejected by the package validator below.
+    // A stale canonical source pin is rejected by the F27 package validator.
     expect(() => validateF27PackageDependencies([{ id: "local:pack:stale", approved: true, dependencies: [{ ruleId: "F17A", version: "git:0000000000000000000000000000000000000000" }] }], ["local:pack:stale"])).toThrow(/Missing or incompatible/);
     const cyclic = [
       { id: "local:pack:a", approved: true, dependencies: [{ ruleId: "F17A", version: sourceVersion("F17A") }], packageDependencies: ["local:pack:b"] },
