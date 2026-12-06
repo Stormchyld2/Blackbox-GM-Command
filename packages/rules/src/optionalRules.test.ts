@@ -20,12 +20,11 @@ describe("optional rules catalogue", () => {
     expect(parseOptionalRuleSwitches(null)).toEqual({});
     expect(parseOptionalRuleSwitches(["tone"])).toEqual({});
   });
-  it("lethality bundles Resolve and lingering injuries unless they are set directly", () => {
-    expect(optionalRuleValue({ lethality: "forgiving" }, "resolve")).toBe("individual");
-    expect(optionalRuleValue({ lethality: "forgiving", resolve: "off" }, "resolve")).toBe("off");
-    expect(optionalRuleValue({ lethality: "unforgiving" }, "lingering-injuries")).toBe("on");
-    expect(optionalRuleValue({}, "resolve")).toBe("off");
-    expect(activeOptionalRules({ lethality: "forgiving" }).map((r) => r.id)).toEqual(["lethality", "resolve"]);
+  it("keeps lethality independent from proposed Resolve and lingering-injury procedures", () => {
+    expect(optionalRuleValue({ lethality: "forgiving" }, "resolve")).toBe("off");
+    expect(optionalRuleValue({ lethality: "unforgiving" }, "lingering-injuries")).toBe("off");
+    expect(optionalRuleValue({ resolve: "individual" }, "resolve")).toBe("individual");
+    expect(activeOptionalRules({ lethality: "forgiving" }).map((r) => r.id)).toEqual(["lethality"]);
   });
 });
 
