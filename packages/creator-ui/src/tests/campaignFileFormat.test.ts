@@ -21,11 +21,11 @@ describe("campaign file", () => {
     expect(normalizeCharacter({}).startingStanding).toEqual([]);
   });
   it("carries optional rule switches, drops unknown ones, and seeds a character with them", () => {
-    const withRules: CampaignFile = { ...file, optionalRuleSwitches: { tone: "harrowing", resolve: "individual" } };
+    const withRules: CampaignFile = { ...file, optionalRuleSwitches: { tone: "harrowing", anomalies: "on" } };
     expect(parseCampaignShareFile(campaignFileJson(withRules))).toEqual({ ok: true, file: withRules });
     const messy = parseCampaignShareFile(JSON.stringify({ format: CAMPAIGN_FILE_FORMAT, version: CAMPAIGN_FILE_VERSION, ...file, optionalRuleSwitches: { tone: "grim", nope: "on", anomalies: "on" } }));
     expect(messy).toMatchObject({ ok: true, file: { optionalRuleSwitches: { anomalies: "on" } } });
-    expect(normalizeCharacter({ ...seedFromCampaign(withRules) }).campaignRules).toEqual({ tone: "harrowing", resolve: "individual" });
+    expect(normalizeCharacter({ ...seedFromCampaign(withRules) }).campaignRules).toEqual({ tone: "harrowing", anomalies: "on" });
     expect(normalizeCharacter({}).campaignRules).toEqual({});
   });
 
