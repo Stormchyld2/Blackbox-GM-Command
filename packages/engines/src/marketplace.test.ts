@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { market, marketProduct } from "@blackbox/rules";
 import {
-  advanceOrder, advanceTo, cancelOrder, confirmCheckout, emptyLedger, financeCategory, quoteCart, repossess, returnOrder, setProfile, characterStatus, heldBy, normalizeLedger,
+  advanceOrder, advanceTo, auditFinanceLedger, cancelOrder, confirmCheckout, emptyLedger, financeCategory, quoteCart, repossess, returnOrder, setProfile, characterStatus, heldBy, normalizeLedger,
   quoteFinancing, type CheckoutRequest, type FinanceLedger, type Result,
 } from "./index";
 
@@ -177,6 +177,17 @@ describe("fulfilment, cancellation and return", () => {
     expect(heldBy(r, "ana")).toEqual([]);
     const twice = returnOrder(r, { orderId: "co1-1", refundCents: 599, actor: "GM", note: "x" });
     expect(twice.ok && twice.ledger.profiles.ana.bank).toBe(r.profiles.ana.bank);
+  });
+});
+
+describe("marketplace account reconciliation",()=>{
+  it("reconciles opening balances, checkout debits and refunds by account",()=>{
+    const start=wallet(100_000,5_000_000);
+    expect(auditFinanceLedger(start)).toEqual([]);
+    const paid=ok(confirmCheckout(start,cat,req()));
+    expect(auditFinanceLedger(paid)).toEqual([]);
+    const cancelled=ok(cancelOrder(paid,{orderId:"co1-1",actor:"GM"}));
+    expect(auditFinanceLedger(cancelled)).toEqual([]);
   });
 });
 
