@@ -1,6 +1,6 @@
 <script lang="ts">
   /** Versioned F28 preset selection plus independent Session Zero switches. */
-  import { COMPLEXITY_PRESETS, F28_CONFIGURATION_OPTIONS, OPTIONAL_RULES, optionalRuleValue } from "@blackbox/rules";
+  import { COMPLEXITY_PRESETS, F28_CONFIGURATION_OPTIONS, F28_MANIFEST_VERSION, OPTIONAL_RULES, optionalRuleValue } from "@blackbox/rules";
   import { campaign } from "../lib/campaign.svelte";
 
   const switches = $derived(campaign.value.optionalRuleSwitches);
@@ -74,7 +74,7 @@
       <input type="checkbox" data-testid="complexity-boundary" bind:checked={boundaryConfirmed} />
       <span>I confirm this change is being applied at a meaningful campaign boundary and has GM approval.</span>
     </label>
-    <button type="button" data-testid="apply-complexity-preset" disabled={!boundaryConfirmed || pendingPreset === campaign.value.configuration.preset && (pendingPreset !== "custom" || customOptionIds.join("|") === campaign.value.configuration.activeOptionIds.join("|"))} onclick={applyPreset}>Apply preset</button>
+    <button type="button" data-testid="apply-complexity-preset" disabled={!boundaryConfirmed || pendingPreset === campaign.value.configuration.preset && campaign.value.configuration.manifestVersion === F28_MANIFEST_VERSION && (pendingPreset !== "custom" || customOptionIds.join("|") === campaign.value.configuration.activeOptionIds.join("|"))} onclick={applyPreset}>Apply preset</button>
     <p class="hint" data-testid="complexity-status" aria-live="polite">{statusMessage}</p>
     <p class="hint">Manifest {campaign.value.configuration.manifestVersion} · revision {campaign.value.configuration.revision}</p>
   </section>
