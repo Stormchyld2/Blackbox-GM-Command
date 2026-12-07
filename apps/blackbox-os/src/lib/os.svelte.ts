@@ -4,6 +4,9 @@ import { dropSubmission, loadSubmissions, queueApplication, queueMessage, queueS
 import { activeCharacter, adoptLegacy, dataScope, linkCharacter, linkedToken, pruneLinks, setActiveCharacter, tokenOwner, unlinkCharacter, type RosterItem } from "./identity";
 import { idbBlobs, type BlobStore } from "./blobs";
 import { downloadAssets } from "./assets";
+import { diffView } from "./viewNotices";
+import { toasts } from "./toast.svelte";
+import { nav } from "./nav.svelte";
 import { applyPrefs, loadPrefs, savePrefs, type Prefs } from "./prefs";
 
 /** localStorage where it exists, memory where it does not (private windows, blocked storage). */
@@ -200,6 +203,7 @@ export class OsState {
       if (p.token !== this.active) return;
       if (!res.ok) { this.link = "offline"; return; }
       const v = (await res.json()) as CachedView;
+      for (const n of diffView(this.view, v)) toasts.push(n.title, n.text, n.section ? () => nav.open(n.section!) : undefined);
       this.view = v;
       this.link = "connected";
       this.lastSync = new Date().toISOString();

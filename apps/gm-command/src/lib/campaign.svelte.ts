@@ -63,7 +63,10 @@ export interface Encounter {
   quick: boolean;
   notes: string;
   combatants: Combatant[];
+  /** planning: set up, nobody has acted. active: combat is running. ended: the GM ended it (can be resumed). */
+  status: EncounterStatus;
 }
+export type EncounterStatus = "planning" | "active" | "ended";
 
 export interface StandingEvent {
   /** Event ID: unique, so one event moves a standing once. */
@@ -218,6 +221,8 @@ function normalizeEncounter(raw: unknown): Encounter {
     quick: r.quick === undefined ? combatants.length > 0 : r.quick === true,
     notes: str(r.notes),
     combatants,
+    // Encounters saved before the status existed: running if a round or turn had started.
+    status: r.status === "planning" || r.status === "active" || r.status === "ended" ? r.status : (int(r.round, 1, 9999, 1) > 1 || turnId !== "" ? "active" : "planning"),
   };
 }
 

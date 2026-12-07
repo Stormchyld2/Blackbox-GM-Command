@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { undoReplacesConfirm } from "../lib/toasts.svelte";
   /**
    * Images on one handout: add (file picker or drop), see thumbnails, open one
    * large, remove one. Images live on this device (see lib/handoutImages.ts).
@@ -42,7 +43,7 @@
     message = problems.join(" ");
   }
   async function remove(id: string) {
-    if (!confirm("Remove this handout image?")) return;
+    if (!undoReplacesConfirm() && !confirm("Remove this handout image?")) return;
     campaign.removeHandoutImage(item.id, id);
     if (big === id) big = null;
   }

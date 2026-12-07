@@ -162,7 +162,7 @@ describe("settings dialog", () => {
     render(App);
     await fireEvent.click(screen.getByTestId("open-settings"));
     const tabs = screen.getAllByRole("tab").map((t) => t.textContent!.trim());
-    expect(tabs).toEqual(["Appearance", "GM Screen", "Keyboard", "Backup", "About"]);
+    expect(tabs).toEqual(["Appearance", "GM Screen", "Keyboard", "Notifications", "Backup", "About"]);
     expect(screen.getByTestId("accent-frost")).toBeTruthy();
     expect(screen.queryByTestId("shortcut-list")).toBeNull();
   });
@@ -173,7 +173,8 @@ describe("settings dialog", () => {
     await fireEvent.click(screen.getByTestId("settings-tab-backup"));
     expect(screen.getByTestId("backup-empty")).toBeTruthy();
     await fireEvent.click(screen.getByTestId("backup-now"));
-    expect(await screen.findByText(/Backup storage unavailable|Full backup storage is unavailable/)).toBeTruthy();
+    expect((await screen.findByTestId("backup-note")).textContent).toMatch(/Backup storage unavailable|Full backup storage is unavailable/);
+    expect((await screen.findAllByTestId("toast")).some(t => t.getAttribute("data-kind") === "error")).toBe(true);
     expect(screen.queryByTestId("backup-restore")).toBeNull();
   });
 

@@ -100,5 +100,7 @@ export interface CachedView {
   maps?: import("@blackbox/engines").SharedMap[];
   mail?: import("@blackbox/engines").PlayerMail[];
   mailTo?: { id: string; name: string }[];
+  /** A fight is running: the round and whether it is this character's turn. Null when none; undefined for an older GM Command. */
+  combat?: { round: number; yourTurn: boolean } | null;
 }
 export const cachedView = (store: Store, token: string): CachedView | null => load<CachedView | null>(store, stateKey(token), null);

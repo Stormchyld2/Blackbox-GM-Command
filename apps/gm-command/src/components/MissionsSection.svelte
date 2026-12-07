@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { toasts } from "../lib/toasts.svelte";
   /**
    * Missions and jobs. Only the GM creates them (including the Dead Zone board). Players with sharing on see what is
    * published, apply, and wait here for an answer. The weekly jobs are a software default, not a tabletop rule.
@@ -16,12 +17,11 @@
   let reasons = $state<Record<string, string>>({});
   let note = $state("");
   let added = $state(0);
-  onMount(() => { added = weeklyJobs(); });
+  onMount(() => { added = weeklyJobs(); if (added) toasts.info("Weekly jobs added", `${added} weekly job${added === 1 ? "" : "s"} added for this week.`); });
   const set = (patch: Partial<typeof settings>) => campaign.update({ missionSettings: { ...settings, ...patch } });
 </script>
 
 <div class="ms" data-testid="missions-section">
-  {#if added}<p class="note" role="status" data-testid="missions-added">{added} weekly job{added === 1 ? "" : "s"} added for this week.</p>{/if}
   <section class="card" aria-label="Weekly jobs">
     <h3>Weekly jobs</h3>
     <p class="muted">Software default from F26, not a tabletop rule: each in-game week, up to this many sample jobs for the current era are added from the mission boards. Edit, withdraw or turn them off any time.</p>
@@ -72,7 +72,7 @@
   .ms { display: grid; gap: var(--space-3); }
   .card { padding: var(--space-3); background: var(--color-panel); border: 1px solid var(--color-line); border-radius: var(--radius-m, 6px); display: grid; gap: var(--space-2); }
   h3 { margin: 0; font-size: var(--text-base); }
-  .muted, .note, small { color: var(--color-text-muted); font-size: var(--text-sm); margin: 0; }
+  .muted, small { color: var(--color-text-muted); font-size: var(--text-sm); margin: 0; }
   .row { display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: end; }
   label { display: grid; gap: 3px; font-size: var(--text-xs); font-weight: 600; color: var(--color-text-muted); }
   label.chk { display: flex; gap: 6px; align-items: center; }

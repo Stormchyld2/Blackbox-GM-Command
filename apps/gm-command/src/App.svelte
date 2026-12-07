@@ -10,6 +10,8 @@
   import GmScreen from "./components/GmScreen.svelte";
   import MainApp from "./components/MainApp.svelte";
   import Modals from "./components/Modals.svelte";
+  import Notifier from "./components/Notifier.svelte";
+  import Toasts from "./components/Toasts.svelte";
   import { isCastWindow } from "./lib/cast.svelte";
   import { fullscreen } from "./lib/fullscreen.svelte";
   import { nav } from "./lib/nav.svelte";
@@ -66,4 +68,6 @@
 {/if}
 
 <Modals />
+<Toasts />
+<Notifier />
 {/if}

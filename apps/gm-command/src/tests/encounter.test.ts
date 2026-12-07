@@ -11,6 +11,7 @@ import { fullscreen } from "../lib/fullscreen.svelte";
 import { nav } from "../lib/nav.svelte";
 import { defaultSettings, settings } from "../lib/settings.svelte";
 import { ui } from "../lib/ui.svelte";
+import { toasts } from "../lib/toasts.svelte";
 
 beforeEach(async () => {
   settings.update(defaultSettings());
@@ -20,6 +21,8 @@ beforeEach(async () => {
   diceTray.close();
   await fullscreen.exit();
   diceTray.updateSettings({ animate: false });
+  toasts.clear();
+  toasts.combatActive = false;
 });
 
 async function board() {
@@ -78,6 +81,43 @@ describe("encounter and initiative tracker (F11 §4, F12, GM-02)", () => {
     const e = campaign.value.encounters[0];
     expect(e.combatants.every((c) => !c.main && !c.move && !c.reaction)).toBe(true);
     expect(screen.getByTestId("encounter-notice").textContent).toContain("Initiative stat");
+  });
+
+  it("has a combat state: starts on the first turn, mutes toasts while active, and ends and resumes", async () => {
+    const id = await board();
+    campaign.addCombatant(id, { name: "A", initiative: 60, per: 50 });
+    await tick();
+    expect(screen.getByTestId("combat-state").textContent).toBe("Not started");
+    expect(screen.queryByTestId("end-combat")).toBeNull();
+    await fireEvent.click(screen.getByTestId("next-turn"));
+    expect(campaign.value.encounters[0].status).toBe("active");
+    expect(screen.getByTestId("combat-state").textContent).toBe("Combat active");
+    await tick();
+    expect(toasts.combatActive).toBe(true);
+    expect(toasts.info("routine")).toBe(0);
+    await fireEvent.click(screen.getByTestId("end-combat"));
+    await tick();
+    expect(campaign.value.encounters[0].status).toBe("ended");
+    expect(campaign.value.encounters[0].turnId).toBe("");
+    expect(screen.getByTestId("combat-state").textContent).toBe("Combat ended");
+    expect((screen.getByTestId("next-turn") as HTMLButtonElement).disabled).toBe(true);
+    expect(toasts.combatActive).toBe(false);
+    expect(toasts.info("routine again")).toBeGreaterThan(0);
+    await fireEvent.click(screen.getByTestId("resume-combat"));
+    expect(campaign.value.encounters[0].status).toBe("active");
+  });
+
+  it("raises a toast when a standing changes", async () => {
+    render(App);
+    const f = campaign.addFaction();
+    campaign.update({ factions: campaign.value.factions.map((x) => ({ ...x, name: "Cindrix" })) });
+    const sid = campaign.addStanding(f);
+    campaign.editStanding(f, sid, { audience: "The party" });
+    await tick();
+    toasts.clear();
+    expect(campaign.recordStandingEvent(f, sid, { id: "S-1", tier: "minor", direction: 1, source: "Saved a courier", visibility: "gm" } as never)).toBeNull();
+    await tick();
+    expect(toasts.list.some((t) => t.title === "Standing changed" && t.text.includes("Cindrix"))).toBe(true);
   });
 
   it("Add party brings in the PCs with their HP", async () => {
