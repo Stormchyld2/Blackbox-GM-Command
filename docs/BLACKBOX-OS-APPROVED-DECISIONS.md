@@ -44,4 +44,7 @@ Given by Jason on 2026-12-03 in answer to the open questions listed in the Mailb
 
 
 ### R13 Dead Zone Suppliers switch (2026-12-03)
-The Shop follows the era of the selected character: the sheet era standalone, or the GM's era when linked and connected (last confirmed era when offline). In Dead Zone the Shop shows the Suppliers directory note instead of the Core marketplace and cart, even with a linked profile. Financial is unchanged. The Suppliers directory itself is not built: the audit (D2) never found it, and the supplier data in the rules repo is mostly `*.proposed`. Open item for Jason.
+The Shop follows the era of the selected character: the sheet era standalone, or the GM's era when linked and connected (last confirmed era when offline). In Dead Zone the Shop shows the Suppliers directory note instead of the Core marketplace and cart, even with a linked profile. Financial is unchanged. 
+
+### R14 Dead Zone Suppliers brought in as-is (2026-12-04)
+D2 resolved: the existing interface is `dead-zone-suppliers.html` on branch `website-block-3` of `blackboxprotocol-ttrpg`. Its 15 suppliers and inventories (about 1,200 listings, 5 settlements) are bundled as `apps/blackbox-os/src/data/dead-zone-suppliers.json` and shown by the Shop in Dead Zone: settlement filter, search across suppliers, per-supplier inventory by category. No prices or availability are shown, as on the source page ("illustrative legacy directory"). Gaps, from Protocol audit H05-06D: the page has 5 of 78 settlements and no settlement IDs; the approved `supplier-branches.json` (15 chains, 78 settlements) and the master inventories are not wired in yet, and the barter board waits for the inventory engine.

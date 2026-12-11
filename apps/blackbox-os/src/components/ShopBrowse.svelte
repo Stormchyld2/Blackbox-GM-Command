@@ -2,10 +2,11 @@
   /**
    * Shop Online with no connection: browse the catalogue bundled with this version. Ordering, financing and the GM's
    * approvals go through GM Command, so once a profile is added the shop opens the full page (cart and checkout) instead.
-   * Dead Zone has its own Suppliers directory, which is not part of this build yet.
+   * Dead Zone shows its bundled Suppliers directory instead (DeadZoneSuppliers.svelte).
    */
   import { market } from "@blackbox/rules";
   import { STOREFRONT } from "@blackbox/synchronization";
+  import DeadZoneSuppliers from "./DeadZoneSuppliers.svelte";
   import { useOs } from "../lib/context";
   import { nav } from "../lib/nav.svelte";
 
@@ -23,10 +24,7 @@
 
 <main class="shop" data-testid="shop-browse">
   {#if storefront === "dead-zone-suppliers"}
-    <section class="note" data-testid="shop-deadzone">
-      <h2>Dead Zone Suppliers</h2>
-      <p>The Dead Zone Suppliers directory is not part of this build yet. Your GM can tell you what each settlement has.</p>
-    </section>
+    <DeadZoneSuppliers />
   {:else}
     <section class="note">
       <h2>{storefront === "cindrix-marketplace" ? "Cindrix Marketplace" : "Marketplace"}</h2>
